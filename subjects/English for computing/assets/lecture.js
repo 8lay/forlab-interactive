@@ -59,7 +59,7 @@
   };
 
   B.stats = function (b) {
-    var g = h("div", "stats");
+    var g = h("div", "stats" + (b.cols ? " s" + b.cols : ""));
     b.items.forEach(function (s) {
       var d = h("div", "stat");
       var big = h("div", "big", s.big);
@@ -331,6 +331,104 @@
     if (b.label) add(d, h("p", "lbl", b.label));
     b.paras.forEach(function (p) { add(d, h("p", null, p)); });
     return d;
+  };
+
+  /* stack of layers (top = user, bottom = hardware) */
+  B.layers = function (b) {
+    var w = h("div", "layers");
+    b.items.forEach(function (it, i) {
+      if (i) add(w, h("div", "layer-link"));
+      var d = h("div", "layer" + (it.tone ? " l-" + it.tone : ""));
+      add(d, h("div", "ico", it.icon || ""), h("div", null, "<b>" + it.title + "</b><span>" + it.html + "</span>"));
+      d.style.setProperty("--w", (100 - (b.items.length - 1 - i) * 4) + "%");
+      add(w, d);
+    });
+    stagger(w.querySelectorAll(".layer"), 130);
+    return w;
+  };
+
+  /* shared: list of names linked to parts of a picture */
+  function linked(w, pic, items) {
+    var list = h("div", "unit-list");
+    function sel(k) {
+      var already = w.dataset.sel === k;
+      w.dataset.sel = already ? "" : k;
+      w.classList.toggle("focus", !already);
+      Array.prototype.forEach.call(w.querySelectorAll("[data-k]"), function (x) { x.classList.toggle("on", !already && x.dataset.k === k); });
+    }
+    items.forEach(function (it) {
+      var btn = h("button", null, "<b>" + it.title + "</b><span>" + it.html + "</span>");
+      btn.type = "button"; btn.dataset.k = it.k;
+      btn.addEventListener("click", function () { sel(it.k); });
+      add(list, btn);
+    });
+    stagger(list.children, 60, 150);
+    Array.prototype.forEach.call(pic.querySelectorAll("[data-k]"), function (g) {
+      g.setAttribute("role", "button"); g.setAttribute("tabindex", "0");
+      g.addEventListener("click", function (e) { e.stopPropagation(); sel(g.dataset.k); });
+      g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); sel(g.dataset.k); } });
+    });
+    add(w, pic, list);
+    return w;
+  }
+
+  /* mock application window with a Print dialog box */
+  B.gui = function (b) {
+    var w = h("div", "unit gui rv");
+    var n = function (i) { return "<i class='gn'>" + i + "</i>"; };
+    var pic = h("div", null,
+      "<div class='win' aria-label='Simplified word processor window with a Print dialog box'>" +
+        "<div class='w-title' data-k='title'>" + n(1) + "<span>Report.docx – WriteRight</span><span class='w-ctl'>–&nbsp;&nbsp;□&nbsp;&nbsp;×</span></div>" +
+        "<div class='w-menu' data-k='menu'>" + n(2) + "<span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Help</span></div>" +
+        "<div class='w-tool' data-k='tool'>" + n(3) + "<b>B</b><i>I</i><u>U</u><span>≡</span><span>A</span><span>⎙</span></div>" +
+        "<div class='w-body'>" +
+          "<div class='w-dialog' data-k='dialog'>" + n(4) +
+            "<div class='d-head'><b>Print</b><span>×</span></div>" +
+            "<div class='d-row'><label>Printer:</label><span class='d-drop' data-k='drop'>" + n(5) + "Office Printer 2 <em>▼</em></span></div>" +
+            "<div class='d-row top'><label>Pages:</label><div class='d-radio' data-k='radio'>" + n(6) +
+              "<span><em class='r on'></em>All</span><span><em class='r'></em>Current page</span><span><em class='r'></em>Custom: <span class='d-text' data-k='text'>" + n(7) + "1-3</span></span></div></div>" +
+            "<div class='d-row'><span class='d-check' data-k='check'>" + n(8) + "<em class='c'>✓</em>Print on both sides</span></div>" +
+            "<div class='d-btns' data-k='btn'>" + n(9) + "<span class='pb'>Print</span><span>Cancel</span></div>" +
+          "</div>" +
+          "<div class='w-scroll' data-k='scroll'>" + n(10) + "<span></span></div>" +
+        "</div>" +
+        "<div class='w-status' data-k='status'>" + n(11) + "<span>Page 1 of 3</span><span>412 words</span><span>English (UK)</span></div>" +
+      "</div><p class='cap'>A simplified, original drawing of a word processor with a Print dialog box.</p>");
+    return linked(w, pic, b.items);
+  };
+
+  /* eight toggleable bits with live decimal / hex / octal values */
+  B.bits = function (b) {
+    var w = h("div", "bits rv");
+    var row = h("div", "bit-row");
+    var out = h("div", "bit-out");
+    var state = (b.start || "00000000").split("").map(Number);
+    function render() {
+      var val = 0, parts = [];
+      state.forEach(function (s, i) { var pv = Math.pow(2, 7 - i); if (s) { val += pv; parts.push(pv); } });
+      Array.prototype.forEach.call(row.children, function (c, i) {
+        c.classList.toggle("on", !!state[i]);
+        c.querySelector(".bv").textContent = state[i];
+        c.setAttribute("aria-pressed", state[i] ? "true" : "false");
+      });
+      var hex = val.toString(16).toUpperCase(); if (hex.length < 2) hex = "0" + hex;
+      out.innerHTML =
+        "<div><small>Binary</small><b class='mono'>" + state.join("").replace(/(....)(....)/, "$1 $2") + "<sub>2</sub></b></div>" +
+        "<div><small>Decimal</small><b class='mono'>" + val + "</b></div>" +
+        "<div><small>Hexadecimal</small><b class='mono'>0x" + hex + "</b></div>" +
+        "<div><small>Octal</small><b class='mono'>" + val.toString(8) + "<sub>8</sub></b></div>" +
+        "<p>" + (parts.length ? parts.join(" + ") + " = <b>" + val + "</b>" : "All bits are 0, so the value is <b>0</b>") + "</p>";
+    }
+    state.forEach(function (_, i) {
+      var c = h("button", "bit", "<small>2<sup>" + (7 - i) + "</sup> = " + Math.pow(2, 7 - i) + "</small><span class='bv'>0</span>" + (i === 0 ? "<em>MSB</em>" : i === 7 ? "<em>LSB</em>" : "<em>&nbsp;</em>"));
+      c.type = "button";
+      c.setAttribute("aria-label", "Bit with place value " + Math.pow(2, 7 - i));
+      c.addEventListener("click", function () { state[i] = state[i] ? 0 : 1; render(); });
+      add(row, c);
+    });
+    add(w, row, out);
+    render();
+    return w;
   };
 
   /* system unit diagram with linked hotspots */

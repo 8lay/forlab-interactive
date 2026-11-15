@@ -12,7 +12,7 @@ window.LECTURE = {
     "<b>Write</b> a structured technical description (90–120 words) and present it orally."
   ],
   prev: { href: "../lecture-2-1/", label: "Lecture 2.1" },
-  next: null,
+  next: { href: "../lecture-2-3/", label: "Lecture 2.3" },
 
   scenes: [
     {
