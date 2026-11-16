@@ -58,7 +58,7 @@ window.LECTURE = {
           { big: "if · else · return", html: "Most programming languages use English <b>keywords</b>, so code is partly written in English.", src: "e.g. Python, Java, C++, JavaScript" }
         ] },
         { t: "list", items: [
-          "English is the shared language of most <b>documentation</b>, <b>error messages</b>, <b>tutorials</b> and <b>technical standards</b>.",
+          "English is the [[shared::Common.]] language of most <b>documentation</b>, <b>error messages</b>, <b>tutorials</b> and [[<b>technical standards</b>::Agreed-upon rules that maintain interoperability across software and devices implemented by different manufacturers.]].",
           "In international teams, English is often the <b>common language</b> of meetings, tickets and emails.",
           "Good English helps you <b>learn faster</b> from [[original sources::You learn from the <b>original source</b>, rather than depending on a third party to get the information across.]] and gives you <b>more job options</b>, both locally and in remote work." ] }
       ]
@@ -80,7 +80,7 @@ window.LECTURE = {
     {
       nav: "Code is partly English", kicker: "Read the words", title: "Code is written partly in English",
       blocks: [
-        { t: "p", html: "You don't need to know Python yet. Just read the words: almost everything here is English. <b>Tap a label</b> to light up that kind of word in the code." },
+        { t: "p", html: "You don't need to know Python yet. [[Just read the words::Read it as English: “If the user is logged in, print ‘Welcome back!’. Else (otherwise), show the login page.”]]: almost everything here is English. <b>Tap a label</b> to light up that kind of word in the code." },
         { t: "code",
           lines: [
             [["# Check if the user is logged in", "cm"]],
@@ -90,9 +90,9 @@ window.LECTURE = {
             [["    "], ["show_login_page", "nm"], ["()"]]
           ],
           legend: [
-            { k: "kw", color: "#f3b562", title: "Keywords", html: "<i>if</i>, <i>else</i>: English words with a fixed meaning in the language." },
+            { k: "kw", color: "#f3b562", title: "Keywords", html: "<i>if</i>, <i>[[else::What does the program do when the user is not logged in? It shows the login page.]]</i>: English words with a fixed meaning in the language." },
             { k: "bi", color: "#f08fb0", title: "Built-in function", html: "<mark><i>print</i> is a built-in function</mark>, not a keyword — but it is still an English word." },
-            { k: "nm", color: "#6fd3d6", title: "Names", html: "<i>is_logged_in</i>, <i>show_login_page</i>: developers choose [[clear English names::Study guide: developers choose clear English names for functions, built from a verb or a noun (V. or N.).]] (verb + noun)." },
+            { k: "nm", color: "#6fd3d6", title: "Names", html: "<i>[[is_logged_in::This attribute of the “user” object is a yes/no question.]]</i>, <i>show_login_page</i>: developers choose [[clear English names::Study guide: developers choose clear English names for functions, built from a verb or a noun (V. or N.).]] (verb + noun)." },
             { k: "cm", color: "#93a1b8", title: "Comments", html: "<i># Check if…</i>: a short English note that [[explains the code::In the study guide&#39;s words: short English notes in the code that spell it out to other people.]] to other people." },
             { k: "st", color: "#a5d67c", title: "Strings", html: "<i>\"Welcome back!\"</i>: text the user sees on the screen, so the English must be correct." }
           ] },

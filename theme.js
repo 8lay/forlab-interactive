@@ -445,6 +445,58 @@
   }
   window.addEventListener("pagehide", function () { if (pending) flush(true); });
 
+  /* ---------------------------------------------------------------- in-page dialogs
+     Replaces the browser's own confirm box. Colours come from the active theme, or from the page's own
+     colours when the theme is "Original". Resolves true (confirmed) or false. */
+  function confirmBox(o) {
+    o = o || {};
+    return new Promise(function (resolve) {
+      if (!document.body || !document.body.attachShadow || !window.HTMLDialogElement) { resolve(window.confirm(o.message || "")); return; }
+      var before = document.activeElement;
+      var host = document.createElement("div");
+      host.id = "forlab-dialog";
+      document.body.appendChild(host);
+      var sh = host.attachShadow({ mode: "open" });
+      var SURFACE = "var(--t-surface,var(--surface-strong,var(--surface,#fff)))", TEXT = "var(--t-text,var(--ink,var(--text,#122033)))";
+      var MUTED = "var(--t-muted,var(--muted,#64748b))", LINE = "var(--t-line,var(--line,var(--border,rgba(18,32,51,.16))))";
+      var ACCENT = "var(--t-accent,var(--accent,var(--blue,#2878f0)))", ON = "var(--t-on-accent,var(--on-accent,#fff))", BAD = "var(--t-bad,var(--bad,var(--danger,#b93a48)))";
+      sh.innerHTML =
+        "<style>:host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
+        "dialog{width:min(400px,calc(100vw - 32px));margin:auto;padding:22px;border:1px solid " + LINE + ";border-radius:14px;background:" + SURFACE + ";color:" + TEXT + ";box-shadow:0 24px 70px rgba(0,0,0,.35)}" +
+        "dialog::backdrop{background:rgba(10,14,25,.5)}" +
+        "h2{margin:0 0 6px;font-size:17px;line-height:1.3}p{margin:0;font-size:14.5px;line-height:1.5;color:" + MUTED + "}" +
+        ".row{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:20px}" +
+        "button{border:1px solid " + LINE + ";background:transparent;color:" + TEXT + ";border-radius:9px;padding:9px 16px;font-size:14px;font-weight:650;cursor:pointer}" +
+        "button:focus-visible{outline:2px solid " + ACCENT + ";outline-offset:2px}" +
+        ".yes{background:" + ACCENT + ";border-color:transparent;color:" + ON + "}" +
+        ".yes.danger{background:" + BAD + ";color:" + SURFACE + "}" +
+        "@media(prefers-reduced-motion:no-preference){dialog[open]{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}" +
+        "</style><dialog aria-labelledby='dt' aria-describedby='dm'><h2 id='dt'></h2><p id='dm'></p><div class='row'><button class='no' type='button'></button><button class='yes' type='button'></button></div></dialog>";
+      var dlg = sh.querySelector("dialog"), yes = sh.querySelector(".yes"), no = sh.querySelector(".no");
+      sh.querySelector("h2").textContent = o.title || "Are you sure?";
+      sh.querySelector("p").textContent = o.message || "";
+      yes.textContent = o.confirmLabel || "OK";
+      no.textContent = o.cancelLabel || "Cancel";
+      if (o.danger) yes.classList.add("danger");
+      var finished = false;
+      function done(v) {
+        if (finished) return;
+        finished = true;
+        try { dlg.close(); } catch (e) { /* already closed */ }
+        host.remove();
+        if (before && before.focus) { try { before.focus(); } catch (e) { /* element gone */ } }
+        resolve(v);
+      }
+      yes.addEventListener("click", function () { done(true); });
+      no.addEventListener("click", function () { done(false); });
+      dlg.addEventListener("cancel", function (e) { e.preventDefault(); done(false); });
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) done(false); });
+      dlg.showModal();
+      (o.danger ? no : yes).focus();
+    });
+  }
+  window.ForlabUI = { confirm: confirmBox };
+
   /* ---------------------------------------------------------------- settings panel */
   var ui = null;
   function update(change) {

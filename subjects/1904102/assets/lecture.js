@@ -129,7 +129,10 @@
     hash: '<path d="M9 4.5L7.5 19.5M16.5 4.5L15 19.5M4.5 9.5h15M4 14.5h15"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-    plus: '<path d="M12 5.5v13M5.5 12h13"/>'
+    plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+    up: '<path d="M6 14.5l6-6 6 6"/>',
+    down: '<path d="M6 9.5l6 6 6-6"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>'
   };
   var EMOJI = {
     "📚": "book", "✅": "check", "💻": "laptop", "⌨": "keyboard", "🪟": "window", "📖": "doc", "🎓": "cap", "💬": "chat", "💼": "case",
@@ -757,6 +760,7 @@
     var bar = h("header", "bar");
     bar.innerHTML = "<div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
       "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>English for Computing</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<button class='bar-btn' id='findBtn' type='button' aria-expanded='false' aria-controls='findBox' title='Find in this lecture ( / )'>" + svg("search") + "<span class='hide-s'>Find</span></button>" +
       "<button class='bar-btn' id='menuBtn' type='button' aria-expanded='false' aria-controls='side'>" + svg("menu") + "Contents</button>" +
       "<a class='bar-btn hide-s' href='../'>All lectures</a></div><div class='bar-progress'><span id='prog'></span></div>";
     add(app, bar);
@@ -1036,6 +1040,184 @@
     window.addEventListener("resize", function () { if (cur) place(cur); });
   }
 
+  /* a themed in-page dialog (theme.js); falls back to the browser's own if that script is missing */
+  function ask(o) { return window.ForlabUI ? window.ForlabUI.confirm(o) : Promise.resolve(window.confirm(o.message)); }
+
+  /* ------------------------------------------------------------------ find
+     Searches the text of this lecture and steps through the matches. A term that is not here is looked up
+     in the other lectures, whose content files are fetched once and read without being rendered. */
+  var LECTURE_CODES = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "4.1"];
+  function finder() {
+    var main = document.getElementById("main"), btn = document.getElementById("findBtn");
+    var box = h("div", "find");
+    box.id = "findBox"; box.hidden = true; box.setAttribute("role", "search");
+    box.innerHTML = "<div class='find-row'>" + svg("search") +
+      "<input type='search' placeholder='Find in this lecture' aria-label='Find in this lecture' autocomplete='off' spellcheck='false'>" +
+      "<span class='find-count' aria-live='polite'></span>" +
+      "<button type='button' data-f='prev' aria-label='Previous match'>" + svg("up") + "</button>" +
+      "<button type='button' data-f='next' aria-label='Next match'>" + svg("down") + "</button>" +
+      "<button type='button' data-f='close' aria-label='Close find'>" + svg("close") + "</button></div><div class='find-more' hidden></div>";
+    document.body.appendChild(box);
+    var input = box.querySelector("input"), count = box.querySelector(".find-count"), more = box.querySelector(".find-more");
+    var hits = [], cur = -1, term = "", timer = null, library = null, run = 0;
+
+    function plain(html) { var d = document.createElement("div"); d.innerHTML = html; return d.textContent; }
+    function unmark() {
+      each(main.querySelectorAll("mark.find-hit"), function (m) { var p = m.parentNode; p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); });
+      each(main.querySelectorAll(".find-note, .find-now"), function (e) { e.classList.remove("find-note", "find-now"); });
+      hits = []; cur = -1;
+    }
+    /* text the reader cannot see, or should not be shown early, is left out */
+    function skip(el) {
+      if (el.closest("svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, [hidden]")) return true;
+      var why = el.closest(".why");
+      if (why && !why.classList.contains("show")) return true;
+      return document.body.classList.contains("no-instr") && !!el.closest(".scene.is-extra, .block.is-instr");
+    }
+    function mark(q) {
+      unmark();
+      var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, null), nodes = [], node;
+      while ((node = walker.nextNode())) if (node.nodeValue.toLowerCase().indexOf(q) !== -1 && node.parentNode && !skip(node.parentNode)) nodes.push(node);
+      nodes.forEach(function (n) {
+        if (hits.length > 400) return;
+        var text = n.nodeValue.toLowerCase(), at = [], i = text.indexOf(q), made = [];
+        while (i !== -1) { at.push(i); i = text.indexOf(q, i + q.length); }
+        for (var j = at.length - 1; j >= 0; j--) {
+          var piece = n.splitText(at[j]);
+          piece.splitText(q.length);
+          var m = document.createElement("mark");
+          m.className = "find-hit";
+          piece.parentNode.replaceChild(m, piece);
+          m.appendChild(piece);
+          made.unshift(m);
+        }
+        hits = hits.concat(made);
+      });
+      /* a study note can hold the term even when the marked word does not */
+      each(main.querySelectorAll(".mn[data-note]"), function (m) {
+        if (skip(m) || m.querySelector("mark.find-hit")) return;
+        if (plain(m.dataset.note).toLowerCase().indexOf(q) !== -1) { m.classList.add("find-note"); hits.push(m); }
+      });
+      hits.sort(function (a, b) { return a === b ? 0 : (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1); });
+    }
+    function show(i) {
+      if (!hits.length) return;
+      if (cur >= 0 && hits[cur]) hits[cur].classList.remove("find-now");
+      cur = (i + hits.length) % hits.length;
+      var hit = hits[cur];
+      if (!hit.isConnected) { search(); return; }
+      /* bring the match into view even when it sits in a closed answer, an unplayed dialogue or a hidden definition */
+      var answer = hit.closest(".reveal-a"), item = answer && answer.closest(".reveal-item");
+      if (item && !item.classList.contains("open")) item.click();
+      var chat = hit.closest(".chat");
+      if (chat) each(chat.children, function (b) { b.classList.add("show"); });
+      var card = hit.closest(".gcard");
+      if (card && card.parentNode.classList.contains("test")) card.classList.add("open");
+      hit.classList.add("find-now");
+      hit.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+      count.textContent = (cur + 1) + " of " + hits.length;
+    }
+
+    /* the other lectures, as plain text per section */
+    function strip(s) { return String(s).replace(/\[\[([\s\S]+?)::([\s\S]+?)\]\]/g, "$1 $2"); }
+    function collect(v, key) {
+      if (typeof v === "string") return plain(strip(v)) + " ";
+      if (Array.isArray(v)) {
+        if (key === "lines") return v.map(function (line) { return line.map(function (tok) { return tok[0]; }).join(""); }).join(" ") + " ";
+        if (key === "parts") return v.map(function (p) { return p[0]; }).join(" ") + " ";
+        return v.map(function (x) { return collect(x, key); }).join("");
+      }
+      if (v && typeof v === "object") return Object.keys(v).map(function (k) { return /^(t|tone|icon|k|color|style|cta|answer|cols|plus|key)$/.test(k) ? "" : collect(v[k], k); }).join("");
+      return "";
+    }
+    function loadLibrary() {
+      if (library) return library;
+      library = Promise.all(LECTURE_CODES.filter(function (c) { return c !== L.code; }).map(function (code) {
+        var dir = "../lecture-" + code.replace(".", "-") + "/";
+        return fetch(dir + "content.js").then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); }).then(function (src) {
+          var w = {};
+          new Function("window", src)(w);
+          return { code: code, dir: dir, short: w.LECTURE.short, sections: w.LECTURE.scenes.map(function (s, i) {
+            var title = plain(strip(s.title));
+            return { n: i + 1, title: title, text: (title + " " + plain(strip(s.nav || "")) + " " + collect(s.blocks, "")).toLowerCase() };
+          }) };
+        }).catch(function () { return null; });
+      })).then(function (all) { return all.filter(Boolean); });
+      return library;
+    }
+    function elsewhere(q) {
+      var mine = ++run;
+      more.hidden = false;
+      more.innerHTML = "<p class='find-msg'>Looking in the other lectures…</p>";
+      loadLibrary().then(function (lib) {
+        if (mine !== run) return;
+        var out = "";
+        lib.forEach(function (lec) {
+          var secs = lec.sections.filter(function (s) { return s.text.indexOf(q) !== -1; });
+          if (!secs.length) return;
+          out += "<div class='find-lec'><b>Lecture " + lec.code + "</b><span>" + esc(lec.short) + "</span><ul>" +
+            secs.slice(0, 5).map(function (s) { return "<li><a href='" + lec.dir + "?find=" + encodeURIComponent(q) + "#s" + s.n + "'><i>" + pad(s.n) + "</i>" + esc(s.title) + "</a></li>"; }).join("") +
+            (secs.length > 5 ? "<li class='find-msg'>and " + (secs.length - 5) + " more sections</li>" : "") + "</ul></div>";
+        });
+        more.innerHTML = out ? "<p class='find-msg'>" + (hits.length ? "Also in other lectures" : "Found in other lectures") + "</p>" + out
+          : "<p class='find-msg'>" + (hits.length ? "Not in any other lecture." : "Not found in any lecture.") + "</p>";
+      });
+    }
+
+    function search() {
+      var q = input.value.trim().toLowerCase();
+      term = q; run++;
+      more.hidden = true; more.innerHTML = "";
+      if (q.length < 2) { unmark(); count.textContent = q ? "Type 2 letters or more" : ""; return; }
+      mark(q);
+      if (!hits.length) { count.textContent = "Not in this lecture"; elsewhere(q); return; }
+      /* start from the first match at or below the top of the screen */
+      var first = 0;
+      for (var i = 0; i < hits.length; i++) if (hits[i].getBoundingClientRect().bottom > 70) { first = i; break; }
+      show(first);
+      more.hidden = false;
+      more.innerHTML = "<button type='button' class='find-else' data-f='else'>Search the other lectures too</button>";
+    }
+    function open(q) {
+      box.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      if (q != null) input.value = q;
+      input.focus(); input.select();
+      if (input.value.trim()) search();
+    }
+    function close() {
+      box.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      clearTimeout(timer); run++;
+      unmark();
+      count.textContent = ""; more.hidden = true; more.innerHTML = "";
+    }
+
+    btn.addEventListener("click", function () { if (box.hidden) open(); else { close(); btn.focus(); } });
+    input.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(search, 180); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); if (input.value.trim().toLowerCase() !== term) search(); else show(cur + (e.shiftKey ? -1 : 1)); }
+    });
+    /* Escape closes the box from anywhere inside it, not only from the text field */
+    box.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); btn.focus(); } });
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-f]") : null;
+      if (!b) return;
+      if (b.dataset.f === "close") { close(); btn.focus(); }
+      else if (b.dataset.f === "else") elsewhere(term);
+      else show(cur + (b.dataset.f === "prev" ? -1 : 1));
+    });
+    document.addEventListener("keydown", function (e) {
+      var t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+      if ((e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); open(); }
+    });
+
+    /* arriving from another lecture's results: ../lecture-2-1/?find=term#s6 */
+    var asked = null;
+    try { asked = new URLSearchParams(location.search).get("find"); } catch (e) { asked = null; }
+    if (asked) setTimeout(function () { open(asked); }, 450);
+  }
+
   /* ------------------------------------------------------------------ progress, contents, motion */
   function countUp(el) {
     var to = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec, 10) || 0, suf = el.dataset.suffix || "";
@@ -1078,6 +1260,7 @@
       el("pQuiz").textContent = q ? "best " + q.best + " / " + q.total + " · " + q.attempts + (q.attempts === 1 ? " attempt" : " attempts") : "not taken yet";
       var need = Math.ceil(L.quiz.length * PASS);
       el("pStatus").className = "pstatus" + (st.done ? " done" : "");
+      el("pBar").parentNode.classList.toggle("done", st.done);
       el("pStatus").textContent = st.done ? "Lecture completed." : "To complete: read every section and score " + need + " or more in the quiz.";
     }
     onProgress = paint;
@@ -1183,10 +1366,12 @@
     window.addEventListener("forlab:progress", function () { state = load(); paintSeen(); });
 
     document.getElementById("resetBtn").addEventListener("click", function () {
-      if (!window.confirm("Reset your reading, practice and quiz progress for Lecture " + L.code + "?")) return;
-      /* a dated reset, so it also clears what the user's other devices hold */
-      state = { items: {}, resetAt: Date.now(), last: 0 };
-      save();
+      ask({ title: "Reset Lecture " + L.code + "?", message: "Your reading, practice and quiz progress for this lecture will be cleared.", confirmLabel: "Reset lecture", danger: true }).then(function (yes) {
+        if (!yes) return;
+        /* a dated reset, so it also clears what the user's other devices hold */
+        state = { items: {}, resetAt: Date.now(), last: 0 };
+        save();
+      });
     });
 
     /* resume where the reader stopped */
@@ -1201,6 +1386,7 @@
   build();
   popovers();
   wire();
+  finder();
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");
 })();
