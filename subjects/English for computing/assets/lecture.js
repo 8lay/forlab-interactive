@@ -13,8 +13,36 @@
     get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: page still works */ } }
   };
-  var state = store.get(KEY + ":state", { seen: [], last: 0 });
-  if (!state || !state.seen) state = { seen: [], last: 0 };
+  /* One progress record per lecture:
+     seen     indexes of the sections marked as read
+     last     index of the section the reader was in most recently
+     practice results of the in-lecture exercises, by item id (1 = correct, 0 = not)
+     quiz     { best, last, attempts, total } for the final quiz
+     The remaining fields are totals derived on every save, so the lecture list can show progress without loading the lecture. */
+  var PASS = 0.8;
+  var REQUIRED = L.scenes.map(function (s, i) { return i; }).filter(function (i) { return !L.scenes[i].extra; });
+  var practiceTotal = 0, CTX = "";
+  function blank() { return { seen: [], last: 0, practice: {}, quiz: null }; }
+  var state = store.get(KEY + ":state", null);
+  if (!state || !state.seen) state = blank();
+  if (!state.practice) state.practice = {};
+  if (state.quiz && state.quiz.total !== L.quiz.length) state.quiz = null; /* the quiz changed since that attempt */
+  function stats() {
+    var reqSeen = REQUIRED.filter(function (i) { return state.seen.indexOf(i) !== -1; }).length;
+    var pDone = 0, pOk = 0;
+    Object.keys(state.practice).forEach(function (k) { pDone++; if (state.practice[k]) pOk++; });
+    var passed = !!state.quiz && state.quiz.best / state.quiz.total >= PASS;
+    return { req: REQUIRED.length, reqSeen: reqSeen, pTotal: practiceTotal, pDone: pDone, pOk: pOk, passed: passed, done: reqSeen === REQUIRED.length && passed };
+  }
+  var onProgress = function () {};
+  function save() {
+    var st = stats();
+    state.req = st.req; state.reqSeen = st.reqSeen; state.pTotal = st.pTotal; state.pOk = st.pOk; state.done = st.done; state.at = Date.now();
+    store.set(KEY + ":state", state);
+    store.set("forlab:efc:last", { code: L.code, section: state.last, at: state.at });
+    onProgress(st);
+  }
+  function record(id, ok) { state.practice[id] = ok ? 1 : 0; save(); }
 
   /* ------------------------------------------------------------------ icons */
   var P = {
@@ -296,6 +324,8 @@
 
   /* choose-an-option practice with instant feedback */
   B.pick = function (b) {
+    var ctx = CTX;
+    practiceTotal += b.items.length;
     var wrap = h("div");
     var list = h("div", "pick-list");
     add(wrap, list);
@@ -315,6 +345,7 @@
           why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Not quite.</b> ") + (it.why || ""));
           why.classList.add("show");
           count(ok);
+          record(ctx + "." + i, ok);
         });
         add(opts, btn);
       });
@@ -328,6 +359,8 @@
   /* type-the-answer practice */
   function norm(s) { return s.toLowerCase().replace(/[‘’]/g, "'").replace(/[.\s]+$/g, "").replace(/\s+/g, " ").trim(); }
   B.type = function (b) {
+    var ctx = CTX;
+    practiceTotal += b.items.length;
     var wrap = h("div");
     var list = h("div", "pick-list");
     add(wrap, list);
@@ -352,6 +385,7 @@
           why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Answer: " + it.answers[0] + ".</b> ") + (it.why || ""));
           why.classList.add("show");
           count(ok);
+          record(ctx + "." + i, ok);
         } else {
           void inp.offsetWidth; inp.classList.add("wrong");
         }
@@ -722,9 +756,12 @@
     }
     var sw2 = h("label", "switch", "<input type='checkbox' id='notesSw' checked><span class='tr'></span><span><b>Study notes</b>Highlight words that carry a note.</span>");
     add(tools, sw2);
-    var meta = h("div", "side-meta", "<span id='seenCount'></span> · <button type='button' id='resetBtn'>reset progress</button>");
-    add(tools, meta);
     add(side, tools);
+    var panel = h("div", "prog-panel",
+      "<h2>Your progress</h2><div class='pbar' aria-hidden='true'><span id='pBar'></span></div>" +
+      "<dl><dt>Sections</dt><dd id='pSec'></dd><dt>Practice</dt><dd id='pPrac'></dd><dt>Quiz</dt><dd id='pQuiz'></dd></dl>" +
+      "<p id='pStatus' class='pstatus'></p><button type='button' id='resetBtn'>Reset progress for this lecture</button>");
+    add(side, panel);
 
     var main = h("main");
     main.id = "main";
@@ -756,12 +793,19 @@
       var top = h("div", "scene-top rv", "<span class='scene-num'>" + pad(i + 1) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
         (L.guide && s.extra ? "<span class='tag-extra'>Not in the Quiz 1 guide</span>" : ""));
       add(sec, top, h("h2", "rv", s.title));
-      s.blocks.forEach(function (b) {
+      s.blocks.forEach(function (b, j) {
         if (!B[b.t]) throw new Error("Unknown block type: " + b.t);
         var wrap = h("div", "block");
+        CTX = i + "." + j;
         add(wrap, B[b.t](b));
         add(sec, wrap);
       });
+      var end = h("div", "sec-end");
+      var mark = button("mark", ""); mark.dataset.i = i;
+      var nextI = i + 1 < L.scenes.length ? "#s" + (i + 2) : "#quiz";
+      var cont = h("a", "next", (i + 1 < L.scenes.length ? "Next section" : "Final quiz") + svg("arrow")); cont.href = nextI; cont.dataset.next = i;
+      add(end, mark, cont);
+      add(sec, end);
       add(main, sec);
     });
 
@@ -883,9 +927,11 @@
       nx.href = L.next ? L.next.href : "../";
       add(end, nx);
       add(slot, end);
-      var best = store.get(KEY, -1);
-      if (score > best) store.set(KEY, score);
-      store.set(KEY + ":total", Q.length);
+      var qz = state.quiz || { best: 0, attempts: 0, total: Q.length };
+      qz.best = Math.max(qz.best, score); qz.last = score; qz.attempts++; qz.total = Q.length;
+      state.quiz = qz;
+      save();
+      if (score / Q.length < PASS) add(slot, h("p", "qhint", "To complete this lecture you need " + Math.ceil(Q.length * PASS) + " or more out of " + Q.length + "."));
     }
 
     document.addEventListener("keydown", function (e) {
@@ -981,14 +1027,43 @@
   function wire() {
     var body = document.body;
     var links = document.querySelectorAll(".toc a");
-    var seenCount = document.getElementById("seenCount");
+    var marks = document.querySelectorAll(".sec-end .mark");
+    var el = function (id) { return document.getElementById(id); };
+    var offByHand = {};
 
-    function paintSeen() {
-      each(links, function (a) { if (a.dataset.i !== "quiz") a.classList.toggle("seen", state.seen.indexOf(+a.dataset.i) !== -1); });
-      var vis = visible();
-      var n = vis.filter(function (i) { return state.seen.indexOf(i) !== -1; }).length;
-      seenCount.textContent = n + " of " + vis.length + " sections read";
+    function isSeen(i) { return state.seen.indexOf(i) !== -1; }
+    function setSeen(i, on) {
+      var at = state.seen.indexOf(i);
+      if (on && at === -1) state.seen.push(i);
+      else if (!on && at !== -1) state.seen.splice(at, 1);
+      else return;
+      save();
     }
+    function paint(st) {
+      each(links, function (a) { if (a.dataset.i !== "quiz") a.classList.toggle("seen", isSeen(+a.dataset.i)); else a.classList.toggle("seen", st.passed); });
+      each(marks, function (m) {
+        var on = isSeen(+m.dataset.i);
+        m.classList.toggle("on", on);
+        m.setAttribute("aria-pressed", on ? "true" : "false");
+        m.innerHTML = svg("check") + (on ? "Read" : "Mark as read");
+      });
+      var optional = L.scenes.length - st.req;
+      el("pBar").style.transform = "scaleX(" + (st.req ? st.reqSeen / st.req : 0) + ")";
+      el("pSec").textContent = st.reqSeen + " / " + st.req + (optional ? " (+" + optional + " optional)" : "");
+      el("pPrac").textContent = st.pTotal ? st.pOk + " / " + st.pTotal : "none in this lecture";
+      el("pQuiz").textContent = state.quiz ? "best " + state.quiz.best + " / " + state.quiz.total + " · " + state.quiz.attempts + (state.quiz.attempts === 1 ? " attempt" : " attempts") : "not taken yet";
+      var need = Math.ceil(L.quiz.length * PASS);
+      el("pStatus").className = "pstatus" + (st.done ? " done" : "");
+      el("pStatus").textContent = st.done ? "Lecture completed." : "To complete: read every section and score " + need + " or more in the quiz.";
+    }
+    onProgress = paint;
+    var paintSeen = function () { paint(stats()); };
+    each(marks, function (m) {
+      m.addEventListener("click", function () { var i = +m.dataset.i, on = !isSeen(i); if (!on) offByHand[i] = true; setSeen(i, on); });
+    });
+    each(document.querySelectorAll(".sec-end .next"), function (a) {
+      a.addEventListener("click", function () { var i = +a.dataset.next; if (!offByHand[i]) setSeen(i, true); });
+    });
     function setNow(key) {
       each(links, function (a) { var on = a.dataset.i === String(key); a.classList.toggle("now", on); if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
     }
@@ -1015,13 +1090,26 @@
           if (id === "quiz") { setNow("quiz"); return; }
           var i = +en.target.dataset.i;
           setNow(i);
-          if (state.seen.indexOf(i) === -1) state.seen.push(i);
-          state.last = i; state.total = L.scenes.length;
-          store.set(KEY + ":state", state);
-          paintSeen();
+          current = i;
+          if (state.last !== i) { state.last = i; save(); }
+          tryMark(i);
         });
       }, { rootMargin: "-40% 0px -55% 0px" });
       each(document.querySelectorAll(".scene, .quiz-sec"), function (s) { spy.observe(s); });
+
+      /* A section counts as read once its end has been on screen and the reader has spent a few seconds in it.
+         Scrolling straight past does not count; the button at the end of each section overrides either way. */
+      var endSeen = {}, dwell = {}, current = -1, DWELL = 5;
+      var tryMark = function (i) { if (endSeen[i] && (dwell[i] || 0) >= DWELL && !offByHand[i] && !isSeen(i)) setSeen(i, true); };
+      var ends = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { var i = +en.target.querySelector(".mark").dataset.i; endSeen[i] = true; tryMark(i); } });
+      });
+      each(document.querySelectorAll(".sec-end"), function (e) { ends.observe(e); });
+      setInterval(function () {
+        if (document.hidden || current < 0) return;
+        dwell[current] = (dwell[current] || 0) + 1;
+        tryMark(current);
+      }, 1000);
     }
 
     /* reading progress */
@@ -1059,9 +1147,9 @@
     notesSw.addEventListener("change", function () { body.classList.toggle("notes-off", !notesSw.checked); store.set("forlab:efc:notes", notesSw.checked); });
 
     document.getElementById("resetBtn").addEventListener("click", function () {
-      state = { seen: [], last: 0 };
-      store.set(KEY + ":state", state);
-      paintSeen();
+      if (!window.confirm("Reset your reading, practice and quiz progress for Lecture " + L.code + "?")) return;
+      state = blank();
+      save();
     });
 
     /* resume where the reader stopped */
