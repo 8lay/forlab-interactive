@@ -1,24 +1,127 @@
-/* Forlab interactive lecture engine. Each lecture page defines window.LECTURE (content.js) and this file renders it. */
+/* Forlab lecture engine.
+   Each lecture page loads its own content.js (which sets window.LECTURE) and then this file, which renders it.
+   Inline study notes are written in content as [[visible text::note text]]. */
 (function () {
   "use strict";
   var L = window.LECTURE;
   var app = document.getElementById("app");
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var KEY = "forlab:efc:" + L.code;
 
+  /* ------------------------------------------------------------------ storage */
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: page still works */ } }
+  };
+  var state = store.get(KEY + ":state", { seen: [], last: 0 });
+  if (!state || !state.seen) state = { seen: [], last: 0 };
+
+  /* ------------------------------------------------------------------ icons */
+  var P = {
+    book: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M9 8h6M9 12h6"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
+    code: '<path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/>',
+    window: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.5h17"/>',
+    doc: '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 12h5M10 16h5"/>',
+    cap: '<path d="M3 9.5l9-4.5 9 4.5-9 4.5z"/><path d="M7 12v4.5c2.8 2 7.2 2 10 0V12"/>',
+    chat: '<path d="M5 5.5h14v10h-8l-4 3.5v-3.5H5z"/>',
+    case: '<rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="M9 8V5.5h6V8"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    cut: '<circle cx="7" cy="7" r="2.5"/><circle cx="7" cy="17" r="2.5"/><path d="M9 8.5L20 17M9 15.5L20 7"/>',
+    repeat: '<path d="M5 11V9a3 3 0 0 1 3-3h10M15 3l3 3-3 3M19 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3"/>',
+    question: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.1 1-1.1 1.8M12 16.6v.1"/>',
+    user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5"/>',
+    users: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.6-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.3"/><path d="M16.5 14.5c2.3.1 3.6 1.4 4 4"/>',
+    home: '<path d="M4 11l8-6.5 8 6.5M6.5 9.5v10h11v-10"/>',
+    exit: '<path d="M10 4.5H5.5v15H10M14 8l4 4-4 4M9.5 12H18"/>',
+    bulb: '<path d="M12 3.5a5.5 5.5 0 0 0-3.4 9.8c.6.5.9 1.2.9 2v.7h5v-.7c0-.8.3-1.5.9-2A5.5 5.5 0 0 0 12 3.5zM9.8 19.5h4.4"/>',
+    warn: '<path d="M12 4.5l8.5 14.5h-17z"/><path d="M12 10v4M12 16.4v.1"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/>',
+    pencil: '<path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"/>',
+    list: '<path d="M9 7h10M9 12h10M9 17h10M5 7h.1M5 12h.1M5 17h.1"/>',
+    tag: '<path d="M4 4.5h7.5l8 8-7 7-8-8z"/><circle cx="8" cy="8.5" r="1.2"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5V6M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6"/>',
+    pin: '<path d="M12 21s6-5.6 6-10.5a6 6 0 0 0-12 0C6 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/>',
+    star: '<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z"/>',
+    shield: '<path d="M12 3.5l7 2.5v5.5c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6z"/>',
+    headset: '<path d="M5 14v-2a7 7 0 0 1 14 0v2"/><rect x="3.5" y="13" width="3.5" height="5.5" rx="1.2"/><rect x="17" y="13" width="3.5" height="5.5" rx="1.2"/>',
+    db: '<ellipse cx="12" cy="6.5" rx="7" ry="2.8"/><path d="M5 6.5v11c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-11M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>',
+    net: '<rect x="9.5" y="3.5" width="5" height="4.5" rx="1"/><rect x="3.5" y="16" width="5" height="4.5" rx="1"/><rect x="15.5" y="16" width="5" height="4.5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
+    chart: '<path d="M4.5 19.5h15M7.5 16v-4M12 16V7M16.5 16v-6"/>',
+    bug: '<ellipse cx="12" cy="13.5" rx="4.5" ry="5.5"/><path d="M9.5 8.5a2.5 2.5 0 0 1 5 0M3.5 13h4M16.5 13h4M5 7.5l3 2.5M19 7.5l-3 2.5M5 19.5l3-2.5M19 19.5l-3-2.5"/>',
+    wrench: '<path d="M15 4.5a4.5 4.5 0 0 0-4.3 5.9L4.5 16.6v2.9h2.9l6.2-6.2A4.5 4.5 0 0 0 19.5 9l-3 3-2.5-2.5 3-3A4.5 4.5 0 0 0 15 4.5z"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    chip: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"/>',
+    drive: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 14.5h16M16.5 17h.1"/>',
+    plug: '<path d="M9 3.5v5M15 3.5v5M6.5 8.5h11v3a5.5 5.5 0 0 1-11 0zM12 17v3.5"/>',
+    printer: '<path d="M7 9V4.5h10V9"/><rect x="4" y="9" width="16" height="7.5" rx="1.5"/><path d="M7 14h10v5.5H7z"/>',
+    keyboard: '<rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M7 10.5h.1M11 10.5h.1M15 10.5h.1M8 14h8"/>',
+    monitor: '<rect x="3.5" y="4.5" width="17" height="11.5" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
+    sound: '<path d="M4.5 10v4h3l4.5 3.5v-11L7.5 10zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    ruler: '<rect x="3" y="8.5" width="18" height="7" rx="1"/><path d="M7 8.5v3M11 8.5v3M15 8.5v3"/>',
+    compare: '<path d="M12 4v16M5 20h14M5 8h14M5 8l-2 6h4zM19 8l-2 6h4z"/>',
+    trophy: '<path d="M8 4.5h8v5a4 4 0 0 1-8 0zM8 6H5c0 2.5 1.2 4 3 4.5M16 6h3c0 2.5-1.2 4-3 4.5M12 13.5V17M8.5 20h7"/>',
+    phone: '<rect x="7.5" y="3.5" width="9" height="17" rx="2"/><path d="M11 17.5h2"/>',
+    folder: '<path d="M3.5 6.5h6l2 2.5h9v10.5h-17z"/>',
+    play: '<path d="M8 5.5l10 6.5-10 6.5z"/>',
+    layers: '<path d="M12 4l8.5 4.5L12 13 3.5 8.5zM3.5 12.5L12 17l8.5-4.5"/>',
+    search: '<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5l4.5 4.5"/>',
+    lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    save: '<path d="M5 4.5h11l3.5 3.5v11.5H5z"/><path d="M8 4.5V9h7V4.5M8 19.5v-6h8v6"/>',
+    block: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+    wifi: '<path d="M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10 16.5a3 3 0 0 1 4 0M12 19.5v.1"/>',
+    formula: '<path d="M9.5 3.5h5M10 3.5v6L5 18.5a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9.5v-6M7.5 15h9"/>',
+    bolt: '<path d="M13 3.5L5.5 13.5H12l-1 7 7.5-10H12z"/>',
+    hash: '<path d="M9 4.5L7.5 19.5M16.5 4.5L15 19.5M4.5 9.5h15M4 14.5h15"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
+  };
+  var EMOJI = {
+    "📚": "book", "✅": "check", "💻": "laptop", "⌨": "keyboard", "🪟": "window", "📖": "doc", "🎓": "cap", "💬": "chat", "💼": "case",
+    "👉": "arrow", "✂": "cut", "🔁": "repeat", "❓": "question", "🧑‍💻": "code", "🙂": "user", "🚪": "exit", "🏠": "home",
+    "🔒": "lock", "💾": "save", "🔄": "repeat", "⛔": "block", "📡": "wifi", "⚙": "gear", "🖥": "monitor", "🧩": "grid", "🔗": "link",
+    "🗣": "sound", "🎧": "headset", "🗄": "db", "🛡": "shield", "📊": "chart", "🐞": "bug", "🖧": "net", "🌐": "globe", "🛠": "wrench",
+    "🤝": "users", "🌟": "star", "🙋": "user", "🔍": "search", "👋": "chat", "☑": "check", "🧠": "bulb", "⚡": "bolt", "🔌": "plug",
+    "🖨": "printer", "✍": "pencil", "🏷": "tag", "📍": "pin", "✨": "star", "🧪": "formula", "💡": "bulb", "⚠": "warn", "ℹ": "info",
+    "📝": "list", "⏱": "clock", "📏": "ruler", "⚖": "compare", "🏆": "trophy", "🔊": "sound", "🔧": "wrench", "📁": "folder",
+    "▶": "play", "📱": "phone", "🔢": "hash", "🔤": "Aa", "🔠": "Aa", "★": "star", "✓": "check"
+  };
+  function svg(name) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (P[name] || P.info) + "</svg>"; }
+  function ico(x) {
+    if (x == null || x === "") return "";
+    var k = String(x).replace(/️/g, "");
+    if (P[k]) return svg(k);
+    var m = EMOJI[k];
+    if (m) return P[m] ? svg(m) : m;
+    return k;
+  }
+
+  /* ------------------------------------------------------------------ helpers */
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function notes(html) {
+    if (typeof html !== "string" || html.indexOf("[[") === -1) return html;
+    return html.replace(/\[\[([\s\S]+?)::([\s\S]+?)\]\]/g, function (_, text, note) {
+      return '<span class="mn" tabindex="0" role="button" aria-label="' + esc(text.replace(/<[^>]+>/g, "")) + ' (study note)" data-note="' + esc(note) + '">' + text + "</span>";
+    });
+  }
   function h(tag, cls, html) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
-    if (html != null) e.innerHTML = html;
+    if (html != null) e.innerHTML = notes(html);
     return e;
   }
   function add(parent) {
     for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]);
     return parent;
   }
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
   function stagger(nodes, step, base) {
-    Array.prototype.forEach.call(nodes, function (n, i) {
+    each(nodes, function (n, i) {
       n.classList.add("rv");
-      n.style.setProperty("--d", Math.min((base || 0) + i * (step || 80), 900) + "ms");
+      n.style.setProperty("--d", Math.min((base || 0) + i * (step || 60), 600) + "ms");
     });
   }
   function bullets(items) {
@@ -26,18 +129,18 @@
     items.forEach(function (t) { add(ul, h("li", null, t)); });
     return ul;
   }
-  function slug(s) { return s.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function button(cls, html) { var b = h("button", cls, html); b.type = "button"; return b; }
 
   /* ------------------------------------------------------------------ blocks */
   var B = {};
 
   B.p = function (b) { return h("p", "lead rv", b.html); };
   B.sub = function (b) { var d = h("div", "rv"); add(d, h("h3", "sub", b.html)); if (b.hint) add(d, h("p", "hint", b.hint)); return d; };
-  B.list = function (b) { var ul = bullets(b.items); stagger(ul.children, 70); return ul; };
+  B.list = function (b) { var ul = bullets(b.items); stagger(ul.children, 50); return ul; };
   B.chips = function (b) {
-    var d = h("div", "chips");
+    var d = h("div", "chips rv");
     b.items.forEach(function (t) { add(d, h("span", "chip", t)); });
-    stagger(d.children, 45);
     return d;
   };
 
@@ -46,7 +149,7 @@
     b.items.forEach(function (c) {
       var card = h("div", "card" + (c.tone ? " t-" + c.tone : ""));
       var head = h("div", "card-head");
-      if (c.icon) add(head, h("div", "ico", c.icon));
+      if (c.icon) add(head, h("div", "ico", ico(c.icon)));
       add(head, h("h3", null, c.title));
       add(card, head);
       if (c.html) add(card, h("p", null, c.html));
@@ -54,7 +157,7 @@
       if (c.foot) add(card, h("p", null, c.foot));
       add(g, card);
     });
-    stagger(g.children, 90);
+    stagger(g.children, 70);
     return g;
   };
 
@@ -67,7 +170,7 @@
       add(d, big, h("p", null, s.html), s.src ? h("small", null, s.src) : null);
       add(g, d);
     });
-    stagger(g.children, 120);
+    stagger(g.children, 90);
     return g;
   };
 
@@ -81,12 +184,11 @@
       r.forEach(function (c) { add(row, h("td", null, c)); });
       add(tb, row);
     });
-    stagger(tb.children, 60, 150);
     add(t, th, tb); add(w, t);
     return w;
   };
 
-  var CALL = { tip: ["💡", ""], warn: ["⚠️", "warn"], info: ["ℹ️", "info"], teacher: ["🎓", "teacher"], todo: ["📝", "todo"] };
+  var CALL = { tip: ["bulb", ""], warn: ["warn", "warn"], info: ["info", "info"], teacher: ["cap", "teacher"], todo: ["list", "todo"], guide: ["pencil", "guide"] };
   B.callout = function (b) {
     var k = CALL[b.tone || "tip"];
     var d = h("div", "callout rv " + k[1]);
@@ -96,7 +198,7 @@
     if (b.steps) { var ol = h("ol"); b.steps.forEach(function (s) { add(ol, h("li", null, s)); }); add(body, ol); }
     if (b.list) add(body, bullets(b.list));
     if (b.foot) add(body, h("p", null, b.foot));
-    add(d, h("div", "ico", b.icon || k[0]), body);
+    add(d, h("div", "ico", ico(b.icon || k[0])), body);
     return d;
   };
 
@@ -104,10 +206,10 @@
     var g = h("div", "toasts");
     b.items.forEach(function (m) {
       var t = h("div", "toast");
-      add(t, h("div", "ico", m.icon || "💬"), h("div", null, m.text + (m.note ? "<small>" + m.note + "</small>" : "")));
+      add(t, h("div", "ico", ico(m.icon || "chat")), h("div", null, m.text + (m.note ? "<small>" + m.note + "</small>" : "")));
       add(g, t);
     });
-    stagger(g.children, 110);
+    stagger(g.children, 80);
     return g;
   };
 
@@ -118,7 +220,7 @@
     pre.setAttribute("data-inview", "in");
     b.lines.forEach(function (line, i) {
       var ln = h("span", "ln");
-      ln.style.setProperty("--d", i * 160 + "ms");
+      ln.style.setProperty("--d", i * 130 + "ms");
       line.forEach(function (tok) {
         var s = h("span", tok[1] ? "tk tk-" + tok[1] : "pl");
         s.textContent = tok[0];
@@ -130,20 +232,20 @@
     var lg = h("div", "legend");
     function focus(k, btn) {
       var on = btn.classList.contains("on");
-      Array.prototype.forEach.call(lg.children, function (x) { x.classList.remove("on"); });
-      Array.prototype.forEach.call(pre.querySelectorAll(".tk"), function (t) { t.classList.toggle("hot", !on && t.dataset.k === k); });
+      each(lg.children, function (x) { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); });
+      each(pre.querySelectorAll(".tk"), function (t) { t.classList.toggle("hot", !on && t.dataset.k === k); });
       pre.classList.toggle("focus", !on);
-      if (!on) btn.classList.add("on");
+      if (!on) { btn.classList.add("on"); btn.setAttribute("aria-pressed", "true"); }
     }
     b.legend.forEach(function (g) {
-      var btn = h("button");
-      btn.type = "button";
+      var btn = button();
+      btn.setAttribute("aria-pressed", "false");
       add(btn, h("span", "dot"), h("span", null, "<b>" + g.title + "</b><span class='tx'>" + g.html + "</span>"));
       btn.firstChild.style.background = g.color;
-      btn.addEventListener("click", function () { focus(g.k, btn); });
+      btn.addEventListener("click", function (e) { if (e.target.closest(".mn")) return; focus(g.k, btn); });
       add(lg, btn);
     });
-    stagger(lg.children, 90, 200);
+    stagger(lg.children, 70, 150);
     add(box, pre, lg);
     return box;
   };
@@ -152,30 +254,28 @@
   B.reveal = function (b) {
     var wrap = h("div");
     var list = h("div", "reveal-list");
+    var cta = b.cta || "Show answer";
     b.items.forEach(function (it, i) {
-      var btn = h("button", "reveal-item" + (b.style ? " " + b.style : ""));
-      btn.type = "button";
+      var btn = button("reveal-item" + (b.style ? " " + b.style : ""));
       btn.setAttribute("aria-expanded", "false");
-      var label = it.n != null ? it.n : (i + 1);
-      btn.innerHTML = "<div class='reveal-q'><span class='n'>" + label + "</span><span class='qt'>" + it.q + "</span><span class='tog'>" + (b.cta || "Show answer") + "</span></div>" +
-        "<div class='reveal-a'><div><div class='ans'>" + it.a + "</div></div></div>";
-      btn.addEventListener("click", function () {
+      var label = it.n != null ? ico(it.n) : (i + 1);
+      btn.innerHTML = notes("<span class='reveal-q'><span class='n'>" + label + "</span><span class='qt'>" + it.q + "</span><span class='tog'>" + cta + "</span></span>" +
+        "<span class='reveal-a'><span><span class='ans'>" + it.a + "</span></span></span>");
+      btn.addEventListener("click", function (e) {
+        if (e.target.closest(".mn")) return;
         var open = btn.classList.toggle("open");
         btn.setAttribute("aria-expanded", open ? "true" : "false");
-        btn.querySelector(".tog").textContent = open ? "Hide" : (b.cta || "Show answer");
+        btn.querySelector(".tog").textContent = open ? "Hide" : cta;
       });
       add(list, btn);
     });
-    stagger(list.children, 70);
+    stagger(list.children, 50);
     add(wrap, list);
     if (b.items.length > 2) {
-      var all = h("button", "reveal-all rv", "Reveal all");
-      all.type = "button";
+      var all = button("reveal-all rv", "Reveal all");
       all.addEventListener("click", function () {
         var anyClosed = list.querySelector(".reveal-item:not(.open)");
-        Array.prototype.forEach.call(list.children, function (x) {
-          if (!!anyClosed !== x.classList.contains("open")) x.click();
-        });
+        each(list.children, function (x) { if (!!anyClosed !== x.classList.contains("open")) x.click(); });
         all.textContent = anyClosed ? "Hide all" : "Reveal all";
       });
       add(wrap, all);
@@ -183,40 +283,55 @@
     return wrap;
   };
 
+  function tally(wrap, total) {
+    if (total < 3) return function () {};
+    var t = h("p", "tally"), done = 0, right = 0;
+    t.setAttribute("aria-live", "polite");
+    add(wrap, t);
+    return function (ok) {
+      done++; if (ok) right++;
+      t.innerHTML = "<b>" + right + "</b> of " + done + " correct" + (done === total ? (right === total ? " — all right." : " — reread the ones you missed.") : " · " + (total - done) + " to go");
+    };
+  }
+
   /* choose-an-option practice with instant feedback */
   B.pick = function (b) {
+    var wrap = h("div");
     var list = h("div", "pick-list");
+    add(wrap, list);
+    var count = tally(wrap, b.items.length);
     b.items.forEach(function (it, i) {
       var d = h("div", "pick-item");
-      add(d, h("p", "pq", "<span class='n'>" + (it.n != null ? it.n : i + 1) + "</span><span>" + it.q + "</span>"));
+      add(d, h("p", "pq", "<span class='n'>" + (it.n != null ? ico(it.n) : i + 1) + "</span><span>" + it.q + "</span>"));
       var opts = h("div", "opts");
       var why = h("div", "why", "<div><p></p></div>");
+      why.setAttribute("aria-live", "polite");
       it.options.forEach(function (o, oi) {
-        var btn = h("button", "opt", o);
-        btn.type = "button";
+        var btn = button("opt", o);
         btn.addEventListener("click", function () {
           var ok = oi === it.answer;
-          Array.prototype.forEach.call(opts.children, function (x, xi) {
-            x.disabled = true;
-            if (xi === it.answer) x.classList.add("correct");
-          });
+          each(opts.children, function (x, xi) { x.disabled = true; if (xi === it.answer) x.classList.add("correct"); });
           if (!ok) btn.classList.add("wrong");
-          why.querySelector("p").innerHTML = (ok ? "<b>Correct.</b> " : "<b>Not quite.</b> ") + (it.why || "");
+          why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Not quite.</b> ") + (it.why || ""));
           why.classList.add("show");
+          count(ok);
         });
         add(opts, btn);
       });
       add(d, opts, why);
       add(list, d);
     });
-    stagger(list.children, 70);
-    return list;
+    stagger(list.children, 50);
+    return wrap;
   };
 
   /* type-the-answer practice */
   function norm(s) { return s.toLowerCase().replace(/[‘’]/g, "'").replace(/[.\s]+$/g, "").replace(/\s+/g, " ").trim(); }
   B.type = function (b) {
+    var wrap = h("div");
     var list = h("div", "pick-list");
+    add(wrap, list);
+    var count = tally(wrap, b.items.length);
     b.items.forEach(function (it, i) {
       var d = h("div", "pick-item");
       add(d, h("p", "pq", "<span class='n'>" + (i + 1) + "</span><span>" + it.q + "</span>"));
@@ -225,16 +340,18 @@
       inp.type = "text"; inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("autocapitalize", "off");
       inp.setAttribute("aria-label", "Your answer for item " + (i + 1));
       inp.placeholder = b.placeholder || "Type your answer";
-      var check = h("button", "btn", "Check"); check.type = "button";
-      var show = h("button", "btn ghost", "Show"); show.type = "button";
+      var check = button("btn sm", "Check");
+      var show = button("btn sm ghost", "Show");
       var why = h("div", "why", "<div><p></p></div>");
+      why.setAttribute("aria-live", "polite");
       function done(ok, revealed) {
         inp.classList.remove("wrong", "correct");
         if (ok || revealed) {
           if (revealed) inp.value = it.answers[0];
           inp.classList.add("correct"); inp.disabled = true; check.disabled = true; show.disabled = true;
-          why.querySelector("p").innerHTML = (ok ? "<b>Correct.</b> " : "<b>Answer: " + it.answers[0] + ".</b> ") + (it.why || "");
+          why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Answer: " + it.answers[0] + ".</b> ") + (it.why || ""));
           why.classList.add("show");
+          count(ok);
         } else {
           void inp.offsetWidth; inp.classList.add("wrong");
         }
@@ -250,35 +367,52 @@
       add(d, row, why);
       add(list, d);
     });
-    stagger(list.children, 70);
-    return list;
+    stagger(list.children, 50);
+    return wrap;
   };
 
   B.flow = function (b) {
     var f = h("div", "flow rv");
+    function node(n, cls) {
+      var d = h("div", "node" + (cls || ""));
+      add(d, h("h3", null, (n.icon ? ico(n.icon) : "") + "<span>" + n.title + "</span>"));
+      d.insertAdjacentHTML("beforeend", notes(n.html));
+      return d;
+    }
     b.nodes.forEach(function (n, i) {
       if (i) add(f, h("div", "arrow"));
-      var d = h("div", "node" + (n.sys ? " sys" : ""));
-      add(d, h("h3", null, (n.icon ? "<span>" + n.icon + "</span>" : "") + n.title));
-      d.insertAdjacentHTML("beforeend", n.html);
-      add(f, d);
+      add(f, node(n, n.sys ? " sys" : ""));
     });
     if (b.under) {
       var u = h("div", "flow-under");
-      var d2 = h("div", "node");
-      add(d2, h("h3", null, (b.under.icon ? "<span>" + b.under.icon + "</span>" : "") + b.under.title));
-      d2.insertAdjacentHTML("beforeend", b.under.html);
-      add(u, h("div", "arrow v"), d2);
+      add(u, h("div", "arrow v"), node(b.under));
       add(f, u);
     }
     return f;
   };
 
+  /* a labelled chain of boxes and arrows, one or more rows */
+  B.chain = function (b) {
+    var w = h("div", "chain rv");
+    b.rows.forEach(function (r) {
+      var row = h("div", "chain-row");
+      if (r.label) add(row, h("b", "lbl", r.label));
+      var pair = null;
+      r.items.forEach(function (it) {
+        if (it.a != null) { pair = h("span", "cp"); add(pair, h("span", "ca" + (it.key ? " key" : ""), it.a)); add(row, pair); return; }
+        var node = h("span", "cn" + (it.tone ? " " + it.tone : ""), it.n + (it.sub ? "<small>" + it.sub + "</small>" : ""));
+        add(pair || row, node); pair = null;
+      });
+      add(w, row);
+    });
+    if (b.cap) add(w, h("p", "chain-cap", b.cap));
+    return w;
+  };
+
   B.builder = function (b) {
     var w = h("div", "builder");
     var keys = b.key || [["prefix", "prefix"], ["root / base word", "root"], ["suffix", "suffix"]];
-    var key = h("div", "bkey rv", keys.map(function (k) { return "<span class='bp " + k[1] + "' style='opacity:1;transform:none'>" + k[0] + "</span>"; }).join(""));
-    add(w, key);
+    add(w, h("div", "bkey rv", keys.map(function (k) { return "<span class='bp " + k[1] + "' style='opacity:1;transform:none'>" + k[0] + "</span>"; }).join("")));
     b.items.forEach(function (it) {
       var row = h("div", "brow");
       row.setAttribute("data-inview", "in");
@@ -286,12 +420,12 @@
       it.parts.forEach(function (p, i) {
         if (i) { var pl = h("span", "bplus", "+"); pl.style.setProperty("--d", t + "ms"); add(row, pl); }
         var s = h("span", "bp " + p[1], p[0]); s.style.setProperty("--d", t + "ms"); add(row, s);
-        t += 260;
+        t += 220;
       });
       if (it.result) {
         var eq = h("span", "beq", "="); eq.style.setProperty("--d", t + "ms");
-        var res = h("span", "bres", it.result); res.style.setProperty("--d", (t + 120) + "ms");
-        var mean = h("span", "bmean", it.meaning || ""); mean.style.setProperty("--d", (t + 380) + "ms");
+        var res = h("span", "bres", it.result); res.style.setProperty("--d", (t + 100) + "ms");
+        var mean = h("span", "bmean", it.meaning || ""); mean.style.setProperty("--d", (t + 300) + "ms");
         add(row, eq, res, mean);
       }
       add(w, row);
@@ -304,23 +438,21 @@
     var c = h("div", "chat");
     b.lines.forEach(function (ln) {
       var d = h("div", "bubble " + (ln[0] === b.right ? "b" : "a"));
-      d.innerHTML = "<b class='who'>" + ln[0] + "</b>" + ln[1];
+      d.innerHTML = notes("<b class='who'>" + ln[0] + "</b>" + ln[1]);
       add(c, d);
     });
     var timers = [];
     function play() {
       timers.forEach(clearTimeout); timers = [];
-      Array.prototype.forEach.call(c.children, function (x) { x.classList.remove("show"); });
-      Array.prototype.forEach.call(c.children, function (x, i) {
-        timers.push(setTimeout(function () { x.classList.add("show"); }, reduce ? 0 : 250 + i * 650));
-      });
+      each(c.children, function (x) { x.classList.remove("show"); });
+      each(c.children, function (x, i) { timers.push(setTimeout(function () { x.classList.add("show"); }, reduce ? 0 : 200 + i * 600)); });
     }
-    function all() { timers.forEach(clearTimeout); Array.prototype.forEach.call(c.children, function (x) { x.classList.add("show"); }); }
+    function all() { timers.forEach(clearTimeout); each(c.children, function (x) { x.classList.add("show"); }); }
     c._play = play;
     c.setAttribute("data-inview", "play");
     var ctl = h("div", "chat-ctl");
-    var r = h("button", "btn ghost", "↻ Replay"); r.type = "button"; r.addEventListener("click", play);
-    var s = h("button", "btn ghost", "Show all"); s.type = "button"; s.addEventListener("click", all);
+    var r = button("btn sm ghost", "Replay"); r.addEventListener("click", play);
+    var s = button("btn sm ghost", "Show all"); s.addEventListener("click", all);
     add(ctl, r, s);
     add(wrap, c, ctl);
     return wrap;
@@ -333,37 +465,36 @@
     return d;
   };
 
-  /* stack of layers (top = user, bottom = hardware) */
   B.layers = function (b) {
     var w = h("div", "layers");
     b.items.forEach(function (it, i) {
       if (i) add(w, h("div", "layer-link"));
       var d = h("div", "layer" + (it.tone ? " l-" + it.tone : ""));
-      add(d, h("div", "ico", it.icon || ""), h("div", null, "<b>" + it.title + "</b><span>" + it.html + "</span>"));
+      add(d, h("div", "ico", ico(it.icon)), h("div", null, "<b>" + it.title + "</b><span>" + it.html + "</span>"));
       d.style.setProperty("--w", (100 - (b.items.length - 1 - i) * 4) + "%");
       add(w, d);
     });
-    stagger(w.querySelectorAll(".layer"), 130);
+    stagger(w.querySelectorAll(".layer"), 100);
     return w;
   };
 
-  /* shared: list of names linked to parts of a picture */
+  /* shared: a list of names linked to parts of a picture */
   function linked(w, pic, items) {
     var list = h("div", "unit-list");
     function sel(k) {
       var already = w.dataset.sel === k;
       w.dataset.sel = already ? "" : k;
       w.classList.toggle("focus", !already);
-      Array.prototype.forEach.call(w.querySelectorAll("[data-k]"), function (x) { x.classList.toggle("on", !already && x.dataset.k === k); });
+      each(w.querySelectorAll("[data-k]"), function (x) { x.classList.toggle("on", !already && x.dataset.k === k); });
     }
     items.forEach(function (it) {
-      var btn = h("button", null, "<b>" + it.title + "</b><span>" + it.html + "</span>");
-      btn.type = "button"; btn.dataset.k = it.k;
-      btn.addEventListener("click", function () { sel(it.k); });
+      var btn = button(null, notes("<b>" + it.title + "</b><span>" + it.html + "</span>"));
+      btn.dataset.k = it.k;
+      btn.addEventListener("click", function (e) { if (e.target.closest(".mn")) return; sel(it.k); });
       add(list, btn);
     });
-    stagger(list.children, 60, 150);
-    Array.prototype.forEach.call(pic.querySelectorAll("[data-k]"), function (g) {
+    stagger(list.children, 50, 120);
+    each(pic.querySelectorAll("[data-k]"), function (g) {
       g.setAttribute("role", "button"); g.setAttribute("tabindex", "0");
       g.addEventListener("click", function (e) { e.stopPropagation(); sel(g.dataset.k); });
       g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); sel(g.dataset.k); } });
@@ -372,7 +503,24 @@
     return w;
   }
 
-  /* mock application window with a Print dialog box */
+  B.unit = function (b) {
+    var w = h("div", "unit rv");
+    var pic = h("div", null,
+      '<svg class="diagram" viewBox="0 0 600 440" role="img" aria-label="System unit (case), side view">' +
+      '<rect x="6" y="6" width="588" height="428" rx="14" fill="#efece3" stroke="#cfc9b8" stroke-width="2"/>' +
+      '<line x1="110" y1="95" x2="110" y2="122" stroke="#27364d" stroke-width="4"/>' +
+      '<g class="hs" data-k="mb"><rect class="shape" x="24" y="120" width="552" height="296" rx="8" fill="#2f6b4f"/><text x="566" y="404" text-anchor="end" fill="#fff">Motherboard</text></g>' +
+      '<g class="hs" data-k="psu"><rect class="shape" x="24" y="24" width="220" height="72" rx="6" fill="#465166"/><text x="134" y="65" text-anchor="middle" fill="#fff">Power supply unit (PSU)</text></g>' +
+      '<g class="hs" data-k="fan"><circle class="shape" cx="520" cy="62" r="42" fill="#8c95a6"/><g class="fan-blades" fill="#aab2c0"><ellipse cx="520" cy="40" rx="9" ry="20"/><ellipse cx="520" cy="84" rx="9" ry="20"/><ellipse cx="498" cy="62" rx="20" ry="9"/><ellipse cx="542" cy="62" rx="20" ry="9"/></g><circle cx="520" cy="62" r="17" fill="#5d6678"/><text x="520" y="66" text-anchor="middle" fill="#fff" style="font-size:12px">Fan</text></g>' +
+      '<g class="hs" data-k="ports"><rect class="shape" x="36" y="134" width="46" height="200" rx="4" fill="#8c93a8"/><text x="59" y="238" text-anchor="middle" fill="#fff">Ports</text></g>' +
+      '<g class="hs" data-k="cpu"><rect class="shape" x="128" y="146" width="136" height="122" rx="6" fill="#b9c0cd"/><text x="196" y="212" text-anchor="middle" fill="#122033">CPU + cooler</text></g>' +
+      '<g class="hs" data-k="ram"><rect x="296" y="138" width="78" height="150" fill="transparent"/><rect class="shape" x="300" y="140" width="12" height="130" fill="#1d3c6e"/><rect class="shape" x="319" y="140" width="12" height="130" fill="#1d3c6e"/><rect class="shape" x="338" y="140" width="12" height="130" fill="#1d3c6e"/><rect class="shape" x="357" y="140" width="12" height="130" fill="#1d3c6e"/><text x="335" y="290" text-anchor="middle" fill="#fff">RAM slots</text></g>' +
+      '<g class="hs" data-k="ssd"><rect class="shape" x="128" y="284" width="140" height="30" rx="4" fill="#c9a227"/><text x="198" y="304" text-anchor="middle" fill="#122033">M.2 SSD</text></g>' +
+      '<g class="hs" data-k="gpu"><rect class="shape" x="100" y="338" width="340" height="40" rx="5" fill="#2d3445"/><text x="270" y="363" text-anchor="middle" fill="#fff">Graphics card (GPU)</text></g>' +
+      "</svg><p class='cap'>System unit (case), side view. Select a part to find it.</p>");
+    return linked(w, pic, b.items);
+  };
+
   B.gui = function (b) {
     var w = h("div", "unit gui rv");
     var n = function (i) { return "<i class='gn'>" + i + "</i>"; };
@@ -402,28 +550,28 @@
     var w = h("div", "bits rv");
     var row = h("div", "bit-row");
     var out = h("div", "bit-out");
-    var state = (b.start || "00000000").split("").map(Number);
+    out.setAttribute("aria-live", "polite");
+    var st = (b.start || "00000000").split("").map(Number);
     function render() {
       var val = 0, parts = [];
-      state.forEach(function (s, i) { var pv = Math.pow(2, 7 - i); if (s) { val += pv; parts.push(pv); } });
-      Array.prototype.forEach.call(row.children, function (c, i) {
-        c.classList.toggle("on", !!state[i]);
-        c.querySelector(".bv").textContent = state[i];
-        c.setAttribute("aria-pressed", state[i] ? "true" : "false");
+      st.forEach(function (s, i) { var pv = Math.pow(2, 7 - i); if (s) { val += pv; parts.push(pv); } });
+      each(row.children, function (c, i) {
+        c.classList.toggle("on", !!st[i]);
+        c.querySelector(".bv").textContent = st[i];
+        c.setAttribute("aria-pressed", st[i] ? "true" : "false");
       });
       var hex = val.toString(16).toUpperCase(); if (hex.length < 2) hex = "0" + hex;
       out.innerHTML =
-        "<div><small>Binary</small><b class='mono'>" + state.join("").replace(/(....)(....)/, "$1 $2") + "<sub>2</sub></b></div>" +
-        "<div><small>Decimal</small><b class='mono'>" + val + "</b></div>" +
-        "<div><small>Hexadecimal</small><b class='mono'>0x" + hex + "</b></div>" +
-        "<div><small>Octal</small><b class='mono'>" + val.toString(8) + "<sub>8</sub></b></div>" +
-        "<p>" + (parts.length ? parts.join(" + ") + " = <b>" + val + "</b>" : "All bits are 0, so the value is <b>0</b>") + "</p>";
+        "<div><small>Binary</small><b>" + st.join("").replace(/(....)(....)/, "$1 $2") + "<sub>2</sub></b></div>" +
+        "<div><small>Decimal</small><b>" + val + "</b></div>" +
+        "<div><small>Hexadecimal</small><b>0x" + hex + "</b></div>" +
+        "<div><small>Octal</small><b>" + val.toString(8) + "<sub>8</sub></b></div>" +
+        "<p>" + (parts.length ? parts.join(" + ") + " = " + val : "All bits are 0, so the value is 0") + "</p>";
     }
-    state.forEach(function (_, i) {
-      var c = h("button", "bit", "<small>2<sup>" + (7 - i) + "</sup> = " + Math.pow(2, 7 - i) + "</small><span class='bv'>0</span>" + (i === 0 ? "<em>MSB</em>" : i === 7 ? "<em>LSB</em>" : "<em>&nbsp;</em>"));
-      c.type = "button";
+    st.forEach(function (_, i) {
+      var c = button("bit", "<small>2<sup>" + (7 - i) + "</sup> = " + Math.pow(2, 7 - i) + "</small><span class='bv'>0</span>" + (i === 0 ? "<em>MSB</em>" : i === 7 ? "<em>LSB</em>" : "<em>&nbsp;</em>"));
       c.setAttribute("aria-label", "Bit with place value " + Math.pow(2, 7 - i));
-      c.addEventListener("click", function () { state[i] = state[i] ? 0 : 1; render(); });
+      c.addEventListener("click", function () { st[i] = st[i] ? 0 : 1; render(); });
       add(row, c);
     });
     add(w, row, out);
@@ -431,96 +579,187 @@
     return w;
   };
 
-  /* system unit diagram with linked hotspots */
-  B.unit = function (b) {
-    var w = h("div", "unit rv");
-    var svg =
-      '<svg viewBox="0 0 600 440" role="img" aria-label="System unit (case), side view">' +
-      '<rect x="6" y="6" width="588" height="428" rx="14" fill="#eef2f7" stroke="#c5cfdd" stroke-width="2"/>' +
-      '<line x1="110" y1="95" x2="110" y2="122" stroke="#27364d" stroke-width="4"/>' +
-      '<g class="hs" data-k="mb" tabindex="0"><rect class="shape" x="24" y="120" width="552" height="296" rx="8" fill="#2f6b4f"/><text x="566" y="404" text-anchor="end" fill="#fff">Motherboard</text></g>' +
-      '<g class="hs" data-k="psu" tabindex="0"><rect class="shape" x="24" y="24" width="220" height="72" rx="6" fill="#465166"/><text x="134" y="65" text-anchor="middle" fill="#fff">Power supply unit (PSU)</text></g>' +
-      '<g class="hs" data-k="fan" tabindex="0"><circle class="shape" cx="520" cy="62" r="42" fill="#8c95a6"/><g class="fan-blades" fill="#aab2c0"><ellipse cx="520" cy="40" rx="9" ry="20"/><ellipse cx="520" cy="84" rx="9" ry="20"/><ellipse cx="498" cy="62" rx="20" ry="9"/><ellipse cx="542" cy="62" rx="20" ry="9"/></g><circle cx="520" cy="62" r="17" fill="#5d6678"/><text x="520" y="66" text-anchor="middle" fill="#fff" style="font-size:12px">Fan</text></g>' +
-      '<g class="hs" data-k="ports" tabindex="0"><rect class="shape" x="36" y="134" width="46" height="200" rx="4" fill="#8c93a8"/><text x="59" y="238" text-anchor="middle" fill="#fff">Ports</text></g>' +
-      '<g class="hs" data-k="cpu" tabindex="0"><rect class="shape" x="128" y="146" width="136" height="122" rx="6" fill="#b9c0cd"/><text x="196" y="212" text-anchor="middle" fill="#122033">CPU + cooler</text></g>' +
-      '<g class="hs" data-k="ram" tabindex="0"><rect x="296" y="138" width="78" height="150" fill="transparent"/><rect class="shape" x="300" y="140" width="12" height="130" fill="#1d3c6e"/><rect class="shape" x="319" y="140" width="12" height="130" fill="#1d3c6e"/><rect class="shape" x="338" y="140" width="12" height="130" fill="#1d3c6e"/><rect class="shape" x="357" y="140" width="12" height="130" fill="#1d3c6e"/><text x="335" y="290" text-anchor="middle" fill="#fff">RAM slots</text></g>' +
-      '<g class="hs" data-k="ssd" tabindex="0"><rect class="shape" x="128" y="284" width="140" height="30" rx="4" fill="#c9a227"/><text x="198" y="304" text-anchor="middle" fill="#122033">M.2 SSD</text></g>' +
-      '<g class="hs" data-k="gpu" tabindex="0"><rect class="shape" x="100" y="338" width="340" height="40" rx="5" fill="#2d3445"/><text x="270" y="363" text-anchor="middle" fill="#fff">Graphics card (GPU)</text></g>' +
-      "</svg>";
-    var left = h("div", null, svg + "<p class='cap'>System unit (case), side view — tap a part.</p>");
-    var list = h("div", "unit-list");
-    function sel(k) {
-      var already = w.dataset.sel === k;
-      w.dataset.sel = already ? "" : k;
-      w.classList.toggle("focus", !already);
-      Array.prototype.forEach.call(w.querySelectorAll("[data-k]"), function (x) { x.classList.toggle("on", !already && x.dataset.k === k); });
+  function trim1(x) { return (Math.round(x * 10) / 10).toString(); }
+
+  /* processor speed: clock speed x word size */
+  B.clock = function (b) {
+    var w = h("div", "calc rv");
+    var ghz = b.ghz || 2.3, bits = b.bits || 64;
+    add(w, h("h4", null, "Try it: clock speed × word size"));
+    var inp = h("div", "calc-in");
+    var lab = h("label", null, "<span>Clock speed</span>");
+    var range = h("input"); range.type = "range"; range.min = "1"; range.max = "6"; range.step = "0.1"; range.value = String(ghz);
+    range.setAttribute("aria-label", "Clock speed in gigahertz");
+    var o = h("output");
+    add(lab, range, o);
+    var seg = h("div", "seg");
+    seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Word size");
+    var out = h("div", "calc-out c3");
+    out.setAttribute("aria-live", "polite");
+    function render() {
+      o.textContent = ghz.toFixed(1) + " GHz";
+      each(seg.children, function (x) { var on = +x.dataset.b === bits; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+      var bps = ghz * bits;
+      out.innerHTML =
+        "<div><small>Clock cycles per second</small><b>" + trim1(ghz) + " billion</b></div>" +
+        "<div><small>Word size</small><b>" + bits + " bits = " + bits / 8 + " bytes</b></div>" +
+        "<div><small>Bits per second</small><b>" + trim1(bps) + " billion</b></div>" +
+        "<p>" + bits + " × " + trim1(ghz) + " × 10<sup>9</sup> = " + trim1(bps) + " billion bits/second = " + trim1(bps / 8) + " billion bytes/second (theoretical, assuming one " + bits + "-bit operation per clock cycle)</p>";
     }
-    b.items.forEach(function (it) {
-      var btn = h("button", null, "<b>" + it.title + "</b><span>" + it.html + "</span>");
-      btn.type = "button"; btn.dataset.k = it.k;
-      btn.addEventListener("click", function () { sel(it.k); });
-      add(list, btn);
+    [32, 64].forEach(function (n) {
+      var x = button(null, n + "-bit"); x.dataset.b = n;
+      x.addEventListener("click", function () { bits = n; render(); });
+      add(seg, x);
     });
-    stagger(list.children, 70, 150);
-    add(w, left, list);
-    Array.prototype.forEach.call(left.querySelectorAll(".hs"), function (g) {
-      g.setAttribute("role", "button");
-      g.addEventListener("click", function () { sel(g.dataset.k); });
-      g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sel(g.dataset.k); } });
-    });
+    range.addEventListener("input", function () { ghz = parseFloat(range.value); render(); });
+    add(inp, lab, seg);
+    add(w, inp, out);
+    render();
     return w;
   };
 
+  /* decimal GB on the box vs binary GiB shown by Windows */
+  B.gib = function (b) {
+    var w = h("div", "calc rv");
+    var gb = b.gb || 1000;
+    add(w, h("h4", null, "Try it: the size on the box vs the size Windows shows"));
+    var inp = h("div", "calc-in");
+    var seg = h("div", "seg");
+    seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Drive size as sold");
+    var out = h("div", "calc-out c2");
+    out.setAttribute("aria-live", "polite");
+    function render() {
+      each(seg.children, function (x) { var on = +x.dataset.g === gb; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+      var gib = gb * 1e9 / 1073741824;
+      out.innerHTML =
+        "<div><small>Sold as (decimal GB)</small><b>" + gb.toLocaleString("en-US") + " GB</b></div>" +
+        "<div><small>Windows shows about</small><b>" + Math.round(gib).toLocaleString("en-US") + " GB</b></div>" +
+        "<p>" + gb.toLocaleString("en-US") + " × 1,000,000,000 bytes ÷ 1,073,741,824 = " + gib.toFixed(1) + " GiB (Windows labels this “GB”)</p>";
+    }
+    [256, 512, 1000, 2000].forEach(function (n) {
+      var x = button(null, n.toLocaleString("en-US") + " GB"); x.dataset.g = n;
+      x.addEventListener("click", function () { gb = n; render(); });
+      add(seg, x);
+    });
+    add(inp, seg);
+    add(w, inp, out);
+    render();
+    return w;
+  };
+
+  /* glossary: searchable, with a self-test mode and optional Arabic */
+  B.glossary = function (b) {
+    var wrap = h("div", "rv");
+    var tools = h("div", "gloss-tools");
+    var q = h("input", "field"); q.type = "search"; q.placeholder = "Search " + b.items.length + " terms"; q.setAttribute("aria-label", "Search the glossary");
+    var test = button("btn sm ghost", "Test yourself"); test.setAttribute("aria-pressed", "false");
+    var ar = button("btn sm ghost", "Hide Arabic"); ar.setAttribute("aria-pressed", "true");
+    add(tools, q, test, ar);
+    var list = h("div", "gloss");
+    var empty = h("p", "gloss-empty", "No term matches your search."); empty.hidden = true;
+    b.items.forEach(function (it) {
+      var c = button("gcard", notes(
+        "<span class='gt'><b>" + it.term + "</b><small>" + it.cls + "</small></span>" +
+        "<span class='gd'>" + it.def + (it.ex ? "<i>" + it.ex + "</i>" : "") + "</span>" +
+        "<span class='ga' lang='ar' dir='rtl'>" + (it.ar || "") + "</span>"));
+      c.dataset.s = (it.term + " " + it.def + " " + (it.ar || "")).toLowerCase().replace(/<[^>]+>/g, "");
+      c.addEventListener("click", function (e) { if (e.target.closest(".mn")) return; if (list.classList.contains("test")) c.classList.toggle("open"); });
+      add(list, c);
+    });
+    q.addEventListener("input", function () {
+      var v = q.value.trim().toLowerCase(), shown = 0;
+      each(list.children, function (c) { var ok = c.dataset.s.indexOf(v) !== -1; c.hidden = !ok; if (ok) shown++; });
+      empty.hidden = shown > 0;
+    });
+    test.addEventListener("click", function () {
+      var on = list.classList.toggle("test");
+      each(list.children, function (c) { c.classList.remove("open"); });
+      test.setAttribute("aria-pressed", on ? "true" : "false");
+      test.textContent = on ? "Show all definitions" : "Test yourself";
+    });
+    ar.addEventListener("click", function () {
+      var off = list.classList.toggle("no-ar");
+      ar.setAttribute("aria-pressed", off ? "false" : "true");
+      ar.textContent = off ? "Show Arabic" : "Hide Arabic";
+    });
+    add(wrap, tools, list, empty);
+    if (b.note) add(wrap, h("p", "hint", b.note));
+    return wrap;
+  };
+
   /* ------------------------------------------------------------------ page */
-  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  var visible = function () { return L.scenes.map(function (s, i) { return i; }).filter(function (i) { return !(document.body.classList.contains("focus-on") && L.scenes[i].extra); }); };
 
   function build() {
-    document.title = "Lecture " + L.code + " — " + L.short + " — Forlab";
+    document.title = "Lecture " + L.code + ": " + L.short + " — Forlab";
 
-    var bar = h("div", "bar");
-    bar.innerHTML = "<div class='wrap bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
-      "<div class='bar-title'><b>Lecture " + L.code + "</b> · " + L.short + "</div>" +
-      "<a class='bar-back' href='../'>← All lectures</a></div><div class='bar-progress'><span id='prog'></span></div>";
+    var bar = h("header", "bar");
+    bar.innerHTML = "<div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>English for Computing</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<button class='bar-btn' id='menuBtn' type='button' aria-expanded='false' aria-controls='side'>" + svg("menu") + "Contents</button>" +
+      "<a class='bar-btn hide-s' href='../'>All lectures</a></div><div class='bar-progress'><span id='prog'></span></div>";
     add(app, bar);
 
-    var main = h("main", "wrap");
-    var hero = h("section", "hero");
-    add(hero, h("div", "meta", "English for Computing · Week " + L.week + " · Lecture " + L.code),
-      h("h1", null, L.title), h("p", "intro", L.intro));
-    var stage = h("div", "stage");
-    var pos = [[12, 8], [70, 12], [6, 62], [74, 70], [38, 6], [44, 80], [84, 40], [2, 34]];
-    L.words.slice(0, pos.length).forEach(function (wd, i) {
-      var s = h("span", "fw", wd);
-      s.style.left = pos[i][0] + "%"; s.style.top = pos[i][1] + "%";
-      s.style.animationDelay = (0.9 + i * 0.22) + "s, " + (1.9 + i * 0.4) + "s";
-      add(stage, s);
+    var shell = h("div", "shell");
+    var side = h("aside", "side"); side.id = "side"; side.setAttribute("aria-label", "Lecture contents");
+    var back = h("a", "side-back", "← All lectures"); back.href = "../";
+    add(side, back, h("h2", null, "In this lecture"));
+    var toc = h("ol", "toc");
+    L.scenes.forEach(function (s, i) {
+      var li = h("li", s.extra ? "is-extra" : null);
+      var a = h("a", null, "<span class='tn'><span>" + pad(i + 1) + "</span></span><span>" + (s.nav || s.title) + "</span>");
+      a.href = "#s" + (i + 1); a.dataset.i = i;
+      add(li, a); add(toc, li);
     });
-    add(stage, h("div", "stage-core", "<strong>" + L.code + "</strong><small>Week " + L.week + "</small>"));
-    add(hero, stage);
+    var tq = h("li", "tq"); var tqa = h("a", null, "<span class='tn'><span>★</span></span><span>Final quiz</span>"); tqa.href = "#quiz"; tqa.dataset.i = "quiz";
+    add(tq, tqa); add(toc, tq);
+    add(side, toc);
+
+    var tools = h("div", "side-tools");
+    if (L.guide) {
+      var sw = h("label", "switch", "<input type='checkbox' id='focusSw'><span class='tr'></span><span><b>Quiz 1 focus</b>Show only the sections covered by the Quiz 1 study guide.</span>");
+      add(tools, sw);
+    }
+    var sw2 = h("label", "switch", "<input type='checkbox' id='notesSw' checked><span class='tr'></span><span><b>Study notes</b>Highlight words that carry a note.</span>");
+    add(tools, sw2);
+    var meta = h("div", "side-meta", "<span id='seenCount'></span> · <button type='button' id='resetBtn'>reset progress</button>");
+    add(tools, meta);
+    add(side, tools);
+
+    var main = h("main");
+    main.id = "main";
+    var hero = h("section", "hero");
+    var mins = Math.max(10, Math.round(L.scenes.length * 2.2 / 5) * 5);
+    add(hero, h("div", "eyebrow", "English for Computing · Week " + L.week + " · Lecture " + L.code),
+      h("h1", null, L.title), h("p", "intro", L.intro));
+    var facts = h("ul", "facts",
+      "<li>" + svg("list") + L.scenes.length + " sections</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + L.quiz.length + "-question quiz</li>");
+    add(hero, facts);
+    var cta = h("div", "cta");
+    var start = h("a", "btn", "Start the lecture"); start.href = "#s1"; start.id = "startBtn";
+    var toQuiz = h("a", "btn ghost", "Go to the quiz"); toQuiz.href = "#quiz";
+    add(cta, start, toQuiz);
+    add(hero, cta);
 
     var out = h("div", "outcomes rv");
-    add(out, h("h2", null, "By the end of this lecture, you will be able to:"));
+    add(out, h("h2", null, "By the end, you will be able to"));
     var ol = h("ol");
     L.outcomes.forEach(function (o) { add(ol, h("li", null, "<span>" + o + "</span>")); });
     add(out, ol);
-    var toc = h("div", "toc");
-    L.scenes.forEach(function (s, i) { add(toc, h("a", null, pad(i + 1) + " · " + (s.nav || s.title))).href = "#s" + (i + 1); });
-    var ql = h("a", "quiz-link", "★ Final quiz"); ql.href = "#quiz"; add(toc, ql);
-    add(out, toc);
     add(hero, out);
+    if (L.guide) add(hero, h("div", "legend-note rv", svg("pencil") + "<span>Words marked <span class='mn' tabindex='0' role='button' data-note='Like this. Notes come from the Quiz 1 study guide: extra explanations, Arabic meanings and memory tricks.'>like this</span> carry a note from the study guide. Hover over them, tap them, or focus them with the keyboard.</span>"));
     add(main, hero);
 
     L.scenes.forEach(function (s, i) {
-      var sec = h("section", "scene");
-      sec.id = "s" + (i + 1);
-      var head = h("div", "scene-head rv");
-      add(head, h("div", "scene-num", pad(i + 1)), h("div", null, (s.kicker ? "<div class='scene-kicker'>" + s.kicker + "</div>" : "") + "<h2>" + s.title + "</h2>"));
-      add(sec, head);
+      var sec = h("section", "scene" + (s.extra ? " is-extra" : ""));
+      sec.id = "s" + (i + 1); sec.dataset.i = i;
+      var top = h("div", "scene-top rv", "<span class='scene-num'>" + pad(i + 1) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
+        (L.guide && s.extra ? "<span class='tag-extra'>Not in the Quiz 1 guide</span>" : ""));
+      add(sec, top, h("h2", "rv", s.title));
       s.blocks.forEach(function (b) {
         if (!B[b.t]) throw new Error("Unknown block type: " + b.t);
-        var el = B[b.t](b);
         var wrap = h("div", "block");
-        add(wrap, el);
+        add(wrap, B[b.t](b));
         add(sec, wrap);
       });
       add(main, sec);
@@ -537,12 +776,15 @@
       add(main, refs);
     }
 
-    var pager = h("div", "pager");
-    var p = h("a", null, L.prev ? "← " + L.prev.label : "← All lectures"); p.href = L.prev ? L.prev.href : "../";
-    var n = h("a", null, L.next ? L.next.label + " →" : "All lectures →"); n.href = L.next ? L.next.href : "../";
+    var pager = h("nav", "pager");
+    pager.setAttribute("aria-label", "Other lectures");
+    var p = h("a", "btn ghost", L.prev ? "← " + L.prev.label : "← All lectures"); p.href = L.prev ? L.prev.href : "../";
+    var n = h("a", "btn ghost", L.next ? L.next.label + " →" : "All lectures →"); n.href = L.next ? L.next.href : "../";
     add(pager, p, n);
     add(main, pager);
-    add(app, main);
+
+    add(shell, side, main);
+    add(app, shell, h("div", "scrim"));
   }
 
   /* ------------------------------------------------------------------ final quiz */
@@ -556,13 +798,13 @@
     sec.id = "quiz";
     var box = h("div", "quiz rv");
     add(sec, box);
-    var Q = L.quiz, idx, score, missed;
+    var Q = L.quiz, idx, score, missed, answered;
 
     function start() {
-      idx = 0; score = 0; missed = [];
+      idx = 0; score = 0; missed = []; answered = false;
       box.innerHTML = "";
-      add(box, h("div", "meta", "Final quiz · Lecture " + L.code), h("h2", null, "Check what you learned"),
-        h("p", "qintro", Q.length + " questions on the content of this lecture. You get the explanation after every answer."));
+      add(box, h("div", "eyebrow", "Final quiz · Lecture " + L.code), h("h2", null, "Check what you learned"),
+        h("p", "qintro", Q.length + " questions on the content of this lecture, with the explanation after every answer. Keyboard: <kbd>A</kbd>–<kbd>D</kbd> to answer, <kbd>Enter</kbd> for the next question."));
       var pips = h("div", "pips");
       Q.forEach(function () { add(pips, h("span", "pip")); });
       add(box, pips);
@@ -573,6 +815,7 @@
 
     function show() {
       var q = Q[idx];
+      answered = false;
       var slot = box.querySelector("#qslot");
       var pips = box.querySelectorAll(".pip");
       pips[idx].classList.add("now");
@@ -581,24 +824,24 @@
       add(card, h("div", "qcount", "Question " + (idx + 1) + " of " + Q.length), h("p", "qtext", q.q));
       var opts = h("div", "qopts");
       var order = shuffle(q.options.map(function (_, i) { return i; }));
-      var fb = null;
       order.forEach(function (oi, pos) {
-        var btn = h("button", "qopt", "<span class='k'>" + "ABCD".charAt(pos) + "</span><span>" + q.options[oi] + "</span>");
-        btn.type = "button";
+        var btn = button("qopt", "<span class='k'>" + "ABCD".charAt(pos) + "</span><span>" + q.options[oi] + "</span>");
         btn.addEventListener("click", function () {
+          if (answered) return;
+          answered = true;
           var ok = oi === q.answer;
-          Array.prototype.forEach.call(opts.children, function (x, xi) {
+          each(opts.children, function (x, xi) {
             x.disabled = true;
             if (order[xi] === q.answer) x.classList.add("correct"); else if (x !== btn) x.classList.add("dim");
           });
-          if (ok) score++; else { btn.classList.add("wrong"); missed.push({ q: q, chosen: q.options[oi] }); }
+          if (ok) score++; else { btn.classList.add("wrong"); missed.push({ q: q }); }
           pips[idx].classList.remove("now");
           pips[idx].classList.add(ok ? "ok" : "no");
-          fb = h("div", "qfb" + (ok ? "" : " no"), "<b>" + (ok ? "Correct!" : "Not quite.") + "</b> " + q.why);
+          var fb = h("div", "qfb" + (ok ? "" : " no"), "<b>" + (ok ? "Correct." : "Not quite.") + "</b> " + q.why);
           fb.setAttribute("role", "status");
-          var nav = h("div", "qnav");
-          var next = h("button", "btn", idx === Q.length - 1 ? "See my result →" : "Next question →");
-          next.type = "button";
+          var nav = h("div", "qnav", "<span></span>");
+          var next = button("btn", idx === Q.length - 1 ? "See my result" : "Next question");
+          next.id = "qnext";
           next.addEventListener("click", function () { idx++; if (idx < Q.length) show(); else finish(); });
           add(nav, next);
           add(card, fb, nav);
@@ -614,72 +857,174 @@
       var slot = box.querySelector("#qslot");
       slot.innerHTML = "";
       var pct = score / Q.length;
-      var C = 2 * Math.PI * 62;
-      var msg = pct === 1 ? ["Perfect score!", "Every answer correct. You are ready for the next lecture."]
-        : pct >= 0.8 ? ["Great work!", "You know this lecture well. Check the points below, then move on."]
-        : pct >= 0.5 ? ["Good start.", "Review the points below, revisit those parts of the lecture, and try again."]
-        : ["Keep going.", "Go through the lecture once more, then retry the quiz. The explanations below will help."];
+      var C = 2 * Math.PI * 56;
+      var msg = pct === 1 ? ["Full marks.", "Every answer was correct."]
+        : pct >= 0.8 ? ["Well done.", "You know this lecture well. Check the points below before you move on."]
+        : pct >= 0.5 ? ["A fair start.", "Go over the points below, reread those parts of the lecture, and try again."]
+        : ["Not there yet.", "Work through the lecture once more, then retry. The explanations below show what to look for."];
       var res = h("div", "result");
-      res.innerHTML = "<svg class='ring' viewBox='0 0 150 150' aria-hidden='true'><circle class='tr' cx='75' cy='75' r='62'/><circle class='fg' cx='75' cy='75' r='62' stroke-dasharray='" + C + "' stroke-dashoffset='" + C + "'/><text x='75' y='75'>" + score + "/" + Q.length + "</text></svg>" +
+      res.innerHTML = "<svg class='ring' viewBox='0 0 132 132' aria-hidden='true'><circle class='tr' cx='66' cy='66' r='56'/><circle class='fg' cx='66' cy='66' r='56' stroke-dasharray='" + C + "' stroke-dashoffset='" + C + "'/><text x='66' y='66'>" + score + "/" + Q.length + "</text></svg>" +
         "<div><h3>" + msg[0] + "</h3><p>You scored <b>" + score + " out of " + Q.length + "</b>. " + msg[1] + "</p></div>";
       add(slot, res);
       setTimeout(function () { res.querySelector(".fg").style.strokeDashoffset = C * (1 - pct); }, 80);
       if (missed.length) {
         var rev = h("div", "review");
-        add(rev, h("h4", null, "Review these points"));
+        add(rev, h("h4", null, "Points to review"));
         missed.forEach(function (m) {
           add(rev, h("div", "rev", "<div class='rq'>" + m.q.q + "</div><div class='ra'>✓ " + m.q.options[m.q.answer] + "</div><div class='rw'>" + m.q.why + "</div>"));
         });
         add(slot, rev);
       }
       var end = h("div", "qend");
-      var again = h("button", "btn", "↻ Try again"); again.type = "button";
+      var again = button("btn", "Try again");
       again.addEventListener("click", function () { start(); sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
       add(end, again);
-      var nx = h("a", "btn alt", L.next ? "Next: " + L.next.label + " →" : "Back to all lectures →");
+      var nx = h("a", "btn alt", L.next ? "Next: " + L.next.label : "Back to all lectures");
       nx.href = L.next ? L.next.href : "../";
       add(end, nx);
       add(slot, end);
-      try {
-        var key = "forlab:efc:" + L.code;
-        var best = parseInt(localStorage.getItem(key) || "-1", 10);
-        if (score > best) localStorage.setItem(key, String(score));
-        localStorage.setItem(key + ":total", String(Q.length));
-      } catch (e) { /* storage unavailable: the page still works */ }
+      var best = store.get(KEY, -1);
+      if (score > best) store.set(KEY, score);
+      store.set(KEY + ":total", Q.length);
     }
+
+    document.addEventListener("keydown", function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      var t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      var r = box.getBoundingClientRect();
+      if (r.bottom < 80 || r.top > window.innerHeight - 80) return;
+      var k = e.key.toLowerCase();
+      var pos = "abcd".indexOf(k);
+      if (pos === -1 && /^[1-4]$/.test(k)) pos = +k - 1;
+      var optsEl = box.querySelectorAll(".qopt");
+      if (pos !== -1 && k.length === 1 && optsEl[pos] && !optsEl[pos].disabled) { e.preventDefault(); optsEl[pos].click(); }
+    });
 
     start();
     return sec;
   }
 
-  /* ------------------------------------------------------------------ motion */
+  /* ------------------------------------------------------------------ study-note popover */
+  function popovers() {
+    var pop = h("div", "pop"); pop.id = "pop"; pop.setAttribute("role", "tooltip");
+    document.body.appendChild(pop);
+    var cur = null, hideT = null;
+    function place(el) {
+      var r = el.getBoundingClientRect();
+      var pw = pop.offsetWidth, ph = pop.offsetHeight;
+      var x = Math.max(12, Math.min(r.left + r.width / 2 - pw / 2, document.documentElement.clientWidth - pw - 12));
+      var above = r.top - ph - 12 > 60;
+      pop.classList.toggle("below", !above);
+      pop.style.left = (x + window.scrollX) + "px";
+      pop.style.top = ((above ? r.top - ph - 10 : r.bottom + 10) + window.scrollY) + "px";
+      pop.style.setProperty("--ax", Math.max(14, Math.min(r.left + r.width / 2 - x - 5, pw - 24)) + "px");
+    }
+    function show(el) {
+      if (document.body.classList.contains("notes-off")) return;
+      clearTimeout(hideT);
+      if (cur && cur !== el) cur.classList.remove("open");
+      cur = el;
+      pop.innerHTML = el.dataset.note;
+      pop.dir = "auto";
+      el.classList.add("open");
+      el.setAttribute("aria-describedby", "pop");
+      place(el);
+      pop.classList.add("show");
+    }
+    var pinned = false;
+    function hide(now) {
+      clearTimeout(hideT);
+      hideT = setTimeout(function () {
+        pop.classList.remove("show");
+        pinned = false;
+        if (cur) { cur.classList.remove("open"); cur.removeAttribute("aria-describedby"); cur = null; }
+      }, now ? 0 : 140);
+    }
+    function mnOf(e) { return e.target.closest ? e.target.closest(".mn") : null; }
+    function inPop(e) { return e.target.closest ? e.target.closest(".pop") : null; }
+    /* hover and keyboard focus preview a note; a click or tap pins it until the next click elsewhere */
+    document.addEventListener("mouseover", function (e) { var m = mnOf(e); if (m && !(pinned && cur !== m)) show(m); else if (inPop(e)) clearTimeout(hideT); });
+    document.addEventListener("mouseout", function (e) { if (!pinned && (mnOf(e) || inPop(e))) hide(false); });
+    document.addEventListener("focusin", function (e) { var m = mnOf(e); if (m && !pinned) show(m); });
+    document.addEventListener("focusout", function (e) { if (!pinned && mnOf(e)) hide(false); });
+    document.addEventListener("click", function (e) {
+      var m = mnOf(e);
+      if (m) {
+        e.preventDefault();
+        if (pinned && cur === m) hide(true); else { show(m); pinned = true; }
+      } else if (!inPop(e)) hide(true);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") hide(true);
+      var m = mnOf(e);
+      if (m && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); if (pinned && cur === m) hide(true); else { show(m); pinned = true; } }
+    });
+    window.addEventListener("scroll", function () { if (cur) hide(true); }, { passive: true });
+    window.addEventListener("resize", function () { if (cur) place(cur); });
+  }
+
+  /* ------------------------------------------------------------------ progress, contents, motion */
   function countUp(el) {
     var to = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec, 10) || 0, suf = el.dataset.suffix || "";
     if (reduce) { el.textContent = to.toFixed(dec) + suf; return; }
-    var t0 = null, dur = 1500;
+    var t0 = null, dur = 1300;
     function step(t) {
       if (t0 === null) t0 = t;
       var p = Math.min((t - t0) / dur, 1);
-      var e = 1 - Math.pow(1 - p, 3);
-      el.textContent = (to * e).toFixed(dec) + suf;
+      el.textContent = (to * (1 - Math.pow(1 - p, 3))).toFixed(dec) + suf;
       if (p < 1) requestAnimationFrame(step);
     }
     requestAnimationFrame(step);
   }
 
-  function observe() {
+  function wire() {
+    var body = document.body;
+    var links = document.querySelectorAll(".toc a");
+    var seenCount = document.getElementById("seenCount");
+
+    function paintSeen() {
+      each(links, function (a) { if (a.dataset.i !== "quiz") a.classList.toggle("seen", state.seen.indexOf(+a.dataset.i) !== -1); });
+      var vis = visible();
+      var n = vis.filter(function (i) { return state.seen.indexOf(i) !== -1; }).length;
+      seenCount.textContent = n + " of " + vis.length + " sections read";
+    }
+    function setNow(key) {
+      each(links, function (a) { var on = a.dataset.i === String(key); a.classList.toggle("now", on); if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+    }
+
+    /* reveal on scroll */
     var targets = document.querySelectorAll(".rv, [data-inview], .big[data-to]");
     function fire(el) {
       el.classList.add("in");
       if (el.dataset.to != null && !el.dataset.done) { el.dataset.done = "1"; countUp(el); }
       if (el.dataset.inview === "play" && el._play && !el.dataset.done) { el.dataset.done = "1"; el._play(); }
     }
-    if (!("IntersectionObserver" in window)) { Array.prototype.forEach.call(targets, fire); return; }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (en.isIntersecting) { fire(en.target); io.unobserve(en.target); } });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-    Array.prototype.forEach.call(targets, function (t) { io.observe(t); });
+    if (!("IntersectionObserver" in window)) { each(targets, fire); }
+    else {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { fire(en.target); io.unobserve(en.target); } });
+      }, { rootMargin: "0px 0px -6% 0px", threshold: 0.05 });
+      each(targets, function (t) { io.observe(t); });
 
+      /* which section is being read */
+      var spy = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          var id = en.target.id;
+          if (id === "quiz") { setNow("quiz"); return; }
+          var i = +en.target.dataset.i;
+          setNow(i);
+          if (state.seen.indexOf(i) === -1) state.seen.push(i);
+          state.last = i; state.total = L.scenes.length;
+          store.set(KEY + ":state", state);
+          paintSeen();
+        });
+      }, { rootMargin: "-40% 0px -55% 0px" });
+      each(document.querySelectorAll(".scene, .quiz-sec"), function (s) { spy.observe(s); });
+    }
+
+    /* reading progress */
     var prog = document.getElementById("prog"), ticking = false;
     function upd() {
       var max = document.documentElement.scrollHeight - window.innerHeight;
@@ -688,12 +1033,49 @@
     }
     window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
     upd();
+
+    /* contents drawer (small screens) */
+    var menuBtn = document.getElementById("menuBtn");
+    function menu(open) { body.classList.toggle("menu-open", open); menuBtn.setAttribute("aria-expanded", open ? "true" : "false"); }
+    menuBtn.addEventListener("click", function () { menu(!body.classList.contains("menu-open")); });
+    document.querySelector(".scrim").addEventListener("click", function () { menu(false); });
+    each(links, function (a) { a.addEventListener("click", function () { menu(false); }); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") menu(false); });
+
+    /* switches */
+    var focusSw = document.getElementById("focusSw");
+    if (focusSw) {
+      focusSw.checked = !!store.get("forlab:efc:focus", false);
+      body.classList.toggle("focus-on", focusSw.checked);
+      focusSw.addEventListener("change", function () {
+        body.classList.toggle("focus-on", focusSw.checked);
+        store.set("forlab:efc:focus", focusSw.checked);
+        paintSeen();
+      });
+    }
+    var notesSw = document.getElementById("notesSw");
+    notesSw.checked = store.get("forlab:efc:notes", true) !== false;
+    body.classList.toggle("notes-off", !notesSw.checked);
+    notesSw.addEventListener("change", function () { body.classList.toggle("notes-off", !notesSw.checked); store.set("forlab:efc:notes", notesSw.checked); });
+
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      state = { seen: [], last: 0 };
+      store.set(KEY + ":state", state);
+      paintSeen();
+    });
+
+    /* resume where the reader stopped */
+    var startBtn = document.getElementById("startBtn");
+    if (state.last > 0 && !location.hash) {
+      startBtn.textContent = "Continue at section " + (state.last + 1);
+      startBtn.href = "#s" + (state.last + 1);
+    }
+    paintSeen();
   }
 
   build();
-  observe();
-
-  var loader = document.getElementById("loader"), t0 = performance.now();
-  function hide() { setTimeout(function () { loader.classList.add("is-hidden"); }, Math.max(0, 600 - (performance.now() - t0))); }
-  if (loader) { if (document.readyState === "complete") hide(); else window.addEventListener("load", hide); }
+  popovers();
+  wire();
+  var loader = document.getElementById("loader");
+  if (loader) loader.classList.add("is-hidden");
 })();

@@ -1,5 +1,5 @@
 window.LECTURE = {
-  code: "2.1", week: 2,
+  code: "2.1", week: 2, guide: true,
   short: "Computer hardware vocabulary",
   title: "Computer hardware vocabulary: CPU, memory, storage, and input/output devices",
   intro: "Open the case and name what is inside. Learn the words for processing, memory and storage, read a spec sheet, and give upgrade advice with a reason.",
@@ -16,7 +16,7 @@ window.LECTURE = {
 
   scenes: [
     {
-      nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "Diagnose the problem",
+      extra: true, nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "Diagnose the problem",
       blocks: [
         { t: "reading", label: "A help-desk request", paras: [
           "“My laptop has a fast 8-core processor, but it freezes when I open Teams, twenty browser tabs and my code editor at the same time. It has 8 GB of RAM and a 1 TB hard disk drive. Do I need a new laptop?”" ] },
@@ -33,12 +33,13 @@ window.LECTURE = {
     {
       nav: "Inside the system unit", kicker: "Look inside", title: "Inside the system unit: key components",
       blocks: [
+        { t: "p", html: "Parts to consider when buying a laptop: <b>processor, RAM, storage, screen, battery</b>." },
         { t: "unit", items: [
           { k: "cpu", title: "CPU + cooler", html: "the processor; the cooler removes heat from it" },
-          { k: "ram", title: "RAM slots", html: "hold the memory modules" },
+          { k: "ram", title: "RAM slots", html: "hold the [[memory modules::Arabic: <span lang='ar' dir='rtl'>وحدات الذاكرة</span>]]" },
           { k: "ssd", title: "M.2 SSD", html: "fast storage mounted on the motherboard" },
           { k: "gpu", title: "Graphics card (GPU)", html: "processes images, video and 3D graphics" },
-          { k: "psu", title: "Power supply unit (PSU)", html: "converts AC from the wall into DC" },
+          { k: "psu", title: "Power supply unit (PSU)", html: "[[converts AC from the wall into DC::Underlined in the study guide. AC = alternating current, from the wall socket; DC = direct current, which the components use.]]" },
           { k: "ports", title: "Ports", html: "connect peripherals (USB, HDMI, audio)" },
           { k: "mb", title: "Motherboard", html: "the main circuit board that connects everything" },
           { k: "fan", title: "Fan", html: "shown at the top of the case, next to the power supply unit" }
@@ -79,7 +80,7 @@ window.LECTURE = {
           { icon: "⚡", title: "Memory", tone: "blue", list: [
             "<b>RAM:</b> holds the programs and data the CPU is using now",
             "<b>Volatile:</b> contents are lost when the power is off",
-            "Current type: <b>DDR5</b> (or LPDDR5X in thin laptops)",
+            "Current type: <b>DDR5</b> (or [[LPDDR5X::Low-power DDR5X.]] in thin laptops)",
             "Typical laptop: 8–32 GB",
             "<b>Firmware</b> (BIOS/UEFI): start-up instructions stored on a chip; traditionally called ROM" ] },
           { icon: "💾", title: "Storage", tone: "sun", list: [
@@ -103,7 +104,7 @@ window.LECTURE = {
       nav: "Storage devices", kicker: "Where data lives", title: "Storage devices",
       blocks: [
         { t: "table", head: ["Device", "How it stores data", "Key features"], rows: [
-          ["HDD (hard disk drive)", "magnetic: spinning platters + a read/write head", "large and cheap per GB; slow; moving parts"],
+          ["HDD (hard disk drive)", "magnetic: spinning platters + a read/write head [[(not flash memory)::Study guide: an HDD is magnetic, <b>not</b> a flash memory. SATA SSDs, NVMe SSDs and USB flash drives use flash memory.]]", "large and cheap per GB; slow; moving parts"],
           ["SATA SSD", "flash memory; SATA connection", "much faster than an HDD; no moving parts"],
           ["NVMe SSD", "flash memory; connects through PCIe", "several times faster than a SATA SSD; usually M.2 size"],
           ["USB flash drive / memory card", "flash memory", "small and portable"],
@@ -217,10 +218,10 @@ window.LECTURE = {
           "Prepare to explain one case: <i>The problem is … I'd recommend … because …</i>" ],
           foot: "<b>Expected output:</b> one recommendation per situation; one group explains one case." },
         { t: "reveal", cta: "Suggested answer", items: [
-          { n: "L", q: "<b>Lina:</b> 8 GB RAM, 512 GB NVMe SSD. Slow when Teams, 20 tabs and a code editor are open.", a: "Not enough RAM → upgrade to 16 GB (if it is not soldered)." },
+          { n: "L", q: "<b>Lina:</b> 8 GB RAM, 512 GB NVMe SSD. Slow when Teams, 20 tabs and a code editor are open.", a: "Not enough RAM → upgrade to 16 GB (if it is not [[soldered::Permanently fused directly to the motherboard using melted metal. Arabic: <span lang='ar' dir='rtl'>ملحومة ومثبتة على اللوحة الأم</span>]])." },
           { n: "O", q: "<b>Omar:</b> 16 GB RAM, 1 TB HDD. Takes two minutes to start; programs open slowly.", a: "The HDD is slow → replace it with an SSD (NVMe if supported)." },
           { n: "S", q: "<b>Sara:</b> 16 GB RAM, 256 GB SSD, 98% full. She edits videos for a course project.", a: "Storage nearly full → a larger SSD, an external SSD or cloud storage." },
-          { n: "K", q: "<b>Khaled:</b> integrated graphics. 3D games and rendering software are slow and jerky.", a: "Integrated graphics are too weak → a computer with a dedicated GPU." }
+          { n: "K", q: "<b>Khaled:</b> integrated graphics. 3D games and rendering software are slow and jerky.", a: "Integrated graphics are too weak → a computer with a [[dedicated GPU::dGPU = dedicated or discrete GPU.]]." }
         ] }
       ]
     },
@@ -275,7 +276,13 @@ window.LECTURE = {
       why: "SATA is said “SAY-ta” (an acronym), like RAM and ROM. CPU, SSD and NVMe are said letter by letter." },
     { q: "Omar's laptop has 16 GB of RAM and a 1 TB HDD. It takes two minutes to start and programs open slowly. What would you recommend?",
       options: ["Add more RAM.", "Replace the HDD with an SSD.", "Buy a computer with a dedicated GPU.", "Use a bigger monitor."], answer: 1,
-      why: "16 GB of RAM is fine; the slow part is the HDD, with its spinning platters and moving read/write head. Replace it with an SSD (NVMe if supported)." }
+      why: "16 GB of RAM is fine; the slow part is the HDD, with its spinning platters and moving read/write head. Replace it with an SSD (NVMe if supported)." },
+    { q: "Lina can upgrade her RAM only “if it is not <b>soldered</b>”. What does <i>soldered</i> mean?",
+      options: ["sold separately from the laptop", "permanently fused directly to the motherboard using melted metal", "inserted into a slot and easy to remove", "slower than DDR5"], answer: 1,
+      why: "Soldered RAM is permanently fused to the motherboard, so it cannot be replaced or upgraded." },
+    { q: "Which storage device does <b>not</b> use flash memory?",
+      options: ["a SATA SSD", "an NVMe SSD", "a USB flash drive", "an HDD"], answer: 3,
+      why: "An HDD is magnetic: it has spinning platters and a read/write head. SSDs and USB flash drives use flash memory." }
   ],
 
   refs: [

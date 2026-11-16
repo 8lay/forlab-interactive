@@ -1,5 +1,5 @@
 window.LECTURE = {
-  code: "1.2", week: 1,
+  code: "1.2", week: 1, guide: true,
   short: "Vocabulary, abbreviations and word formation",
   title: "Core computing vocabulary, abbreviations, and word formation",
   intro: "Learn the core terms every IT student needs, how computing words are shortened and pronounced, and how to build new words from smaller parts.",
@@ -29,7 +29,7 @@ window.LECTURE = {
           { q: "PDF", a: "<b>Portable Document Format</b>" },
           { q: "FAQ", a: "<b>frequently asked questions</b>" },
           { q: "AI", a: "<b>Artificial Intelligence</b>" },
-          { n: "★", q: "Wi-Fi (bonus)", a: "A trick question: <b>Wi-Fi is a brand name</b>, not a real abbreviation. Many people say “wireless fidelity”, but it has no official full form." }
+          { n: "★", q: "Wi-Fi (bonus)", a: "<b>Wireless Fidelity</b> — the full form given in the study guide. (Wi-Fi began as a brand name, so you may also read that it has no official full form.)" }
         ] }
       ]
     },
@@ -43,10 +43,20 @@ window.LECTURE = {
             { icon: "⚙️", title: "Process", html: "<p>The computer <b>works on</b> the data.</p><p><i>It checks if the password is correct.</i></p>" },
             { icon: "🖥️", title: "Output", html: "<p>Results come <b>out</b>.</p><p><i>The screen shows “Welcome!”</i></p>" }
           ],
-          under: { icon: "💾", title: "Storage", html: "<p>Data is <b>saved</b> for later.</p><p><i>Your files stay on the device or in the cloud.</i></p>" } },
+          under: { icon: "💾", title: "[[Storage::Study guide: the storage stage happens <b>before, after and while</b> processing data.]]", html: "<p>Data is <b>saved</b> for later.</p><p><i>Your files stay on the device or in the cloud.</i></p>" } },
+        { t: "p", html: "<b>INPUT</b> (data) → <b>PROCESSING</b> → <b>OUTPUT</b> (information)" },
+        { t: "sub", html: "A closer look: where the data waits", hint: "From the study guide." },
+        { t: "chain", rows: [
+          { items: [{ n: "Input" }, { a: "" }, { n: "Registers / RAM", sub: "Storage 1: temporary" }, { a: "(a) fetching", key: true }, { n: "CPU processing", tone: "dark" }, { a: "" }, { n: "Output" }, { a: "" }, { n: "SSD / HDD", sub: "Storage 2: permanent" }] }
+        ], cap: "The process of retrieving data from memory to store it in the CPU registers, marked <b>(a)</b>, is called <b>fetching</b>." },
+        { t: "sub", html: "Hardware-level input processing pipeline" },
+        { t: "chain", rows: [
+          { label: "Signal", items: [{ n: "Peripheral" }, { a: "packet of x, y coordinates" }, { n: "USB controller", tone: "dark" }, { a: "interrupt" }, { n: "CPU", tone: "dark" }] },
+          { label: "Data", items: [{ n: "USB controller" }, { a: "read" }, { n: "CPU registers" }, { a: "write" }, { n: "RAM", tone: "blue" }, { a: "fetching", key: true }, { n: "CPU registers", tone: "dark", sub: "when the CPU is ready to handle and process it" }] }
+        ] },
         { t: "list", items: [
-          "<b>data</b> (U): raw facts, numbers, characters",
-          "<b>information</b> (U): data that has meaning for people",
+          "<b>data</b> (U): raw facts, numbers and characters [[that have no meaning yet::Study guide: data <b>represents INPUT</b>.]]",
+          "<b>information</b> (U): [[data that has meaning for people::Study guide: information <b>represents OUTPUT</b>.]]",
           "Key verbs: <i>input, process, output, store, save, retrieve</i>",
           "The parts that do each job come in <b>Week 2</b>." ] }
       ]
@@ -91,10 +101,10 @@ window.LECTURE = {
       nav: "Abbreviation types", kicker: "Short forms", title: "Abbreviations: four common types",
       blocks: [
         { t: "table", head: ["Type", "How we say it", "Examples"], rows: [
-          ["Initialism", "letter by letter", "PC /ˌpiː ˈsiː/, USB, URL, PDF, IT, FAQ"],
-          ["Acronym", "as one word", "GUI /ˈɡuːi/ (“gooey”), JPEG /ˈdʒeɪpeɡ/, PIN, SaaS /sæs/"],
+          ["Initialism", "letter by letter", "PC /ˌpiː ˈsiː/, CPU, USB, HDMI, NVMe, URL, PDF, IT, FAQ, PCIe"],
+          ["Acronym", "as one word", "GUI /ˈɡuːi/ (“gooey”), JPEG /ˈdʒeɪpeɡ/, PIN, SaaS /sæs/, SATA, RAM, ROM"],
           ["Clipping", "a short part of a word", "app (application), info (information), admin (administrator), spec (specification)"],
-          ["Blend", "parts of two words joined", "malware (malicious + software), pixel (picture + element), emoticon (emotion + icon)"]
+          ["Blend", "parts of two words joined", "malware (malicious + software), pixel (picture + element), emoticon (emotion + icon), bit (binary + digit)"]
         ] },
         { t: "callout", tone: "warn", icon: "🔤", title: "a or an?", list: [
           "Choose by the first <b>sound</b>, not the first letter.",
@@ -169,12 +179,12 @@ window.LECTURE = {
           ["-ist / -yst", "noun: person", "specialist, scientist, analyst"],
           ["-tion / -sion", "noun: process or result", "installation, configuration, compression"],
           ["-ment", "noun: process or result", "development, management, deployment"],
-          ["-ity", "noun: quality", "security, compatibility, connectivity"],
+          ["-ity", "noun: quality (status)", "security, compatibility, connectivity"],
           ["-ware", "noun: type of software", "software, malware, freeware, firmware"],
           ["-ize / -ise", "verb: make or become", "digitize, optimize, customize"],
           ["-able / -ible", "adjective: can be done", "portable, programmable, compatible"],
           ["-al / -ic", "adjective", "digital, technical, electronic"],
-          ["-less", "adjective: without", "wireless, cordless"]
+          ["-less", "adjective: without", "[[wireless ≈ cordless::Study guide: <b>wireless</b> is used for signals; <b>cordless</b> for tangible things that have no cord.]]"]
         ] },
         { t: "callout", tone: "tip", title: "Notes", list: [
           "<i>-ize</i> (US) and <i>-ise</i> (UK) are both correct. Choose one and be consistent.",
@@ -185,7 +195,7 @@ window.LECTURE = {
     {
       nav: "Word families", kicker: "One root, many forms", title: "Word families",
       blocks: [
-        { t: "table", head: ["Verb", "Noun (thing / process)", "Noun (person / agent)", "Adjective"], rows: [
+        { t: "table", head: ["Verb", "Noun (thing / process)", "Noun (person / [[agent::<b>Agent:</b> the doer of the action, e.g. an AI which <b>perceives</b> its environment (input), does <b>reasoning</b> and processing, then autonomously <b>executes</b> code.]])", "Adjective"], rows: [
           ["program", "program, programming", "programmer", "programmable"],
           ["install", "installation", "installer†", "installed"],
           ["compute", "computation", "computer", "computational"],
@@ -204,7 +214,7 @@ window.LECTURE = {
       blocks: [
         { t: "cards", cols: 2, items: [
           { icon: "🧩", title: "Compound nouns", tone: "blue", list: [
-            "noun + noun: <i>keyboard, database, username, password, website, screenshot</i>",
+            "noun + noun: <i>keyboard, database, username, password, website, screenshot, e-book, filename / file name</i>",
             "verb + particle → noun: <i>download, upload, backup, login, setup, printout</i>",
             "Spelling varies: one word (<i>database</i>), two words (<i>file name / filename</i>) or hyphen (<i>e-book</i>). Check a dictionary." ] },
           { icon: "🔗", title: "Compound adjectives", tone: "mint", list: [
@@ -233,7 +243,7 @@ window.LECTURE = {
       ]
     },
     {
-      nav: "Word-builder challenge", kicker: "Groups of 3 · 4 min", title: "Word-builder challenge",
+      extra: true, nav: "Word-builder challenge", kicker: "Groups of 3 · 4 min", title: "Word-builder challenge",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "In 2 minutes, build as many real computing words as you can.",
@@ -248,6 +258,23 @@ window.LECTURE = {
         ] },
         { t: "reveal", cta: "Show examples", items: [
           { n: "✓", q: "Some words you can build from these blocks", a: "uninstall · reinstall · installer · installation · reload · reboot · Internet · interface · interact · interactive · multimedia · multitask · multitasking · cybersecurity · cybercrime · email · e-book · loading · booting · coding" }
+        ] }
+      ]
+    },
+    {
+      nav: "Glossary", kicker: "Lecture 1.2 glossary", title: "Glossary: core computing terms",
+      blocks: [
+        { t: "glossary", note: "(C) = countable, (U) = uncountable. Use <b>Test yourself</b> to hide the definitions, then select a term to check it.", items: [
+          { term: "information", cls: "noun (U)", def: "data that has meaning for people", ex: "", ar: "معلومات" },
+          { term: "hardware", cls: "noun (U)", def: "the physical (tangible) parts of a computer system that you can touch", ex: "The lab has new hardware.", ar: "مُعدّات" },
+          { term: "software", cls: "noun (U)", def: "programs that tell the computer what to do", ex: "We installed new software in the lab.", ar: "برمجيات" },
+          { term: "program / app", cls: "noun (C)", def: "software that does a particular job", ex: "A web browser is an application.", ar: "برنامج" },
+          { term: "file", cls: "noun (C)", def: "a named unit of saved data", ex: "Save the file in your “English” folder.", ar: "ملف" },
+          { term: "folder", cls: "noun (C)", def: "a container for files", ex: "Save the file in your “English” folder.", ar: "مجلد" },
+          { term: "network", cls: "noun (C)", def: "computers and devices connected in order to share data", ex: "The university network connects all the labs.", ar: "شبكة" },
+          { term: "the cloud", cls: "noun", def: "storage and services you use over the Internet", ex: "My notes are saved in the cloud.", ar: "سحابة" },
+          { term: "user", cls: "noun (C)", def: "a person who uses a computer or system", ex: "Every user has a password.", ar: "مُستخدم" },
+          { term: "device", cls: "noun (C)", def: "a piece of equipment, e.g. a phone, laptop or tablet", ex: "Switch off your devices during the exam.", ar: "جهاز" }
         ] }
       ]
     },
@@ -300,7 +327,13 @@ window.LECTURE = {
       why: "The collocation is <i>run</i> (or <i>launch</i>) a program." },
     { q: "What is the difference between <i>data</i> and <i>information</i>?",
       options: ["Data is countable; information is uncountable.", "Data is raw facts, numbers and characters; information is data that has meaning for people.", "Data is stored in the cloud; information is stored on the device.", "There is no difference."], answer: 1,
-      why: "Both are uncountable. <i>Data</i> = raw facts, numbers, characters; <i>information</i> = data that has meaning for people." }
+      why: "Both are uncountable. <i>Data</i> = raw facts, numbers, characters; <i>information</i> = data that has meaning for people." },
+    { q: "The process of retrieving data from memory to store it in the CPU registers is called…",
+      options: ["fetching", "an interrupt", "output", "uploading"], answer: 0,
+      why: "Fetching: data is retrieved from memory (RAM) into the CPU registers when the CPU is ready to handle and process it." },
+    { q: "In the model INPUT → PROCESSING → OUTPUT, which statement is correct?",
+      options: ["Information is the input and data is the output.", "Data is the input and information is the output.", "Both the input and the output are called data.", "Storage happens only after the output stage."], answer: 1,
+      why: "Data (raw facts, numbers and characters) represents the input; information (data that has meaning for people) represents the output. Storage happens before, after and while processing." }
   ],
 
   refs: [
