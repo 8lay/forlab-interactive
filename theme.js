@@ -171,6 +171,280 @@
   fix.textContent = FIXES;
   (document.head || root).appendChild(fix);
 
+  /* ---------------------------------------------------------------- small helpers */
+  function fire(name) { try { window.dispatchEvent(new CustomEvent(name)); } catch (e) { /* very old browser */ } }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+  function lsKeys() { var out = []; try { for (var i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)); } catch (e) { /* storage blocked */ } return out; }
+  function cookieTail(maxAge) {
+    return (/(^|\.)forlab\.me$/.test(location.hostname) ? "; domain=.forlab.me" : "") + "; path=/; max-age=" + maxAge + "; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+  }
+
+  /* ---------------------------------------------------------------- account and sync
+     Signing in is optional. Without an account everything stays in this browser.
+     With an account, the theme, page preferences and learning progress are also saved on the Forlab API,
+     so they follow the user to other browsers and devices.
+
+     Pages that keep progress in localStorage name their subjects in <html data-progress="efc">.
+     Progress entries live under  forlab:<subject>:<key>:state  and  forlab:<subject>:last .
+     An entry looks like { at, resetAt, items: { id: { v, at } }, ...other fields }. Two copies of an entry are merged
+     item by item (the newer `at` wins, and anything older than the latest `resetAt` is dropped), so work done on two
+     devices is combined instead of one copy replacing the other. */
+  var API = (window.FORLAB_API || "https://forlab-api-8lay-ecb3cmfpd7gxbmba.italynorth-01.azurewebsites.net").replace(/\/$/, "");
+  var SESSION = "forlab_session", OWNER = "forlab_owner", PAGES = "forlab_prefs", LEFT = "forlab_left";
+  var subjects = (root.getAttribute("data-progress") || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+  var session = null, remote = null, pending = null, timer = null, busy = false, note = "", retry = 0;
+  var pagePrefs = {};
+  var cookiesWork = navigator.cookieEnabled !== false;
+  function cookieGet(name) { var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)")); try { return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } }
+  function cookieSet(name, value) { try { document.cookie = name + "=" + (value === null ? "" : encodeURIComponent(value)) + cookieTail(value === null ? 0 : 31536000); } catch (e) { /* cookies blocked */ } }
+  function sharedGet(name) { return cookiesWork ? cookieGet(name) : lsGet(name); }
+  function sharedSet(name, value) { if (cookiesWork) cookieSet(name, value); else lsSet(name, value); }
+  try { session = JSON.parse(sharedGet(SESSION) || "null"); } catch (e) { session = null; }
+  if (!session || typeof session.token !== "string" || typeof session.username !== "string") session = null;
+  try { pagePrefs = JSON.parse(lsGet(PAGES) || "{}") || {}; } catch (e) { pagePrefs = {}; }
+
+  function request(method, path, body, keepalive) {
+    var headers = { "Content-Type": "application/json" };
+    if (session) headers.Authorization = "Bearer " + session.token;
+    return fetch(API + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body), keepalive: !!keepalive })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, json: j || {} }; }); });
+  }
+  function setNote(text) { note = text; if (ui) ui.account(); }
+
+  function localKey(subject, key) { return "forlab:" + subject + ":" + (key === "last" ? "last" : key + ":state"); }
+  function localProgress(subject) {
+    var pre = "forlab:" + subject + ":", out = {};
+    lsKeys().forEach(function (k) {
+      if (k.indexOf(pre) !== 0) return;
+      var rest = k.slice(pre.length), key = rest === "last" ? "last" : (/:state$/.test(rest) ? rest.slice(0, -6) : null);
+      if (!key) return;
+      try { var v = JSON.parse(lsGet(k)); if (v && typeof v === "object") out[key] = v; } catch (e) { /* not ours */ }
+    });
+    return out;
+  }
+  function mergeRecords(a, b) {
+    var newer = (+a.at || 0) >= (+b.at || 0) ? a : b, out = {}, k;
+    for (k in newer) if (Object.prototype.hasOwnProperty.call(newer, k)) out[k] = newer[k];
+    if (a.items || b.items) {
+      var resetAt = Math.max(+a.resetAt || 0, +b.resetAt || 0), items = {};
+      [a, b].forEach(function (rec) {
+        Object.keys(rec.items || {}).forEach(function (id) {
+          var it = rec.items[id];
+          if (!it || !(+it.at > resetAt)) return;
+          if (!items[id] || +it.at > +items[id].at) items[id] = it;
+        });
+      });
+      out.items = items; out.resetAt = resetAt;
+    }
+    return out;
+  }
+  /* what an entry holds, ignoring when it was last written */
+  function content(rec) {
+    if (!rec) return "";
+    if (!rec.items) { var c = {}; Object.keys(rec).sort().forEach(function (k) { if (k !== "at") c[k] = rec[k]; }); return JSON.stringify(c); }
+    return (+rec.resetAt || 0) + "|" + Object.keys(rec.items).sort().map(function (id) { return id + ":" + JSON.stringify(rec.items[id].v) + "@" + rec.items[id].at; }).join(",");
+  }
+  function remoteEntry(s, k) { return (remote && remote.progress && remote.progress[s] && remote.progress[s][k]) || null; }
+  /* combine a local and a server copy; returns what to keep here, and whether the server needs it */
+  function reconcile(subject, key, local, server) {
+    if (!server) return { keep: local, push: true, changed: false };
+    if (!local) return { keep: server, push: false, changed: true };
+    if (content(local) === content(server)) return { keep: local, push: false, changed: false };
+    var merged = mergeRecords(local, server);
+    var needsPush = content(merged) !== content(server);
+    if (needsPush) merged.at = Math.max(Date.now(), (+server.at || 0) + 1, (+local.at || 0) + 1);
+    else merged = server;
+    return { keep: merged, push: needsPush, changed: content(merged) !== content(local) };
+  }
+  function wipeLocal() {
+    subjects.forEach(function (s) { Object.keys(localProgress(s)).forEach(function (k) { lsSet(localKey(s, k), null); }); });
+  }
+  /* Progress in this browser belongs to whoever was signed in when it was made ("" = nobody).
+     If that is no longer the current user, it must not be shown to, or merged into, someone else. */
+  function reconcileOwner() {
+    if (!subjects.length) return false;
+    var was = lsGet(OWNER) || "", now = session ? session.username.toLowerCase() : "";
+    if (!was || was === now) { if (now) lsSet(OWNER, now); return false; }
+    /* The progress here was made by `was`. Remove it when someone else is signed in, or when `was` signed out
+       (possibly on the other Forlab site, which leaves the shared marker). An expired session keeps it, so nothing unsaved is lost. */
+    if (now || sharedGet(LEFT) === was) { wipeLocal(); lsSet(OWNER, now || null); return true; }
+    return false;
+  }
+
+  function collectPrefs() { return { theme: clean(pref), pages: pagePrefs }; }
+  function enqueue(patch) {
+    if (!session) return;
+    pending = pending || {};
+    if (patch.prefs) pending.prefs = patch.prefs;
+    if (patch.progress) {
+      pending.progress = pending.progress || {};
+      Object.keys(patch.progress).forEach(function (s) {
+        pending.progress[s] = pending.progress[s] || {};
+        Object.keys(patch.progress[s]).forEach(function (k) { pending.progress[s][k] = patch.progress[s][k]; });
+      });
+    }
+    clearTimeout(timer);
+    timer = setTimeout(flush, 900);
+  }
+  function flush(keepalive) {
+    clearTimeout(timer);
+    if (!session || !pending || busy) return Promise.resolve();
+    var sending = pending;
+    pending = null; busy = true;
+    setNote("Saving…");
+    /* tell the server which version of each entry this browser last saw, so it can refuse to overwrite a newer one */
+    var body = { prefs: sending.prefs, progress: sending.progress };
+    if (sending.progress) {
+      body.base = {};
+      Object.keys(sending.progress).forEach(function (s) {
+        body.base[s] = {};
+        Object.keys(sending.progress[s]).forEach(function (k) { var e = remoteEntry(s, k); body.base[s][k] = e ? +e.at || 0 : 0; });
+      });
+    }
+    return request("PUT", "/api/account/data", body, keepalive).then(function (r) {
+      busy = false;
+      if (r.ok) {
+        remote = r.json.data; retry = 0;
+        var again = {}, touched = false, conflicts = r.json.conflicts || {};
+        Object.keys(conflicts).forEach(function (s) {
+          Object.keys(conflicts[s]).forEach(function (k) {
+            /* the server had a newer copy: combine it with ours, keep the result here, and send it back */
+            var mine = null;
+            try { mine = JSON.parse(lsGet(localKey(s, k)) || "null"); } catch (e) { mine = null; }
+            mine = mine || sending.progress[s][k];
+            var res = reconcile(s, k, mine, conflicts[s][k]);
+            if (subjects.indexOf(s) !== -1 && res.changed) { lsSet(localKey(s, k), JSON.stringify(res.keep)); touched = true; }
+            if (res.push) (again[s] = again[s] || {})[k] = res.keep;
+          });
+        });
+        if (touched) fire("forlab:progress");
+        if (Object.keys(again).length) enqueue({ progress: again });
+        setNote("All changes saved");
+      }
+      else if (r.status === 401) { expire(); return; }
+      else if (r.status === 400 || r.status === 413) { setNote("Could not save: " + (r.json.error || "the data was rejected")); return; }
+      else throw new Error("server " + r.status);
+      if (pending) flush();
+    }).catch(function () {
+      busy = false;
+      /* keep what was not saved; anything queued meanwhile is newer and wins */
+      var newer = pending; pending = null;
+      var keep = sending;
+      if (newer) { if (newer.prefs) keep.prefs = newer.prefs; if (newer.progress) { keep.progress = keep.progress || {}; Object.keys(newer.progress).forEach(function (s) { keep.progress[s] = keep.progress[s] || {}; Object.keys(newer.progress[s]).forEach(function (k) { keep.progress[s][k] = newer.progress[s][k]; }); }); } }
+      pending = keep;
+      setNote("Could not reach the server. Your changes are kept here and will be sent again.");
+      retry = Math.min(retry + 1, 6);
+      clearTimeout(timer);
+      timer = setTimeout(flush, 4000 * retry);
+    });
+  }
+
+  /* bring this browser and the account into agreement, for the subjects this page keeps */
+  function mergeProgress() {
+    var changed = false, patch = {};
+    subjects.forEach(function (s) {
+      var r = (remote && remote.progress && remote.progress[s]) || {}, l = localProgress(s), seen = {};
+      Object.keys(r).concat(Object.keys(l)).forEach(function (k) {
+        if (seen[k]) return; seen[k] = true;
+        var res = reconcile(s, k, l[k] || null, r[k] || null);
+        if (res.changed) { lsSet(localKey(s, k), JSON.stringify(res.keep)); changed = true; }
+        if (res.push) (patch[s] = patch[s] || {})[k] = res.keep;
+      });
+    });
+    if (Object.keys(patch).length) enqueue({ progress: patch });
+    if (changed) fire("forlab:progress");
+  }
+  function adopt(data) {
+    remote = data && typeof data === "object" ? data : {};
+    var p = remote.prefs || {};
+    if (p.theme) {
+      pref = clean(p.theme); write(pref); apply(pref);
+      pagePrefs = p.pages && typeof p.pages === "object" ? p.pages : {};
+      lsSet(PAGES, JSON.stringify(pagePrefs));
+      fire("forlab:prefs");
+    } else {
+      enqueue({ prefs: collectPrefs() }); /* a new account takes this browser's settings */
+    }
+    mergeProgress();
+    if (ui) { ui.sync(); ui.account(); }
+  }
+  function saveSession() { sharedSet(SESSION, session ? JSON.stringify(session) : null); if (session) sharedSet(LEFT, null); }
+  function leave() { var who = session ? session.username.toLowerCase() : ""; session = null; remote = null; pending = null; if (who) sharedSet(LEFT, who); saveSession(); }
+  function expire() {
+    session = null; remote = null; pending = null; saveSession();
+    setNote("Your session has ended. Please sign in again.");
+    fire("forlab:account");
+  }
+
+  var account = {
+    user: function () { return session ? session.username : null; },
+    note: function () { return note; },
+    start: function (kind, username, password) {
+      var body = { username: username, password: password };
+      if (kind === "register") body.data = { prefs: collectPrefs() };
+      return request("POST", "/api/account/" + kind, body).then(function (r) {
+        if (!r.ok) throw new Error(r.json.error || "Something went wrong. Please try again.");
+        session = { token: r.json.token, username: r.json.username };
+        saveSession();
+        var wiped = reconcileOwner();
+        note = "Signed in";
+        adopt(r.json.data);
+        if (wiped) fire("forlab:progress");
+        fire("forlab:account");
+      });
+    },
+    signOut: function () {
+      return flush().catch(function () {}).then(function () {
+        leave();
+        var wiped = reconcileOwner();
+        note = "";
+        if (wiped) fire("forlab:progress");
+        fire("forlab:account");
+        if (ui) ui.account();
+      });
+    },
+    changePassword: function (current, next) {
+      return request("POST", "/api/account/password", { currentPassword: current, newPassword: next }).then(function (r) {
+        if (!r.ok) throw new Error(r.json.error || "Could not change the password.");
+        session = { token: r.json.token, username: r.json.username };
+        saveSession();
+        setNote("Password changed. Other devices have been signed out.");
+      });
+    },
+    remove: function (password) {
+      return request("DELETE", "/api/account", { password: password }).then(function (r) {
+        if (!r.ok) throw new Error(r.json.error || "Could not delete the account.");
+        leave();
+        reconcileOwner();
+        note = "Your account was deleted.";
+        fire("forlab:progress"); fire("forlab:account");
+        if (ui) ui.account();
+      });
+    }
+  };
+
+  /* what other scripts on the page may use */
+  window.ForlabAccount = {
+    user: account.user,
+    /* page preferences that should follow the user, e.g. switches in the lecture sidebar */
+    getPref: function (key, fallback) { return Object.prototype.hasOwnProperty.call(pagePrefs, key) ? pagePrefs[key] : fallback; },
+    setPref: function (key, value) { pagePrefs[key] = value; lsSet(PAGES, JSON.stringify(pagePrefs)); enqueue({ prefs: collectPrefs() }); },
+    /* call after writing a progress entry to localStorage; value must carry an `at` timestamp */
+    saveProgress: function (subject, key, value) { var p = {}; p[subject] = {}; p[subject][key] = value; enqueue({ progress: p }); },
+    flush: function () { return flush(); }
+  };
+
+  if (reconcileOwner()) fire("forlab:progress");
+  if (session) {
+    request("GET", "/api/account").then(function (r) {
+      if (r.ok) { session.username = r.json.username; note = "All changes saved"; adopt(r.json.data); }
+      else if (r.status === 401) expire();
+      else setNote("Could not reach the server. Working from this browser's copy.");
+    }).catch(function () { setNote("Could not reach the server. Working from this browser's copy."); });
+  }
+  window.addEventListener("pagehide", function () { if (pending) flush(true); });
+
   /* ---------------------------------------------------------------- settings panel */
   var ui = null;
   function update(change) {
@@ -178,6 +452,7 @@
     pref = clean(pref);
     write(pref);
     apply(pref);
+    enqueue({ prefs: collectPrefs() });
     if (ui) ui.sync();
   }
 
@@ -202,11 +477,12 @@
       ":host{all:initial}" +
       "*{box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
       ".fab{position:fixed;right:18px;bottom:18px;z-index:2147483000;width:44px;height:44px;border-radius:50%;border:1px solid var(--t-line,rgba(18,32,51,.16));background:var(--t-surface,#fff);color:var(--t-text,#122033);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18);transition:transform .2s}" +
-      ".fab:hover{transform:translateY(-2px)}.fab:focus-visible,.x:focus-visible,.opt:focus-visible,.dot:focus-visible,.reset:focus-visible{outline:2px solid var(--t-accent,#2878f0);outline-offset:2px}" +
+      ".fab:hover{transform:translateY(-2px)}button:focus-visible,input:focus-visible{outline:2px solid var(--t-accent,#2878f0);outline-offset:2px}" +
       ".fab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}" +
-      ".panel{position:fixed;right:18px;bottom:72px;z-index:2147483000;width:min(300px,calc(100vw - 36px));max-height:calc(100vh - 96px);overflow:auto;padding:16px;border-radius:14px;border:1px solid var(--t-line,rgba(18,32,51,.14));background:var(--t-surface,#fff);color:var(--t-text,#122033);box-shadow:0 18px 50px rgba(0,0,0,.24);font-size:14px;line-height:1.45}" +
+      ".fab .on{position:absolute;right:1px;top:1px;width:11px;height:11px;border-radius:50%;background:#2fbf97;border:2px solid var(--t-surface,#fff)}" +
+      ".panel{position:fixed;right:18px;bottom:72px;z-index:2147483000;width:min(310px,calc(100vw - 36px));max-height:calc(100vh - 96px);overflow:auto;padding:16px;border-radius:14px;border:1px solid var(--t-line,rgba(18,32,51,.14));background:var(--t-surface,#fff);color:var(--t-text,#122033);box-shadow:0 18px 50px rgba(0,0,0,.24);font-size:14px;line-height:1.45}" +
       ".panel[hidden]{display:none}" +
-      ".head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.head b{font-size:15px}" +
+      ".head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.head b{font-size:15px}" +
       ".x{border:0;background:none;color:inherit;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}" +
       "h3{margin:14px 0 7px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--t-muted,#64748b);font-weight:700}" +
       ".grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}" +
@@ -222,16 +498,27 @@
       ".dot.auto[aria-checked=true]{border-style:solid;box-shadow:none}" +
       ".custom{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t-muted,#64748b)}" +
       ".custom input{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}" +
-      ".sizes{grid-template-columns:repeat(3,1fr)}.sizes .opt{padding:7px 4px}" +
-      ".foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;font-size:12px;color:var(--t-muted,#64748b)}" +
-      ".reset{border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:12px;padding:0;white-space:nowrap}" +
+      ".sizes .opt{padding:7px 4px}" +
+      ".foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:12px;color:var(--t-muted,#64748b)}" +
+      ".link{border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:12px;padding:0;white-space:nowrap}" +
+      ".acct{padding:12px;border-radius:10px;background:var(--t-sunk,#f1f4f9);font-size:13px}" +
+      ".acct p{margin:0 0 9px}.acct .who{font-weight:700}" +
+      ".acct .note{margin:8px 0 0;font-size:12px;color:var(--t-muted,#64748b)}.acct .err{margin:8px 0 0;font-size:12px;color:var(--t-bad,#b93a48);font-weight:600}" +
+      ".row{display:flex;flex-wrap:wrap;gap:6px}" +
+      ".btn{border:1px solid var(--t-line,rgba(18,32,51,.2));background:var(--t-surface,#fff);color:inherit;border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:650;cursor:pointer}" +
+      ".btn.pri{background:var(--t-accent,#2878f0);border-color:transparent;color:var(--t-on-accent,#fff)}" +
+      ".btn:disabled{opacity:.6;cursor:wait}" +
+      "form{display:grid;gap:8px}label{display:grid;gap:3px;font-size:12px;font-weight:600}" +
+      "form input{width:100%;padding:8px 10px;border:1px solid var(--t-line,rgba(18,32,51,.2));border-radius:8px;background:var(--t-surface,#fff);color:inherit;font-size:14px}" +
+      ".links{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:9px}" +
       "@media(prefers-reduced-motion:reduce){.fab{transition:none}}" +
       "@media print{.fab,.panel{display:none}}" +
       "</style>" +
-      "<button class='fab' type='button' aria-haspopup='dialog' aria-expanded='false' aria-label='Appearance settings' title='Appearance'>" +
-        "<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='8.5'/><path d='M12 3.5v17M12 7.5a4.5 4.5 0 0 1 0 9' /><path d='M12 3.5a8.5 8.5 0 0 1 0 17z' fill='currentColor' stroke='none'/></svg></button>" +
-      "<div class='panel' role='dialog' aria-label='Appearance' hidden>" +
-        "<div class='head'><b>Appearance</b><button class='x' type='button' aria-label='Close'>×</button></div>" +
+      "<button class='fab' type='button' aria-haspopup='dialog' aria-expanded='false' aria-label='Settings: appearance and account' title='Settings'>" +
+        "<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='8.5'/><path d='M12 3.5a8.5 8.5 0 0 1 0 17z' fill='currentColor' stroke='none'/></svg><span class='on' hidden></span></button>" +
+      "<div class='panel' role='dialog' aria-label='Settings' hidden>" +
+        "<div class='head'><b>Settings</b><button class='x' type='button' aria-label='Close'>×</button></div>" +
+        "<div class='acct' aria-live='polite'></div>" +
         "<h3 id='ft-t'>Theme</h3><div class='grid' role='radiogroup' aria-labelledby='ft-t'>" +
           themeNames.map(function (n) { return "<button class='opt' type='button' role='radio' data-theme='" + n + "'>" + chip(n) + (label[n] || THEMES[n].label) + "</button>"; }).join("") + "</div>" +
         "<h3 id='ft-a'>Accent colour</h3><div class='dots' role='radiogroup' aria-labelledby='ft-a'>" +
@@ -240,14 +527,57 @@
           "<label class='custom'><input type='color' aria-label='Custom accent colour'>Custom</label></div>" +
         "<h3 id='ft-s'>Text size</h3><div class='grid sizes' role='radiogroup' aria-labelledby='ft-s'>" +
           "<button class='opt' type='button' role='radio' data-size='small'>Small</button><button class='opt' type='button' role='radio' data-size='normal'>Default</button><button class='opt' type='button' role='radio' data-size='large'>Large</button></div>" +
-        "<div class='foot'><span>Applies to every Forlab page in this browser.</span><button class='reset' type='button'>Reset</button></div>" +
+        "<div class='foot'><span>Applies to every Forlab page.</span><button class='link reset' type='button'>Reset appearance</button></div>" +
       "</div>";
 
-    var fab = sh.querySelector(".fab"), panel = sh.querySelector(".panel"), color = sh.querySelector("input[type=color]");
+    var fab = sh.querySelector(".fab"), panel = sh.querySelector(".panel"), color = sh.querySelector("input[type=color]"), acct = sh.querySelector(".acct");
+    var view = "home", error = "", working = false;
+    function text(s) { var d = document.createElement("span"); d.textContent = s; return d.innerHTML; }
+
+    function drawAccount() {
+      var user = account.user(), html = "";
+      sh.querySelector(".fab .on").hidden = !user;
+      if (!user && (view === "password" || view === "delete")) view = "home";
+      if (user && (view === "login" || view === "register")) view = "home";
+      var field = function (name, labelText, type, auto) { return "<label>" + labelText + "<input name='" + name + "' type='" + type + "' autocomplete='" + auto + "' required" + (type === "password" ? " minlength='8' maxlength='128'" : " minlength='3' maxlength='24' autocapitalize='none' spellcheck='false'") + "></label>"; };
+      var actions = function (go) { return "<div class='row'><button class='btn pri' type='submit'" + (working ? " disabled" : "") + ">" + (working ? "Please wait…" : go) + "</button><button class='btn' type='button' data-view='home'>Cancel</button></div>"; };
+      if (view === "login") html = "<form data-form='login'>" + field("username", "Username", "text", "username") + field("password", "Password", "password", "current-password") + actions("Sign in") + "</form>";
+      else if (view === "register") html = "<form data-form='register'>" + field("username", "Choose a username", "text", "username") + field("password", "Choose a password (8 or more characters)", "password", "new-password") + field("confirm", "Repeat the password", "password", "new-password") + actions("Create account") + "</form><p class='note'>There is no email on the account, so a forgotten password cannot be recovered.</p>";
+      else if (view === "password") html = "<form data-form='password'>" + field("current", "Current password", "password", "current-password") + field("password", "New password", "password", "new-password") + actions("Change password") + "</form>";
+      else if (view === "delete") html = "<form data-form='delete'><p>This permanently deletes the account <b>" + text(user) + "</b> and its saved progress.</p>" + field("password", "Password", "password", "current-password") + actions("Delete account") + "</form>";
+      else if (user) html = "<p>Signed in as <span class='who'>" + text(user) + "</span></p><div class='row'><button class='btn' type='button' data-act='signout'>Sign out</button></div><div class='links'><button class='link' type='button' data-view='password'>Change password</button><button class='link' type='button' data-view='delete'>Delete account</button></div>";
+      else html = "<p>Sign in to keep your theme, preferences and lecture progress on every device.</p><div class='row'><button class='btn pri' type='button' data-view='login'>Sign in</button><button class='btn' type='button' data-view='register'>Create account</button></div>";
+      if (error) html += "<p class='err' role='alert'>" + text(error) + "</p>";
+      else if (account.note() && view === "home") html += "<p class='note'>" + text(account.note()) + "</p>";
+      acct.innerHTML = html;
+    }
+    function go(v) { view = v; error = ""; working = false; drawAccount(); var first = acct.querySelector("input"); if (first) first.focus(); }
+    function run(promise) {
+      working = true; error = ""; drawAccount();
+      promise.then(function () { working = false; view = "home"; error = ""; drawAccount(); })
+        .catch(function (e) { working = false; error = e && e.message && !/fetch|network|load/i.test(e.message) ? e.message : "Could not reach the server. Check your connection and try again."; drawAccount(); });
+    }
+    acct.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("button") : null;
+      if (!b) return;
+      if (b.dataset.view) go(b.dataset.view);
+      else if (b.dataset.act === "signout") run(account.signOut());
+    });
+    acct.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (working) return;
+      var f = e.target, kind = f.getAttribute("data-form");
+      var val = function (n) { return f.elements[n] ? f.elements[n].value : ""; };
+      if (kind === "register" && val("password") !== val("confirm")) { error = "The two passwords are not the same."; drawAccount(); return; }
+      if (kind === "login" || kind === "register") run(account.start(kind, val("username").trim(), val("password")));
+      else if (kind === "password") run(account.changePassword(val("current"), val("password")));
+      else if (kind === "delete") run(account.remove(val("password")));
+    });
+
     function open(on) {
       panel.hidden = !on;
       fab.setAttribute("aria-expanded", on ? "true" : "false");
-      if (on) (sh.querySelector(".opt[aria-checked=true]") || panel.querySelector("button")).focus();
+      if (on) { if (view !== "home") go("home"); (panel.querySelector(".acct button") || panel.querySelector("button")).focus(); }
     }
     fab.addEventListener("click", function () { open(panel.hidden); });
     sh.querySelector(".x").addEventListener("click", function () { open(false); fab.focus(); });
@@ -270,9 +600,11 @@
         Array.prototype.forEach.call(sh.querySelectorAll("[data-size]"), function (b) { b.setAttribute("aria-checked", b.dataset.size === pref.size ? "true" : "false"); });
         var t = THEMES[resolve(pref)];
         color.value = pref.accent || (t ? t.accent : "#2878f0");
-      }
+      },
+      account: function () { if (view === "home" && !working) drawAccount(); else sh.querySelector(".fab .on").hidden = !account.user(); }
     };
     ui.sync();
+    drawAccount();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
 

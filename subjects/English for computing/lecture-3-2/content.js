@@ -16,7 +16,7 @@ window.LECTURE = {
 
   scenes: [
     {
-      nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "Your operating systems",
+      extra: true, nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "Your operating systems",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "Tell your partner which operating systems you use (phone, laptop, lab PCs).",
@@ -204,7 +204,7 @@ window.LECTURE = {
       ]
     },
     {
-      nav: "Talk your partner through it", kicker: "Speaking · Pairs · 6 min", title: "Speaking: talk your partner through it",
+      extra: true, nav: "Talk your partner through it", kicker: "Speaking · Pairs · 6 min", title: "Speaking: talk your partner through it",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "A chooses a task and explains it in 4–6 steps.",

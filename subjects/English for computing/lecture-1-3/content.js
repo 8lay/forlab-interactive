@@ -119,7 +119,7 @@ window.LECTURE = {
         ] },
         { t: "sub", html: "Sentence starters" },
         { t: "chips", items: ["I'm good at + noun / -ing", "I can + verb", "I'm able to + verb", "I have experience with …", "I'd like to work as a/an + job"] },
-        { t: "callout", tone: "guide", title: "Study-guide examples", list: [
+        { t: "callout", tone: "plus", plus: true, title: "Examples for each sentence starter", list: [
           "I'm <b>good at</b> + noun / -ing <i>(programm<b>ing</b>)</i>",
           "I <b>can</b> + verb <i>(carry out measures to protect networks)</i>",
           "I'm <b>able to</b> + verb <i>(configure the computer system)</i>",
@@ -153,7 +153,7 @@ window.LECTURE = {
           ["Omar", "Thank you very much for your time."],
           ["Rana", "You're welcome. Good luck with your studies!"]
         ] },
-        { t: "callout", tone: "guide", title: "From the dialogue (study guide)", list: [
+        { t: "callout", tone: "plus", plus: true, title: "What to take from the dialogue", list: [
           "<b>Penetration test:</b> trying to break into your own company's computer systems or networks, safely and with permission, to find defects and weaknesses and to make them <b>stronger</b>.",
           "<b>Skills required for an information security analyst</b> — hard (technical) skills: good <u>networking</u> knowledge and some <u>programming</u>. Soft skills: communication, for writing reports and explaining risks to managers who aren't technical.",
           "<b>Recommendations for becoming an information security analyst:</b> read a little in English every day, and keep a glossary of new terms — as most security documentation (U) <b>is</b> in English." ] }

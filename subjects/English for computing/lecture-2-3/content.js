@@ -34,7 +34,7 @@ window.LECTURE = {
     {
       nav: "Facts, claims, small print", kicker: "Read critically", title: "Scan a spec sheet and read a product page critically",
       blocks: [
-        { t: "cards", cols: 3, items: [
+        { t: "cards", cols: 3, plus: true, items: [
           { icon: "✅", title: "Facts", tone: "blue", html: "Details that can be measured, checked and proven true. They stay the same no matter who reads them.", foot: "<i>e.g. 8-core, 16 MB cache</i>" },
           { icon: "💬", title: "Claims", tone: "sun", html: "Statements that promote the product and describe how good it is. They sound impressive but are not always measured or proven.", foot: "<i>e.g. “blazing fast”, “up to 2× faster”</i>" },
           { icon: "🔍", title: "Small print", tone: "rose", html: "Conditions, limits and exceptions written in tiny text, often marked with an asterisk (*). It changes how a claim should be read.", foot: "<i>e.g. “*tested at 50% brightness”</i>" }
@@ -106,8 +106,8 @@ window.LECTURE = {
           "<b>GHz</b> measures how fast the processor clock runs.",
           "<b>32-bit / 64-bit</b> describes the processor's data width.",
           "Actual performance depends on (1) the processor architecture and (2) the number of operations / [[instructions executed per cycle::Words processed per cycle = operations per cycle.]]." ] },
-        { t: "callout", tone: "guide", title: "Study-guide example: a 2.3 GHz, 64-bit processor", html: "Here the word size is 64 bits = 8 bytes. Assuming one 64-bit operation per clock cycle (tick):<br><b>64 × 2.3 × 10<sup>9</sup> = 147.2 billion bits/second = 18.4 billion bytes/second</b> (theoretical)." },
-        { t: "clock", ghz: 2.3, bits: 64 }
+        { t: "callout", tone: "plus", plus: true, title: "Worked example: a 2.3 GHz, 64-bit processor", html: "Here the word size is 64 bits = 8 bytes. Assuming one 64-bit operation per clock cycle (tick):<br><b>64 × 2.3 × 10<sup>9</sup> = 147.2 billion bits/second = 18.4 billion bytes/second</b> (theoretical)." },
+        { t: "clock", plus: true, ghz: 2.3, bits: 64 }
       ]
     },
     {
@@ -164,12 +164,12 @@ window.LECTURE = {
         { t: "callout", tone: "info", title: "Remark", list: [
           "<b>Local playback:</b> video stored on your device.",
           "<b>nits:</b> a unit used to measure screen brightness (cd/m²). 150 nits is a typical test setting and is dimmer than most people use indoors." ] },
-        { t: "callout", tone: "guide", title: "Study-guide remarks: why 512 GB is never 512 GB", list: [
+        { t: "callout", tone: "plus", plus: true, title: "Why 512 GB is never 512 GB", list: [
           "<b>Formatted capacity:</b> the portion of a drive's total (raw) capacity that remains available for storing data after the file system has been created and the space reserved for the operating system and preinstalled software has been subtracted.",
           "<b>Decimal GB (GB):</b> 1 GB = 1,000,000,000 bytes (10<sup>9</sup>). Used by drive manufacturers.",
           "<b>Binary GB (GiB):</b> 1 GiB = 1,073,741,824 bytes (2<sup>30</sup>). Used by Windows (which labels it “GB”) and by RAM.",
           "The binary unit is about 7.4% larger, which is why a drive sold as 1000 GB shows up as about 931 GB in Windows." ] },
-        { t: "gib", gb: 1000 }
+        { t: "gib", plus: true, gb: 1000 }
       ]
     },
     {

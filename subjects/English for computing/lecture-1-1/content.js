@@ -225,7 +225,7 @@ window.LECTURE = {
       nav: "Glossary", kicker: "Lecture 1.1 glossary", title: "Start your personal computing glossary",
       blocks: [
         { t: "p", html: "Keep a <b>personal glossary</b> all semester (Word, Excel or OneNote). For each term, record: <b>term · word class · pronunciation · simple definition · example from computing · Arabic</b>. Here is the Lecture 1.1 glossary from the study guide." },
-        { t: "glossary", note: "(U) = uncountable noun. Use <b>Test yourself</b> to hide the definitions, then select a term to check it.", items: [
+        { t: "glossary", plus: true, note: "The slides show two sample rows; the full list and the Arabic meanings come from the study guide. (U) = uncountable noun. Use <b>Test yourself</b> to hide the definitions, then select a term to check it.", items: [
           { term: "documentation", cls: "noun (U) · /ˌdɒkjʊmenˈteɪʃn/", def: "written information that explains how to use software and how it works", ex: "Read the documentation before you use a new library.", ar: "توثيق" },
           { term: "log in", cls: "phrasal verb · /lɒɡ ˈɪn/", def: "to enter your credentials (username and password) to start using a system", ex: "Log in to Moodle to see the course files.", ar: "تسجيل الدخول" },
           { term: "click / double-click", cls: "verb", def: "to press the mouse button on something (once / twice)", ex: "Click <b>Save</b>.", ar: "يضغط على زر الفأرة" },
@@ -237,7 +237,7 @@ window.LECTURE = {
           { term: "install", cls: "verb", def: "to put new software on a device and to integrate it into the OS", ex: "Click here to install the app on your phone.", ar: "تثبيت" },
           { term: "update", cls: "verb", def: "to get the newest version", ex: "Install the latest update.", ar: "يُحدّث" }
         ] },
-        { t: "callout", tone: "guide", title: "Extra: downloading a file vs installing an application", list: [
+        { t: "callout", tone: "plus", plus: true, title: "Downloading a file vs installing an application", list: [
           "<b>Downloading</b> a file means copying it from a remote Internet server, often in a compressed form.",
           "<b>Installing</b> an application starts a chain of operations: the compressed file from the download stage is unpacked and integrated into your operating system, so that it is ready to run." ] },
         { t: "callout", tone: "tip", title: "Tips (Professional English in Use ICT, Unit 0)", list: [

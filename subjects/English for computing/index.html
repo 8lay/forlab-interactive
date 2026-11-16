@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-progress="efc">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,27 +12,29 @@
     .week { margin-top:44px; }
     .week h2 { margin:0 0 10px; font:700 .74rem/1 var(--sans); letter-spacing:.13em; text-transform:uppercase; color:var(--muted); }
     .rows { border:1px solid var(--line); border-radius:var(--r); background:var(--surface); box-shadow:var(--shadow); overflow:hidden; }
-    .row { display:grid; grid-template-columns:3.2em 1fr auto; gap:4px 14px; align-items:start; padding:16px 18px; border-top:1px solid var(--line); transition:background .15s; }
-    .row:first-child { border-top:0; }
+    .item { border-top:1px solid var(--line); }
+    .item:first-child { border-top:0; }
+    .row { display:grid; grid-template-columns:3.2em 1fr auto; gap:4px 14px; align-items:start; padding:16px 18px 10px; transition:background .15s; }
     .row:hover { background:var(--hover); }
     .row:hover .go { transform:translateX(3px); color:var(--accent); }
-    .row .no { font:500 .9rem/1.7 var(--mono); color:var(--accent); }
+    .row .no { font:500 .9rem/1.7 var(--mono); color:var(--accent-ink); }
     .row h3 { margin:0; font:600 1.14rem/1.3 var(--serif); }
     .row p { margin:3px 0 0; font-size:.93rem; color:var(--muted); }
     .row .go { align-self:center; color:var(--line-strong); transition:transform .2s var(--ease), color .2s; }
-    .state { grid-column:2; display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:9px; font-size:.82rem; color:var(--muted); font-variant-numeric:tabular-nums; }
-    .state .chip-s { padding:2px 9px; border-radius:99px; font:650 .74rem/1.5 var(--sans); background:var(--sunk); color:var(--muted); }
-    .state .chip-s.going { background:var(--accent-soft); color:var(--accent-ink); }
-    .state .chip-s.done { background:var(--ok-soft); color:var(--ok); }
-    .state .pbar { flex:0 0 90px; height:5px; }
+    .row-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:0 18px 14px calc(18px + 3.2em + 14px); font-size:.82rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .chip-s { padding:2px 9px; border-radius:99px; font:650 .74rem/1.5 var(--sans); background:var(--sunk); color:var(--muted); }
+    .chip-s.going { background:var(--accent-soft); color:var(--accent-ink); }
+    .chip-s.done { background:var(--ok-soft); color:var(--ok); }
+    .row-bar .pbar { flex:0 0 90px; height:5px; }
+    .tiny { margin-left:auto; border:1px solid var(--line-strong); background:var(--surface); color:var(--muted); border-radius:var(--r-sm); padding:3px 9px; font:600 .76rem/1.5 var(--sans); cursor:pointer; }
+    .tiny:hover { color:var(--bad); border-color:var(--bad); }
     .overall { margin-top:30px; padding:18px 20px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); box-shadow:var(--shadow); }
     .o-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
     .o-top p { margin:0; font-size:1.02rem; } .o-top b { font:600 1.3rem var(--serif); }
-    .o-line { margin:10px 0 0; font-size:.86rem; color:var(--muted); }
+    .o-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; font-size:.86rem; color:var(--muted); }
+    .o-foot .tiny { margin-left:0; }
     .foot { margin-top:34px; font-size:.9rem; color:var(--muted); }
-    .foot button { border:0; background:none; padding:0; font:inherit; color:var(--muted); text-decoration:underline; cursor:pointer; }
-    .foot button:hover { color:var(--bad); }
-    @media(max-width:600px) { .row { grid-template-columns:2.6em 1fr; } .row .go { display:none; } }
+    @media(max-width:600px) { .row { grid-template-columns:2.6em 1fr; } .row .go { display:none; } .row-bar { padding-left:18px; } }
   </style>
 </head>
 <body>
@@ -47,87 +49,128 @@
     <section class="overall" aria-label="Your progress">
       <div class="o-top"><p><b id="oCount">0 of 10</b> lectures completed</p><a class="btn" id="oGo" href="lecture-1-1/">Start with Lecture 1.1</a></div>
       <div class="pbar" aria-hidden="true"><span id="oBar"></span></div>
-      <p class="o-line" id="oLine"></p>
+      <div class="o-foot"><span id="oLine"></span><button type="button" class="tiny" id="resetAll">Reset this subject</button></div>
     </section>
 
     <section class="week"><h2>Week 1</h2><div class="rows">
-      <a class="row" href="lecture-1-1/" data-code="1.1" data-req="10" data-quiz="12"><span class="no">1.1</span><div><h3>English in the IT profession</h3><p>Where English lives in computing: code, interfaces, documentation and teamwork. Read on-screen messages and tell <i>log in</i> from <i>login</i>.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="state"></div></a>
-      <a class="row" href="lecture-1-2/" data-code="1.2" data-req="14" data-quiz="12"><span class="no">1.2</span><div><h3>Vocabulary, abbreviations and word formation</h3><p>Core computing terms, <i>a</i> or <i>an</i> before abbreviations, and how prefixes, suffixes and compounds build new words.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="state"></div></a>
-      <a class="row" href="lecture-1-3/" data-code="1.3" data-req="8" data-quiz="12"><span class="no">1.3</span><div><h3>IT study, skills, careers and roles</h3><p>Describe your studies, match IT jobs to their duties, talk about your skills, and hold a careers-day conversation.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="state"></div></a>
+      <div class="item"><a class="row" href="lecture-1-1/" data-code="1.1" data-req="10" data-quiz="12"><span class="no">1.1</span><div><h3>English in the IT profession</h3><p>Where English lives in computing: code, interfaces, documentation and teamwork. Read on-screen messages and tell <i>log in</i> from <i>login</i>.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" href="lecture-1-2/" data-code="1.2" data-req="14" data-quiz="12"><span class="no">1.2</span><div><h3>Vocabulary, abbreviations and word formation</h3><p>Core computing terms, <i>a</i> or <i>an</i> before abbreviations, and how prefixes, suffixes and compounds build new words.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" href="lecture-1-3/" data-code="1.3" data-req="8" data-quiz="12"><span class="no">1.3</span><div><h3>IT study, skills, careers and roles</h3><p>Describe your studies, match IT jobs to their duties, talk about your skills, and hold a careers-day conversation.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
     </div></section>
 
     <section class="week"><h2>Week 2</h2><div class="rows">
-      <a class="row" href="lecture-2-1/" data-code="2.1" data-req="12" data-quiz="12"><span class="no">2.1</span><div><h3>Computer hardware vocabulary</h3><p>CPU, memory, storage and input/output devices. Explore the system unit, read a spec sheet, and give upgrade advice.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="state"></div></a>
-      <a class="row" href="lecture-2-2/" data-code="2.2" data-req="10" data-quiz="12"><span class="no">2.2</span><div><h3>Describing components and their functions</h3><p>Five patterns for describing function, the definition formula, location language, and a model technical description.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="state"></div></a>
-      <a class="row" href="lecture-2-3/" data-code="2.3" data-req="11" data-quiz="12"><span class="no">2.3</span><div><h3>Reading specifications and comparing devices</h3><p>Read a spec sheet, say the numbers aloud, separate facts from marketing claims, and compare laptops to recommend the right one.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="state"></div></a>
+      <div class="item"><a class="row" href="lecture-2-1/" data-code="2.1" data-req="12" data-quiz="12"><span class="no">2.1</span><div><h3>Computer hardware vocabulary</h3><p>CPU, memory, storage and input/output devices. Explore the system unit, read a spec sheet, and give upgrade advice.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" href="lecture-2-2/" data-code="2.2" data-req="10" data-quiz="12"><span class="no">2.2</span><div><h3>Describing components and their functions</h3><p>Five patterns for describing function, the definition formula, location language, and a model technical description.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" href="lecture-2-3/" data-code="2.3" data-req="11" data-quiz="12"><span class="no">2.3</span><div><h3>Reading specifications and comparing devices</h3><p>Read a spec sheet, say the numbers aloud, separate facts from marketing claims, and compare laptops to recommend the right one.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
     </div></section>
 
     <section class="week"><h2>Week 3</h2><div class="rows">
-      <a class="row" href="lecture-3-1/" data-code="3.1" data-req="10" data-quiz="10"><span class="no">3.1</span><div><h3>Software terminology and types of software</h3><p>The layers of software, its three main types, classification language, licence types and software word families.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="state"></div></a>
-      <a class="row" href="lecture-3-2/" data-code="3.2" data-req="11" data-quiz="10"><span class="no">3.2</span><div><h3>Operating systems, applications and UI language</h3><p>What an operating system does, the parts of a GUI, on-screen verbs such as <i>select</i> and <i>clear</i>, system messages and a help page.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="state"></div></a>
-      <a class="row" href="lecture-3-3/" data-code="3.3" data-req="11" data-quiz="10"><span class="no">3.3</span><div><h3>Describing software functions, installation and use</h3><p>Say what software does, read system requirements, and describe an installation process with the passive.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="state"></div></a>
+      <div class="item"><a class="row" href="lecture-3-1/" data-code="3.1" data-req="8" data-quiz="10"><span class="no">3.1</span><div><h3>Software terminology and types of software</h3><p>The layers of software, its three main types, classification language, licence types and software word families.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" href="lecture-3-2/" data-code="3.2" data-req="9" data-quiz="10"><span class="no">3.2</span><div><h3>Operating systems, applications and UI language</h3><p>What an operating system does, the parts of a GUI, on-screen verbs such as <i>select</i> and <i>clear</i>, system messages and a help page.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" href="lecture-3-3/" data-code="3.3" data-req="9" data-quiz="10"><span class="no">3.3</span><div><h3>Describing software functions, installation and use</h3><p>Say what software does, read system requirements, and describe an installation process with the passive.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
     </div></section>
 
     <section class="week"><h2>Week 4</h2><div class="rows">
-      <a class="row" href="lecture-4-1/" data-code="4.1" data-req="10" data-quiz="10"><span class="no">4.1</span><div><h3>Number systems terminology</h3><p>Decimal, binary, octal and hexadecimal: bases, digits, place value, and how to say the numbers aloud.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><div class="state"></div></a>
+      <div class="item"><a class="row" href="lecture-4-1/" data-code="4.1" data-req="8" data-quiz="10"><span class="no">4.1</span><div><h3>Number systems terminology</h3><p>Decimal, binary, octal and hexadecimal: bases, digits, place value, and how to say the numbers aloud.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
     </div></section>
 
-    <p class="foot">A lecture is completed when you have read every section and scored 80% or more in its quiz. Progress is kept in this browser only. <button type="button" id="resetAll">Reset all progress</button></p>
+    <p class="foot" id="where">A lecture is completed when you have read every required section and scored 80% or more in its quiz.</p>
   </main>
   <script>
     (function () {
-      var PASS = 0.8, PREFIX = "forlab:efc:";
-      function read(k) { try { var v = localStorage.getItem(k); return v === null ? null : JSON.parse(v); } catch (e) { return null; } }
+      var PASS = 0.8, SUBJECT = "efc", PREFIX = "forlab:" + SUBJECT + ":";
       var rows = document.querySelectorAll(".row[data-code]");
-      var completed = 0, secSeen = 0, secAll = 0, firstOpen = null;
+      function read(k) { try { var v = localStorage.getItem(k); return v === null ? null : JSON.parse(v); } catch (e) { return null; } }
+      function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+      function account() { return window.ForlabAccount || null; }
 
-      rows.forEach(function (row) {
-        var code = row.dataset.code, req = +row.dataset.req, quizN = +row.dataset.quiz;
-        var st = read(PREFIX + code + ":state") || {};
-        var seen = Math.min(req, st.reqSeen != null ? st.reqSeen : (st.seen || []).length);
-        var quiz = st.quiz && st.quiz.total === quizN ? st.quiz : null;
-        var started = seen > 0 || !!quiz || !!st.pOk;
-        var done = seen >= req && !!quiz && quiz.best / quiz.total >= PASS;
-        secSeen += seen; secAll += req;
-        if (done) completed++; else if (!firstOpen) firstOpen = row;
-
-        var parts = ["<span class='chip-s " + (done ? "done" : started ? "going" : "") + "'>" + (done ? "Completed" : started ? "In progress" : "Not started") + "</span>"];
-        if (started) {
-          var share = (seen / req) * 0.6 + (quiz ? quiz.best / quiz.total : 0) * 0.4;
-          parts.push("<span class='pbar' aria-hidden='true'><span style='transform:scaleX(" + share.toFixed(3) + ")'></span></span>");
-          parts.push("<span>" + seen + " / " + req + " sections</span>");
-          if (st.pTotal) parts.push("<span>practice " + (st.pOk || 0) + " / " + st.pTotal + "</span>");
-          parts.push("<span>" + (quiz ? "quiz best " + quiz.best + " / " + quiz.total : "quiz not taken") + "</span>");
+      function info(row) {
+        var req = +row.dataset.req, quizN = +row.dataset.quiz;
+        var st = read(PREFIX + row.dataset.code + ":state") || {};
+        var seen = 0, practised = 0, pOk = 0, quiz = null;
+        if (st.items) {
+          Object.keys(st.items).forEach(function (id) {
+            var it = st.items[id];
+            if (id.indexOf("s:") === 0) { if (it.v === 1) seen++; }
+            else if (id.indexOf("p:") === 0) { practised++; if (it.v === 1) pOk++; }
+            else if (id === "q") quiz = it.v;
+          });
+        } else {
+          /* a record from before items carried their own time */
+          seen = (st.seen || []).length; quiz = st.quiz || null;
+          Object.keys(st.practice || {}).forEach(function (id) { practised++; if (st.practice[id]) pOk++; });
         }
-        row.querySelector(".state").innerHTML = parts.join("");
-      });
-
-      document.getElementById("oCount").textContent = completed + " of " + rows.length;
-      document.getElementById("oBar").style.transform = "scaleX(" + (secAll ? secSeen / secAll : 0) + ")";
-      document.getElementById("oLine").textContent = secSeen + " of " + secAll + " sections read across all lectures.";
-
-      var go = document.getElementById("oGo"), last = read(PREFIX + "last");
-      var lastRow = last && document.querySelector(".row[data-code='" + last.code + "']");
-      if (lastRow && !lastRow.querySelector(".chip-s.done")) {
-        go.href = lastRow.getAttribute("href") + "#s" + ((last.section || 0) + 1);
-        go.textContent = "Continue Lecture " + last.code + ", section " + ((last.section || 0) + 1);
-      } else if (firstOpen && (completed || last)) {
-        go.href = firstOpen.getAttribute("href");
-        go.textContent = "Next: Lecture " + firstOpen.dataset.code;
-      } else if (!firstOpen) {
-        go.href = "lecture-1-1/";
-        go.textContent = "Revise from Lecture 1.1";
+        seen = Math.min(req, seen);
+        if (quiz && quiz.total !== quizN) quiz = null;
+        return { st: st, req: req, seen: seen, quiz: quiz, pOk: pOk, started: seen > 0 || !!quiz || practised > 0, done: seen >= req && !!quiz && quiz.best / quiz.total >= PASS };
       }
 
-      document.getElementById("resetAll").addEventListener("click", function () {
-        if (!window.confirm("Reset your reading, practice and quiz progress for every lecture?")) return;
-        try {
-          Object.keys(localStorage).forEach(function (k) {
-            if (k.indexOf(PREFIX) === 0 && k !== PREFIX + "focus" && k !== PREFIX + "notes") localStorage.removeItem(k);
-          });
-        } catch (e) { /* storage unavailable */ }
-        location.reload();
+      function render() {
+        var completed = 0, secSeen = 0, secAll = 0, firstOpen = null, started = {};
+        rows.forEach(function (row) {
+          var i = info(row), parts = [];
+          secSeen += i.seen; secAll += i.req;
+          started[row.dataset.code] = i.started;
+          if (i.done) completed++; else if (!firstOpen) firstOpen = row;
+          parts.push("<span class='chip-s " + (i.done ? "done" : i.started ? "going" : "") + "'>" + (i.done ? "Completed" : i.started ? "In progress" : "Not started") + "</span>");
+          if (i.started) {
+            var share = (i.seen / i.req) * 0.6 + (i.quiz ? i.quiz.best / i.quiz.total : 0) * 0.4;
+            parts.push("<span class='pbar' aria-hidden='true'><span style='transform:scaleX(" + share.toFixed(3) + ")'></span></span>");
+            parts.push("<span>" + i.seen + " / " + i.req + " sections</span>");
+            if (i.st.pTotal) parts.push("<span>practice " + i.pOk + " / " + i.st.pTotal + "</span>");
+            parts.push("<span>" + (i.quiz ? "quiz best " + i.quiz.best + " / " + i.quiz.total : "quiz not taken") + "</span>");
+            parts.push("<button type='button' class='tiny' data-reset='" + row.dataset.code + "' aria-label='Reset progress for Lecture " + row.dataset.code + "'>Reset</button>");
+          }
+          row.parentNode.querySelector(".row-bar").innerHTML = parts.join("");
+        });
+
+        document.getElementById("oCount").textContent = completed + " of " + rows.length;
+        document.getElementById("oBar").style.transform = "scaleX(" + (secAll ? secSeen / secAll : 0) + ")";
+        document.getElementById("oLine").textContent = secSeen + " of " + secAll + " sections read across all lectures.";
+
+        var go = document.getElementById("oGo"), last = read(PREFIX + "last");
+        var lastRow = last && document.querySelector(".row[data-code='" + last.code + "']");
+        if (lastRow && started[last.code] && !info(lastRow).done) {
+          go.href = lastRow.getAttribute("href") + "#s" + ((last.section || 0) + 1);
+          go.textContent = "Continue Lecture " + last.code + ", section " + ((last.section || 0) + 1);
+        } else if (!firstOpen) {
+          go.href = "lecture-1-1/"; go.textContent = "Revise from Lecture 1.1";
+        } else if (completed || started[firstOpen.dataset.code]) {
+          go.href = firstOpen.getAttribute("href"); go.textContent = (started[firstOpen.dataset.code] ? "Continue" : "Next:") + " Lecture " + firstOpen.dataset.code;
+        } else {
+          go.href = "lecture-1-1/"; go.textContent = "Start with Lecture 1.1";
+        }
+
+        var user = account() && account().user();
+        document.getElementById("where").textContent = "A lecture is completed when you have read every required section and scored 80% or more in its quiz. " +
+          (user ? "Your progress is saved to your account (" + user + ")." : "Progress is kept in this browser; sign in from the settings button to keep it on every device.");
+      }
+
+      /* A reset is a dated, empty record: everything older than resetAt stops counting, on the user's other devices too. */
+      function reset(codes) {
+        var now = Date.now();
+        codes.forEach(function (code) {
+          var row = document.querySelector(".row[data-code='" + code + "']");
+          var old = read(PREFIX + code + ":state") || {};
+          var blank = { items: {}, resetAt: now, last: 0, req: +row.dataset.req, pTotal: old.pTotal || 0, at: now };
+          write(PREFIX + code + ":state", blank);
+          if (account()) account().saveProgress(SUBJECT, code, blank);
+        });
+        render();
+      }
+
+      document.addEventListener("click", function (e) {
+        var b = e.target.closest ? e.target.closest("[data-reset]") : null;
+        if (b) {
+          if (window.confirm("Reset your reading, practice and quiz progress for Lecture " + b.dataset.reset + "?")) reset([b.dataset.reset]);
+        } else if (e.target.id === "resetAll") {
+          if (window.confirm("Reset your progress for every lecture in English for Computing?")) reset(Array.prototype.map.call(rows, function (r) { return r.dataset.code; }));
+        }
       });
+      window.addEventListener("forlab:progress", render);
+      window.addEventListener("forlab:account", render);
+      window.addEventListener("pageshow", render);
+      render();
     })();
   </script>
 </body>
