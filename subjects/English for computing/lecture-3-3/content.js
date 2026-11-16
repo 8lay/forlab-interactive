@@ -16,7 +16,7 @@ window.LECTURE = {
 
   scenes: [
     {
-      nav: "Warm-up", kicker: "Warm-up · Pairs · 2 min", title: "Guess the app",
+      extra: true, nav: "Warm-up", kicker: "Warm-up · Pairs · 2 min", title: "Guess the app",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "A thinks of an app but does not say its name.",
@@ -216,7 +216,7 @@ window.LECTURE = {
       ]
     },
     {
-      nav: "Peer check", kicker: "Pairs · 2 min", title: "Peer check",
+      extra: true, nav: "Peer check", kicker: "Pairs · 2 min", title: "Peer check",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "Swap descriptions with a partner.", "Check it with the list.", "Write one positive comment and one suggestion." ],

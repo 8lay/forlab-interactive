@@ -44,16 +44,30 @@ window.LECTURE = {
             { icon: "🖥️", title: "Output", html: "<p>Results come <b>out</b>.</p><p><i>The screen shows “Welcome!”</i></p>" }
           ],
           under: { icon: "💾", title: "[[Storage::Study guide: the storage stage happens <b>before, after and while</b> processing data.]]", html: "<p>Data is <b>saved</b> for later.</p><p><i>Your files stay on the device or in the cloud.</i></p>" } },
-        { t: "p", html: "<b>INPUT</b> (data) → <b>PROCESSING</b> → <b>OUTPUT</b> (information)" },
-        { t: "sub", html: "A closer look: where the data waits", hint: "From the study guide." },
-        { t: "chain", rows: [
-          { items: [{ n: "Input" }, { a: "" }, { n: "Registers / RAM", sub: "Storage 1: temporary" }, { a: "(a) fetching", key: true }, { n: "CPU processing", tone: "dark" }, { a: "" }, { n: "Output" }, { a: "" }, { n: "SSD / HDD", sub: "Storage 2: permanent" }] }
-        ], cap: "The process of retrieving data from memory to store it in the CPU registers, marked <b>(a)</b>, is called <b>fetching</b>." },
-        { t: "sub", html: "Hardware-level input processing pipeline" },
-        { t: "chain", rows: [
-          { label: "Signal", items: [{ n: "Peripheral" }, { a: "packet of x, y coordinates" }, { n: "USB controller", tone: "dark" }, { a: "interrupt" }, { n: "CPU", tone: "dark" }] },
-          { label: "Data", items: [{ n: "USB controller" }, { a: "read" }, { n: "CPU registers" }, { a: "write" }, { n: "RAM", tone: "blue" }, { a: "fetching", key: true }, { n: "CPU registers", tone: "dark", sub: "when the CPU is ready to handle and process it" }] }
-        ] },
+        { t: "pipe", plus: true, title: "A closer look: where the data waits",
+          lead: "<b>INPUT</b> (data) → <b>PROCESSING</b> → <b>OUTPUT</b> (information). Data is held in temporary storage before it is processed, and in permanent storage afterwards.",
+          rows: [{ steps: [
+            { n: "Input" }, { a: "" },
+            { n: "Registers / RAM", sub: "Storage 1: temporary" }, { a: "(a) fetching", key: true },
+            { n: "CPU processing", tone: "dark" }, { a: "" },
+            { n: "Output" }, { a: "" },
+            { n: "SSD / HDD", sub: "Storage 2: permanent" }
+          ] }],
+          cap: "The process of retrieving data from memory to store it in the CPU registers, marked <b>(a)</b>, is called <b>fetching</b>." },
+        { t: "pipe", plus: true, title: "Hardware-level input processing pipeline",
+          rows: [
+            { steps: [
+              { n: "Peripheral" }, { a: "packet of x, y coordinates" },
+              { n: "USB controller", tone: "dark" }, { a: "interrupt" },
+              { n: "CPU", tone: "dark" }
+            ] },
+            { label: "Data", steps: [
+              { n: "USB controller" }, { a: "read" },
+              { n: "CPU registers" }, { a: "write" },
+              { n: "RAM", tone: "accent" }, { a: "fetching", key: true },
+              { n: "CPU registers", tone: "dark", sub: "when the CPU is ready to handle and process it" }
+            ] }
+          ] },
         { t: "list", items: [
           "<b>data</b> (U): raw facts, numbers and characters [[that have no meaning yet::Study guide: data <b>represents INPUT</b>.]]",
           "<b>information</b> (U): [[data that has meaning for people::Study guide: information <b>represents OUTPUT</b>.]]",
@@ -264,7 +278,7 @@ window.LECTURE = {
     {
       nav: "Glossary", kicker: "Lecture 1.2 glossary", title: "Glossary: core computing terms",
       blocks: [
-        { t: "glossary", note: "(C) = countable, (U) = uncountable. Use <b>Test yourself</b> to hide the definitions, then select a term to check it.", items: [
+        { t: "glossary", plus: true, note: "The terms are from the slides; the Arabic meanings come from the study guide. (C) = countable, (U) = uncountable. Use <b>Test yourself</b> to hide the definitions, then select a term to check it.", items: [
           { term: "information", cls: "noun (U)", def: "data that has meaning for people", ex: "", ar: "معلومات" },
           { term: "hardware", cls: "noun (U)", def: "the physical (tangible) parts of a computer system that you can touch", ex: "The lab has new hardware.", ar: "مُعدّات" },
           { term: "software", cls: "noun (U)", def: "programs that tell the computer what to do", ex: "We installed new software in the lab.", ar: "برمجيات" },

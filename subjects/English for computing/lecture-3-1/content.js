@@ -16,7 +16,7 @@ window.LECTURE = {
 
   scenes: [
     {
-      nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "The software in your day",
+      extra: true, nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "The software in your day",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "Write down five programs or apps you used today (phone or laptop).",
@@ -216,7 +216,7 @@ window.LECTURE = {
       ]
     },
     {
-      nav: "Recommend software", kicker: "Speaking · Groups of 3 · 7 min", title: "Speaking: recommend the right software",
+      extra: true, nav: "Recommend software", kicker: "Speaking · Groups of 3 · 7 min", title: "Speaking: recommend the right software",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "Take one scenario.", "Which types of software does the user need?", "Choose a licence type. Why?", "Present your advice in one minute." ],

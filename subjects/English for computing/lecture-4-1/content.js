@@ -16,7 +16,7 @@ window.LECTURE = {
 
   scenes: [
     {
-      nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "Numbers you see in computing",
+      extra: true, nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "Numbers you see in computing",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "Look at the five examples.", "Where would you see each one?", "Which ones are <b>not</b> normal decimal numbers? How do you know?" ],
@@ -179,7 +179,7 @@ window.LECTURE = {
       ]
     },
     {
-      nav: "Mini-explanations", kicker: "Speaking · Pairs · 6 min", title: "Speaking: mini-explanations",
+      extra: true, nav: "Mini-explanations", kicker: "Speaking · Pairs · 6 min", title: "Speaking: mini-explanations",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "Choose two questions.", "Answer each in 30–45 seconds, with an example.", "Your partner asks one follow-up question. Then swap." ],
