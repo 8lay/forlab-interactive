@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/theme.js"></script>
   <title>English for Computing — Forlab</title>
   <link rel="stylesheet" href="assets/lecture.css">
   <style>
@@ -13,7 +14,7 @@
     .rows { border:1px solid var(--line); border-radius:var(--r); background:var(--surface); box-shadow:var(--shadow); overflow:hidden; }
     .row { display:grid; grid-template-columns:3.2em 1fr auto; gap:4px 14px; align-items:start; padding:16px 18px; border-top:1px solid var(--line); transition:background .15s; }
     .row:first-child { border-top:0; }
-    .row:hover { background:#fbfaf6; }
+    .row:hover { background:var(--hover); }
     .row:hover .go { transform:translateX(3px); color:var(--accent); }
     .row .no { font:500 .9rem/1.7 var(--mono); color:var(--accent); }
     .row h3 { margin:0; font:600 1.14rem/1.3 var(--serif); }
