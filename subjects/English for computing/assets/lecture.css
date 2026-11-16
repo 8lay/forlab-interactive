@@ -485,3 +485,25 @@ body.notes-off .mn { background:none; border-bottom:0; cursor:inherit; } body.no
 @media(max-width:1060px) { .side-back { display:block; } }
 .cp { display:inline-flex; align-items:center; }
 .toc .tn { color:#a8a290; }
+
+/* ---------- progress ---------- */
+.sec-end { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:26px; }
+.mark { display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border:1px solid var(--line-strong); border-radius:99px; background:var(--surface); color:var(--muted); font-size:.86rem; font-weight:650; cursor:pointer; transition:background .2s, border-color .2s, color .2s; }
+.mark svg.i { width:15px; height:15px; opacity:.45; }
+.mark:hover { border-color:var(--ok); color:var(--ok); }
+.mark.on { background:var(--ok-soft); border-color:#9fd3bd; color:var(--ok); }
+.mark.on svg.i { opacity:1; }
+.sec-end .next { display:inline-flex; align-items:center; gap:6px; font-size:.88rem; font-weight:650; color:var(--accent); }
+.sec-end .next svg.i { width:15px; height:15px; transition:transform .2s var(--ease); }
+.sec-end .next:hover svg.i { transform:translateX(3px); }
+.prog-panel { margin-top:22px; padding-top:18px; border-top:1px solid var(--line); font-size:.84rem; color:var(--muted); }
+.pbar { height:6px; border-radius:3px; background:var(--line); overflow:hidden; }
+.pbar span { display:block; height:100%; background:var(--ok); transform-origin:0 50%; transform:scaleX(0); transition:transform .5s var(--ease); }
+.prog-panel dl { display:grid; grid-template-columns:1fr auto; gap:5px 10px; margin:12px 0 10px; }
+.prog-panel dt { color:var(--muted); } .prog-panel dd { margin:0; text-align:right; color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums; }
+.pstatus { margin:0 0 10px; line-height:1.45; }
+.pstatus.done { color:var(--ok); font-weight:650; }
+.prog-panel button { border:0; background:none; padding:0; color:var(--muted); text-decoration:underline; cursor:pointer; font-size:.8rem; }
+.prog-panel button:hover { color:var(--bad); }
+.qhint { margin:14px 0 0; font-size:.9rem; color:#b9c5da; }
+body.focus-on .scene.is-extra + .scene { margin-top:50px; }
