@@ -159,13 +159,13 @@ window.LECTURE = {
           "<span class='pn'>3</span>Binary numbers quickly become long and difficult for people to read. For example, the decimal number 200 is 11001000 in binary. For this reason, programmers often use hexadecimal, a base-16 system. Because 16 is 2 to the power of 4, one hexadecimal digit represents exactly four bits, so 11001000 can be written as C8.",
           "<span class='pn'>4</span>Octal, a base-8 system, was common in early computers. Today it is used mainly for file permissions in Linux and other Unix-like systems, where a code such as 755 shows who can read, write or run a file."
         ] },
-        { t: "sub", html: "A. True, False or Not Given?" },
+        { t: "sub", html: "A. True or false?" },
         { t: "pick", items: [
-          { q: "A bit can have ten different values.", options: ["True", "False", "Not given"], answer: 1, why: "<b>False:</b> a bit is a binary digit, so it has only two values: 0 or 1 (paragraph 1)." },
-          { q: "Transistors work like switches.", options: ["True", "False", "Not given"], answer: 0, why: "<b>True:</b> <i>billions of tiny transistors act as switches</i> (paragraph 2)." },
-          { q: "Programmers use hex because computers cannot process binary.", options: ["True", "False", "Not given"], answer: 1, why: "<b>False:</b> computers work in binary. Programmers use hex because binary numbers are long and difficult for <b>people</b> to read (paragraph 3)." },
-          { q: "One hex digit represents four bits.", options: ["True", "False", "Not given"], answer: 0, why: "<b>True:</b> <i>one hexadecimal digit represents exactly four bits</i> (paragraph 3)." },
-          { q: "Octal is used by most modern processors.", options: ["True", "False", "Not given"], answer: 2, why: "<b>Not given:</b> the text says octal was common in early computers and is used today mainly for file permissions; it says nothing about modern processors using octal." }
+          { q: "A bit can have ten different values.", options: ["True", "False"], answer: 1, why: "<b>False:</b> a bit is a binary digit, so it has only two values: 0 or 1 (paragraph 1)." },
+          { q: "Transistors work like switches.", options: ["True", "False"], answer: 0, why: "<b>True:</b> <i>billions of tiny transistors act as switches</i> (paragraph 2)." },
+          { q: "Programmers use hex because computers cannot process binary.", options: ["True", "False"], answer: 1, why: "<b>False:</b> computers work in binary. Programmers use hex because binary numbers are long and difficult for <b>people</b> to read (paragraph 3)." },
+          { q: "One hex digit represents four bits.", options: ["True", "False"], answer: 0, why: "<b>True:</b> <i>one hexadecimal digit represents exactly four bits</i> (paragraph 3)." },
+          { q: "Octal is used by most modern processors.", options: ["True", "False"], answer: 1, why: "<b>False.</b> Processors work in binary: their circuits represent all data with two states (paragraphs 1 and 2). Octal was common in early computers, and today it is used mainly for file permissions in Linux (paragraph 4)." }
         ] },
         { t: "sub", html: "B. Vocabulary and numbers" },
         { t: "type", placeholder: "One word from paragraph 2", items: [
