@@ -1,5 +1,5 @@
 window.LECTURE = {
-  code: "1.3", week: 1,
+  code: "1.3", week: 1, guide: true,
   short: "IT study, skills, careers and roles",
   title: "Talking about IT study, skills, careers, and professional roles",
   intro: "Describe what you study, say who does what in IT, talk about your skills, and hold a short professional conversation at a careers day.",
@@ -16,7 +16,7 @@ window.LECTURE = {
 
   scenes: [
     {
-      nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "Why IT?",
+      extra: true, nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "Why IT?",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "Ask your partner the three questions.",
@@ -38,7 +38,7 @@ window.LECTURE = {
             "<b>degree</b> (a Bachelor's degree in IT) · <b>major / specialization</b>",
             "<b>course</b> (English for Computing, 1904102) · <b>credit hours</b> · <b>semester</b>",
             "<b>lecture</b> · <b>lab session</b> · <b>assignment</b> · <b>project</b> · <b>quiz</b> · <b>exam</b>",
-            "<b>first-year student</b> · <b>instructor</b> · <b>classmate</b> · <b>e-learning portal</b>" ] },
+            "<b>first-year student</b> [[/ freshman::Study guide: a first-year student is also called a <b>freshman</b>.]] · <b>instructor</b> · <b>classmate</b> · <b>e-learning portal</b>" ] },
           { icon: "🗣️", title: "Model sentences", tone: "mint", list: [
             "I'm a first-year student at the King Abdullah II School for Information Technology.",
             "I'm studying for a Bachelor's degree in Information Technology.",
@@ -54,12 +54,12 @@ window.LECTURE = {
         { t: "cards", cols: 4, items: [
           { icon: "💻", title: "Software developer", html: "designs and builds computer applications or programs" },
           { icon: "🌐", title: "Web developer", html: "creates and maintains websites" },
-          { icon: "🖧", title: "Network &amp; systems administrator", html: "installs, configures and maintains networks and computer systems" },
-          { icon: "🗄️", title: "Database administrator", html: "creates or organizes systems to store and secure data" },
-          { icon: "🛡️", title: "Information security analyst", html: "plans and carries out measures to protect networks and systems" },
+          { icon: "🖧", title: "Network &amp; systems administrator", html: "[[installs, configures and maintains::Study guide: installs, <b>sets up</b>, configures and maintains computer systems and networks.]] networks and computer systems" },
+          { icon: "🗄️", title: "Database administrator", html: "creates or organizes systems to [[store and secure data::Study guide: to store, <b>back up</b> and secure data <b>against breaches</b>.]]" },
+          { icon: "🛡️", title: "Information security analyst", html: "plans and carries out measures to [[protect networks and systems::Study guide: also <b>monitors them for attacks</b> and <b>performs penetration tests</b> to fix security weaknesses.]]" },
           { icon: "🎧", title: "IT support specialist", html: "helps computer users and solves technical problems" },
           { icon: "📊", title: "Systems analyst", html: "studies an organization's systems and designs ways to improve them" },
-          { icon: "🐞", title: "QA analyst / tester", html: "finds problems in applications and reports defects" }
+          { icon: "🐞", title: "QA analyst / tester", html: "finds problems in applications and [[reports defects::Study guide: tests applications and programs and reports defects / <b>bugs</b>.]]" }
         ] },
         { t: "p", html: "<small><i>Duties paraphrased from the U.S. BLS Occupational Outlook Handbook (supplementary). Compare Infotech Unit 26 “Jobs in ICT” (p. 129); PEU ICT Unit 18A “Jobs in computing” (p. 46).</i></small>" }
       ]
@@ -88,7 +88,7 @@ window.LECTURE = {
       ]
     },
     {
-      nav: "Who says this?", kicker: "Guided practice · Pairs · 3 min", title: "Who says this?",
+      extra: true, nav: "Who says this?", kicker: "Guided practice · Pairs · 3 min", title: "Who says this?",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "Read each quote.",
@@ -114,11 +114,17 @@ window.LECTURE = {
             "programming (e.g. Python, Java)", "web development (HTML, CSS, JavaScript)", "databases and SQL", "networking", "cybersecurity basics", "data analysis" ] },
           { icon: "🤝", title: "Soft (professional) skills", tone: "mint", list: [
             "communication (spoken and written)", "teamwork", "problem-solving", "time management", "ability to learn quickly" ] },
-          { icon: "🌟", title: "Personal qualities", tone: "sun", list: [
+          { icon: "🌟", title: "[[Personal qualities::Memory trick from the study guide: <b>PO CARD</b> = <b>P</b>atient, <b>O</b>rganized, <b>C</b>reative, <b>A</b>nalytical, <b>R</b>eliable, <b>D</b>etail-oriented.]]", tone: "sun", list: [
             "patient", "organized", "creative", "analytical", "reliable", "detail-oriented" ] }
         ] },
         { t: "sub", html: "Sentence starters" },
         { t: "chips", items: ["I'm good at + noun / -ing", "I can + verb", "I'm able to + verb", "I have experience with …", "I'd like to work as a/an + job"] },
+        { t: "callout", tone: "guide", title: "Study-guide examples", list: [
+          "I'm <b>good at</b> + noun / -ing <i>(programm<b>ing</b>)</i>",
+          "I <b>can</b> + verb <i>(carry out measures to protect networks)</i>",
+          "I'm <b>able to</b> + verb <i>(configure the computer system)</i>",
+          "I <b>have experience with</b> … <i>(C++ / cloud VMs)</i>",
+          "I'd like to <b>work as a/an</b> + job <i>(QA tester)</i>" ] },
         { t: "sub", html: "Try it" },
         { t: "pick", items: [
           { q: "I'm good at ___ problems.", options: ["solve", "solving", "to solve"], answer: 1, why: "<i>good at</i> + noun / <b>-ing</b>." },
@@ -136,9 +142,9 @@ window.LECTURE = {
           ["Rana", "Yes, I am. I'm Rana Haddad. I'm an information security analyst."],
           ["Omar", "Nice to meet you. I'm Omar, a first-year IT student. Could you tell me what you do?"],
           ["Rana", "Sure. I protect our company's networks and systems. I monitor them for attacks, and I test them to find weaknesses."],
-          ["Omar", "<mark>Sorry, what do you mean by “test them”?</mark>"],
+          ["Omar", "[[Sorry, what do you mean by::Asking for clarification.]] “test them”?"],
           ["Rana", "Good question. We try to break into our own systems, safely and with permission. It's called penetration testing."],
-          ["Omar", "I see. <mark>So you mean</mark> you attack your own systems to make them stronger?"],
+          ["Omar", "I see. [[So you mean::Asking for clarification: checking that you understood.]] you attack your own systems to make them stronger?"],
           ["Rana", "Exactly."],
           ["Omar", "What skills do I need for a job like yours?"],
           ["Rana", "You need good networking knowledge and some programming. But communication is just as important. I write reports and explain risks to managers who aren't technical."],
@@ -146,11 +152,15 @@ window.LECTURE = {
           ["Rana", "Read a little in English every day and keep a glossary of new terms. Most security documentation is in English."],
           ["Omar", "Thank you very much for your time."],
           ["Rana", "You're welcome. Good luck with your studies!"]
-        ] }
+        ] },
+        { t: "callout", tone: "guide", title: "From the dialogue (study guide)", list: [
+          "<b>Penetration test:</b> trying to break into your own company's computer systems or networks, safely and with permission, to find defects and weaknesses and to make them <b>stronger</b>.",
+          "<b>Skills required for an information security analyst</b> — hard (technical) skills: good <u>networking</u> knowledge and some <u>programming</u>. Soft skills: communication, for writing reports and explaining risks to managers who aren't technical.",
+          "<b>Recommendations for becoming an information security analyst:</b> read a little in English every day, and keep a glossary of new terms — as most security documentation (U) <b>is</b> in English." ] }
       ]
     },
     {
-      nav: "Dialogue questions", kicker: "Comprehension · Pairs · 3 min", title: "Check your understanding of the dialogue",
+      extra: true, nav: "Dialogue questions", kicker: "Comprehension · Pairs · 3 min", title: "Check your understanding of the dialogue",
       blocks: [
         { t: "p", html: "Answer with your partner in full sentences and find the exact words in the dialogue. Then tap to check." },
         { t: "reveal", items: [
@@ -185,17 +195,17 @@ window.LECTURE = {
           { icon: "🌐", title: "Role card 1 · Web developer", tone: "blue", list: [
             "<b>Duties:</b> create and maintain websites; fix bugs; work with designers",
             "<b>Skills:</b> HTML, CSS, JavaScript; teamwork",
-            "<b>Qualities:</b> creative, detail-oriented",
+            "<b>Qualities:</b> [[creative, detail-oriented::Memory trick: <b>CD</b>.]]",
             "<b>Advice:</b> build a small personal website" ] },
           { icon: "🎧", title: "Role card 2 · IT support specialist", tone: "mint", list: [
             "<b>Duties:</b> help users; solve computer and printer problems; set up accounts",
             "<b>Skills:</b> problem-solving; clear communication",
-            "<b>Qualities:</b> patient, friendly",
+            "<b>Qualities:</b> [[patient, friendly::Memory trick: <b>PF</b>.]]",
             "<b>Advice:</b> practise explaining things simply" ] },
           { icon: "🗄️", title: "Role card 3 · Database administrator", tone: "sun", list: [
             "<b>Duties:</b> organize and secure data; back up databases; write queries",
             "<b>Skills:</b> SQL; attention to detail",
-            "<b>Qualities:</b> reliable, organized",
+            "<b>Qualities:</b> [[reliable, organized::Memory trick: <b>RO</b>.]]",
             "<b>Advice:</b> start learning SQL early" ] }
         ] },
         { t: "callout", tone: "info", icon: "☑️", title: "Success checklist", list: [
@@ -251,7 +261,13 @@ window.LECTURE = {
       why: "Say <i>I study IT</i>, not <i>I study in IT</i>." },
     { q: "In the dialogue, how does Rana explain penetration testing?",
       options: ["Writing reports for managers who aren't technical.", "Trying to break into your own systems, safely and with permission, to find weaknesses.", "Installing and configuring the company's network.", "Reading security documentation in English every day."], answer: 1,
-      why: "<i>“We try to break into our own systems, safely and with permission. It's called penetration testing.”</i>" }
+      why: "<i>“We try to break into our own systems, safely and with permission. It's called penetration testing.”</i>" },
+    { q: "Which job “monitors networks and systems for attacks and performs penetration tests to fix security weaknesses”?",
+      options: ["a systems analyst", "an information security analyst", "a database administrator", "an IT support specialist"], answer: 1,
+      why: "An information security analyst plans and carries out measures to protect networks and systems, monitors them for attacks and performs penetration tests." },
+    { q: "According to Rana, why is communication important in her job?",
+      options: ["She has to answer the help-desk phone.", "She writes reports and explains risks to managers who aren't technical.", "She teaches programming to first-year students.", "She translates security documentation into Arabic."], answer: 1,
+      why: "<i>“I write reports and explain risks to managers who aren't technical.”</i> Communication is a soft skill; networking and programming are her hard skills." }
   ],
 
   refs: [

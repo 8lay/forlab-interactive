@@ -1,5 +1,5 @@
 window.LECTURE = {
-  code: "2.2", week: 2,
+  code: "2.2", week: 2, guide: true,
   short: "Describing components and their functions",
   title: "Describing computer components and their functions",
   intro: "You know the names of the parts. Now say what each one does, define it in one sentence, describe where it is, and write a clear technical description.",
@@ -16,7 +16,7 @@ window.LECTURE = {
 
   scenes: [
     {
-      nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "Explain it to a non-specialist",
+      extra: true, nav: "Warm-up", kicker: "Warm-up · Pairs · 3 min", title: "Explain it to a non-specialist",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "Choose one internal component: <b>CPU, RAM, NVMe SSD, GPU</b> or <b>PSU</b>.",
@@ -64,7 +64,7 @@ window.LECTURE = {
           ["connect", "motherboard, cable", "The motherboard connects all the components."],
           ["supply", "power supply unit", "The PSU supplies power to the components."],
           ["convert", "power supply unit", "The PSU converts AC from the wall socket into DC."],
-          ["cool", "fan, heat sink", "The fan cools the CPU."],
+          ["cool", "[[fan, heat sink::<b>Heat sink:</b> absorbs heat from the processor. <b>Fan:</b> dissipates heat (<span lang='ar' dir='rtl'>تبديد</span>), causing its intensity to gradually diminish.]]", "The fan cools the CPU."],
           ["transfer", "USB cable, port", "A USB cable transfers data between devices."]
         ] }
       ]
@@ -92,14 +92,14 @@ window.LECTURE = {
           "Name the rule: verb form, agreement, preposition…" ],
           foot: "<b>Expected output:</b> six corrected sentences + the rule for each. Correct each one first, then tap to compare." },
         { t: "reveal", cta: "Show correction", items: [
-          { q: "<span class='bad' style='text-decoration:none'>A printer is a device that it prints documents.</span>", a: "<b>A printer is a device that prints documents.</b> Rule: no extra pronoun (<i>it</i>) after <i>that</i>." },
+          { q: "<span class='bad' style='text-decoration:none'>A printer is a device that it prints documents.</span>", a: "<b>A printer is a device that prints documents.</b> Rule: the pronoun <i>it</i> is [[redundant::Arabic: <span lang='ar' dir='rtl'>زائد عن الحاجة</span>]]; <i>that</i> already refers to the printer." },
           { q: "<span class='bad' style='text-decoration:none'>The CPU the main processor of the computer.</span>", a: "<b>The CPU is the main processor of the computer.</b> Rule: every sentence needs a verb (here, <i>is</i>)." },
           { q: "<span class='bad' style='text-decoration:none'>The keyboard allow users to enter text.</span>", a: "<b>The keyboard allows users to enter text.</b> Rule: agreement — singular subject → verb + <i>-s</i>." },
           { q: "<span class='bad' style='text-decoration:none'>A webcam is used for make video calls.</span>", a: "<b>A webcam is used for making video calls.</b> (Also correct: <i>is used to make</i>.) Rule: <i>used for</i> + -ing." },
           { q: "<span class='bad' style='text-decoration:none'>RAM is store data while programs are running.</span>", a: "<b>RAM stores data while programs are running.</b> (Also correct: <i>RAM is used to store data…</i>) Rule: verb form — present simple, no <i>is</i> before the verb." },
           { q: "<span class='bad' style='text-decoration:none'>The SSD connected to the motherboard.</span>", a: "<b>The SSD is connected to the motherboard.</b> Rule: passive = <i>be</i> + past participle." }
         ] },
-        { t: "p", html: "<small><i>The slide gives the six sentences only; these corrections follow the rules taught in this lecture and match its check questions and practice answers.</i></small>" }
+        { t: "p", html: "<small><i>These corrections match the ones given in the Quiz 1 study guide.</i></small>" }
       ]
     },
     {
@@ -140,7 +140,7 @@ window.LECTURE = {
           { q: "Find a word that means <i>forever, not temporary</i>.", a: "<b>permanently</b> (paragraph 1: <i>to store data permanently</i>)." },
           { q: "Give two reasons why an NVMe SSD is fast or reliable.", a: "<b>Fast:</b> it connects through the PCIe interface and reads and writes data several times faster than a SATA SSD. <b>Reliable:</b> it has no moving parts, so it is more resistant to shock than a hard disk drive." }
         ] },
-        { t: "p", html: "<small><i>The slide gives the questions only; these answers are taken directly from the model text.</i></small>" }
+        { t: "p", html: "<small><i>These answers match the ones given in the Quiz 1 study guide.</i></small>" }
       ]
     },
     {
@@ -170,7 +170,7 @@ window.LECTURE = {
           foot: "<b>Expected output:</b> a 90–120-word description." },
         { t: "cards", cols: 2, items: [
           { icon: "🏷️", title: "Class words", tone: "blue", html: "input device · output device · component · circuit board · expansion card" },
-          { icon: "⚙️", title: "Verbs", tone: "mint", html: "process · supply · display · capture · convert · cool · dissipate (heat) · render" },
+          { icon: "⚙️", title: "Verbs", tone: "mint", html: "process · supply · display · capture · convert · cool · [[dissipate (heat)::What <b>fans</b> do: they dissipate heat.]] · render" },
           { icon: "📍", title: "Location", tone: "sun", html: "is mounted on · is inserted into · is connected to · is built into · is attached to" },
           { icon: "✨", title: "Features", tone: "rose", html: "compact · rectangular · lightweight · fan-cooled · external · internal · removable" }
         ] },
@@ -178,7 +178,7 @@ window.LECTURE = {
       ]
     },
     {
-      nav: "Peer check", kicker: "Pairs · 3 min", title: "Peer check and read aloud",
+      extra: true, nav: "Peer check", kicker: "Pairs · 3 min", title: "Peer check and read aloud",
       blocks: [
         { t: "callout", tone: "todo", title: "What to do", steps: [
           "Swap descriptions with a partner.",
@@ -256,7 +256,13 @@ window.LECTURE = {
       why: "Passive = <i>be</i> + past participle: <i>is connected</i>." },
     { q: "What is the recommended order for a structured technical description?",
       options: ["function → location → features → definition", "definition → features → location → function", "features → definition → function → location", "location → function → definition → features"], answer: 1,
-      why: "Definition → features → location → function, as in the model description of the NVMe SSD." }
+      why: "Definition → features → location → function, as in the model description of the NVMe SSD." },
+    { q: "A fan and a heat sink both help to cool the processor. What does a <b>heat sink</b> do?",
+      options: ["It absorbs heat from the processor.", "It supplies power to the processor.", "It converts AC into DC.", "It stores heat permanently."], answer: 0,
+      why: "The heat sink absorbs heat from the processor; the fan dissipates the heat, so that its intensity gradually diminishes." },
+    { q: "“A printer is a device that <u>it</u> prints documents.” Why is <i>it</i> wrong?",
+      options: ["<i>it</i> should be <i>its</i>", "<i>it</i> is a redundant pronoun: <i>that</i> already refers to the printer", "<i>it</i> must come before <i>that</i>", "a printer is not a device"], answer: 1,
+      why: "In a relative clause, <i>that</i> already stands for the noun, so a second pronoun is redundant: <i>a device that prints documents</i>." }
   ],
 
   refs: [
