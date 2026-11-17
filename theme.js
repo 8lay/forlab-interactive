@@ -981,13 +981,49 @@
     });
     /* Windows keeps Win+Shift+S for itself, so the page never sees the S. What it does see: Win and Shift held,
        then the window losing focus to the snipping tool a moment later. */
-    var winShiftAt = 0, isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
-    /* not on a Mac: there Cmd+Shift starts many ordinary shortcuts that open other windows */
-    window.addEventListener("keydown", function (e) { if (!isMac && e.metaKey && e.shiftKey && (e.key === "Shift" || e.key === "Meta" || e.key === "OS" || /^Key/.test(e.code))) winShiftAt = now(); }, true);
-    window.addEventListener("keyup", function (e) { if (e.key === "Meta" || e.key === "OS") setTimeout(function () { if (now() - winShiftAt > 1200) winShiftAt = 0; }, 1300); }, true);
+    /* Screenshot shortcuts the system keeps for itself (Win+Shift+S, Cmd+Shift+3/4/5): the page never sees the last
+       key, but it does see Win/Cmd and Shift go down first. From that moment the page is covered, so the capture
+       shows the cover instead of the lecture. The cover lifts when the keys are released and the page has focus.
+       Windows: the window then losing focus to the snipping tool is a strike. Mac: if the keys come up without any
+       other key reaching the page (the system took it), the cover stays a few seconds, through the crosshair. */
+    var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
+    var held = false, heldAt = 0, otherKey = false, coverTimer = null;
+    var coverStyle = document.createElement("style");
+    coverStyle.textContent =
+      "html.fl-cover body{visibility:hidden!important}" +
+      "html.fl-cover::after{content:'Screenshots are turned off on Forlab';position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;" +
+      "background:" + BG + ";color:" + MUTED + ";font:600 17px/1.4 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.01em}" +
+      "html.fl-cover #forlab-mark{display:none}";
+    root.appendChild(coverStyle);
+    function cover(on, ms) {
+      clearTimeout(coverTimer);
+      if (on) { root.classList.add("fl-cover"); if (ms) coverTimer = setTimeout(function () { cover(false); }, ms); }
+      else root.classList.remove("fl-cover");
+    }
+    window.addEventListener("keydown", function (e) {
+      if (exempt) return;
+      var mod = e.key === "Meta" || e.key === "OS" || e.key === "Shift";
+      if (e.metaKey && e.shiftKey) {
+        if (!held) { held = true; heldAt = now(); otherKey = false; }
+        if (!mod) otherKey = true; /* an ordinary shortcut that reached the page, such as Cmd+Shift+T */
+        cover(true);
+      } else if (held && !mod) otherKey = true;
+    }, true);
+    window.addEventListener("keyup", function (e) {
+      if (!held || !(e.key === "Meta" || e.key === "OS" || e.key === "Shift")) return;
+      held = false;
+      if (!document.hasFocus()) return; /* the snipping tool has the screen: stay covered until the page is back */
+      if (isMac && !otherKey && now() - heldAt < 4000) cover(true, 5000);
+      else cover(true, 150);
+    }, true);
     window.addEventListener("blur", function () {
-      if (!exempt && winShiftAt && now() - winShiftAt < 1500) { winShiftAt = 0; strike("screenshot"); }
+      var wasHeld = held;
+      held = false; /* the keys come up in another window, so the page will not hear them */
+      if (exempt || !root.classList.contains("fl-cover")) return;
+      cover(true);
+      if (!isMac && (wasHeld || now() - heldAt < 2500)) strike("screenshot");
     });
+    window.addEventListener("focus", function () { if (root.classList.contains("fl-cover")) cover(true, 400); });
 
     function onKey(e) {
       if (!exempt && isCopyKey(e) && !editable(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) copyTip(); return; }
