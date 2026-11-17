@@ -1191,7 +1191,8 @@
         var wrap = h("div", "block" + (b.plus ? " is-plus" : "") + (b.t === "callout" && b.tone === "todo" ? " is-instr" : ""));
         if (b.plus) wrap.insertAdjacentHTML("beforeend", plusTag());
         CTX = i + "." + j;
-        add(wrap, B[b.t](b));
+        /* a kind of block this version of the engine does not know is skipped, never fatal */
+        if (B[b.t]) add(wrap, B[b.t](b));
         add(sec, wrap);
       });
       var end = h("div", "sec-end");
