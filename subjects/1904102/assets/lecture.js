@@ -1,9 +1,10 @@
 /* Forlab lecture engine.
-   Each lecture page loads its own content.js (which sets window.LECTURE) and then this file, which renders it.
+   A lecture page carries only its public details (window.LECTURE_META: code, week, title). The lecture itself is
+   fetched from the Forlab API, which gives it only to signed-in readers, and then rendered here.
    Inline study notes are written in content as [[visible text::note text]]. */
-(function () {
+(function main() {
   "use strict";
-  var L = window.LECTURE;
+  var L = window.LECTURE || window.LECTURE_META;
   var app = document.getElementById("app");
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var KEY = "forlab:efc:" + L.code;
@@ -18,9 +19,39 @@
   var traceData = TRACE ? readTrace() : null;
   var reader = ACC && ACC.user ? ACC.user() : null;
   if (TRACE ? !traceData : !(OPEN || reader)) { if (TRACE) traceGate(); else gate(); return; }
+  /* signed in: fetch the lecture, then start again with it */
+  if (!window.LECTURE) {
+    gateShell("<h1>" + L.title + "</h1><p class='gate-wait'>Opening the lecture…</p>");
+    fetchSource(L.code).then(function (src) {
+      new Function("window", src)(window);
+      if (!window.LECTURE) throw new Error("The lecture file is damaged.");
+      main();
+    }).catch(function (err) {
+      if (err && err.status === 401 && !TRACE) { gate(); return; }
+      gateShell("<h1>" + L.title + "</h1><p>" + (err && err.status === 403 ? "Access from your network is blocked." : "This lecture could not be loaded. Check your connection and try again.") + "</p>" +
+        "<div class='gate-row'><button class='btn' type='button' id='gateRetry'>Try again</button><a class='btn ghost' href='../'>All lectures</a></div>");
+      var again = document.getElementById("gateRetry");
+      if (again) again.addEventListener("click", function () { location.reload(); });
+    });
+    return;
+  }
   if (!TRACE && !OPEN) {
     /* signing out, or in as someone else, reloads the page */
     window.addEventListener("forlab:account", function () { if (ACC.user() !== reader) location.reload(); });
+  }
+
+  /* a lecture's source, from the API (or, in local tests only, from FORLAB_LECTURES_FROM) */
+  function fetchSource(code) {
+    var local = window.FORLAB_LECTURES_FROM && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? window.FORLAB_LECTURES_FROM : null;
+    if (local) return fetch(local + code).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); });
+    var path = "/api/lectures/1904102/" + encodeURIComponent(code);
+    var fail = function (status, json) { var e = new Error((json && json.error) || "Could not load the lecture"); e.status = status; throw e; };
+    if (TRACE && traceData) {
+      return fetch(API_BASE + path, { headers: { Authorization: "Bearer " + traceData.token } })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.source) fail(r.status, j); return j.source; }); });
+    }
+    if (!ACC || !ACC.call) return Promise.reject(new Error("No account script"));
+    return ACC.call("GET", path).then(function (r) { if (!r.ok || !r.json.source) fail(r.status, r.json); return r.json.source; });
   }
 
   function gateShell(inner) {
@@ -954,6 +985,9 @@
 
   function build() {
     document.title = "Lecture " + L.code + ": " + L.short + " — Forlab";
+    /* replace the "Opening the lecture…" card, keeping the account button the site placed in its top bar */
+    var keep = document.getElementById("forlab-account");
+    app.innerHTML = "";
 
     var bar = h("header", "bar");
     bar.innerHTML = "<div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
@@ -962,6 +996,7 @@
       "<button class='bar-btn' id='menuBtn' type='button' aria-expanded='false' aria-controls='side'>" + svg("menu") + "Contents</button>" +
       "<a class='bar-btn hide-s' href='../'>All lectures</a></div><div class='bar-progress'><span id='prog'></span></div>";
     add(app, bar);
+    if (keep) bar.querySelector(".bar-in").appendChild(keep);
 
     var shell = h("div", "shell");
     var side = h("aside", "side"); side.id = "side"; side.setAttribute("aria-label", "Lecture contents");
@@ -1362,7 +1397,7 @@
       if (library) return library;
       library = Promise.all(LECTURE_CODES.filter(function (c) { return c !== L.code; }).map(function (code) {
         var dir = "../lecture-" + code.replace(".", "-") + "/";
-        return fetch(dir + "content.js").then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); }).then(function (src) {
+        return fetchSource(code).then(function (src) {
           var w = {};
           new Function("window", src)(w);
           return shape(code, dir, w.LECTURE);
@@ -1691,6 +1726,10 @@
     var ref = ACC.ref ? ACC.ref() : null;
     Array.prototype.forEach.call(app.querySelectorAll(".ref-code"), function (e) { e.textContent = ref ? "Ref. " + ref : ""; });
   }
+  /* the reader's tools (notes, voice) work on the finished page */
+  var tools = document.createElement("script");
+  tools.src = "../assets/tools.js";
+  document.body.appendChild(tools);
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");
 })();
