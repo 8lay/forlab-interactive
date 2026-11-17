@@ -692,6 +692,11 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .fa-lec a b { display:flex; gap:9px; font-weight:600; color:var(--ink); font-size:.92rem; }
 .fa-lec a b i { font:500 .78rem/1.6 var(--mono); color:var(--muted); font-style:normal; }
 .fa-lec a span { font-size:.84rem; color:var(--muted); line-height:1.5; }
+/* a section, then one line for each place the word is in it */
+.fa-lec li { display:grid; gap:0; padding:2px 0 6px; }
+.fa-lec a.fa-sec { padding:8px 10px 4px; }
+.fa-lec a.fa-snip { padding:4px 10px 4px 36px; }
+.fa-lec a.fa-snip.more span { font-style:italic; }
 .fa-lec mark { background:var(--hl, #fde68a); color:inherit; border-radius:3px; padding:0 2px; }
 .rights { margin:28px 0 0; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:.76rem; line-height:1.5; }
 .gate-wait::before { content:""; display:inline-block; width:8px; height:8px; margin-right:9px; border-radius:50%; background:var(--accent); vertical-align:1px; animation:gate-pulse 1.2s ease-in-out infinite; }
