@@ -1535,7 +1535,7 @@
     function skip(el) {
       /* the page's own drawings and their captions (the computer case, the word-processor window) are pictures,
          not lecture text, and the search across lectures does not have them either */
-      if (el.closest("svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, [hidden], .gui .win, p.cap")) return true;
+      if (el.closest("svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, [hidden], .gui .win, p.cap, .bits, .cv-sum")) return true;
       var why = el.closest(".why");
       if (why && !why.classList.contains("show")) return true;
       return document.body.classList.contains("no-instr") && !!el.closest(".scene.is-extra, .block.is-instr");
@@ -1621,7 +1621,9 @@
     }
 
     /* the other lectures, as plain text per section */
-    function strip(s) { return String(s).replace(/\[\[([\s\S]+?)::([\s\S]+?)\]\]/g, "$1 $2"); }
+    /* a study note [[shown::note]]: the shown words are part of the text; the note is kept apart, between
+       \u0003…\u0001 (shown) and \u0001…\u0002 (note), so it can be found without counting as text */
+    function strip(s) { return String(s).replace(/\[\[([\s\S]+?)::([\s\S]+?)\]\]/g, "\u0003$1\u0001$2\u0002"); }
     function collect(v, key) {
       if (typeof v === "string") return plain(strip(v)) + " ";
       if (Array.isArray(v)) {
@@ -1632,6 +1634,11 @@
           return line.map(function (tok) { return Array.isArray(tok) ? tok[0] : String(tok); }).join("");
         }).join(" ") + " ";
         if (key === "parts") return v.map(function (p) { return p[0]; }).join(" ") + " ";
+        /* a table reads cell by cell, row by row, as on the page: "British English (UK) · licence · license" */
+        if (key === "head" && v.every(function (c) { return typeof c === "string"; })) return v.map(function (c) { return collect(c, "").trim(); }).filter(Boolean).join(" · ") + " — ";
+        if (key === "rows" && v.every(function (r) { return Array.isArray(r); })) return v.map(function (r) { return r.map(function (c) { return collect(c, "").trim(); }).filter(Boolean).join(" · "); }).filter(Boolean).join(" — ") + " ";
+        /* "Next example" blocks show one pair at a time, one side at a time: what is on the page at first */
+        if (key === "pairs") { var f = v[0] || {}; return f.texts ? collect(f.texts[0], "") + (f.notes ? collect(f.notes[0], "") : "") : collect(v.slice(0, 1), ""); }
         return v.map(function (x) { return collect(x, key); }).join("");
       }
       if (v && typeof v === "object") return Object.keys(v).map(function (k) { return /^(t|tone|icon|k|color|style|cta|answer|answers|cols|plus|key|why)$/.test(k) ? "" : collect(v[k], k); }).join("");
@@ -1642,8 +1649,19 @@
       return { code: code, dir: dir, short: lec.short, sections: lec.scenes.map(function (s, i) {
         /* raw: the section as it reads on the page (title, then its blocks), for the lines shown in the window;
            text: also the short name it has in the contents, so a word there finds the section too */
-        var title = plain(strip(s.title)), raw = (title + " " + collect(s.blocks, "")).replace(/\s+/g, " ");
-        return { n: i + 1, title: title, raw: raw, text: (raw + " " + plain(strip(s.nav || ""))).toLowerCase(), extra: !!s.extra };
+        var title = plain(strip(s.title)).replace(/[\u0001-\u0003]/g, "");
+        var marked = (plain(strip(s.kicker || "")) + " " + title + " " + collect(s.blocks, "")).replace(/\s+/g, " ");
+        /* the text as it reads (notes taken out), and each note with the place of its shown words */
+        var raw = "", notes = [], re = /\u0003([^\u0001]*)\u0001([^\u0002]*)\u0002/g, last = 0, m;
+        while ((m = re.exec(marked))) {
+          raw += marked.slice(last, m.index).replace(/[\u0001-\u0003]/g, "");
+          notes.push({ at: raw.length, shown: m[1], note: m[2] });
+          raw += m[1];
+          last = m.index + m[0].length;
+        }
+        raw += marked.slice(last).replace(/[\u0001-\u0003]/g, "");
+        var noteText = notes.map(function (x) { return x.note; }).join(" ");
+        return { n: i + 1, title: title, raw: raw, notes: notes, text: (raw + " " + noteText + " " + plain(strip(s.nav || "")).replace(/[\u0001-\u0003]/g, " ")).toLowerCase(), extra: !!s.extra };
       }) };
     }
     function loadLibrary() {
@@ -1669,7 +1687,7 @@
           var secs = lec.sections.filter(function (s) { return s.text.indexOf(q) !== -1; });
           if (!secs.length) return;
           out += "<div class='find-lec'><b>Lecture " + lec.code + "</b><span>" + esc(lec.short) + "</span><em>" + plural(secs.length, "section", "sections") + "</em><ul>" +
-            secs.slice(0, 5).map(function (s) { return "<li><a href='" + lec.dir + "?find=" + encodeURIComponent(q) + "#s" + s.n + "'><i>" + pad(s.n) + "</i>" + esc(s.title) + "</a></li>"; }).join("") +
+            secs.slice(0, 5).map(function (s) { return "<li><a href='" + lec.dir + "?find=" + encodeURIComponent(q).replace(/'/g, "%27") + "#s" + s.n + "'><i>" + pad(s.n) + "</i>" + esc(s.title) + "</a></li>"; }).join("") +
             (secs.length > 5 ? "<li><button type='button' class='find-all-btn' data-f='all'>and " + (secs.length - 5) + " more sections</button></li>" : "") + "</ul></div>";
         });
         more.innerHTML = out ? "<p class='find-msg'>" + (hits.length ? "Also in other lectures" : "Found in other lectures") + "</p>" + out +
@@ -1684,24 +1702,37 @@
     var allBox = null;
     /* every place the word is in a section, as short lines of text; places close together share a line.
        k: the number of the first place on the line, counted from the top of the section */
-    function snippets(raw, q) {
+    function snippets(raw, q, notes) {
       var low = raw.toLowerCase(), at = [], i = low.indexOf(q), out = [];
       while (i !== -1) { at.push(i); i = low.indexOf(q, i + q.length); }
+      var noted = (notes || []).filter(function (x) { return x.note.toLowerCase().indexOf(q) !== -1 && x.shown.toLowerCase().indexOf(q) === -1; });
       at.forEach(function (a, k) {
         var last = out[out.length - 1];
         if (last && a < last.to) { last.hits.push(a); last.to = Math.max(last.to, Math.min(raw.length, a + q.length + 40)); return; }
-        var from = Math.max(0, raw.lastIndexOf(" ", Math.max(0, a - 50)) + 1);
+        var from = Math.max(0, raw.lastIndexOf(" ", Math.max(0, a - 24)) + 1);
         if (last && from < last.to) from = last.to;
-        var to = raw.indexOf(" ", Math.min(raw.length, a + q.length + 60));
+        var to = raw.indexOf(" ", Math.min(raw.length, a + q.length + 80));
         out.push({ k: k, from: from, to: to === -1 ? raw.length : to, hits: [a] });
       });
-      return out.map(function (sn) {
+      var lines = out.map(function (sn) {
         var html = sn.from > 0 ? "…" : "", pos = sn.from;
         sn.hits.forEach(function (a) { html += esc(raw.slice(pos, a)) + "<mark>" + esc(raw.slice(a, a + q.length)) + "</mark>"; pos = a + q.length; });
         html += esc(raw.slice(pos, sn.to)) + (sn.to < raw.length ? "…" : "");
         /* the words just after the first place on the line: how the page finds that very place */
-        return { k: sn.k, n: sn.hits.length, html: html, ctx: raw.slice(Math.max(0, sn.hits[0] - 40), sn.hits[0]) + " | " + raw.slice(sn.hits[0] + q.length, sn.hits[0] + q.length + 50) };
+        return { k: sn.k, n: sn.hits.length, html: html, at: sn.hits[0], ctx: raw.slice(Math.max(0, sn.hits[0] - 40), sn.hits[0]) + " | " + raw.slice(sn.hits[0] + q.length, sn.hits[0] + q.length + 50) };
       });
+      /* a study note that has the word: its own line, in its place among the others */
+      noted.forEach(function (x) {
+        var nl = x.note.toLowerCase(), a = nl.indexOf(q), from = Math.max(0, x.note.lastIndexOf(" ", Math.max(0, a - 40)) + 1), to = x.note.indexOf(" ", Math.min(x.note.length, a + q.length + 50));
+        if (to === -1) to = x.note.length;
+        lines.push({ k: 0, n: 1, at: x.at, note: true,
+          html: "<i class='fa-note'>Study note on “" + esc(x.shown) + "”:</i> " + (from > 0 ? "…" : "") + esc(x.note.slice(from, a)) + "<mark>" + esc(x.note.slice(a, a + q.length)) + "</mark>" + esc(x.note.slice(a + q.length, to)) + (to < x.note.length ? "…" : ""),
+          ctx: raw.slice(Math.max(0, x.at - 40), x.at) + " | " + raw.slice(x.at + x.shown.length, x.at + x.shown.length + 50) });
+      });
+      lines.sort(function (p1, p2) { return p1.at - p2.at; });
+      var k = 0;
+      lines.forEach(function (l) { l.k = k; k += l.n; });
+      return lines;
     }
     /* Find's match in section n that sits among the words ctx ("words before | words after", as listed in the
        window), else its k-th, or the first. The page shows a little more than the window reads (item numbers,
@@ -1787,11 +1818,13 @@
             secs.map(function (x) {
               var link = function (k, ctx) {
                 ctx = ctx || "";
-                return lec === here ? "href='#s" + x.n + "' data-here='" + x.n + "' data-k='" + k + "' data-ctx='" + esc(ctx) + "'"
-                  : "href='" + lec.dir + "?find=" + encodeURIComponent(q) + "&at=" + k + "&ctx=" + encodeURIComponent(ctx) + "#s" + x.n + "'";
+                /* the attributes are in single quotes: an apostrophe in the text ("lecturer's") must not end them */
+                var attr = function (t) { return esc(t).replace(/'/g, "&#39;"); }, url = function (t) { return encodeURIComponent(t).replace(/'/g, "%27"); };
+                return lec === here ? "href='#s" + x.n + "' data-here='" + x.n + "' data-k='" + k + "' data-ctx='" + attr(ctx) + "'"
+                  : "href='" + lec.dir + "?find=" + url(q) + "&at=" + k + "&ctx=" + url(ctx) + "#s" + x.n + "'";
               };
               /* every place in the section is its own line, each going to that place */
-              var lines = snippets(x.raw, q), shown = lines.slice(0, 8), rest = lines.slice(8).reduce(function (sum, l) { return sum + l.n; }, 0);
+              var lines = snippets(x.raw, q, x.notes), shown = lines.slice(0, 8), rest = lines.slice(8).reduce(function (sum, l) { return sum + l.n; }, 0);
               return "<li><a class='fa-sec' " + link(0) + "><b><i>" + pad(x.n) + "</i>" + esc(x.title) + "</b></a>" +
                 shown.map(function (l) { return "<a class='fa-snip' " + link(l.k, l.ctx) + "><span>" + l.html + "</span></a>"; }).join("") +
                 (rest ? "<a class='fa-snip more' " + link(lines[8].k, lines[8].ctx) + "><span>and " + rest + " more in this section</span></a>" : "") + "</li>";

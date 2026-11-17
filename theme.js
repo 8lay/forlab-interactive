@@ -1055,9 +1055,8 @@
     function copyTip() {
       if (now() - lastTip < 1500) return;
       lastTip = now();
-      notice("Copying is done from the page", window.LECTURE
-        ? "Highlight the text you need, then press Copy in the small toolbar that appears (up to 400 characters at a time)."
-        : "Copying is turned off on this page.");
+      if (window.LECTURE) notice("Use the Copy button", "Select the text you need, then choose Copy in the small menu that appears next to it (up to 400 characters at a time).");
+      else notice("Copying is turned off", "Text on this page cannot be copied.");
     }
     function isCopyKey(e) {
       var mod = e.ctrlKey || e.metaKey;
@@ -1246,7 +1245,12 @@
     var kept = null, paint = !!(window.CSS && CSS.highlights && window.Highlight);
     if (paint) {
       var selStyle = document.createElement("style");
+      /* One look from the first moment of a selection to the last: the page draws it (below, from the first
+         movement), and the browser's own colour, which covers the whole line height, is not shown on top. Text
+         fields keep the browser's. */
       selStyle.textContent = "::highlight(forlab-sel){background-color:Highlight;color:HighlightText}" +
+        "::selection{background-color:transparent}" +
+        "input::selection,textarea::selection,[contenteditable]::selection,[contenteditable] *::selection{background-color:Highlight;color:HighlightText}" +
         ".forlab-hdl{position:absolute;z-index:2147482000;width:22px;height:22px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:grab}" +
         ".forlab-hdl::before{content:'';position:absolute;inset:0;background:#4f86f7;opacity:.92;border-radius:50% 0 50% 50%;box-shadow:0 1px 3px rgba(0,0,0,.25)}" +
         ".forlab-hdl.end::before{border-radius:0 50% 50% 50%}" +
@@ -1282,7 +1286,17 @@
     ["touchend", "touchcancel"].forEach(function (t) {
       document.addEventListener(t, function (e) { fingers = e.touches.length; if (!fingers) settle(); }, { capture: true, passive: true });
     });
-    document.addEventListener("selectionchange", function () { if (byTouch && !dragging) settle(); });
+    document.addEventListener("selectionchange", function () { follow(); if (byTouch && !dragging) settle(); });
+    /* while a selection is being made (mouse, keyboard or finger), the page draws it straight away */
+    function follow() {
+      if (exempt || !paint) return;
+      var sel = window.getSelection();
+      if (sel && !sel.isCollapsed && sel.rangeCount) {
+        var r = sel.getRangeAt(0), n = r.commonAncestorContainer, el = n.nodeType === 1 ? n : n.parentElement;
+        if (!el || editable(el)) return;
+        CSS.highlights.set("forlab-sel", new Highlight(r.cloneRange()));
+      } else if (!kept) CSS.highlights.delete("forlab-sel");
+    }
     document.addEventListener("pointerdown", function (e) {
       if (e.pointerType === "mouse") byTouch = false;
       if (kept && e.button === 0 && !(e.target.closest && e.target.closest(".ntool, .forlab-hdl"))) dropKept();
