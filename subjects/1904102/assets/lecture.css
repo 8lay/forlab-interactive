@@ -662,6 +662,9 @@ body.voice-on .voice-target { cursor:pointer; }
 dialog.find-all { width:min(680px, calc(100vw - 24px)); max-height:min(80vh, 760px); padding:0; border:1px solid var(--line-strong); border-radius:14px; background:var(--surface); color:var(--ink); box-shadow:0 30px 80px rgba(10,14,25,.35); overflow:hidden; }
 dialog.find-all[open] { display:flex; flex-direction:column; }
 dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
+/* the search windows show lecture text: like the page itself, it cannot be selected; only the typing field can */
+.find, .find *, dialog.find-all, dialog.find-all * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.find input, dialog.find-all input { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
 .fa-head { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); }
 .fa-head svg.i { color:var(--muted); }
 .fa-head input { flex:1; min-width:0; border:0; outline:0; background:none; color:var(--ink); font:inherit; font-size:1.05rem; }

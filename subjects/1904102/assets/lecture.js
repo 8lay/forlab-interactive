@@ -1639,6 +1639,8 @@
       var fin2 = allBox.querySelector("input");
       fin2.value = q || input.value.trim();
       if (!allBox.open) allBox.showModal();
+      /* the reader's watermark, which the page's own does not reach over a window like this */
+      if (window.ForlabWatermark) window.ForlabWatermark.into(allBox);
       fin2.focus(); fin2.select();
       fill(fin2.value);
     }
