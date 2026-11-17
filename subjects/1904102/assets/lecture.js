@@ -1471,24 +1471,58 @@
       if (why && !why.classList.contains("show")) return true;
       return document.body.classList.contains("no-instr") && !!el.closest(".scene.is-extra, .block.is-instr");
     }
+    /* the block a piece of text belongs to: a match can run across bold or italic parts of one line
+       ("<b>FIRM</b>ware", "ap<b>PLI</b>cation") but never from one paragraph, item or cell into the next */
+    var INLINE = { A: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, SMALL: 1, SUB: 1, SUP: 1, CODE: 1, KBD: 1, MARK: 1, ABBR: 1, Q: 1, BDI: 1, BDO: 1, TIME: 1, DFN: 1, VAR: 1, SAMP: 1 };
+    function blockOf(el) {
+      while (el && el !== main && (INLINE[el.tagName] || (el.tagName === "SPAN" && !el.classList.contains("qt") && !el.classList.contains("ans")))) el = el.parentNode;
+      return el;
+    }
     function mark(q) {
       unmark();
-      var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, null), nodes = [], node;
-      while ((node = walker.nextNode())) if (node.nodeValue.replace(/\u2004/g, " ").toLowerCase().indexOf(q) !== -1 && node.parentNode && !skip(node.parentNode)) nodes.push(node);
-      nodes.forEach(function (n) {
-        if (hits.length > 400) return;
-        var text = n.nodeValue.replace(/\u2004/g, " ").toLowerCase(), at = [], i = text.indexOf(q), made = [];
-        while (i !== -1) { at.push(i); i = text.indexOf(q, i + q.length); }
-        for (var j = at.length - 1; j >= 0; j--) {
-          var piece = n.splitText(at[j]);
-          piece.splitText(q.length);
+      var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, null), node, runs = [], run = null;
+      while ((node = walker.nextNode())) {
+        if (!node.parentNode || !node.nodeValue || skip(node.parentNode)) { run = null; continue; }
+        var blk = blockOf(node.parentNode);
+        if (!run || run.blk !== blk) { run = { blk: blk, nodes: [], text: "" }; runs.push(run); }
+        run.nodes.push({ n: node, at: run.text.length });
+        run.text += node.nodeValue.replace(/\u2004/g, " ").toLowerCase();
+      }
+      /* every match, as the pieces of text it covers (one piece, or several across bold / italic parts) */
+      var slices = [];
+      runs.forEach(function (r) {
+        var i = r.text.indexOf(q);
+        while (i !== -1 && hits.length + slices.length < 2000) {
+          var end = i + q.length, group = { marks: [] };
+          r.nodes.forEach(function (t) {
+            var a = Math.max(i, t.at), b = Math.min(end, t.at + t.n.nodeValue.length);
+            if (a < b) slices.push({ n: t.n, s: a - t.at, e: b - t.at, group: group });
+          });
+          i = r.text.indexOf(q, end);
+        }
+      });
+      /* wrap from the end of each text node backwards, so the earlier offsets stay right */
+      var byNode = new Map();
+      slices.forEach(function (sl) { if (!byNode.has(sl.n)) byNode.set(sl.n, []); byNode.get(sl.n).push(sl); });
+      byNode.forEach(function (list, n) {
+        list.sort(function (x, y) { return y.s - x.s; });
+        list.forEach(function (sl) {
+          var piece = n.splitText(sl.s);
+          piece.splitText(sl.e - sl.s);
           var m = document.createElement("mark");
           m.className = "find-hit";
           piece.parentNode.replaceChild(m, piece);
           m.appendChild(piece);
-          made.unshift(m);
-        }
-        hits = hits.concat(made);
+          sl.group.marks.unshift(m);
+        });
+      });
+      var groups = [];
+      slices.forEach(function (sl) { if (groups.indexOf(sl.group) === -1) groups.push(sl.group); });
+      groups.forEach(function (g) {
+        g.marks.sort(function (a, b) { return a === b ? 0 : (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1); });
+        if (!g.marks.length || hits.length > 400) return;
+        g.marks[0].findGroup = g.marks;
+        hits.push(g.marks[0]);
       });
       /* a study note can hold the term even when the marked word does not */
       each(main.querySelectorAll(".mn[data-note]"), function (m) {
@@ -1499,7 +1533,7 @@
     }
     function show(i) {
       if (!hits.length) return;
-      if (cur >= 0 && hits[cur]) hits[cur].classList.remove("find-now");
+      if (cur >= 0 && hits[cur]) (hits[cur].findGroup || [hits[cur]]).forEach(function (x) { x.classList.remove("find-now"); });
       cur = (i + hits.length) % hits.length;
       var hit = hits[cur];
       if (!hit.isConnected) { search(); return; }
@@ -1510,7 +1544,7 @@
       if (chat) each(chat.children, function (b) { b.classList.add("show"); });
       var card = hit.closest(".gcard");
       if (card && card.parentNode.classList.contains("test")) card.classList.add("open");
-      hit.classList.add("find-now");
+      (hit.findGroup || [hit]).forEach(function (x) { x.classList.add("find-now"); });
       hit.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
       count.textContent = (cur + 1) + " of " + hits.length;
     }
@@ -1763,6 +1797,11 @@
         entries.forEach(function (en) {
           if (!en.isIntersecting) return;
           var id = en.target.id;
+          /* a section address in the bar ("#s2" from a link) follows the reader, so a refresh or a copied
+             link opens the section being read now, not the one the link pointed at */
+          if (/^#(s\d+|quiz)$/.test(location.hash) && location.hash !== "#" + id && history.replaceState) {
+            try { history.replaceState(history.state, "", location.pathname + location.search + "#" + id); } catch (err) { /* not allowed here */ }
+          }
           if (id === "quiz") { setNow("quiz"); return; }
           var i = +en.target.dataset.i;
           setNow(i);
@@ -1873,27 +1912,53 @@
   document.body.appendChild(tools);
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");
-  /* the sections are built after the page has loaded, so the browser's own jump to "#sN" (the Continue link
-     on the lecture list) found nothing; go there now, or to the nearest shown section if it is hidden */
-  var arrived = location.hash.match(/^#s(\d+)$/);
-  if (arrived) {
-    var landing = shownFrom(+arrived[1]);
-    if (landing) {
-      if (history.scrollRestoration) history.scrollRestoration = "manual";
-      var moved = false;
-      ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (t) {
-        window.addEventListener(t, function () { moved = true; }, { once: true, passive: true });
-      });
-      var land = function () {
-        if (moved) return;
-        var top = landing.getBoundingClientRect().top + window.pageYOffset - 76;
-        window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
-      };
-      land();
-      requestAnimationFrame(land);
-      setTimeout(land, 250);
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(land);
+  /* Where to put the reader once the sections exist (they are built after the page has loaded, so the browser's
+     own jump to "#sN", or its own scroll restore on a refresh, finds an empty page):
+     - a refresh, or Back / Forward: exactly where they were, measured from the section they were reading
+     - otherwise a "#sN" address (the Continue link on the lecture list): that section, or the nearest shown one */
+  var POS_KEY = "forlab:pos:" + location.pathname;
+  function readPos() { try { return JSON.parse(sessionStorage.getItem(POS_KEY) || "null"); } catch (err) { return null; } }
+  function sectionAtTop() {
+    var all = app.querySelectorAll(".scene, .quiz-sec"), line = 90, pick = null;
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].offsetParent === null) continue;
+      var r = all[i].getBoundingClientRect();
+      if (r.top <= line) pick = all[i]; else break;
     }
+    return pick;
+  }
+  function savePos() {
+    var sec = sectionAtTop();
+    var rec = sec ? { id: sec.id, dy: Math.round(window.pageYOffset - (sec.getBoundingClientRect().top + window.pageYOffset)) } : { id: null, y: Math.round(window.pageYOffset) };
+    try { sessionStorage.setItem(POS_KEY, JSON.stringify(rec)); } catch (err) { /* storage blocked */ }
+  }
+  if (L.scenes && L.scenes.length && !window.__forlabPosWired) {
+    window.__forlabPosWired = true;
+    var posT = null;
+    window.addEventListener("scroll", function () { clearTimeout(posT); posT = setTimeout(savePos, 150); }, { passive: true });
+    window.addEventListener("pagehide", savePos);
+  }
+  var nav = (window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || null;
+  var again = nav ? (nav.type === "reload" || nav.type === "back_forward") : (window.performance && performance.navigation && (performance.navigation.type === 1 || performance.navigation.type === 2));
+  var was = again ? readPos() : null, wasEl = was && was.id ? document.getElementById(was.id) : null;
+  var arrived = location.hash.match(/^#s(\d+)$/), landing = null, extra = 0;
+  if (was && (!was.id || (wasEl && wasEl.offsetParent !== null))) { landing = wasEl; extra = was.id ? was.dy : was.y; }
+  else if (arrived) { landing = shownFrom(+arrived[1]); extra = -76; }
+  if ((landing || (was && !was.id)) && L.scenes && L.scenes.length) {
+    if (history.scrollRestoration) history.scrollRestoration = "manual";
+    var moved = false;
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (t) {
+      window.addEventListener(t, function () { moved = true; }, { once: true, passive: true });
+    });
+    var land = function () {
+      if (moved) return;
+      var top = (landing ? landing.getBoundingClientRect().top + window.pageYOffset : 0) + extra;
+      window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+    };
+    land();
+    requestAnimationFrame(land);
+    setTimeout(land, 250);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(land);
   }
   /* a "#sN" typed or followed on this page that points at a hidden section */
   window.addEventListener("hashchange", function () {
