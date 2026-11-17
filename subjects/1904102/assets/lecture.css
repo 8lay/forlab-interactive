@@ -571,7 +571,7 @@ mark.find-hit.find-now { box-shadow:0 0 0 2px var(--accent); }
 .un.has-note { border-bottom-color:var(--accent); }
 .un:hover, .un:focus-visible { background:color-mix(in srgb, var(--accent) 30%, transparent); outline:none; }
 .ntool { position:absolute; z-index:45; max-width:min(320px, calc(100vw - 16px)); padding:6px; border:1px solid var(--line-strong); border-radius:10px; background:var(--surface); color:var(--ink); box-shadow:0 10px 30px rgba(27,36,48,.2); font-size:.88rem; }
-.ntool[hidden] { display:none; }
+.ntool[hidden] { display:none !important; }
 .ntool[data-kind=bar] { display:flex; gap:2px; }
 .ntool button { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:0; border-radius:7px; background:none; color:var(--ink); font:inherit; font-weight:600; cursor:pointer; white-space:nowrap; }
 .ntool button:hover { background:var(--sunk); }
@@ -639,3 +639,6 @@ body.voice-on .voice-target { outline:2px dashed var(--accent); outline-offset:3
 .ref-code { font:500 .7rem/1 var(--mono); letter-spacing:.04em; color:var(--muted); opacity:.75; white-space:nowrap; }
 .ref-code:empty, .ref-li:has(.ref-code:empty) { display:none; }
 .sec-end .ref-code { margin:0 auto; }
+
+/* an element marked hidden is never drawn, whatever display rule it also matches */
+[hidden] { display:none !important; }

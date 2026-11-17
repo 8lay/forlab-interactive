@@ -165,13 +165,7 @@
     "html[data-themed][data-page=lesson] .options button.wrong{background:var(--t-bad-soft);border-color:var(--t-bad)}" +
     "html[data-themed][data-page=lesson] .word{background:#fff;color:#122033}" +
     "html[data-themed][data-page=lesson] .next{background:var(--t-accent);color:var(--t-on-accent)}" +
-    /* messages dashboard */
-    "html[data-themed][data-page=admin]{--surface:var(--t-surface);--accent:var(--t-accent)}" +
-    "html[data-themed][data-page=admin] .panel,html[data-themed][data-page=admin] .message{backdrop-filter:none;-webkit-backdrop-filter:none}" +
-    "html[data-themed][data-page=admin] input:not([type=checkbox]){background:var(--t-sunk);color:var(--t-text)}" +
-    "html[data-themed][data-page=admin] button{background:var(--t-accent);color:var(--t-on-accent)}" +
-    "html[data-themed][data-page=admin] .delete-button{background:var(--t-bad-soft);color:var(--t-bad)}" +
-    "html[data-themed][data-page=admin] .cancel-button{background:var(--t-sunk);color:var(--t-text)}";
+    "";
 
   var pref = read();
   apply(pref);
@@ -848,8 +842,28 @@
       if (banEl) { banEl.remove(); banEl = null; }
     }
 
-    /* ---- the warning card */
+    /* ---- the warning card, and a calmer notice card for tips */
     function hideWarning() { if (warnHost) { warnHost.remove(); warnHost = null; } }
+    function notice(title, text) {
+      if (!document.body) return;
+      hideWarning();
+      warnHost = document.createElement("div");
+      warnHost.id = "forlab-warning";
+      warnHost.setAttribute("data-kind", "notice");
+      document.body.appendChild(warnHost);
+      var sh = warnHost.attachShadow ? warnHost.attachShadow({ mode: "open" }) : warnHost;
+      sh.innerHTML = "<style>:host{all:initial}*{box-sizing:border-box;" + FONT + "}" +
+        ".w{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:2147482500;width:min(420px,calc(100vw - 32px));padding:14px 40px 14px 16px;border:1px solid " + LINE + ";border-left:4px solid " + ACC + ";border-radius:12px;background:" + SURFACE + ";color:" + TEXT + ";box-shadow:0 18px 50px rgba(0,0,0,.22)}" +
+        "b{display:block;font-size:14.5px;margin-bottom:3px}p{margin:0;font-size:13.5px;line-height:1.5;color:" + MUTED + "}" +
+        "button{position:absolute;top:8px;right:8px;border:0;background:none;color:" + MUTED + ";font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:6px}button:focus-visible{outline:2px solid " + ACC + "}" +
+        "@media(prefers-reduced-motion:no-preference){.w{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}}</style>" +
+        "<div class='w' role='status'><button type='button' aria-label='Dismiss'>×</button><b></b><p></p></div>";
+      sh.querySelector("b").textContent = title;
+      sh.querySelector("p").textContent = text;
+      var me = warnHost;
+      sh.querySelector("button").addEventListener("click", hideWarning);
+      setTimeout(function () { if (warnHost === me) hideWarning(); }, 6000);
+    }
     function warn(strikes, next) {
       if (!document.body) return;
       hideWarning();
@@ -930,7 +944,42 @@
       if (mod && !e.altKey && c === "KeyP") return "print";
       return null;
     }
+    function editable(t) {
+      return !!(t && t.closest && t.closest("input,textarea,select,[contenteditable=''],[contenteditable=true]"));
+    }
+    /* copying: Ctrl+C and the browser's own copy are turned off outside text fields; the lecture pages offer
+       a Copy button for highlighted text instead (up to 400 characters). Not a strike: it is only a habit. */
+    var lastTip = 0;
+    function copyTip() {
+      if (now() - lastTip < 1500) return;
+      lastTip = now();
+      notice("Copying is done from the page", window.LECTURE
+        ? "Highlight the text you need, then press Copy in the small toolbar that appears (up to 400 characters at a time)."
+        : "Copying is turned off on this page.");
+    }
+    function isCopyKey(e) {
+      var mod = e.ctrlKey || e.metaKey;
+      return (mod && !e.altKey && (e.code === "KeyC" || e.code === "KeyX" || e.code === "Insert")) || (e.shiftKey && e.code === "Delete");
+    }
+    ["copy", "cut"].forEach(function (type) {
+      document.addEventListener(type, function (e) {
+        if (exempt || window.FORLAB_COPYING || editable(e.target)) return;
+        e.preventDefault();
+        copyTip();
+      }, true);
+    });
+    /* Windows keeps Win+Shift+S for itself, so the page never sees the S. What it does see: Win and Shift held,
+       then the window losing focus to the snipping tool a moment later. */
+    var winShiftAt = 0, isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
+    /* not on a Mac: there Cmd+Shift starts many ordinary shortcuts that open other windows */
+    window.addEventListener("keydown", function (e) { if (!isMac && e.metaKey && e.shiftKey && (e.key === "Shift" || e.key === "Meta" || e.key === "OS" || /^Key/.test(e.code))) winShiftAt = now(); }, true);
+    window.addEventListener("keyup", function (e) { if (e.key === "Meta" || e.key === "OS") setTimeout(function () { if (now() - winShiftAt > 1200) winShiftAt = 0; }, 1300); }, true);
+    window.addEventListener("blur", function () {
+      if (!exempt && winShiftAt && now() - winShiftAt < 1500) { winShiftAt = 0; strike("screenshot"); }
+    });
+
     function onKey(e) {
+      if (!exempt && isCopyKey(e) && !editable(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) copyTip(); return; }
       var kind = kindOf(e);
       if (!kind || exempt) return;
       e.preventDefault();
@@ -944,9 +993,7 @@
     window.addEventListener("beforeprint", function () { if (!exempt) strike("print"); });
     /* the browser's right-click menu is replaced by nothing, except in text fields; the lecture pages show their own */
     document.addEventListener("contextmenu", function (e) {
-      if (exempt) return;
-      var t = e.target;
-      if (t && t.closest && t.closest("input,textarea,[contenteditable=''],[contenteditable=true]")) return;
+      if (exempt || editable(e.target)) return;
       e.preventDefault();
     });
     document.addEventListener("dragstart", function (e) { if (!exempt && e.target && e.target.tagName === "IMG") e.preventDefault(); });

@@ -120,13 +120,14 @@
     var endEl = r.endContainer.nodeType === 1 ? r.endContainer : r.endContainer.parentNode;
     var scene = startEl && startEl.closest ? startEl.closest(".scene") : null;
     if (!scene || !endEl.closest || endEl.closest(".scene") !== scene) return null;
-    var nodes = textNodes(scene), full = "", a = -1, b = -1;
+    var nodes = textNodes(scene), full = "", raw = "", a = -1, b = -1;
     nodes.forEach(function (n) {
       if (r.intersectsNode(n)) {
         var s = n === r.startContainer ? r.startOffset : 0, e = n === r.endContainer ? r.endOffset : n.nodeValue.length;
         if (e > s) { if (a === -1) a = full.length + s; b = full.length + e; }
       }
       full += n.nodeValue.replace(/\u2004/g, " ");
+      raw += n.nodeValue;
     });
     if (a === -1) return null;
     while (a < b && /\s/.test(full.charAt(a))) a++;
@@ -135,7 +136,8 @@
     if (q.length < 1 || q.length > 400) return q.length > 400 ? { tooLong: true } : null;
     var n = 0, i = full.indexOf(q);
     while (i !== -1 && i < a) { n++; i = full.indexOf(q, i + 1); }
-    return { s: +scene.dataset.i, q: q, n: n, rect: r.getBoundingClientRect() };
+    /* raw keeps the page's own spacing, so copied text carries the reader's marks */
+    return { s: +scene.dataset.i, q: q, raw: raw.slice(a, b), n: n, rect: r.getBoundingClientRect() };
   }
 
   /* one floating card, used as the selection toolbar, the note viewer and the editor */
@@ -194,8 +196,8 @@
     else if (a === "mark") { put(null, c.anchor, ""); window.getSelection().removeAllRanges(); hideCard(); }
     else if (a === "copy") {
       var done = function () { toast("Copied"); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c.anchor.q).then(done, function () { toast("Could not copy"); });
-      else { try { document.execCommand("copy"); done(); } catch (err) { toast("Could not copy"); } }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c.anchor.raw || c.anchor.q).then(done, function () { toast("Could not copy"); });
+      else { window.FORLAB_COPYING = true; try { document.execCommand("copy"); done(); } catch (err) { toast("Could not copy"); } window.FORLAB_COPYING = false; }
       hideCard();
     }
     else if (a === "save") { var t = card.querySelector("textarea").value.trim(); put(c.id, c.anchor, t); window.getSelection().removeAllRanges(); hideCard(); }
@@ -212,7 +214,7 @@
     if (card.dataset.kind === "edit" && !card.hidden) return;
     var a = anchorFromSelection();
     if (!a) { if (!card.hidden && card.dataset.kind === "bar") hideCard(); return; }
-    if (a.tooLong) { toast("Select a shorter passage (up to 400 characters) to add a note."); return; }
+    if (a.tooLong) { if (!card.hidden && card.dataset.kind === "bar") hideCard(); toast("Select a shorter passage (up to 400 characters) to copy it or add a note."); return; }
     toolbar(a);
   }
   document.addEventListener("mouseup", function (e) { if (!card.contains(e.target)) setTimeout(offerForSelection, 0); });
