@@ -1640,8 +1640,10 @@
     /* a lecture as searchable sections; `raw` keeps the original case for the snippets */
     function shape(code, dir, lec) {
       return { code: code, dir: dir, short: lec.short, sections: lec.scenes.map(function (s, i) {
-        var title = plain(strip(s.title)), raw = (title + " " + plain(strip(s.nav || "")) + " " + collect(s.blocks, "")).replace(/\s+/g, " ");
-        return { n: i + 1, title: title, raw: raw, text: raw.toLowerCase(), extra: !!s.extra };
+        /* raw: the section as it reads on the page (title, then its blocks), for the lines shown in the window;
+           text: also the short name it has in the contents, so a word there finds the section too */
+        var title = plain(strip(s.title)), raw = (title + " " + collect(s.blocks, "")).replace(/\s+/g, " ");
+        return { n: i + 1, title: title, raw: raw, text: (raw + " " + plain(strip(s.nav || ""))).toLowerCase(), extra: !!s.extra };
       }) };
     }
     function loadLibrary() {
@@ -1680,12 +1682,58 @@
 
     /* every section, in every lecture, that has the word: a window in the middle of the screen */
     var allBox = null;
-    function snippet(raw, q) {
-      var at = raw.toLowerCase().indexOf(q);
-      if (at === -1) return "";
-      var from = Math.max(0, raw.lastIndexOf(" ", Math.max(0, at - 60)) + 1), to = raw.indexOf(" ", Math.min(raw.length, at + q.length + 70));
-      if (to === -1) to = raw.length;
-      return (from > 0 ? "…" : "") + esc(raw.slice(from, at)) + "<mark>" + esc(raw.slice(at, at + q.length)) + "</mark>" + esc(raw.slice(at + q.length, to)) + (to < raw.length ? "…" : "");
+    /* every place the word is in a section, as short lines of text; places close together share a line.
+       k: the number of the first place on the line, counted from the top of the section */
+    function snippets(raw, q) {
+      var low = raw.toLowerCase(), at = [], i = low.indexOf(q), out = [];
+      while (i !== -1) { at.push(i); i = low.indexOf(q, i + q.length); }
+      at.forEach(function (a, k) {
+        var last = out[out.length - 1];
+        if (last && a < last.to) { last.hits.push(a); last.to = Math.max(last.to, Math.min(raw.length, a + q.length + 40)); return; }
+        var from = Math.max(0, raw.lastIndexOf(" ", Math.max(0, a - 50)) + 1);
+        if (last && from < last.to) from = last.to;
+        var to = raw.indexOf(" ", Math.min(raw.length, a + q.length + 60));
+        out.push({ k: k, from: from, to: to === -1 ? raw.length : to, hits: [a] });
+      });
+      return out.map(function (sn) {
+        var html = sn.from > 0 ? "…" : "", pos = sn.from;
+        sn.hits.forEach(function (a) { html += esc(raw.slice(pos, a)) + "<mark>" + esc(raw.slice(a, a + q.length)) + "</mark>"; pos = a + q.length; });
+        html += esc(raw.slice(pos, sn.to)) + (sn.to < raw.length ? "…" : "");
+        /* the words just after the first place on the line: how the page finds that very place */
+        return { k: sn.k, n: sn.hits.length, html: html, ctx: raw.slice(Math.max(0, sn.hits[0] - 40), sn.hits[0]) + " | " + raw.slice(sn.hits[0] + q.length, sn.hits[0] + q.length + 50) };
+      });
+    }
+    /* Find's match in section n that sits among the words ctx ("words before | words after", as listed in the
+       window), else its k-th, or the first. The page shows a little more than the window reads (item numbers,
+       button labels) and a little less (hidden translations), so the place is the one whose neighbouring words
+       overlap most with the line's, before and after; numbers and short words do not count. */
+    function wordsIn(t) { return (String(t || "").replace(/\u2004/g, " ").toLowerCase().match(/[a-z\u0600-\u06ff][a-z\u0600-\u06ff'-]{2,}/g) || []); }
+    function around(m, back) {
+      var g = m.findGroup || [m], edge = back ? g[0] : g[g.length - 1];
+      var sec = edge.closest(".scene") || main, w = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, null), node, out = "", blk = blockOf(edge.parentNode);
+      var deep = edge; while (back ? deep.firstChild : deep.lastChild) deep = back ? deep.firstChild : deep.lastChild;
+      w.currentNode = deep;
+      while (out.length < 90 && (node = back ? w.previousNode() : w.nextNode())) {
+        if (!node.parentNode || skip(node.parentNode)) continue;
+        var b = blockOf(node.parentNode);
+        if (b !== blk) { out = back ? " " + out : out + " "; blk = b; }
+        out = back ? node.nodeValue + out : out + node.nodeValue;
+      }
+      return out;
+    }
+    function overlap(want, have) { var n = 0; want.forEach(function (x) { if (have.indexOf(x) !== -1) n++; }); return n; }
+    function hitInSection(n, k, ctx) {
+      var sec = document.getElementById("s" + n), list = [];
+      for (var i = 0; i < hits.length; i++) if (sec && sec.contains(hits[i])) list.push(i);
+      if (!list.length) return -1;
+      var parts = String(ctx || "").split(" | "), before = wordsIn(parts[0]).slice(-5), next = wordsIn(parts[1] || "").slice(0, 6);
+      var best = -1, bestScore = 0, want = Math.min(k || 0, list.length - 1);
+      if (before.length || next.length) list.forEach(function (h, j) {
+        var score = overlap(next, wordsIn(around(hits[h], false)).slice(0, 10)) * 2 + overlap(before, wordsIn(around(hits[h], true)).slice(-8));
+        /* equal scores: the one nearest the place's position in the window's list */
+        if (score > bestScore || (score === bestScore && score > 0 && Math.abs(j - want) < Math.abs(list.indexOf(best) - want))) { best = h; bestScore = score; }
+      });
+      return best !== -1 ? best : list[want];
     }
     function everywhere(q) {
       if (!allBox) {
@@ -1709,8 +1757,7 @@
           allBox.close();
           var n = +go.dataset.here, word = fin.value.trim();
           if (box.hidden) open(word); else { input.value = word; search(); }
-          var sec = document.getElementById("s" + n), k = -1;
-          for (var i = 0; i < hits.length; i++) if (sec && sec.contains(hits[i])) { k = i; break; }
+          var sec = document.getElementById("s" + n), k = hitInSection(n, +go.dataset.k || 0, go.dataset.ctx || "");
           if (k !== -1) show(k); else if (sec) sec.scrollIntoView({ block: "start" });
         });
       }
@@ -1738,8 +1785,16 @@
           out += "<section class='fa-lec'><h3>Lecture " + lec.code + (lec === here ? " <span>this lecture</span>" : "") + "<small>" + esc(lec.short) + "</small>" +
             "<em>" + plural(secs.length, "section", "sections") + "</em></h3><ul>" +
             secs.map(function (x) {
-              var href = lec === here ? "#s" + x.n : lec.dir + "?find=" + encodeURIComponent(q) + "#s" + x.n;
-              return "<li><a href='" + href + "'" + (lec === here ? " data-here='" + x.n + "'" : "") + "><b><i>" + pad(x.n) + "</i>" + esc(x.title) + "</b><span>" + snippet(x.raw, q) + "</span></a></li>";
+              var link = function (k, ctx) {
+                ctx = ctx || "";
+                return lec === here ? "href='#s" + x.n + "' data-here='" + x.n + "' data-k='" + k + "' data-ctx='" + esc(ctx) + "'"
+                  : "href='" + lec.dir + "?find=" + encodeURIComponent(q) + "&at=" + k + "&ctx=" + encodeURIComponent(ctx) + "#s" + x.n + "'";
+              };
+              /* every place in the section is its own line, each going to that place */
+              var lines = snippets(x.raw, q), shown = lines.slice(0, 8), rest = lines.slice(8).reduce(function (sum, l) { return sum + l.n; }, 0);
+              return "<li><a class='fa-sec' " + link(0) + "><b><i>" + pad(x.n) + "</i>" + esc(x.title) + "</b></a>" +
+                shown.map(function (l) { return "<a class='fa-snip' " + link(l.k, l.ctx) + "><span>" + l.html + "</span></a>"; }).join("") +
+                (rest ? "<a class='fa-snip more' " + link(lines[8].k, lines[8].ctx) + "><span>and " + rest + " more in this section</span></a>" : "") + "</li>";
             }).join("") + "</ul></section>";
         });
         note.textContent = total ? plural(total, "section", "sections") + " in " + plural(lectures, "lecture", "lectures") : "Not found in any lecture.";
@@ -1799,7 +1854,13 @@
     /* arriving from another lecture's results: ../lecture-2-1/?find=term#s6 */
     var asked = null;
     try { asked = new URLSearchParams(location.search).get("find"); } catch (e) { asked = null; }
-    if (asked) setTimeout(function () { open(asked); }, 450);
+    if (asked) setTimeout(function () {
+      open(asked);
+      /* ?at=k: the k-th place in the section of the address (#sN), as listed in the window */
+      var at = 0, ctx = "", m = location.hash.match(/^#s(\d+)$/);
+      try { var sp = new URLSearchParams(location.search); at = parseInt(sp.get("at"), 10) || 0; ctx = sp.get("ctx") || ""; } catch (e) { at = 0; }
+      if (m) { var k = hitInSection(+m[1], at, ctx); if (k !== -1) show(k); }
+    }, 450);
   }
 
   /* ------------------------------------------------------------------ progress, contents, motion */
