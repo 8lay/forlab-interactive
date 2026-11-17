@@ -683,8 +683,8 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .xq-entry h2 { margin: 0 0 6px; font-family: var(--serif); font-size: 1.6rem; color: #fff; }
 .xq-entry p { margin: 0; color: #c8c6bd; font-size: .95rem; max-width: 52ch; }
 .xq-entry .play { display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border-radius: 12px; background: #ffd166; color: #1b1d26; font: 800 1rem var(--sans); box-shadow: 0 5px 0 #c99a2e; transition: transform .1s, box-shadow .1s; }
-.xq-entry:hover .play { transform: translateY(-1px); box-shadow: 0 6px 0 #c99a2e; }
-.xq-entry:active .play { transform: translateY(4px); box-shadow: 0 1px 0 #c99a2e; }
+.xq-entry .play:hover { transform: translateY(-1px); box-shadow: 0 6px 0 #c99a2e; }
+.xq-entry .play:active { transform: translateY(4px); box-shadow: 0 1px 0 #c99a2e; }
 .xq-entry .dots { display: flex; gap: 6px; margin-top: 12px; }
 .xq-entry .dots i { width: 9px; height: 9px; border-radius: 50%; background: #3a3f52; }
 .xq-entry .dots i:nth-child(1) { background: #4fd18b; } .xq-entry .dots i:nth-child(2) { background: #6fa8ff; }
@@ -763,3 +763,11 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .mo-row { display:flex; gap:8px; flex-wrap:wrap; }
 .mo-switch { border:1.5px solid var(--accent); background:none; color:var(--accent-ink); border-radius:10px; padding:7px 13px; font:600 .88rem var(--sans); cursor:pointer; }
 .mo-switch:hover { background:var(--accent-soft); }
+
+/* text that can carry a note (inside the lecture sections) can be selected; theme.js turns selection off elsewhere */
+.scene { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
+/* the game card is never selected, only its Play button is pressed */
+.xq-entry, .xq-entry * { -webkit-user-select:none; user-select:none; }
+.xq-entry .play { text-decoration:none; }
+/* voice mode on touch screens: a long press reads aloud, so it must not select */
+@media (hover:none) { body.voice-on #main .scene { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; } }
