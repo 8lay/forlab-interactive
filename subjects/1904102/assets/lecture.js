@@ -1444,6 +1444,72 @@
     else location.hash = "#" + to.id;
   }, true);
 
+  /* ------------------------------------------------------------------ one box around a run of text
+     Find's matches and the reader's highlights are drawn by wrapping the text in one element. When the run starts
+     or ends inside a bold or italic part ("nor|mal **bo|ld**"), that part is cut in two at the edge (both halves
+     keep data-cut), so a single element holds the whole run and the box is one piece. unwrap() puts the halves
+     back together. Runs never cross a paragraph, item or cell: blockOf() tells where one ends. */
+  var INLINE = { A: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, SMALL: 1, SUB: 1, SUP: 1, CODE: 1, KBD: 1, MARK: 1, ABBR: 1, Q: 1, BDI: 1, BDO: 1, TIME: 1, DFN: 1, VAR: 1, SAMP: 1 };
+  function inlineEl(el) { return !!el && el.nodeType === 1 && (INLINE[el.tagName] || (el.tagName === "SPAN" && !el.classList.contains("qt") && !el.classList.contains("ans"))); }
+  function blockOf(el) { while (el && el !== main && inlineEl(el)) el = el.parentNode; return el; }
+  var Wrap = window.ForlabWrap = {
+    blockOf: blockOf,
+    /* wrap the text from (n0, a) to (n1, b) in el; false when it cannot be done in one piece */
+    wrap: function (n0, a, n1, b, el) {
+      var r = document.createRange();
+      try { r.setStart(n0, a); r.setEnd(n1, b); } catch (err) { return false; }
+      if (r.collapsed) return false;
+      var common = r.commonAncestorContainer;
+      if (common.nodeType !== 1) common = common.parentNode;
+      var cut = [];
+      for (var side = 0; side < 2; side++) {
+        for (var e = (side ? n1 : n0).parentNode; e && e !== common; e = e.parentNode) {
+          if (!inlineEl(e)) return false; /* the run would leave its paragraph */
+          cut.push(e);
+        }
+      }
+      cut.forEach(function (e) { e.setAttribute("data-cut", ""); });
+      el.appendChild(r.extractContents());
+      r.insertNode(el);
+      /* a part cut exactly at its edge leaves an empty shell behind */
+      [el.previousSibling, el.nextSibling].forEach(function (x) { if (x && x.nodeType === 1 && x.hasAttribute("data-cut") && !x.textContent) x.parentNode.removeChild(x); });
+      Array.prototype.forEach.call(el.querySelectorAll("[data-cut]"), function (x) { if (!x.textContent) x.parentNode.removeChild(x); });
+      return true;
+    },
+    /* take the wrappers away and join every part that was cut back into one */
+    unwrap: function (list) {
+      var parents = [];
+      Array.prototype.forEach.call(list, function (w) {
+        var p = w.parentNode;
+        if (!p) return;
+        while (w.firstChild) p.insertBefore(w.firstChild, w);
+        p.removeChild(w);
+        if (parents.indexOf(p) === -1) parents.push(p);
+      });
+      var same = function (a, b) { return a && b && a.nodeType === 1 && b.nodeType === 1 && a.tagName === b.tagName && a.className === b.className && a.getAttribute("data-note") === b.getAttribute("data-note") && a.hasAttribute("data-cut") && b.hasAttribute("data-cut"); };
+      parents.forEach(function (p) {
+        var again = true;
+        while (again) {
+          again = false;
+          Array.prototype.forEach.call(p.querySelectorAll("[data-cut]"), function (x) {
+            var prev = x.previousSibling;
+            while (prev && prev.nodeType === 3 && prev.nodeValue === "") prev = prev.previousSibling;
+            if (x.parentNode && same(prev, x)) { while (x.firstChild) prev.appendChild(x.firstChild); x.parentNode.removeChild(x); prev.normalize(); again = true; }
+          });
+        }
+        /* a part that is whole again, and not inside another highlight, loses the marker: the page is as it was */
+        Array.prototype.forEach.call(p.querySelectorAll("[data-cut]"), function (x) {
+          var prev = x.previousSibling, next = x.nextSibling;
+          if (x.closest("span.un, mark.find-hit") || same(prev, x) || same(x, next)) return;
+          var twin = function (n) { return n && n.nodeType === 1 && n.matches && n.matches("span.un, mark.find-hit"); };
+          if (twin(prev) || twin(next)) return; /* its other half is still inside a neighbouring highlight */
+          x.removeAttribute("data-cut");
+        });
+        p.normalize();
+      });
+    }
+  };
+
   function finder() {
     var main = document.getElementById("main"), btn = document.getElementById("findBtn");
     var box = h("div", "find");
@@ -1461,7 +1527,7 @@
     function plain(html) { var d = document.createElement("div"); d.innerHTML = html; return d.textContent; }
     function unmark() {
       /* put back exactly what was there: a mark can hold bold or italic parts as well as text */
-      each(main.querySelectorAll("mark.find-hit"), function (m) { var p = m.parentNode; while (m.firstChild) p.insertBefore(m.firstChild, m); p.removeChild(m); p.normalize(); });
+      Wrap.unwrap(main.querySelectorAll("mark.find-hit"));
       each(main.querySelectorAll(".find-note, .find-now"), function (e) { e.classList.remove("find-note", "find-now"); });
       hits = []; cur = -1;
     }
@@ -1474,13 +1540,8 @@
       if (why && !why.classList.contains("show")) return true;
       return document.body.classList.contains("no-instr") && !!el.closest(".scene.is-extra, .block.is-instr");
     }
-    /* the block a piece of text belongs to: a match can run across bold or italic parts of one line
-       ("<b>FIRM</b>ware", "ap<b>PLI</b>cation") but never from one paragraph, item or cell into the next */
-    var INLINE = { A: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, SMALL: 1, SUB: 1, SUP: 1, CODE: 1, KBD: 1, MARK: 1, ABBR: 1, Q: 1, BDI: 1, BDO: 1, TIME: 1, DFN: 1, VAR: 1, SAMP: 1 };
-    function blockOf(el) {
-      while (el && el !== main && (INLINE[el.tagName] || (el.tagName === "SPAN" && !el.classList.contains("qt") && !el.classList.contains("ans")))) el = el.parentNode;
-      return el;
-    }
+    /* a match can run across bold or italic parts of one line ("<b>FIRM</b>ware", "ap<b>PLI</b>cation") but never
+       from one paragraph, item or cell into the next (blockOf, above) */
     function mark(q) {
       unmark();
       var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, null), node, runs = [], run = null;
@@ -1521,17 +1582,9 @@
       for (var gi = groups.length - 1; gi >= 0; gi--) {
         var g = groups[gi], sl = g.slices;
         if (sl.length === 1) { g.marks = [wrapPiece(sl[0].n, sl[0].s, sl[0].e)]; continue; }
-        var whole = null;
-        try {
-          var rg = document.createRange();
-          rg.setStart(sl[0].n, sl[0].s);
-          rg.setEnd(sl[sl.length - 1].n, sl[sl.length - 1].e);
-          var mk = document.createElement("mark");
-          mk.className = "find-hit";
-          rg.surroundContents(mk);
-          whole = mk;
-        } catch (err) { whole = null; }
-        if (whole) { g.marks = [whole]; continue; }
+        var mk = document.createElement("mark");
+        mk.className = "find-hit";
+        if (Wrap.wrap(sl[0].n, sl[0].s, sl[sl.length - 1].n, sl[sl.length - 1].e, mk)) { g.marks = [mk]; continue; }
         g.marks = [];
         for (var si = sl.length - 1; si >= 0; si--) g.marks.unshift(wrapPiece(sl[si].n, sl[si].s, sl[si].e));
       }

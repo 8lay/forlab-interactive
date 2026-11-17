@@ -65,7 +65,9 @@
   }
 
   function unrender() {
-    Array.prototype.forEach.call(main.querySelectorAll("span.un"), function (sp) {
+    var spans = main.querySelectorAll("span.un");
+    if (window.ForlabWrap) { window.ForlabWrap.unwrap(spans); return; }
+    Array.prototype.forEach.call(spans, function (sp) {
       var p = sp.parentNode;
       while (sp.firstChild) p.insertBefore(sp.firstChild, sp);
       p.removeChild(sp);
@@ -82,19 +84,37 @@
     if (at === -1) at = full.indexOf(note.q); /* the text moved a little: fall back to its first occurrence */
     if (at === -1) return false;
     var end = at + note.q.length;
-    for (var i = nodes.length - 1; i >= 0; i--) {
-      var a = Math.max(at, starts[i]) - starts[i], b = Math.min(end, starts[i] + nodes[i].nodeValue.length) - starts[i];
-      if (b <= a) continue;
-      var piece = nodes[i].splitText(a);
-      piece.splitText(b - a);
-      if (!piece.nodeValue.trim()) continue;
+    var make = function () {
       var sp = el("span", "un" + (note.t ? " has-note" : ""));
       sp.dataset.id = note.id;
       sp.tabIndex = 0;
       sp.setAttribute("role", "button");
       sp.setAttribute("aria-label", note.t ? "Your note: " + note.t : "Your highlight");
-      piece.parentNode.replaceChild(sp, piece);
-      sp.appendChild(piece);
+      return sp;
+    };
+    /* the pieces of text the highlight covers, grouped by paragraph / item / cell: one box for each group, even
+       when part of it is bold or italic (ForlabWrap in lecture.js) */
+    var groups = [], W = window.ForlabWrap;
+    nodes.forEach(function (n, i) {
+      var a = Math.max(at, starts[i]) - starts[i], b = Math.min(end, starts[i] + n.nodeValue.length) - starts[i];
+      if (b <= a) return;
+      var blk = W ? W.blockOf(n.parentNode) : n.parentNode, last = groups[groups.length - 1];
+      if (!last || last.blk !== blk) { last = { blk: blk, parts: [] }; groups.push(last); }
+      last.parts.push({ n: n, a: a, b: b });
+    });
+    for (var gi = groups.length - 1; gi >= 0; gi--) {
+      var parts = groups[gi].parts, first = parts[0], tail = parts[parts.length - 1];
+      if (!parts.some(function (p) { return p.n.nodeValue.slice(p.a, p.b).trim(); })) continue;
+      if (W && W.wrap(first.n, first.a, tail.n, tail.b, make())) continue;
+      /* fallback: a box per piece */
+      for (var pi = parts.length - 1; pi >= 0; pi--) {
+        var pc = parts[pi], piece = pc.n.splitText(pc.a);
+        piece.splitText(pc.b - pc.a);
+        if (!piece.nodeValue.trim()) continue;
+        var sp = make();
+        piece.parentNode.replaceChild(sp, piece);
+        sp.appendChild(piece);
+      }
     }
     return true;
   }
