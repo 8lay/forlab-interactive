@@ -1085,6 +1085,39 @@
     });
     document.addEventListener("dragstart", function (e) { if (!exempt && e.target && e.target.tagName === "IMG") e.preventDefault(); });
 
+    /* ---- the page keeps its own selection
+       Browsers such as Microsoft Edge pop up their own menu (copy, search, Copilot…) over selected text, and pages
+       cannot switch it off. The menu needs a real browser selection, so when a mouse selection ends, the page keeps
+       a copy of it, draws it with the same look, and clears the browser's: no browser menu, while the page's own
+       tools (notes, copy, voice) use ForlabSelection. Touch screens keep normal selection (their handles need it). */
+    var held = null, paint = !!(window.CSS && CSS.highlights && window.Highlight);
+    if (paint) {
+      var selStyle = document.createElement("style");
+      selStyle.textContent = "::highlight(forlab-sel){background-color:Highlight;color:HighlightText}";
+      root.appendChild(selStyle);
+    }
+    function dropHeld() { if (held) { held = null; CSS.highlights.delete("forlab-sel"); fire("forlab:selection"); } }
+    document.addEventListener("pointerup", function (e) {
+      if (exempt || !paint || e.pointerType !== "mouse" || e.button !== 0) return;
+      var sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount || !sel.toString().trim()) return;
+      var r = sel.getRangeAt(0), n = r.commonAncestorContainer, el = n.nodeType === 1 ? n : n.parentElement;
+      if (editable(el)) return;
+      held = r.cloneRange();
+      CSS.highlights.set("forlab-sel", new Highlight(held));
+      sel.removeAllRanges();
+      fire("forlab:selection");
+    }, true);
+    document.addEventListener("pointerdown", function (e) {
+      if (held && e.button === 0 && !(e.target.closest && e.target.closest(".ntool"))) dropHeld();
+    }, true);
+    document.addEventListener("keydown", function (e) { if (held && e.key === "Escape") dropHeld(); });
+    window.ForlabSelection = {
+      range: function () { return held; },
+      text: function () { return held ? held.toString() : ""; },
+      clear: dropHeld
+    };
+
     /* ---- a faint watermark with the username, on the study pages, while someone is signed in */
     var mark = null;
     function drawMark() {
