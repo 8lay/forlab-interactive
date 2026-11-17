@@ -315,6 +315,12 @@
       });
       out.items = items; out.resetAt = resetAt;
     }
+    /* extra-quiz attempts made on two devices: keep both lists' attempts, the latest 15 */
+    if (Array.isArray(a.attempts) || Array.isArray(b.attempts)) {
+      var seenAt = {}, all = [];
+      (a.attempts || []).concat(b.attempts || []).forEach(function (t) { if (t && !seenAt[t.at]) { seenAt[t.at] = 1; all.push(t); } });
+      out.attempts = all.sort(function (x, y) { return x.at - y.at; }).slice(-15);
+    }
     return out;
   }
   /* what an entry holds, ignoring when it was last written */
@@ -1105,28 +1111,112 @@
        Browsers such as Microsoft Edge pop up their own menu (copy, search, Copilot…) over selected text, and pages
        cannot switch it off. The menu needs a real browser selection, so when a mouse selection ends, the page keeps
        a copy of it, draws it with the same look, and clears the browser's: no browser menu, while the page's own
-       tools (notes, copy, voice) use ForlabSelection. Touch screens keep normal selection (their handles need it). */
+       tools (notes, copy, voice) use ForlabSelection.
+       Phones do the same once the finger lifts: Chrome's "Tap to see search results" bar (Touch to Search) belongs to
+       the browser's selection and closes with it. The browser's drag handles go with it, so the page draws its own. */
     var held = null, paint = !!(window.CSS && CSS.highlights && window.Highlight);
     if (paint) {
       var selStyle = document.createElement("style");
-      selStyle.textContent = "::highlight(forlab-sel){background-color:Highlight;color:HighlightText}";
+      selStyle.textContent = "::highlight(forlab-sel){background-color:Highlight;color:HighlightText}" +
+        ".forlab-hdl{position:absolute;z-index:2147482000;width:22px;height:22px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:grab}" +
+        ".forlab-hdl::before{content:'';position:absolute;inset:0;background:#4f86f7;opacity:.92;border-radius:50% 0 50% 50%;box-shadow:0 1px 3px rgba(0,0,0,.25)}" +
+        ".forlab-hdl.end::before{border-radius:0 50% 50% 50%}" +
+        ".forlab-hdl::after{content:'';position:absolute;inset:-12px}";
       root.appendChild(selStyle);
     }
-    function dropHeld() { if (held) { held = null; CSS.highlights.delete("forlab-sel"); fire("forlab:selection"); } }
-    document.addEventListener("pointerup", function (e) {
-      if (exempt || !paint || e.pointerType !== "mouse" || e.button !== 0) return;
+    var handles = null, dragging = null, scope = null, byTouch = false;
+    function dropHeld() { if (held) { held = null; CSS.highlights.delete("forlab-sel"); showHandles(false); fire("forlab:selection"); } }
+    /* keep the browser's selection as the page's own; false when there is nothing to keep */
+    function keep(touch) {
       var sel = window.getSelection();
-      if (!sel || sel.isCollapsed || !sel.rangeCount || !sel.toString().trim()) return;
+      if (exempt || !paint || !sel || sel.isCollapsed || !sel.rangeCount || !sel.toString().trim()) return false;
       var r = sel.getRangeAt(0), n = r.commonAncestorContainer, el = n.nodeType === 1 ? n : n.parentElement;
-      if (editable(el)) return;
+      if (!el || editable(el)) return false;
       held = r.cloneRange();
+      scope = (el.closest && el.closest(".scene")) || document.body;
       CSS.highlights.set("forlab-sel", new Highlight(held));
       sel.removeAllRanges();
+      showHandles(touch);
       fire("forlab:selection");
+      return true;
+    }
+    document.addEventListener("pointerup", function (e) {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      /* a click in the page's own menu or on a handle is not a new selection */
+      if (e.target.closest && e.target.closest(".ntool, .forlab-hdl")) return;
+      keep(false);
     }, true);
+    /* touch: once the selection is made and no finger is on the screen any more */
+    var fingers = 0, settleT = null;
+    function settle() { clearTimeout(settleT); settleT = setTimeout(function () { if (!fingers && !dragging && byTouch) keep(true); }, 250); }
+    document.addEventListener("touchstart", function (e) { fingers = e.touches.length; byTouch = true; }, { capture: true, passive: true });
+    ["touchend", "touchcancel"].forEach(function (t) {
+      document.addEventListener(t, function (e) { fingers = e.touches.length; if (!fingers) settle(); }, { capture: true, passive: true });
+    });
+    document.addEventListener("selectionchange", function () { if (byTouch && !dragging) settle(); });
     document.addEventListener("pointerdown", function (e) {
-      if (held && e.button === 0 && !(e.target.closest && e.target.closest(".ntool"))) dropHeld();
+      if (e.pointerType === "mouse") byTouch = false;
+      if (held && e.button === 0 && !(e.target.closest && e.target.closest(".ntool, .forlab-hdl"))) dropHeld();
     }, true);
+
+    /* the page's drag handles for a kept touch selection */
+    function edgeRect(atEnd) {
+      var rects = Array.prototype.filter.call(held.getClientRects(), function (r) { return r.width > 0 || r.height > 0; });
+      return rects.length ? rects[atEnd ? rects.length - 1 : 0] : held.getBoundingClientRect();
+    }
+    function placeHandles() {
+      if (!handles || !held) return;
+      var a = edgeRect(false), b = edgeRect(true), sx = window.pageXOffset, sy = window.pageYOffset;
+      handles[0].style.left = (a.left + sx - 22) + "px"; handles[0].style.top = (a.bottom + sy) + "px";
+      handles[1].style.left = (b.right + sx) + "px"; handles[1].style.top = (b.bottom + sy) + "px";
+    }
+    function showHandles(on) {
+      if (!on) { if (handles) handles.forEach(function (h) { h.hidden = true; }); return; }
+      if (!handles) {
+        handles = [0, 1].map(function (i) {
+          var h = document.createElement("div");
+          h.className = "forlab-hdl" + (i ? " end" : "");
+          h.setAttribute("aria-hidden", "true");
+          h.addEventListener("pointerdown", function (e) {
+            e.preventDefault(); e.stopPropagation();
+            dragging = i ? "end" : "start";
+            try { h.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
+          });
+          h.addEventListener("pointermove", function (e) { if (dragging) moveEdge(e.clientX, e.clientY); });
+          var stop = function () { if (dragging) { dragging = null; fire("forlab:selection"); } };
+          h.addEventListener("pointerup", stop);
+          h.addEventListener("pointercancel", stop);
+          document.body.appendChild(h);
+          return h;
+        });
+      }
+      handles.forEach(function (h) { h.hidden = false; });
+      placeHandles();
+    }
+    /* the text position under the finger, just above it so the finger does not hide the text */
+    function caretAt(x, y) {
+      if (document.caretRangeFromPoint) { var r = document.caretRangeFromPoint(x, y); return r ? { node: r.startContainer, offset: r.startOffset } : null; }
+      if (document.caretPositionFromPoint) { var p = document.caretPositionFromPoint(x, y); return p ? { node: p.offsetNode, offset: p.offset } : null; }
+      return null;
+    }
+    function moveEdge(x, y) {
+      if (!held) return;
+      var c = caretAt(x, y - 24);
+      if (!c || c.node.nodeType !== 3 || !scope.contains(c.node)) return;
+      var edge = document.createRange();
+      if (dragging === "start") {
+        edge.setStart(held.endContainer, held.endOffset);
+        if (edge.comparePoint(c.node, c.offset) >= 0) return;
+        held.setStart(c.node, c.offset);
+      } else {
+        edge.setStart(held.startContainer, held.startOffset);
+        if (edge.comparePoint(c.node, c.offset) <= 0) return;
+        held.setEnd(c.node, c.offset);
+      }
+      CSS.highlights.set("forlab-sel", new Highlight(held));
+      placeHandles();
+    }
+    window.addEventListener("resize", placeHandles);
     document.addEventListener("keydown", function (e) { if (held && e.key === "Escape") dropHeld(); });
     window.ForlabSelection = {
       range: function () { return held; },

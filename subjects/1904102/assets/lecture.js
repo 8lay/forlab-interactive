@@ -1423,9 +1423,11 @@
   var LECTURE_CODES = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "4.1"];
   /* "Start the lecture", "Continue", "Next section" and the contents can point at a section that is hidden while
      "Show lecture instructions" is off; they then go to the nearest section that is shown, after it if possible. */
-  function shownFrom(n) {
+  function shownFrom(n, onward) {
     var i, s;
     for (i = n; i <= L.scenes.length; i++) { s = document.getElementById("s" + i); if (s && s.offsetParent !== null) return s; }
+    /* past the last shown section ("Next section" before a hidden Summary) the way on is the quiz */
+    if (onward) return document.getElementById("quiz");
     for (i = n - 1; i >= 1; i--) { s = document.getElementById("s" + i); if (s && s.offsetParent !== null) return s; }
     return null;
   }
@@ -1435,7 +1437,7 @@
     if (!m) return;
     var want = document.getElementById("s" + m[1]);
     if (!want || want.offsetParent !== null) return;
-    var to = shownFrom(+m[1]);
+    var to = shownFrom(+m[1], true);
     if (!to) return;
     e.preventDefault();
     if (location.hash === "#" + to.id) to.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
@@ -1871,4 +1873,33 @@
   document.body.appendChild(tools);
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");
+  /* the sections are built after the page has loaded, so the browser's own jump to "#sN" (the Continue link
+     on the lecture list) found nothing; go there now, or to the nearest shown section if it is hidden */
+  var arrived = location.hash.match(/^#s(\d+)$/);
+  if (arrived) {
+    var landing = shownFrom(+arrived[1]);
+    if (landing) {
+      if (history.scrollRestoration) history.scrollRestoration = "manual";
+      var moved = false;
+      ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (t) {
+        window.addEventListener(t, function () { moved = true; }, { once: true, passive: true });
+      });
+      var land = function () {
+        if (moved) return;
+        var top = landing.getBoundingClientRect().top + window.pageYOffset - 76;
+        window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+      };
+      land();
+      requestAnimationFrame(land);
+      setTimeout(land, 250);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(land);
+    }
+  }
+  /* a "#sN" typed or followed on this page that points at a hidden section */
+  window.addEventListener("hashchange", function () {
+    var m = location.hash.match(/^#s(\d+)$/), want = m && document.getElementById("s" + m[1]);
+    if (!want || want.offsetParent !== null) return;
+    var to = shownFrom(+m[1]);
+    if (to) to.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  });
 })();
