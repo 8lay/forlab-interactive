@@ -124,10 +124,16 @@ window.LECTURE = {
           ["Free trial / shareware", "Free for a limited time or with limited features; then users pay.", "a 30-day trial"]
         ] },
         { t: "p", html: "<small><i>Open source = more than free access: see the Open Source Initiative, The Open Source Definition (supplementary).</i></small>" },
-        { t: "callout", tone: "teacher", title: "From the lecturer's notes", list: [
-          "<b>“Free” has two meanings in English.</b> Free of charge (“free as in free coffee”) is not the same as open source (“free as in freedom”). Freeware can be free of charge but closed; open-source software can be sold.",
-          "The Open Source Definition says open source “doesn't just mean access to the source code”: the licence must also allow free redistribution and modifications.",
-          "<b>licence</b> (noun, British English) / <b>license</b> (verb; also the noun in American English): <i>The software is licensed to one user.</i>",
+        { t: "sub", html: "Licence or license?" },
+        { t: "table", head: ["Region", "Noun (the permit / agreement)", "Verb (to grant permission)"], rows: [
+          ["British English (UK)", "licen<b>c</b>e", "licen<b>s</b>e"],
+          ["American English (US)", "licen<b>s</b>e", "licen<b>s</b>e"]
+        ] },
+        { t: "p", html: "<small>For example: <i>Users buy a <b>licence</b></i> (noun, British spelling). <i>The software is <b>licensed</b> to one user</i> (verb).</small>" },
+        { t: "callout", tone: "warn", title: "“Free” has two meanings", list: [
+          "<b>Free of charge</b> (“free as in free coffee”) is not the same as <b>open source</b> (“free as in freedom”).",
+          "Freeware can be free of charge but closed; open-source software can be sold.",
+          "Open source means more than being able to see the code: the licence must also allow anyone to share it and to change it.",
           "<b>SaaS</b> = software as a service." ] },
         { t: "reveal", items: [
           { n: "?", q: "Moodle is open source. What can a university do with it?", a: "Download it free, change it, add plugins, and run it on its own servers." }
@@ -196,13 +202,13 @@ window.LECTURE = {
           "<span class='pn'>3</span>Software is also distributed under different licences. Proprietary software is owned by a company: users pay for a licence, but they usually cannot see the source code. The source code of open-source software, such as the Linux kernel, is public, and its licence allows anyone to study, change and share it.",
           "<span class='pn'>4</span>Finally, all software needs updates. Updates fix bugs, close security holes and sometimes add new features. Installing them quickly is one of the simplest ways to keep a computer safe."
         ] },
-        { t: "sub", html: "A. True, False or Not Given?" },
+        { t: "sub", html: "A. True or false?" },
         { t: "pick", items: [
-          { q: "Most users never see some of the software in their computer.", options: ["True", "False", "Not given"], answer: 0, why: "<b>True</b> (paragraph 1)." },
-          { q: "Firmware is stored on the SSD.", options: ["True", "False", "Not given"], answer: 1, why: "<b>False:</b> it is stored on a chip on the motherboard." },
-          { q: "Drivers help the OS communicate with hardware.", options: ["True", "False", "Not given"], answer: 0, why: "<b>True</b> (paragraph 2)." },
-          { q: "Open-source software is always free of charge.", options: ["True", "False", "Not given"], answer: 2, why: "<b>Not given:</b> the text says its source code is public and can be shared; it says nothing about price." },
-          { q: "Updates only add new features.", options: ["True", "False", "Not given"], answer: 1, why: "<b>False:</b> updates fix bugs, close security holes and sometimes add features." }
+          { q: "Most users never see some of the software in their computer.", options: ["True", "False"], answer: 0, why: "<b>True</b> (paragraph 1)." },
+          { q: "Firmware is stored on the SSD.", options: ["True", "False"], answer: 1, why: "<b>False:</b> it is stored on a chip on the motherboard." },
+          { q: "Drivers help the OS communicate with hardware.", options: ["True", "False"], answer: 0, why: "<b>True</b> (paragraph 2)." },
+          { q: "Open-source software is always free of charge.", options: ["True", "False"], answer: 1, why: "<b>False.</b> The text says only that the source code is public and that the licence allows anyone to study, change and share it; it never says the software costs nothing. “Open source” is not the same as “free of charge”: open-source software can be sold." },
+          { q: "Updates only add new features.", options: ["True", "False"], answer: 1, why: "<b>False:</b> updates fix bugs, close security holes and sometimes add features." }
         ] },
         { t: "sub", html: "B. Find a word in the text that means…" },
         { t: "type", placeholder: "One word from the text", items: [

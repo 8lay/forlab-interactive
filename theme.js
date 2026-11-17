@@ -130,7 +130,16 @@
 
   /* Rules for the pages that were built with fixed colours. They only apply while a theme other than "Original" is on.
      Each of those pages names itself with data-page on <html>. */
+  var ACCENT = "var(--t-accent,var(--accent,var(--blue,#2878f0)))";
   var FIXES =
+    /* scroll bars: a slim pill in the accent colour that fills in when touched */
+    "@supports not selector(::-webkit-scrollbar){html{scrollbar-width:thin;scrollbar-color:" + ACCENT + " transparent}}" +
+    "::-webkit-scrollbar{width:13px;height:13px}" +
+    "::-webkit-scrollbar-track{background:transparent}" +
+    "::-webkit-scrollbar-thumb{border:4px solid transparent;border-radius:99px;background:" + ACCENT + " padding-box;opacity:.5;box-shadow:inset 0 0 0 99px rgba(255,255,255,.45)}" +
+    "::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{border-width:3px;box-shadow:none}" +
+    "::-webkit-scrollbar-corner{background:transparent}" +
+    "#loader.loader{display:none!important}" +
     "html[data-size] body{font-size:1rem}" +
     "html[data-themed][data-page] body{background:var(--t-bg);color:var(--t-text)}" +
     "html[data-themed][data-page] .loader{background:var(--t-bg)}" +
@@ -170,6 +179,51 @@
   fix.id = "forlab-theme-fixes";
   fix.textContent = FIXES;
   (document.head || root).appendChild(fix);
+
+  /* ---------------------------------------------------------------- loading screen
+     Shown from the first moment of a page load until the page is ready. A soft blob with three smaller ones
+     circling it; a "goo" filter makes them merge and separate like drops of liquid. Colours follow the theme. */
+  (function loader() {
+    var BG = "var(--t-bg,var(--paper,var(--bg,#f7f9fc)))", INK = "var(--t-text,var(--ink,var(--text,#122033)))";
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var el = document.createElement("div");
+    el.id = "forlab-loader";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-label", "Loading");
+    el.innerHTML =
+      "<style>" +
+      "#forlab-loader{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;align-content:center;gap:26px;background:" + BG + ";transition:opacity .45s ease,visibility .45s}" +
+      "#forlab-loader.fl-out{opacity:0;visibility:hidden;pointer-events:none}" +
+      "#forlab-loader svg{position:absolute;width:0;height:0}" +
+      ".fl-stage{position:relative;width:150px;height:150px;filter:url(#fl-goo)}" +
+      ".fl-stage span{position:absolute;left:50%;top:50%;border-radius:50%;background:" + ACCENT + "}" +
+      ".fl-core{width:62px;height:62px;margin:-31px 0 0 -31px;animation:fl-breathe 2.6s ease-in-out infinite}" +
+      ".fl-orb{width:22px;height:22px;margin:-11px 0 0 -11px;animation:fl-orbit 2.6s cubic-bezier(.45,.05,.55,.95) infinite}" +
+      ".fl-orb.b{width:17px;height:17px;margin:-8.5px 0 0 -8.5px;animation-duration:3.4s;animation-delay:-1.1s}" +
+      ".fl-orb.c{width:13px;height:13px;margin:-6.5px 0 0 -6.5px;animation-duration:4.2s;animation-delay:-2.3s;animation-direction:reverse}" +
+      ".fl-word{font:700 1.05rem/1 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:-.01em;color:" + INK + "}" +
+      ".fl-word i{font-style:normal;color:" + ACCENT + "}" +
+      "@keyframes fl-orbit{0%{transform:rotate(0) translateX(58px) scale(1)}50%{transform:rotate(180deg) translateX(20px) scale(.8)}100%{transform:rotate(360deg) translateX(58px) scale(1)}}" +
+      "@keyframes fl-breathe{0%,100%{transform:scale(1);border-radius:50%}33%{transform:scale(1.08) rotate(8deg);border-radius:46% 54% 52% 48%/52% 46% 54% 48%}66%{transform:scale(.95) rotate(-6deg);border-radius:54% 46% 47% 53%/47% 53% 46% 54%}}" +
+      "@media(prefers-reduced-motion:reduce){.fl-core,.fl-orb{animation:none}.fl-orb{transform:translateX(52px)}.fl-orb.b{transform:rotate(120deg) translateX(52px)}.fl-orb.c{transform:rotate(240deg) translateX(52px)}}" +
+      "@media print{#forlab-loader{display:none}}" +
+      "</style>" +
+      "<svg aria-hidden='true'><filter id='fl-goo'><feGaussianBlur in='SourceGraphic' stdDeviation='7'/><feColorMatrix values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9'/></filter></svg>" +
+      "<div class='fl-stage' aria-hidden='true'><span class='fl-core'></span><span class='fl-orb'></span><span class='fl-orb b'></span><span class='fl-orb c'></span></div>" +
+      "<div class='fl-word' aria-hidden='true'>For<i>Lab</i>.</div>";
+    root.appendChild(el);
+    var started = Date.now(), gone = false;
+    function hide() {
+      if (gone) return;
+      gone = true;
+      setTimeout(function () {
+        el.classList.add("fl-out");
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 500);
+      }, Math.max(0, (still ? 150 : 650) - (Date.now() - started)));
+    }
+    if (document.readyState === "complete") hide(); else window.addEventListener("load", hide);
+    setTimeout(hide, 6000); /* never leave it up if something on the page is slow */
+  })();
 
   /* ---------------------------------------------------------------- small helpers */
   function fire(name) { try { window.dispatchEvent(new CustomEvent(name)); } catch (e) { /* very old browser */ } }
@@ -461,7 +515,7 @@
       var MUTED = "var(--t-muted,var(--muted,#64748b))", LINE = "var(--t-line,var(--line,var(--border,rgba(18,32,51,.16))))";
       var ACCENT = "var(--t-accent,var(--accent,var(--blue,#2878f0)))", ON = "var(--t-on-accent,var(--on-accent,#fff))", BAD = "var(--t-bad,var(--bad,var(--danger,#b93a48)))";
       sh.innerHTML =
-        "<style>:host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
+        "<style>:host{all:initial}*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
         "dialog{width:min(400px,calc(100vw - 32px));margin:auto;padding:22px;border:1px solid " + LINE + ";border-radius:14px;background:" + SURFACE + ";color:" + TEXT + ";box-shadow:0 24px 70px rgba(0,0,0,.35)}" +
         "dialog::backdrop{background:rgba(10,14,25,.5)}" +
         "h2{margin:0 0 6px;font-size:17px;line-height:1.3}p{margin:0;font-size:14.5px;line-height:1.5;color:" + MUTED + "}" +
@@ -495,7 +549,7 @@
       (o.danger ? no : yes).focus();
     });
   }
-  window.ForlabUI = { confirm: confirmBox };
+  window.ForlabUI = { confirm: confirmBox, signIn: function (why) { if (ui) ui.signIn(why); } };
 
   /* ---------------------------------------------------------------- settings panel */
   var ui = null;
@@ -527,7 +581,7 @@
     sh.innerHTML =
       "<style>" +
       ":host{all:initial}" +
-      "*{box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
+      "*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
       ".fab{position:fixed;right:18px;bottom:18px;z-index:2147483000;width:44px;height:44px;border-radius:50%;border:1px solid var(--t-line,rgba(18,32,51,.16));background:var(--t-surface,#fff);color:var(--t-text,#122033);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18);transition:transform .2s}" +
       ".fab:hover{transform:translateY(-2px)}button:focus-visible,input:focus-visible{outline:2px solid var(--t-accent,#2878f0);outline-offset:2px}" +
       ".fab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}" +
@@ -567,7 +621,7 @@
       "@media print{.fab,.panel{display:none}}" +
       "</style>" +
       "<button class='fab' type='button' aria-haspopup='dialog' aria-expanded='false' aria-label='Settings: appearance and account' title='Settings'>" +
-        "<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='8.5'/><path d='M12 3.5a8.5 8.5 0 0 1 0 17z' fill='currentColor' stroke='none'/></svg><span class='on' hidden></span></button>" +
+        "<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='8.4' stroke-width='3' stroke-dasharray='3.3 3.3' stroke-linecap='butt'/><circle cx='12' cy='12' r='6.6'/><circle cx='12' cy='12' r='2.6'/></svg><span class='on' hidden></span></button>" +
       "<div class='panel' role='dialog' aria-label='Settings' hidden>" +
         "<div class='head'><b>Settings</b><button class='x' type='button' aria-label='Close'>×</button></div>" +
         "<div class='acct' aria-live='polite'></div>" +
@@ -602,8 +656,37 @@
       if (error) html += "<p class='err' role='alert'>" + text(error) + "</p>";
       else if (account.note() && view === "home") html += "<p class='note'>" + text(account.note()) + "</p>";
       acct.innerHTML = html;
+      drawEntry();
     }
     function go(v) { view = v; error = ""; working = false; drawAccount(); var first = acct.querySelector("input"); if (first) first.focus(); }
+
+    /* the header entry: "Sign in", or the user's name once signed in; it opens this panel */
+    var entry = null;
+    (function () {
+      if (root.getAttribute("data-page") === "messages") return;
+      var bar = document.querySelector(".bar-in"), nav = document.querySelector(".nav-inner"), plain = document.querySelector("body > .wrap > header, body > header");
+      var where = bar || nav || plain;
+      if (!where) return;
+      entry = document.createElement("button");
+      entry.type = "button";
+      entry.id = "forlab-account";
+      if (bar) entry.className = "bar-btn";
+      else entry.setAttribute("style", "border:0;background:none;padding:6px 4px;font:inherit;font-size:.94rem;font-weight:600;color:inherit;opacity:.8;cursor:pointer;white-space:nowrap" + (nav ? ";margin-left:auto" : ";margin-left:auto;margin-right:18px"));
+      where.insertBefore(entry, nav ? nav.querySelector(".pill") : bar ? null : where.lastElementChild);
+      entry.addEventListener("click", function (e) {
+        e.stopPropagation();
+        open(true);
+        if (!account.user()) go("login");
+      });
+    })();
+    function drawEntry() {
+      if (!entry) return;
+      var user = account.user();
+      var icon = "<svg class='i' viewBox='0 0 24 24' aria-hidden='true' style='width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;flex:none'><circle cx='12' cy='8' r='3.5'/><path d='M5 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5'/></svg>";
+      entry.innerHTML = (entry.className ? icon : "") + "<span" + (entry.className ? " class='hide-s'" : "") + ">" + (user ? text(user) : "Sign in") + "</span>";
+      entry.setAttribute("aria-label", user ? "Account: " + user : "Sign in");
+      entry.title = user ? "Signed in as " + user : "Sign in to keep your progress on every device";
+    }
     function run(promise) {
       working = true; error = ""; drawAccount();
       promise.then(function () { working = false; view = "home"; error = ""; drawAccount(); })
@@ -653,7 +736,9 @@
         var t = THEMES[resolve(pref)];
         color.value = pref.accent || (t ? t.accent : "#2878f0");
       },
-      account: function () { if (view === "home" && !working) drawAccount(); else sh.querySelector(".fab .on").hidden = !account.user(); }
+      account: function () { if (view === "home" && !working) drawAccount(); else { sh.querySelector(".fab .on").hidden = !account.user(); drawEntry(); } },
+      /* open the panel, on the sign-in form when nobody is signed in; `why` is shown above the form */
+      signIn: function (why) { open(true); if (!account.user()) { go("login"); if (why) { error = ""; var n = document.createElement("p"); n.className = "note"; n.textContent = why; acct.insertBefore(n, acct.firstChild); } } }
     };
     ui.sync();
     drawAccount();
