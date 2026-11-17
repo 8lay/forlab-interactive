@@ -570,7 +570,46 @@
       (o.danger ? no : yes).focus();
     });
   }
-  window.ForlabUI = { confirm: confirmBox, signIn: function (why) { if (ui) ui.signIn(why); } };
+  /* ---------------------------------------------------------------- notices
+     A short notice placed in the page, with an × to dismiss it. Dismissing hides it only until the next visit
+     or refresh, so it is seen again. o: { into: element (placed at its top), title, text, icon: "game" | "info",
+     link: { href, label } } */
+  function notice(o) {
+    if (!o || !o.into || !document.body || !document.body.attachShadow) return null;
+    var host = document.createElement("div");
+    host.className = "forlab-notice";
+    host.style.display = "block";
+    var sh = host.attachShadow({ mode: "open" });
+    var SURFACE = "var(--t-surface,var(--surface-strong,var(--surface,#fff)))", TEXT = "var(--t-text,var(--ink,var(--text,#122033)))";
+    var MUTED = "var(--t-muted,var(--muted,#64748b))", LINE = "var(--t-line,var(--line,var(--border,rgba(18,32,51,.16))))";
+    var ACCENT = "var(--t-accent,var(--accent,var(--blue,#2878f0)))";
+    var icons = {
+      game: "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M6.5 8h11a4 4 0 0 1 3.9 4.9l-.9 4a2.4 2.4 0 0 1-4.2 1l-1.8-2.4H9.5l-1.8 2.4a2.4 2.4 0 0 1-4.2-1l-.9-4A4 4 0 0 1 6.5 8z'/><path d='M8 11v3M6.5 12.5h3'/><circle cx='15.5' cy='11.5' r='.6' fill='currentColor'/><circle cx='17' cy='13.5' r='.6' fill='currentColor'/></svg>",
+      info: "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 11v5M12 8h.01'/></svg>"
+    };
+    sh.innerHTML = "<style>:host{all:initial;display:block}*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif}" +
+      ".n{position:relative;display:flex;gap:14px;align-items:flex-start;margin:0 0 18px;padding:14px 46px 14px 14px;border:1px solid " + LINE + ";border-radius:14px;background:" + SURFACE + ";color:" + TEXT + ";overflow:hidden}" +
+      ".n::before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:" + ACCENT + "}" +
+      ".ic{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:" + ACCENT + ";background:color-mix(in srgb," + ACCENT + " 12%,transparent)}" +
+      "b{display:block;font-size:15px;line-height:1.35;margin:1px 0 3px}p{margin:0;font-size:14px;line-height:1.5;color:" + MUTED + "}" +
+      "a{display:inline-block;margin-top:8px;font-size:14px;font-weight:650;color:" + ACCENT + ";text-decoration:none}a:hover{text-decoration:underline}" +
+      ".x{position:absolute;top:10px;right:10px;width:28px;height:28px;border:0;border-radius:8px;background:none;color:" + MUTED + ";font-size:19px;line-height:1;cursor:pointer}" +
+      ".x:hover{background:color-mix(in srgb," + MUTED + " 14%,transparent);color:" + TEXT + "}.x:focus-visible{outline:2px solid " + ACCENT + "}" +
+      "@media(prefers-reduced-motion:no-preference){.n{animation:in .45s cubic-bezier(.2,.9,.3,1.2) both}.n.out{animation:out .25s ease-in forwards}" +
+      "@keyframes in{from{opacity:0;transform:translateY(-8px) scale(.98)}}@keyframes out{to{opacity:0;transform:translateY(-6px);height:0;margin:0;padding-top:0;padding-bottom:0}}}</style>" +
+      "<div class='n' role='status'><div class='ic' aria-hidden='true'>" + (icons[o.icon] || icons.info) + "</div><div><b></b><p></p></div><button class='x' type='button' aria-label='Dismiss'>×</button></div>";
+    sh.querySelector("b").textContent = o.title || "";
+    sh.querySelector("p").textContent = o.text || "";
+    if (o.link) { var a = document.createElement("a"); a.href = o.link.href; a.textContent = o.link.label; sh.querySelector("p").parentNode.appendChild(a); }
+    sh.querySelector(".x").addEventListener("click", function () {
+      var n = sh.querySelector(".n");
+      n.classList.add("out");
+      setTimeout(function () { host.remove(); }, window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260);
+    });
+    o.into.insertBefore(host, o.into.firstChild);
+    return host;
+  }
+  window.ForlabUI = { confirm: confirmBox, notice: notice, signIn: function (why) { if (ui) ui.signIn(why); } };
 
   /* ---------------------------------------------------------------- settings panel */
   var ui = null;

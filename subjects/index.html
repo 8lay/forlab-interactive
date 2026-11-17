@@ -30,6 +30,7 @@
       <div class="kicker">Choose your adventure</div>
       <h1>What are you curious about?</h1>
       <p class="intro">Pick a subject and enter a collection of visual lectures. More worlds are on the way.</p>
+      <div id="notices"></div>
       <div class="subjects">
         <a class="subject active" href="1904102/"><div><div class="icon">✦</div><h2>English for Computing</h2><p>Language, logic, and the words behind the machine. Ten interactive lectures with quizzes.</p></div><div class="go">Choose a lecture ↗</div></a>
         <div class="subject locked"><div><div class="icon">◌</div><h2>Computer Science</h2><p>Algorithms and systems, coming soon.</p></div><div class="go">In the lab soon</div></div>
@@ -88,6 +89,16 @@
       window.addEventListener("forlab:progress", render);
       window.addEventListener("pageshow", render);
       render();
+    })();
+  </script>
+  <script>
+    /* the extra-quiz notice: dismissed with ×, back on the next visit */
+    (function () {
+      var slot = document.getElementById("notices");
+      if (slot && window.ForlabUI && window.ForlabUI.notice) window.ForlabUI.notice({
+        into: slot, icon: "game", title: "New: an extra quiz you can play",
+        text: "At the very bottom of every lecture there is an Extra quiz button. It opens a game for that lecture: rounds from easy to extreme, a crossword and more, with your mark at the end."
+      });
     })();
   </script>
   <script>const loader = document.querySelector("#loader"); const loaderStartedAt = performance.now(); window.addEventListener("load", () => { const remaining = Math.max(0, 900 - (performance.now() - loaderStartedAt)); window.setTimeout(() => loader.classList.add("is-hidden"), remaining); });</script>
