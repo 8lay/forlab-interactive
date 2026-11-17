@@ -81,6 +81,29 @@
     }
     var GRAND = rounds.reduce(function (s, R) { return s + total(R); }, 0);
 
+    /* the screen became phone-narrow (a turned phone, a resized window, zooming in): a wide crossword is turned
+       on its side so it runs down the screen, with the letters already typed moved along with their squares */
+    var resizeT = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(resizeT);
+      resizeT = setTimeout(function () {
+        var now = (window.innerWidth || 1024) < 760;
+        if (now === narrow) return;
+        narrow = now;
+        if (!narrow || done) return;
+        var redraw = false;
+        rounds.forEach(function (R, i) {
+          if (R.def.type !== "crossword" || R.grid.cols <= R.grid.rows) return;
+          R.grid = number(turn(R.grid));
+          var moved = {};
+          Object.keys(R.answers).forEach(function (k) { var rc = k.split(","); moved[rc[1] + "," + rc[0]] = R.answers[k]; });
+          R.answers = moved;
+          if (i === cur && stage) redraw = true;
+        });
+        if (redraw) show(cur);
+      }, 150);
+    });
+
     /* ---------------------------------------------------------- the frame */
     var best = lsGet(BEST);
     var m = document.getElementById("xq");
@@ -187,32 +210,105 @@
       });
     }
 
-    /* ---------------------------------------------------------- spot the error: a red-pen circle */
-    var PEN = "<svg class='pen' viewBox='0 0 100 40' preserveAspectRatio='none' aria-hidden='true'><path d='M8 22C10 9 40 4 62 6c22 2 33 9 31 17-2 9-26 13-50 12C20 34 4 29 9 18 13 10 30 7 46 7'/></svg>";
+    /* ---------------------------------------------------------- spot the error: a red-pen circle
+       Tap a word to circle it. Tap the word just before or after the circle to stretch the circle over it too
+       (an error of several words, e.g. "up to date" before a noun), tap an end of the circle to take that word
+       out again, and tap any other word to move the circle there. An answer is a span: { a: first, b: last }. */
+    var PEN = "<path pathLength='100' d='M8 22C10 9 40 4 62 6c22 2 33 9 31 17-2 9-26 13-50 12C20 34 4 29 9 18 13 10 30 7 46 7'/>";
+    var SPAN_MAX = 4;
     function tokens(text) { return text.split(/\s+/); }
     function bare(w) { return w.replace(/^[^\w']+|[^\w']+$/g, ""); }
+    /* where a phrase sits in a sentence, as a span, or null */
+    function spanOf(t, phrase) {
+      var want = phrase.split(/\s+/), plain = t.map(bare);
+      for (var i = 0; i + want.length <= plain.length; i++) {
+        var k = 0;
+        while (k < want.length && plain[i + k] === want[k]) k++;
+        if (k === want.length) return { a: i, b: i + want.length - 1 };
+      }
+      return null;
+    }
+    function spanText(t, s) { return t.slice(s.a, s.b + 1).join(" "); }
+    function spotRight(it, t, s) {
+      if (!s) return false;
+      return [it.wrong].concat(it.accept || []).some(function (ph) { var w = spanOf(t, ph); return w && w.a === s.a && w.b === s.b; });
+    }
+    function nextSpan(s, wi) {
+      if (!s) return { a: wi, b: wi };
+      if (s.a === wi && s.b === wi) return null;
+      /* the next word stretches the circle, up to SPAN_MAX words (past that the tap changes nothing) */
+      if (wi === s.a - 1) return s.b - wi < SPAN_MAX ? { a: wi, b: s.b } : s;
+      if (wi === s.b + 1) return wi - s.a < SPAN_MAX ? { a: s.a, b: wi } : s;
+      if (wi === s.a) return { a: s.a + 1, b: s.b };
+      if (wi === s.b) return { a: s.a, b: s.b - 1 };
+      return { a: wi, b: wi };
+    }
+    /* one circle around the picked words, one per line if the words wrap onto the next line */
+    function drawPen(p, s, fresh) {
+      each(p.querySelectorAll(".pen"), function (x) { x.remove(); });
+      if (!s) return;
+      var box = p.getBoundingClientRect(), lines = [];
+      each(p.querySelectorAll(".xq-word"), function (b, wi) {
+        if (wi < s.a || wi > s.b) return;
+        var r = b.getBoundingClientRect(), line = lines.filter(function (l) { return Math.abs(l.top - r.top) < r.height / 2; })[0];
+        if (!line) lines.push({ top: r.top, left: r.left, right: r.right, bottom: r.bottom });
+        else { line.left = Math.min(line.left, r.left); line.right = Math.max(line.right, r.right); line.bottom = Math.max(line.bottom, r.bottom); }
+      });
+      lines.forEach(function (l) {
+        var w = l.right - l.left, ht = l.bottom - l.top, padX = Math.min(16, Math.max(6, w * .12)), padY = ht * .14;
+        var svgEl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svgEl.setAttribute("class", "pen" + (fresh ? "" : " drawn"));
+        svgEl.setAttribute("viewBox", "0 0 100 40");
+        svgEl.setAttribute("preserveAspectRatio", "none");
+        svgEl.setAttribute("aria-hidden", "true");
+        svgEl.style.left = (l.left - box.left - padX) + "px";
+        svgEl.style.top = (l.top - box.top - padY) + "px";
+        svgEl.style.width = (w + padX * 2) + "px";
+        svgEl.style.height = (ht + padY * 2) + "px";
+        svgEl.innerHTML = PEN;
+        p.appendChild(svgEl);
+        if (fresh) requestAnimationFrame(function () { requestAnimationFrame(function () { svgEl.classList.add("drawn"); }); });
+      });
+    }
     function drawSpot(R, body) {
+      var redraws = [];
       R.def.items.forEach(function (it, n) {
         var q = h("div", "xq-q xq-spot");
         var p = h("p", "xq-sentence");
         p.innerHTML = "<span class='xq-qn'>" + (n + 1) + "</span>";
+        var words = [];
+        function paint(fresh) {
+          var s = R.answers[n];
+          words.forEach(function (b, wi) {
+            var on = !!s && wi >= s.a && wi <= s.b;
+            b.classList.toggle("picked", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          drawPen(p, s, fresh);
+        }
         tokens(it.text).forEach(function (w, wi) {
-          var b = h("button", "xq-word" + (R.answers[n] === wi ? " picked" : ""), esc(w) + PEN);
+          var b = h("button", "xq-word", esc(w));
           b.type = "button";
-          b.setAttribute("aria-pressed", R.answers[n] === wi ? "true" : "false");
           b.addEventListener("click", function () {
-            var again = R.answers[n] === wi;
-            R.answers[n] = again ? null : wi;
-            each(p.querySelectorAll(".xq-word"), function (x) { x.classList.remove("picked"); x.setAttribute("aria-pressed", "false"); });
-            if (!again) { b.classList.add("picked"); b.setAttribute("aria-pressed", "true"); }
+            R.answers[n] = nextSpan(R.answers[n], wi);
+            paint(true);
             refreshHud();
           });
+          words.push(b);
           p.appendChild(b);
           p.appendChild(document.createTextNode(" "));
         });
         q.appendChild(p);
         body.appendChild(q);
+        redraws.push(function () { paint(false); });
       });
+      /* the circles are placed from the words' positions, so they are drawn once the round is on the page
+         and again whenever the sentences reflow (a resized window, zooming, a turned phone) */
+      requestAnimationFrame(function () { redraws.forEach(function (f) { f(); }); });
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(function () { if (!body.isConnected) { ro.disconnect(); return; } redraws.forEach(function (f) { f(); }); });
+        ro.observe(body);
+      }
     }
 
     /* ---------------------------------------------------------- crossword */
@@ -228,14 +324,17 @@
       /* on a phone the grid's longer side runs down the screen: turn a wide grid on its side
          (across becomes down; the words and clues stay the same) */
       if (narrow && bestGrid.cols > bestGrid.rows) bestGrid = turn(bestGrid);
-      /* numbering, left to right and top to bottom */
+      return number(bestGrid);
+    }
+    /* numbering, left to right and top to bottom */
+    function number(g) {
       var starts = {};
-      bestGrid.placed.forEach(function (p) { starts[p.r + "," + p.c] = true; });
+      g.placed.forEach(function (p) { starts[p.r + "," + p.c] = true; });
       var keys = Object.keys(starts).sort(function (a, b) { var A = a.split(",").map(Number), B = b.split(",").map(Number); return A[0] - B[0] || A[1] - B[1]; });
       var num = {};
       keys.forEach(function (k, i) { num[k] = i + 1; });
-      bestGrid.placed.forEach(function (p) { p.n = num[p.r + "," + p.c]; });
-      return bestGrid;
+      g.placed.forEach(function (p) { p.n = num[p.r + "," + p.c]; });
+      return g;
     }
     /* phones: prefer the grid whose shorter side is smallest, so it fits the width once turned upright */
     function better(g, b) {
@@ -330,7 +429,7 @@
         var col = h("div", "xq-clue-col", "<h3>" + (down ? "Down" : "Across") + "</h3>");
         var ol = h("ol");
         list.forEach(function (p) {
-          var li = h("li", null, "<button type='button'><b>" + p.n + "</b><span>" + p.clue + " <i>(" + p.word.length + ")</i></span></button>");
+          var li = h("li", null, "<button type='button'><b>" + p.n + "</b><span>" + p.clue + "</span></button>");
           li.firstChild.addEventListener("click", function () { dir = p.down; focus(p.r + "," + p.c); });
           p.li = li;
           ol.appendChild(li);
@@ -482,8 +581,10 @@
           items.push({ ok: ok, q: it.q, you: R.answers[n] == null ? null : it.options[R.answers[n]], right: it.options[it.answer], why: it.why });
         });
         if (d.type === "spot") d.items.forEach(function (it, n) {
-          var t = tokens(it.text), wrong = t.map(bare).indexOf(it.wrong), ok = R.answers[n] === wrong; if (ok) got++;
-          items.push({ ok: ok, q: t.map(function (w, wi) { return wi === wrong ? "<mark>" + esc(w) + "</mark>" : esc(w); }).join(" "), you: R.answers[n] == null ? null : t[R.answers[n]], right: "“" + esc(it.wrong) + "” → “" + esc(it.fix) + "”", why: it.why });
+          var t = tokens(it.text), wrong = spanOf(t, it.wrong), you = R.answers[n], ok = spotRight(it, t, you); if (ok) got++;
+          items.push({ ok: ok, q: t.map(function (w, wi) {
+              return (wi === wrong.a ? "<mark>" : "") + esc(w) + (wi === wrong.b ? "</mark>" : "");
+            }).join(" "), you: you ? spanText(t, you) : null, right: "“" + esc(it.wrong) + "” → “" + esc(it.fix) + "”", why: it.why });
         });
         if (d.type === "crossword") R.grid.placed.slice().sort(function (a, b) { return (a.down - b.down) || a.n - b.n; }).forEach(function (p) {
           var guess = wordGuess(R, p), ok = guess === p.word; if (ok) got++;
@@ -502,6 +603,15 @@
       var prev = lsGet(BEST);
       var isBest = !prev || score > prev.score;
       if (isBest) lsSet(BEST, { score: score, total: GRAND, at: Date.now() });
+      /* every hand-in is kept (the latest 15) for the attempts record on the lecture list, and saved to the
+         account so it is the same on every device */
+      var logKey = "extra-" + META.code, logRec = lsGet("forlab:efc:" + logKey + ":state");
+      var tries = logRec && Array.isArray(logRec.attempts) ? logRec.attempts.slice() : [];
+      var stamp = Date.now();
+      tries.push({ s: score, t: GRAND, ms: time, at: stamp });
+      logRec = { attempts: tries.slice(-15), at: stamp };
+      lsSet("forlab:efc:" + logKey + ":state", logRec);
+      if (window.ForlabAccount && window.ForlabAccount.saveProgress) window.ForlabAccount.saveProgress("efc", logKey, logRec);
 
       m.innerHTML =
         "<section class='xq-result'>" +
