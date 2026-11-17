@@ -8,6 +8,108 @@
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var KEY = "forlab:efc:" + L.code;
 
+  /* ------------------------------------------------------------------ who may read
+     Lectures are for signed-in users; everyone else sees a sign-in card. ?trace opens the owner's tool for
+     tracing a leaked screenshot, behind the admin sign-in. FORLAB_GATE=false (local tests only) skips the gate. */
+  var ACC = window.ForlabAccount;
+  var API_BASE = (window.FORLAB_API || "https://forlab-api-8lay-ecb3cmfpd7gxbmba.italynorth-01.azurewebsites.net").replace(/\/$/, "");
+  var TRACE = /[?&]trace(=|&|$)/.test(location.search);
+  var OPEN = window.FORLAB_GATE === false && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var traceData = TRACE ? readTrace() : null;
+  var reader = ACC && ACC.user ? ACC.user() : null;
+  if (TRACE ? !traceData : !(OPEN || reader)) { if (TRACE) traceGate(); else gate(); return; }
+  if (!TRACE && !OPEN) {
+    /* signing out, or in as someone else, reloads the page */
+    window.addEventListener("forlab:account", function () { if (ACC.user() !== reader) location.reload(); });
+  }
+
+  function gateShell(inner) {
+    document.title = "Lecture " + L.code + ": " + L.short + " — Forlab";
+    app.innerHTML = "<header class='bar'><div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>English for Computing</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<a class='bar-btn hide-s' href='../'>All lectures</a></div></header>" +
+      "<main class='gate'><div class='gate-card'><div class='gate-ic' aria-hidden='true'><svg class='i' viewBox='0 0 24 24'><rect x='5' y='10.5' width='14' height='9.5' rx='2'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/></svg></div>" +
+      "<p class='gate-k'>English for Computing · Week " + L.week + " · Lecture " + L.code + "</p>" + inner + "</div></main>";
+  }
+  function gate() {
+    gateShell("<h1>" + L.title + "</h1><p>Lectures are open to Forlab accounts. Sign in, or create a free account in a few seconds; your progress, notes and quiz scores are saved to it.</p>" +
+      "<div class='gate-row'><button class='btn' type='button' id='gateIn'>Sign in or create an account</button><a class='btn ghost' href='../'>All lectures</a></div>");
+    document.getElementById("gateIn").addEventListener("click", function () { if (window.ForlabUI) window.ForlabUI.signIn("Sign in to read Lecture " + L.code + "."); });
+    window.addEventListener("forlab:account", function () { if (ACC && ACC.user()) location.reload(); });
+  }
+
+  /* ------------------------------------------------------------------ the owner's trace tool: sign-in */
+  var TRACE_KEY = "forlab_trace";
+  function readTrace() {
+    try {
+      var t = JSON.parse(sessionStorage.getItem(TRACE_KEY) || "null");
+      return t && typeof t.token === "string" && Array.isArray(t.users) && t.exp > Date.now() ? t : null;
+    } catch (e) { return null; }
+  }
+  function traceGate() {
+    gateShell("<h1>Trace a screenshot</h1><p>Owner only. Sign in with the admin account used for the messages dashboard.</p>" +
+      "<form class='gate-form' id='traceForm'><label>Username<input name='username' autocomplete='username' required></label>" +
+      "<label>Password<input name='password' type='password' autocomplete='current-password' required></label>" +
+      "<p class='gate-err' role='alert' hidden></p><div class='gate-row'><button class='btn' type='submit'>Open the trace tool</button></div></form>");
+    var form = document.getElementById("traceForm"), err = form.querySelector(".gate-err");
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      err.hidden = true;
+      var btn = form.querySelector("button"); btn.disabled = true;
+      var fail = function (msg) { err.textContent = msg; err.hidden = false; btn.disabled = false; };
+      fetch(API_BASE + "/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: form.username.value, password: form.password.value }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Could not sign in"); return j; }); })
+        .then(function (j) {
+          return fetch(API_BASE + "/api/admin/marks", { headers: { Authorization: "Bearer " + j.token } })
+            .then(function (r) { return r.json().then(function (m) { if (!r.ok) throw new Error(m.error || "Could not load accounts"); return { token: j.token, users: m.users || [], exp: Date.now() + Math.max(60, (+j.expiresIn || 3600) - 60) * 1000 }; }); });
+        })
+        .then(function (t) { sessionStorage.setItem(TRACE_KEY, JSON.stringify(t)); location.reload(); })
+        .catch(function (x) { fail(x && x.message ? x.message : "Could not reach the server"); });
+    });
+  }
+
+  /* ------------------------------------------------------------------ hidden marks
+     In every paragraph and list item with enough words, one ordinary space between two words is replaced by a
+     slightly wider space (U+2004). Which space depends on a per-user seed from the server, so a screenshot, a
+     photo or copied text shows whose account it came from. The words themselves never change. Positions are
+     counted on the element's whole text, so notes, Find highlights and study-note spans do not move them. */
+  var WIDE = "\u2004", MIN_GAPS = 6;
+  function markTargets() {
+    return Array.prototype.filter.call(app.querySelectorAll(".scene p, .scene li"), function (e) { return !(e.tagName === "LI" && e.querySelector("p")); });
+  }
+  function gapsOf(e) {
+    var w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, null), n, nodes = [], full = "";
+    while ((n = w.nextNode())) { nodes.push({ n: n, at: full.length }); full += n.nodeValue; }
+    var list = [];
+    for (var i = 1; i < full.length - 1; i++) {
+      var c = full.charAt(i);
+      if ((c === " " || c === WIDE) && /\S/.test(full.charAt(i - 1)) && /\S/.test(full.charAt(i + 1))) list.push(i);
+    }
+    return { nodes: nodes, list: list, full: full };
+  }
+  function nodeAt(g, pos) {
+    for (var k = g.nodes.length - 1; k >= 0; k--) if (g.nodes[k].at <= pos && pos < g.nodes[k].at + g.nodes[k].n.nodeValue.length) return { n: g.nodes[k].n, o: pos - g.nodes[k].at };
+    return null;
+  }
+  function setChar(g, pos, ch) {
+    var t = nodeAt(g, pos);
+    if (t && t.n.nodeValue.charAt(t.o) !== ch) t.n.nodeValue = t.n.nodeValue.slice(0, t.o) + ch + t.n.nodeValue.slice(t.o + 1);
+  }
+  function fnv(str) { var x = 2166136261; for (var i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; }
+  function gapIndex(seed, idx, count) { return fnv(seed + "|" + L.code + "|" + idx) % count; }
+  /* seed null: plain spaces everywhere; otherwise one wide space per element, at that seed's place */
+  function setMarks(seed) {
+    var out = [];
+    markTargets().forEach(function (e, idx) {
+      var g = gapsOf(e);
+      if (g.list.length < MIN_GAPS) return;
+      var pick = seed ? g.list[gapIndex(seed, idx, g.list.length)] : -1;
+      g.list.forEach(function (pos) { setChar(g, pos, pos === pick ? WIDE : " "); });
+      if (pick !== -1) out.push({ e: e, g: g, pos: pick });
+    });
+    return out;
+  }
+
   /* ------------------------------------------------------------------ storage */
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -754,6 +856,87 @@
   /* marks content that is not in the lecture slides (it comes from the study guide) */
   function plusTag() { return "<span class='plus-tag'>" + svg("plus") + "Extra · not in the slides</span>"; }
 
+  /* ------------------------------------------------------------------ the owner's trace tool
+     Click, on this page, each gap that looks wider in the leaked screenshot; the accounts whose marks match
+     every click are listed. "Show marks" puts one account's marks on the page and highlights them. */
+  function tracer() {
+    var users = traceData.users, picks = [], targets = markTargets();
+    var hl = window.CSS && CSS.highlights && window.Highlight ? CSS.highlights : null;
+    var panel = h("aside", "trace");
+    panel.setAttribute("aria-label", "Trace a screenshot");
+    panel.innerHTML = "<div class='trace-head'><b>Trace a screenshot</b><button type='button' class='trace-x' data-t='min' aria-label='Minimise'>–</button></div>" +
+      "<div class='trace-body'><p>In the screenshot, find a gap between two words that is a little wider than the gaps around it; most paragraphs have one. Click the same gap on this page. Each gap you add narrows the list.</p>" +
+      "<ol class='trace-picks'></ol><p class='trace-count' aria-live='polite'></p><ul class='trace-list'></ul>" +
+      "<label class='trace-show'>Show one account's marks<select><option value=''>None</option>" +
+      users.map(function (u) { return "<option value='" + esc(u.mark) + "'>" + esc(u.username) + "</option>"; }).join("") + "</select></label>" +
+      "<div class='trace-row'><button type='button' class='btn sm ghost' data-t='clear'>Clear clicks</button><button type='button' class='btn sm ghost' data-t='out'>Close the tool</button></div></div>";
+    document.body.appendChild(panel);
+    function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;").replace(/"/g, "&quot;"); }
+    function rangeAt(g, pos) { var t = nodeAt(g, pos); if (!t) return null; var r = document.createRange(); r.setStart(t.n, t.o); r.setEnd(t.n, t.o + 1); return r; }
+    function paintPicks() {
+      if (!hl) return;
+      var rs = [];
+      picks.forEach(function (p) { var g = gapsOf(targets[p.idx]); var r = rangeAt(g, g.list[p.gap]); if (r) rs.push(r); });
+      hl.set("trace-pick", new Highlight(...rs));
+    }
+    function draw() {
+      panel.querySelector(".trace-picks").innerHTML = picks.map(function (p, i) {
+        return "<li><span>§" + p.sec + " · …" + esc(p.label) + "…</span><button type='button' data-rm='" + i + "' aria-label='Remove'>×</button></li>";
+      }).join("");
+      var match = users.filter(function (u) { return picks.every(function (p) { return gapIndex(u.mark, p.idx, p.count) === p.gap; }); });
+      panel.querySelector(".trace-count").textContent = !picks.length ? users.length + " accounts. Click a wide gap to start." :
+        match.length === 1 ? "One account matches." : match.length + " of " + users.length + " accounts match.";
+      panel.querySelector(".trace-list").innerHTML = picks.length && match.length <= 25 ? match.map(function (u) { return "<li>" + esc(u.username) + "</li>"; }).join("") : "";
+      paintPicks();
+    }
+    var caret = function (x, y) {
+      if (document.caretRangeFromPoint) { var r = document.caretRangeFromPoint(x, y); return r ? { n: r.startContainer, o: r.startOffset } : null; }
+      if (document.caretPositionFromPoint) { var c = document.caretPositionFromPoint(x, y); return c ? { n: c.offsetNode, o: c.offset } : null; }
+      return null;
+    };
+    app.addEventListener("click", function (ev) {
+      var at = caret(ev.clientX, ev.clientY);
+      if (!at || at.n.nodeType !== 3) return;
+      var idx = -1;
+      for (var i = 0; i < targets.length; i++) if (targets[i].contains(at.n)) idx = i;
+      if (idx === -1) return;
+      var g = gapsOf(targets[idx]);
+      if (g.list.length < MIN_GAPS) return;
+      var base = -1;
+      g.nodes.forEach(function (x) { if (x.n === at.n) base = x.at; });
+      if (base === -1) return;
+      var pos = base + at.o, best = 0;
+      g.list.forEach(function (q, k) { if (Math.abs(q - pos) < Math.abs(g.list[best] - pos)) best = k; });
+      if (Math.abs(g.list[best] - pos) > 2) return; /* not near a gap */
+      ev.preventDefault();
+      ev.stopPropagation();
+      var q = g.list[best], from = g.full.lastIndexOf(" ", q - 1), to = g.full.indexOf(" ", q + 1);
+      var label = g.full.slice(from + 1, to === -1 ? undefined : to).replace(/\s/, " ⟷ ");
+      var scene = targets[idx].closest(".scene");
+      picks = picks.filter(function (p) { return p.idx !== idx; });
+      picks.push({ idx: idx, gap: best, count: g.list.length, label: label, sec: scene ? +scene.dataset.i + 1 : "?" });
+      draw();
+    }, true);
+    panel.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button");
+      if (!b) return;
+      if (b.dataset.rm) { picks.splice(+b.dataset.rm, 1); draw(); }
+      else if (b.dataset.t === "clear") { picks = []; draw(); }
+      else if (b.dataset.t === "out") { sessionStorage.removeItem(TRACE_KEY); location.href = location.pathname; }
+      else if (b.dataset.t === "min") { panel.classList.toggle("is-min"); }
+    });
+    panel.querySelector("select").addEventListener("change", function () {
+      var on = setMarks(this.value || null);
+      if (hl) {
+        var rs = [];
+        on.forEach(function (m) { var r = rangeAt(m.g, m.pos); if (r) rs.push(r); });
+        hl.set("trace-mark", new Highlight(...rs));
+      }
+      paintPicks();
+    });
+    draw();
+  }
+
   function build() {
     document.title = "Lecture " + L.code + ": " + L.short + " — Forlab";
 
@@ -1077,10 +1260,10 @@
     function mark(q) {
       unmark();
       var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, null), nodes = [], node;
-      while ((node = walker.nextNode())) if (node.nodeValue.toLowerCase().indexOf(q) !== -1 && node.parentNode && !skip(node.parentNode)) nodes.push(node);
+      while ((node = walker.nextNode())) if (node.nodeValue.replace(/\u2004/g, " ").toLowerCase().indexOf(q) !== -1 && node.parentNode && !skip(node.parentNode)) nodes.push(node);
       nodes.forEach(function (n) {
         if (hits.length > 400) return;
-        var text = n.nodeValue.toLowerCase(), at = [], i = text.indexOf(q), made = [];
+        var text = n.nodeValue.replace(/\u2004/g, " ").toLowerCase(), at = [], i = text.indexOf(q), made = [];
         while (i !== -1) { at.push(i); i = text.indexOf(q, i + q.length); }
         for (var j = at.length - 1; j >= 0; j--) {
           var piece = n.splitText(at[j]);
@@ -1387,6 +1570,11 @@
   popovers();
   wire();
   finder();
+  if (TRACE) tracer();
+  else if (ACC && ACC.mark) {
+    if (ACC.mark()) setMarks(ACC.mark());
+    window.addEventListener("forlab:mark", function () { setMarks(ACC.mark()); });
+  }
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");
 })();
