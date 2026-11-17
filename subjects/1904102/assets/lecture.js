@@ -1054,7 +1054,9 @@
     var p = h("a", "btn ghost", L.prev ? "← " + L.prev.label : "← All lectures"); p.href = L.prev ? L.prev.href : "../";
     var n = h("a", "btn ghost", L.next ? L.next.label + " →" : "All lectures →"); n.href = L.next ? L.next.href : "../";
     add(pager, p, n);
-    add(main, pager);
+    /* the copyright line under every lecture */
+    var rights = h("p", "rights", "© " + new Date().getFullYear() + " Forlab. All rights reserved. The lecture texts, questions, notes and design may not be copied, republished or shared without permission.");
+    add(main, pager, rights);
 
     add(shell, side, main);
     add(app, shell, h("div", "scrim"));

@@ -670,3 +670,4 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .fa-lec a b i { font:500 .78rem/1.6 var(--mono); color:var(--muted); font-style:normal; }
 .fa-lec a span { font-size:.84rem; color:var(--muted); line-height:1.5; }
 .fa-lec mark { background:var(--hl, #fde68a); color:inherit; border-radius:3px; padding:0 2px; }
+.rights { margin:28px 0 0; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:.76rem; line-height:1.5; }
