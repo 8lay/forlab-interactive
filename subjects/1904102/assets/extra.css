@@ -168,7 +168,12 @@
   .xq-rail .nm { display: none; }
   .xq-meta { width: 100%; justify-content: space-between; }
   .xq-cross { grid-template-columns: 1fr; }
-  .xq-board { grid-template-columns: repeat(var(--cols), minmax(26px, 34px)); grid-template-rows: repeat(var(--rows), minmax(26px, 34px)); }
+  /* every square fits the screen: the width left after the page margins (2 × 20px) and the board's padding,
+     shared between the columns. Letters stay 16px so phones do not zoom in when typing. */
+  .xq-board { --cell: min(34px, calc((100vw - 52px - (var(--cols) - 1) * 2px) / var(--cols))); grid-template-columns: repeat(var(--cols), var(--cell)); grid-template-rows: repeat(var(--rows), var(--cell)); gap: 2px; padding: 6px; border-radius: 10px; }
+  .xq-board .cell { border-radius: 4px; }
+  .xq-board input { font-size: 16px; padding: 0; }
+  .xq-board .num { top: 1px; left: 2px; font-size: .48rem; }
   .xq-bins { grid-template-columns: 1fr; }
   .xq-result { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .xq-bars li { text-align: left; }

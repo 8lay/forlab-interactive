@@ -15,6 +15,8 @@
   var OPEN = LOCAL && window.FORLAB_GATE === false;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var BEST = "forlab:efc:extra:" + META.code;
+  /* phone-sized screens (the crossword lays itself out for them) */
+  var narrow = (window.innerWidth || 1024) < 760;
 
   function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -220,9 +222,12 @@
       for (var attempt = 0; attempt < 40; attempt++) {
         var order = attempt === 0 ? list.slice().sort(function (a, b) { return b.word.length - a.word.length; }) : shuffle(list, 7 + attempt * 13);
         var g = tryPlace(order);
-        if (!bestGrid || g.placed.length > bestGrid.placed.length || (g.placed.length === bestGrid.placed.length && g.area < bestGrid.area)) bestGrid = g;
-        if (bestGrid.placed.length === list.length && attempt > 6) break;
+        if (!bestGrid || better(g, bestGrid)) bestGrid = g;
+        if (!narrow && bestGrid.placed.length === list.length && attempt > 6) break;
       }
+      /* on a phone the grid's longer side runs down the screen: turn a wide grid on its side
+         (across becomes down; the words and clues stay the same) */
+      if (narrow && bestGrid.cols > bestGrid.rows) bestGrid = turn(bestGrid);
       /* numbering, left to right and top to bottom */
       var starts = {};
       bestGrid.placed.forEach(function (p) { starts[p.r + "," + p.c] = true; });
@@ -231,6 +236,21 @@
       keys.forEach(function (k, i) { num[k] = i + 1; });
       bestGrid.placed.forEach(function (p) { p.n = num[p.r + "," + p.c]; });
       return bestGrid;
+    }
+    /* phones: prefer the grid whose shorter side is smallest, so it fits the width once turned upright */
+    function better(g, b) {
+      if (g.placed.length !== b.placed.length) return g.placed.length > b.placed.length;
+      if (narrow) { var gs = Math.min(g.rows, g.cols), bs = Math.min(b.rows, b.cols); if (gs !== bs) return gs < bs; }
+      return g.area < b.area;
+    }
+    function turn(g) {
+      var cells = {};
+      Object.keys(g.cells).forEach(function (k) {
+        var rc = k.split(","), c = g.cells[k];
+        cells[rc[1] + "," + rc[0]] = { l: c.l, a: c.d, d: c.a };
+      });
+      return { cells: cells, rows: g.cols, cols: g.rows, area: g.area,
+        placed: g.placed.map(function (p) { return { word: p.word, clue: p.clue, i: p.i, r: p.c, c: p.r, down: !p.down }; }) };
     }
     function tryPlace(order) {
       var cells = {}, placed = [];
