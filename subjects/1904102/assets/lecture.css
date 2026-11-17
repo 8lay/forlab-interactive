@@ -645,3 +645,28 @@ body.voice-on .voice-target { outline:2px dashed var(--accent); outline-offset:3
 /* voice mode: text is something to tap, not to select, on touch screens */
 body.voice-on .voice-target { cursor:pointer; }
 @media (hover:none) { body.voice-on #main { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; } }
+
+/* ---------- every section with a word: the window in the middle of the screen ---------- */
+.find-all-btn { border:0; background:none; padding:4px 8px; color:var(--accent-ink); font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; border-radius:6px; text-align:left; }
+.find-all-btn:hover { background:var(--accent-soft); }
+.find-all-btn.wide { display:block; width:100%; margin-top:10px; padding:8px 10px; border:1px solid var(--line-strong); text-align:center; }
+dialog.find-all { width:min(680px, calc(100vw - 24px)); max-height:min(80vh, 760px); padding:0; border:1px solid var(--line-strong); border-radius:14px; background:var(--surface); color:var(--ink); box-shadow:0 30px 80px rgba(10,14,25,.35); overflow:hidden; }
+dialog.find-all[open] { display:flex; flex-direction:column; }
+dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
+.fa-head { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); }
+.fa-head svg.i { color:var(--muted); }
+.fa-head input { flex:1; min-width:0; border:0; outline:0; background:none; color:var(--ink); font:inherit; font-size:1.05rem; }
+.fa-x { border:0; background:none; color:var(--muted); cursor:pointer; padding:4px; border-radius:6px; display:grid; }
+.fa-x:hover { background:var(--sunk); }
+.fa-count { margin:0; padding:8px 16px; font:600 .72rem/1.5 var(--mono); letter-spacing:.04em; color:var(--muted); border-bottom:1px solid var(--line); }
+.fa-list { overflow:auto; padding:6px 8px 14px; }
+.fa-lec h3 { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin:12px 8px 4px; font:700 .9rem/1.3 var(--sans); color:var(--ink); }
+.fa-lec h3 span { padding:1px 7px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink); font-size:.7rem; font-weight:600; }
+.fa-lec h3 small { color:var(--muted); font-weight:500; font-size:.82rem; }
+.fa-lec ul { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+.fa-lec a { display:grid; gap:2px; padding:8px 10px; border-radius:8px; color:var(--body); text-decoration:none; }
+.fa-lec a:hover, .fa-lec a:focus-visible { background:var(--accent-soft); }
+.fa-lec a b { display:flex; gap:9px; font-weight:600; color:var(--ink); font-size:.92rem; }
+.fa-lec a b i { font:500 .78rem/1.6 var(--mono); color:var(--muted); font-style:normal; }
+.fa-lec a span { font-size:.84rem; color:var(--muted); line-height:1.5; }
+.fa-lec mark { background:var(--hl, #fde68a); color:inherit; border-radius:3px; padding:0 2px; }
