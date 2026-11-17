@@ -1460,13 +1460,16 @@
 
     function plain(html) { var d = document.createElement("div"); d.innerHTML = html; return d.textContent; }
     function unmark() {
-      each(main.querySelectorAll("mark.find-hit"), function (m) { var p = m.parentNode; p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); });
+      /* put back exactly what was there: a mark can hold bold or italic parts as well as text */
+      each(main.querySelectorAll("mark.find-hit"), function (m) { var p = m.parentNode; while (m.firstChild) p.insertBefore(m.firstChild, m); p.removeChild(m); p.normalize(); });
       each(main.querySelectorAll(".find-note, .find-now"), function (e) { e.classList.remove("find-note", "find-now"); });
       hits = []; cur = -1;
     }
     /* text the reader cannot see, or should not be shown early, is left out */
     function skip(el) {
-      if (el.closest("svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, [hidden]")) return true;
+      /* the page's own drawings and their captions (the computer case, the word-processor window) are pictures,
+         not lecture text, and the search across lectures does not have them either */
+      if (el.closest("svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, [hidden], .gui .win, p.cap")) return true;
       var why = el.closest(".why");
       if (why && !why.classList.contains("show")) return true;
       return document.body.classList.contains("no-instr") && !!el.closest(".scene.is-extra, .block.is-instr");
@@ -1501,27 +1504,42 @@
           i = r.text.indexOf(q, end);
         }
       });
-      /* wrap from the end of each text node backwards, so the earlier offsets stay right */
-      var byNode = new Map();
-      slices.forEach(function (sl) { if (!byNode.has(sl.n)) byNode.set(sl.n, []); byNode.get(sl.n).push(sl); });
-      byNode.forEach(function (list, n) {
-        list.sort(function (x, y) { return y.s - x.s; });
-        list.forEach(function (sl) {
-          var piece = n.splitText(sl.s);
-          piece.splitText(sl.e - sl.s);
-          var m = document.createElement("mark");
-          m.className = "find-hit";
-          piece.parentNode.replaceChild(m, piece);
-          m.appendChild(piece);
-          sl.group.marks.unshift(m);
-        });
-      });
+      /* Wrap the matches from the last to the first, so the offsets of the earlier ones stay right. A match over
+         whole bold or italic parts ("licen<b>c</b>e") is wrapped in one mark; one that ends partway into such a
+         part cannot be, and is marked piece by piece, drawn as one box (fh-a / fh-m / fh-z). */
       var groups = [];
-      slices.forEach(function (sl) { if (groups.indexOf(sl.group) === -1) groups.push(sl.group); });
+      slices.forEach(function (sl) { if (groups.indexOf(sl.group) === -1) { groups.push(sl.group); sl.group.slices = []; } sl.group.slices.push(sl); });
+      function wrapPiece(n, a, b) {
+        var piece = n.splitText(a);
+        piece.splitText(b - a);
+        var m = document.createElement("mark");
+        m.className = "find-hit";
+        piece.parentNode.replaceChild(m, piece);
+        m.appendChild(piece);
+        return m;
+      }
+      for (var gi = groups.length - 1; gi >= 0; gi--) {
+        var g = groups[gi], sl = g.slices;
+        if (sl.length === 1) { g.marks = [wrapPiece(sl[0].n, sl[0].s, sl[0].e)]; continue; }
+        var whole = null;
+        try {
+          var rg = document.createRange();
+          rg.setStart(sl[0].n, sl[0].s);
+          rg.setEnd(sl[sl.length - 1].n, sl[sl.length - 1].e);
+          var mk = document.createElement("mark");
+          mk.className = "find-hit";
+          rg.surroundContents(mk);
+          whole = mk;
+        } catch (err) { whole = null; }
+        if (whole) { g.marks = [whole]; continue; }
+        g.marks = [];
+        for (var si = sl.length - 1; si >= 0; si--) g.marks.unshift(wrapPiece(sl[si].n, sl[si].s, sl[si].e));
+      }
       groups.forEach(function (g) {
-        g.marks.sort(function (a, b) { return a === b ? 0 : (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1); });
         if (!g.marks.length || hits.length > 400) return;
         g.marks[0].findGroup = g.marks;
+        /* a match across bold or italic parts is drawn as one box: its ends close it, the middle pieces join */
+        if (g.marks.length > 1) g.marks.forEach(function (m, k) { m.classList.add(k === 0 ? "fh-a" : k === g.marks.length - 1 ? "fh-z" : "fh-m"); });
         hits.push(g.marks[0]);
       });
       /* a study note can hold the term even when the marked word does not */
@@ -1554,11 +1572,16 @@
     function collect(v, key) {
       if (typeof v === "string") return plain(strip(v)) + " ";
       if (Array.isArray(v)) {
-        if (key === "lines") return v.map(function (line) { return line.map(function (tok) { return tok[0]; }).join(""); }).join(" ") + " ";
+        /* a dialogue: [speaker, words] pairs; a typing exercise: lines of [text, kind] tokens */
+        if (key === "lines") return v.map(function (line) {
+          if (!Array.isArray(line)) return collect(line, "");
+          if (line.every(function (x) { return typeof x === "string"; })) return line.join(" ");
+          return line.map(function (tok) { return Array.isArray(tok) ? tok[0] : String(tok); }).join("");
+        }).join(" ") + " ";
         if (key === "parts") return v.map(function (p) { return p[0]; }).join(" ") + " ";
         return v.map(function (x) { return collect(x, key); }).join("");
       }
-      if (v && typeof v === "object") return Object.keys(v).map(function (k) { return /^(t|tone|icon|k|color|style|cta|answer|cols|plus|key)$/.test(k) ? "" : collect(v[k], k); }).join("");
+      if (v && typeof v === "object") return Object.keys(v).map(function (k) { return /^(t|tone|icon|k|color|style|cta|answer|answers|cols|plus|key|why)$/.test(k) ? "" : collect(v[k], k); }).join("");
       return "";
     }
     /* a lecture as searchable sections; `raw` keeps the original case for the snippets */
@@ -1590,7 +1613,7 @@
         lib.forEach(function (lec) {
           var secs = lec.sections.filter(function (s) { return s.text.indexOf(q) !== -1; });
           if (!secs.length) return;
-          out += "<div class='find-lec'><b>Lecture " + lec.code + "</b><span>" + esc(lec.short) + "</span><ul>" +
+          out += "<div class='find-lec'><b>Lecture " + lec.code + "</b><span>" + esc(lec.short) + "</span><em>" + plural(secs.length, "section", "sections") + "</em><ul>" +
             secs.slice(0, 5).map(function (s) { return "<li><a href='" + lec.dir + "?find=" + encodeURIComponent(q) + "#s" + s.n + "'><i>" + pad(s.n) + "</i>" + esc(s.title) + "</a></li>"; }).join("") +
             (secs.length > 5 ? "<li><button type='button' class='find-all-btn' data-f='all'>and " + (secs.length - 5) + " more sections</button></li>" : "") + "</ul></div>";
         });
@@ -1599,6 +1622,8 @@
           : "<p class='find-msg'>" + (hits.length ? "Not in any other lecture." : "Not found in any lecture.") + "</p>";
       });
     }
+
+    function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 
     /* every section, in every lecture, that has the word: a window in the middle of the screen */
     var allBox = null;
@@ -1652,18 +1677,19 @@
       note.textContent = "Searching…";
       loadLibrary().then(function (lib) {
         if (mine !== fillRun) return;
-        var here = shape(L.code, "", L), total = 0, out = "";
+        var here = shape(L.code, "", L), total = 0, lectures = 0, out = "";
         [here].concat(lib).forEach(function (lec) {
           var secs = lec.sections.filter(function (x) { return x.text.indexOf(q) !== -1; });
           if (!secs.length) return;
-          total += secs.length;
-          out += "<section class='fa-lec'><h3>Lecture " + lec.code + (lec === here ? " <span>this lecture</span>" : "") + "<small>" + esc(lec.short) + "</small></h3><ul>" +
+          total += secs.length; lectures++;
+          out += "<section class='fa-lec'><h3>Lecture " + lec.code + (lec === here ? " <span>this lecture</span>" : "") + "<small>" + esc(lec.short) + "</small>" +
+            "<em>" + plural(secs.length, "section", "sections") + "</em></h3><ul>" +
             secs.map(function (x) {
               var href = lec === here ? "#s" + x.n : lec.dir + "?find=" + encodeURIComponent(q) + "#s" + x.n;
               return "<li><a href='" + href + "'" + (lec === here ? " data-here='" + x.n + "'" : "") + "><b><i>" + pad(x.n) + "</i>" + esc(x.title) + "</b><span>" + snippet(x.raw, q) + "</span></a></li>";
             }).join("") + "</ul></section>";
         });
-        note.textContent = total ? total + (total === 1 ? " section" : " sections") + " across the lectures" : "Not found in any lecture.";
+        note.textContent = total ? plural(total, "section", "sections") + " in " + plural(lectures, "lecture", "lectures") : "Not found in any lecture.";
         list.innerHTML = out;
       });
     }
