@@ -1279,7 +1279,7 @@
       var sh = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
       sh.innerHTML = "<style>" +
         ".d{position:fixed;left:50%;top:0;z-index:2147482500;width:42px;height:42px;margin-left:-21px;display:grid;place-items:center;border-radius:50%;" +
-        "background:var(--t-surface,var(--surface,var(--card,#fff)));box-shadow:0 3px 12px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.04);opacity:0;transform:translateY(-52px);pointer-events:none}" +
+        "background:var(--t-surface,var(--surface,var(--card,#fff)));box-shadow:0 3px 12px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.04);opacity:0;transform:translateY(-52px);pointer-events:none;will-change:transform,opacity}" +
         ".d.back{transition:transform .28s cubic-bezier(.3,.7,.4,1),opacity .28s}" +
         "svg{width:28px;height:28px;overflow:visible}" +
         "circle{fill:none;stroke-width:3;stroke-linecap:round}" +
@@ -1314,7 +1314,7 @@
         dot.style.transform = "translateY(" + (NEED - 30) + "px)";
         dot.style.opacity = "1";
         svgEl.style.transform = "";
-        setTimeout(function () { location.reload(); }, 420);
+        setTimeout(function () { location.reload(); }, 260);
       } else {
         dot.classList.add("back");
         dot.style.transform = "translateY(-52px)";
@@ -1358,19 +1358,55 @@
     window.addEventListener("touchend", end, { passive: true, capture: true });
     window.addEventListener("touchcancel", function () { if (pulling) { dist = 0; release(); } start = null; pulling = false; }, { passive: true, capture: true });
 
-    /* a touchpad: a two-finger swipe up that starts while the page is already at the top. A mouse wheel moves in
-       large steps (about 100 a notch) and is left alone, and so is a swipe that scrolled the page up to the top. */
-    var g = null, gT = null;
-    window.addEventListener("wheel", function (e) {
-      if (busy || e.ctrlKey || e.deltaMode !== 0) return;
-      if (!g) g = { ok: atTop() && e.deltaY < 0 && !blocked(e.target), raw: 0, n: 0 };
+    /* a touchpad: a two-finger swipe up that starts while the page is already at the top.
+       Touchpads send movement in uneven bursts, so the circle glides towards where the swipe has got to, frame by
+       frame, instead of jumping. A mouse wheel (whole notches, or lines) is left alone, and so is a swipe that was
+       scrolling the page when it reached the top. Once the circle is full, the swipe ends as soon as the fingers
+       lift (the touchpad's coasting is not waited for), and the coasting never starts a second pull. */
+    var g = null, gT = null, want = 0, shown = 0, raf = 0;
+    function glide() {
+      raf = 0;
+      shown += (want - shown) * 0.38;
+      if (Math.abs(want - shown) < 0.5) shown = want;
+      draw(shown);
+      if (shown !== want) raf = requestAnimationFrame(glide);
+    }
+    function aim(d) { want = d; if (!raf && !busy) raf = requestAnimationFrame(glide); }
+    function wheelEnd() {
+      var was = g;
       clearTimeout(gT);
-      gT = setTimeout(function () { var was = g; g = null; if (was && was.ok && was.n) release(); }, 170);
-      if (!g.ok) return;
-      if (Math.abs(e.deltaY) >= 50 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !atTop()) { g.ok = false; if (g.n) { dist = 0; release(); } return; }
+      /* the rest of this swipe (coasting) is ignored until the touchpad has been still for a moment */
+      g = { ok: false };
+      gT = setTimeout(function () { g = null; }, 220);
+      if (!was || !was.ok || !was.n) return;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (want >= NEED) draw(Math.max(shown, NEED));
+      dist = want;
+      want = shown = 0;
+      release();
+    }
+    function notched(e) { return e.deltaMode !== 0 || (Math.abs(e.deltaY) >= 50 && e.wheelDeltaY && e.wheelDeltaY % 120 === 0); }
+    window.addEventListener("wheel", function (e) {
+      if (busy || e.ctrlKey) return;
+      if (g && !g.ok) { clearTimeout(gT); gT = setTimeout(function () { g = null; }, 220); return; }
+      if (!g) {
+        if (e.deltaY >= 0 || notched(e) || !atTop() || blocked(e.target)) { g = { ok: false }; gT = setTimeout(function () { g = null; }, 220); return; }
+        g = { ok: true, raw: 0, n: 0, last: 0, easing: 0 };
+      }
+      clearTimeout(gT);
+      if (notched(e) || Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.5) { gT = setTimeout(wheelEnd, 140); return; }
+      if (!atTop()) { want = 0; wheelEnd(); return; }
+      var a = Math.abs(e.deltaY);
       g.raw = Math.max(0, g.raw - e.deltaY);
       g.n++;
-      if (g.n >= 3) draw(ease(g.raw * 0.55));
+      aim(ease(g.raw * 0.9));
+      /* full, and the movement is dying away: the fingers have lifted */
+      if (want >= NEED) {
+        g.easing = a < g.last ? g.easing + 1 : 0;
+        if (g.easing >= 3) { g.last = a; wheelEnd(); return; }
+      }
+      g.last = a;
+      gT = setTimeout(wheelEnd, want >= NEED ? 90 : 140);
     }, { passive: true, capture: true });
   })();
 
