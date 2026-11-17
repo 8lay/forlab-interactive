@@ -7,6 +7,13 @@
   var NAME = "forlab_theme";
   var root = document.documentElement;
 
+  /* Forlab pages are never shown inside another site's frame (that could be used to trick readers or get
+     around the protections below): break out, and stay blank if the browser does not allow it. */
+  if (window.top !== window.self) {
+    root.style.display = "none";
+    try { window.top.location.replace(window.self.location.href); } catch (e) { /* the frame blocks it */ }
+  }
+
   /* ---------------------------------------------------------------- colour helpers */
   function rgb(hex) {
     hex = hex.replace("#", "");
@@ -131,14 +138,16 @@
   /* Rules for the pages that were built with fixed colours. They only apply while a theme other than "Original" is on.
      Each of those pages names itself with data-page on <html>. */
   var ACCENT = "var(--t-accent,var(--accent,var(--blue,#2878f0)))";
-  var FIXES =
-    /* scroll bars: a slim pill in the accent colour that fills in when touched */
-    "@supports not selector(::-webkit-scrollbar){html{scrollbar-width:thin;scrollbar-color:" + ACCENT + " transparent}}" +
+  /* scroll bars: a slim pill in the accent colour that fills in when touched. Applied to every scrolling box,
+     not only the page; browsers without the -webkit- pseudo-elements (Firefox) get the same colours. */
+  var SCROLLBARS =
+    "@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:" + ACCENT + " transparent}}" +
     "::-webkit-scrollbar{width:13px;height:13px}" +
     "::-webkit-scrollbar-track{background:transparent}" +
-    "::-webkit-scrollbar-thumb{border:4px solid transparent;border-radius:99px;background:" + ACCENT + " padding-box;opacity:.5;box-shadow:inset 0 0 0 99px rgba(255,255,255,.45)}" +
+    "::-webkit-scrollbar-thumb{border:4px solid transparent;border-radius:99px;background:" + ACCENT + " padding-box;box-shadow:inset 0 0 0 99px rgba(255,255,255,.45)}" +
     "::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{border-width:3px;box-shadow:none}" +
-    "::-webkit-scrollbar-corner{background:transparent}" +
+    "::-webkit-scrollbar-corner,::-webkit-scrollbar-button{background:transparent;width:0;height:0}";
+  var FIXES = SCROLLBARS +
     "#loader.loader{display:none!important}" +
     "html[data-size] body{font-size:1rem}" +
     "html[data-themed][data-page] body{background:var(--t-bg);color:var(--t-text)}" +
@@ -491,7 +500,9 @@
     setPref: function (key, value) { pagePrefs[key] = value; lsSet(PAGES, JSON.stringify(pagePrefs)); enqueue({ prefs: collectPrefs() }); },
     /* call after writing a progress entry to localStorage; value must carry an `at` timestamp */
     saveProgress: function (subject, key, value) { var p = {}; p[subject] = {}; p[subject][key] = value; enqueue({ progress: p }); },
-    flush: function () { return flush(); }
+    flush: function () { return flush(); },
+    /* an API call made as the signed-in user; resolves to { ok, status, json } */
+    call: function (method, path, body) { return request(method, path, body); }
   };
 
   if (reconcileOwner()) fire("forlab:progress");
@@ -525,7 +536,7 @@
       var MUTED = "var(--t-muted,var(--muted,#64748b))", LINE = "var(--t-line,var(--line,var(--border,rgba(18,32,51,.16))))";
       var ACCENT = "var(--t-accent,var(--accent,var(--blue,#2878f0)))", ON = "var(--t-on-accent,var(--on-accent,#fff))", BAD = "var(--t-bad,var(--bad,var(--danger,#b93a48)))";
       sh.innerHTML =
-        "<style>:host{all:initial}*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
+        "<style>" + SCROLLBARS + ":host{all:initial}*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
         "dialog{width:min(400px,calc(100vw - 32px));margin:auto;padding:22px;border:1px solid " + LINE + ";border-radius:14px;background:" + SURFACE + ";color:" + TEXT + ";box-shadow:0 24px 70px rgba(0,0,0,.35)}" +
         "dialog::backdrop{background:rgba(10,14,25,.5)}" +
         "h2{margin:0 0 6px;font-size:17px;line-height:1.3}p{margin:0;font-size:14.5px;line-height:1.5;color:" + MUTED + "}" +
@@ -589,7 +600,7 @@
     var label = { original: "Original", system: "System" };
 
     sh.innerHTML =
-      "<style>" +
+      "<style>" + SCROLLBARS +
       ":host{all:initial}" +
       "*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
       ".fab{position:fixed;right:18px;bottom:18px;z-index:2147483000;width:44px;height:44px;border-radius:50%;border:1px solid var(--t-line,rgba(18,32,51,.16));background:var(--t-surface,#fff);color:var(--t-text,#122033);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18);transition:transform .2s}" +
@@ -896,13 +907,13 @@
       else if (banUntil) liftBan();
       return true;
     }
-    function localStrike() {
+    function localStrike(kind) {
       var s = {};
       try { s = JSON.parse(lsGet(LOCAL) || "{}") || {}; } catch (e) { s = {}; }
       var t = now();
       if (!(t - (+s.at || 0) < 864e5)) s.n = 0;
       if (!(t - (+s.banAt || 0) < 30 * 864e5)) s.bans = 0;
-      s.n = (+s.n || 0) + 1; s.at = t;
+      s.n = kind === "printscreen" ? LIMIT : (+s.n || 0) + 1; s.at = t;
       var next = LADDER[Math.min(+s.bans || 0, LADDER.length - 1)] * 60000, out = { strikes: s.n, next: next };
       if (s.n >= LIMIT) { out.until = t + next; s.n = 0; s.bans = (+s.bans || 0) + 1; s.banAt = t; }
       lsSet(LOCAL, JSON.stringify(s));
@@ -918,7 +929,7 @@
         if (r.status === 403 && r.json && r.json.banned) { showBan(+r.json.until, r.json); return; }
         throw new Error("unavailable");
       }).catch(function () {
-        var l = localStrike();
+        var l = localStrike(kind);
         if (l.until) showBan(l.until); else warn(l.strikes, l.next);
       });
     }
@@ -933,7 +944,7 @@
     function kindOf(e) {
       var k = e.key || "", c = e.code || "", mod = e.ctrlKey || e.metaKey;
       if (k === "F12" || c === "F12") return "devtools";
-      if (k === "PrintScreen" || c === "PrintScreen") return "screenshot";
+      if (k === "PrintScreen" || c === "PrintScreen") return "printscreen";
       if (mod && e.shiftKey && /^Key[IJCK]$/.test(c)) return "devtools";
       if (e.metaKey && e.altKey && /^Key[IJC]$/.test(c)) return "devtools";
       if (e.metaKey && e.altKey && c === "KeyU") return "source";
@@ -984,7 +995,7 @@
       if (!kind || exempt) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (kind === "screenshot") { try { navigator.clipboard.writeText("Screenshots are turned off on Forlab."); } catch (err) { /* not allowed */ } }
+      if (kind === "screenshot" || kind === "printscreen") { try { navigator.clipboard.writeText("Screenshots are turned off on Forlab.").catch(function () { /* not allowed */ }); } catch (err) { /* no clipboard */ } }
       if (!e.repeat) strike(kind);
     }
     window.addEventListener("keydown", onKey, true);
@@ -1033,4 +1044,9 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted) { pref = read(); apply(pref); if (ui) ui.sync(); } });
 
   window.ForlabTheme = { get: function () { return clean(pref); }, set: update };
+
+  /* offline: a service worker shows one "you're offline" screen instead of an old saved copy of the site */
+  if ("serviceWorker" in navigator && window.isSecureContext && window.FORLAB_SW !== false) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () { /* not available here */ }); });
+  }
 })();

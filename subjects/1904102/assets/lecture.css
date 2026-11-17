@@ -46,7 +46,7 @@ svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.
 
 /* ---------- layout ---------- */
 .shell { display:grid; grid-template-columns:250px minmax(0,1fr); gap:48px; max-width:1180px; margin:auto; padding:54px 20px 0; }
-.side { position:sticky; top:54px; align-self:start; height:calc(100vh - 54px); overflow-y:auto; padding:30px 4px 30px 0; scrollbar-width:thin; }
+.side { position:sticky; top:54px; align-self:start; height:calc(100vh - 54px); overflow-y:auto; padding:30px 4px 30px 0; }
 .side h2 { margin:0 0 10px; font:700 .72rem/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
 .toc { list-style:none; margin:0; padding:0; border-left:1px solid var(--line-strong); }
 .toc a { display:flex; gap:9px; align-items:baseline; padding:5px 10px 5px 14px; margin-left:-1px; border-left:2px solid transparent; font-size:.88rem; line-height:1.35; color:var(--muted); }
@@ -642,3 +642,6 @@ body.voice-on .voice-target { outline:2px dashed var(--accent); outline-offset:3
 
 /* an element marked hidden is never drawn, whatever display rule it also matches */
 [hidden] { display:none !important; }
+/* voice mode: text is something to tap, not to select, on touch screens */
+body.voice-on .voice-target { cursor:pointer; }
+@media (hover:none) { body.voice-on #main { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; } }

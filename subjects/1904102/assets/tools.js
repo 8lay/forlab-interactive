@@ -267,55 +267,174 @@
   render();
 
   /* ================================================================== voice
-     Reads text aloud with the browser's built-in speech engine, choosing the most natural English voice installed.
-     Off until the reader turns it on. In voice mode, point at a passage and press Enter to hear it. */
+     A reading tutor. In voice mode, click or tap any text (or press and hold it on a phone) to hear the lecture
+     from there: to the end of the section, then on through the next sections. Enter reads the outlined text.
+     Text is first rewritten for the ear: course codes are read digit by digit, gaps become pauses, abbreviations
+     are said in full, and practice questions are asked the way a tutor asks them. It speaks with the natural
+     (neural) voice from the Forlab server when one is set up, and otherwise with the best voice on the device;
+     either way the pace and tone change with the kind of text: titles, explanations, questions, answers. */
   var bar = document.querySelector(".bar-in"), menuBtn = document.getElementById("menuBtn");
   var synth = window.speechSynthesis || null;
+  var AC = window.AudioContext || window.webkitAudioContext || null;
+  var acct = window.ForlabAccount && window.ForlabAccount.call ? window.ForlabAccount : null;
+  var neural = !!(acct && AC); /* until the server says it has no natural voice */
+  var touch = !!(window.matchMedia && window.matchMedia("(hover: none)").matches);
   var voiceBtn = el("button", "bar-btn", I.sound + "<span class='hide-s'>Voice</span>");
   voiceBtn.type = "button"; voiceBtn.id = "voiceBtn";
   voiceBtn.setAttribute("aria-pressed", "false");
   voiceBtn.title = "Voice: hear the lecture read aloud";
   if (bar) bar.insertBefore(voiceBtn, menuBtn);
 
-  var READABLE = "h1, h2, h3, h4, p, li, td, th, dd, figcaption, .bubble, .chip, .qt, .ans, .toast, .pn, .layer, .gcard";
-  var on = false, target = null, queue = [], speaking = null, paused = false, rate = 1, voice = null;
+  /* what can be read: whole practice questions and quiz cards are one piece each */
+  var UNIT = ".pick-item, .qcard, .stat, .scene-kicker, h1, h2, h3, h4, p, li, td, th, dd, figcaption, .bubble, .chip, .qt, .ans, .toast, .layer, .gcard";
+  var VSKIP = "svg, script, style, .sec-end, .pager, .refs, .tally, .plus-tag, input, textarea, [hidden], .gloss-tools, .chat-ctl, .calc, .bits, .eyebrow, .qintro, .pips";
+  var TAPPABLE = "a, button, input, select, textarea, label, summary, [role=button], .mn, span.un, .opt, .qopt, .ntool, .find";
+  var on = false, target = null, queue = [], flow = null, current = null, paused = false, rate = 1, voice = null;
+  var ctx = null, source = null, gen = 0, audioCache = new Map(), quietUntil = 0;
   var ctl = el("div", "voice-ctl");
   ctl.hidden = true;
   ctl.setAttribute("role", "group");
   ctl.setAttribute("aria-label", "Voice controls");
-  ctl.innerHTML = "<span class='voice-tip'>Point at text and press <kbd>Enter</kbd></span>" +
-    "<button type='button' data-v='section' title='Read this section'>" + I.play + "<span>Section</span></button>" +
+  ctl.innerHTML = "<span class='voice-tip'>" + (touch ? "Tap or hold any text to listen from there" : "Click any text to listen from there") + "</span>" +
+    "<button type='button' data-v='section' title='Read this section from the top'>" + I.play + "<span>Section</span></button>" +
     "<button type='button' data-v='pause' title='Pause or resume' disabled>" + I.pause + "</button>" +
     "<button type='button' data-v='stop' title='Stop' disabled>" + I.stop + "</button>" +
     "<button type='button' data-v='rate' title='Reading speed'>1×</button>" +
     "<button type='button' data-v='off' title='Turn voice off'>" + I.close + "</button>";
   document.body.appendChild(ctl);
 
+  /* ---- the device voice, used when the natural voice is not available */
   function pickVoice() {
     if (!synth) return;
     var all = synth.getVoices().filter(function (v) { return /^en[-_]/i.test(v.lang) || v.lang === "en"; });
     if (!all.length) return;
     function score(v) {
       var s = 0, n = v.name;
-      if (/natural|neural|premium|enhanced/i.test(n)) s += 50;
-      if (/google/i.test(n)) s += 30;
-      if (/(aria|jenny|sonia|libby|ryan|guy|samantha|daniel|karen|serena)/i.test(n)) s += 20;
-      if (/en[-_]GB/i.test(v.lang)) s += 6; else if (/en[-_]US/i.test(v.lang)) s += 5;
-      if (v.localService === false) s += 3;
-      if (/espeak|compact/i.test(n)) s -= 40;
+      if (/natural|neural|online|premium|enhanced|siri/i.test(n)) s += 60;
+      if (/google/i.test(n)) s += 35;
+      if (/(ava|aria|jenny|emma|sonia|libby|ryan|guy|andrew|brian|samantha|daniel|karen|serena|moira|tessa)/i.test(n)) s += 20;
+      if (/en[-_]US/i.test(v.lang)) s += 6; else if (/en[-_]GB/i.test(v.lang)) s += 5;
+      if (v.localService === false) s += 4;
+      if (/microsoft (david|zira|mark|hazel|george)\b/i.test(n) && !/online|natural/i.test(n)) s -= 25; /* the old robotic Windows voices */
+      if (/espeak|compact|eloquence|fred|albert|zarvox|bad news|bells|boing|bubbles|cellos|whisper|trinoids|junior|ralph/i.test(n)) s -= 60;
       return s;
     }
     voice = all.sort(function (a, b) { return score(b) - score(a); })[0];
   }
   if (synth) { pickVoice(); if (synth.addEventListener) synth.addEventListener("voiceschanged", pickVoice); }
 
+  /* ---- text for the ear */
+  var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
   function clean(node) {
+    if (!node) return "";
     var c = node.cloneNode(true);
-    Array.prototype.forEach.call(c.querySelectorAll("svg, .tog, .n, .gn, .plus-tag, button, .ga, .who, sup"), function (x) { x.parentNode.removeChild(x); });
-    return c.textContent.replace(/[✎]/g, "").replace(/\s+/g, " ").replace(/\s([.,;:!?])/g, "$1").trim();
+    Array.prototype.forEach.call(c.querySelectorAll("svg, .tog, .n, .gn, .plus-tag, button, .ga, .who, sup, .ref-code, .k"), function (x) { x.parentNode.removeChild(x); });
+    return c.textContent.replace(/[✎ ]/g, function (ch) { return ch === " " ? " " : ""; }).replace(/\s+/g, " ").replace(/\s([.,;:!?])/g, "$1").trim();
   }
+  function forEar(t) {
+    t = " " + t + " ";
+    t = t.replace(/_{2,}/g, " … ");                                            /* a gap is a pause, never "underscore" */
+    t = t.replace(/\b\d{5,}\b/g, function (d) { return d.split("").map(function (x) { return ONES[+x]; }).join(" "); }); /* 1904102 */
+    t = t.replace(/\be\.g\.,?/gi, "for example,").replace(/\bi\.e\.,?/gi, "that is,").replace(/\betc\./gi, "and so on.").replace(/\bvs\.?(?=\s)/gi, "versus");
+    t = t.replace(/(\d)\s?[–-]\s?(\d)/g, "$1 to $2").replace(/\b(\d+)\s?min\b/g, "$1 minutes").replace(/\b1 minutes\b/g, "1 minute");
+    t = t.replace(/\(U\)/g, ", uncountable,").replace(/\(C\)/g, ", countable,");
+    t = t.replace(/\s&\s/g, " and ").replace(/\s[→⇒]\s?/g, ", so ").replace(/[←↔]/g, ", ").replace(/\s[·•|]\s/g, ", ").replace(/×/g, " times ");
+    t = t.replace(/([a-z]+)\/([a-z]+)/g, "$1 or $2");                            /* a/an, input/output */
+    t = t.replace(/\bIT\b/g, "I T").replace(/\bUI\b/g, "U I").replace(/\bGUI\b/g, "gooey").replace(/\bOS\b/g, "O S").replace(/\bSaaS\b/g, "sass").replace(/\bFAQ\b/g, "F A Q");
+    t = t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\u{FE0F}?/gu, "");
+    return t.replace(/\s+([.,;:!?])/g, "$1").replace(/([,.])\s*,/g, "$1").replace(/^[\s,]+/, "").replace(/\s+/g, " ").trim();
+  }
+  /* sentences end at . ! ? followed by a space and a capital or a digit, so 0.6% and 1.1 stay whole */
+  function sentences(t) { return t.split(/(?<=[.!?…]["”’)]?)\s+(?=[A-Z0-9“"‘'(])/).filter(function (x) { return x.trim(); }); }
+  function joinOr(a) { return a.length < 3 ? a.join(" or ") : a.slice(0, -1).join(", ") + ", or " + a[a.length - 1]; }
+  function sentence(t) { t = t.replace(/[\s,;:]+$/, ""); return /[.!?…]$/.test(t) ? t : t + "."; }
+  /* the parts of one piece of text, each with the way it should be spoken */
+  function partsOf(e) {
+    if (e.matches(".pick-item")) {
+      var q = clean(e.querySelector(".pq")), hint = "";
+      q = q.replace(/\(([^)]{1,30})\)\s*$/, function (m, w) { hint = w; return ""; }).trim();
+      var stem = forEar(q.replace(/^_{2,}\s*/, ""));
+      var opts = Array.prototype.map.call(e.querySelectorAll(".opts .opt"), function (b) { return forEar(clean(b)); });
+      var out = [{ text: sentence(stem), kind: "body" }];
+      if (hint) out.push({ text: "Use the word: " + forEar(hint) + ".", kind: "aside" });
+      out.push(opts.length ? { text: "What is the answer? " + joinOr(opts) + "?", kind: "options" } : { text: "What is the missing word?", kind: "question" });
+      var why = e.querySelector(".why.show p");
+      if (why && clean(why)) out.push({ text: forEar(clean(why)), kind: "feedback" });
+      return out;
+    }
+    if (e.matches(".stat")) {
+      /* a figure and what it means: "32.1% of websites ..." then where it comes from */
+      var bigEl = e.querySelector(".big"), d = bigEl ? bigEl.dataset : {};
+      /* numbers that count up when they come into view: say the final value, not the one on screen right now */
+      var big = forEar(d.to ? Number(d.to).toFixed(+d.dec || 0) + (d.suffix || "") : clean(bigEl)), what = forEar(clean(e.querySelector("p"))), src = e.querySelector("small");
+      var said = [{ text: sentence(big + " " + what), kind: "body" }];
+      if (src && clean(src)) said.push({ text: "Source: " + sentence(forEar(clean(src))), kind: "aside" });
+      return said;
+    }
+    if (e.matches(".qcard")) {
+      var parts = [{ text: sentence(forEar(clean(e.querySelector(".qcount")))), kind: "aside" }, { text: sentence(forEar(clean(e.querySelector(".qtext")))), kind: "question" }];
+      var qo = Array.prototype.map.call(e.querySelectorAll(".qopt"), function (b) { var k = b.querySelector(".k"); return (k ? k.textContent + ": " : "") + forEar(clean(b)); });
+      if (qo.length) parts.push({ text: "Is it " + joinOr(qo) + "?", kind: "options" });
+      var fb = e.querySelector(".qfb");
+      if (fb) parts.push({ text: forEar(clean(fb)), kind: "feedback" });
+      return parts;
+    }
+    var t = forEar(clean(e));
+    if (!t) return [];
+    if (e.matches(".scene-kicker")) return [{ text: sentence(t), kind: "aside" }];
+    var kind = e.tagName === "H1" ? "title" : /^H[2-4]$/.test(e.tagName) ? "heading" : e.matches("figcaption, small, .src, .ex, .muted") ? "aside" : /\?$/.test(t) ? "question" : "body";
+    return [{ text: kind === "heading" || kind === "title" ? sentence(t) : t, kind: kind }];
+  }
+
+  /* ---- which pieces, in reading order */
+  function visible(x) { return x.offsetParent !== null || x.getClientRects().length > 0; }
+  function unitsIn(scope) {
+    var out = [];
+    Array.prototype.forEach.call(scope.querySelectorAll(UNIT), function (x) {
+      if (x.closest(VSKIP) || !visible(x)) return;
+      if (x.closest(".reveal-a") && !x.closest(".reveal-item.open")) return;
+      if (out.some(function (u) { return u.contains(x); })) return; /* already read with its card, question or list item */
+      if (!x.matches(".pick-item, .qcard, .stat") && !clean(x)) return;
+      out.push(x);
+    });
+    return out;
+  }
+  function unitOf(node) {
+    if (!node || !node.closest || !main.contains(node) || node.closest(VSKIP + ", .voice-ctl")) return null;
+    var whole = node.closest(".pick-item, .qcard, .stat");
+    if (whole) return whole;
+    var e = node.closest(UNIT);
+    return e && clean(e) ? e : null;
+  }
+  function itemsFor(units) {
+    var items = [];
+    units.forEach(function (u) {
+      partsOf(u).forEach(function (p, i) {
+        /* long paragraphs go in pieces of whole sentences */
+        var chunks = [], buf = "";
+        sentences(p.text).forEach(function (s) {
+          if ((buf + " " + s).length > 600 && buf) { chunks.push(buf.trim()); buf = ""; }
+          buf += " " + s;
+        });
+        if (buf.trim()) chunks.push(buf.trim());
+        chunks.forEach(function (c, j) { items.push({ text: c, kind: p.kind, el: u, first: i === 0 && j === 0 }); });
+      });
+    });
+    return items;
+  }
+  function sceneOf(x) { return x.closest(".scene") || x.closest(".quiz-sec"); }
+  function nextScene(s) {
+    for (var n = s.nextElementSibling; n; n = n.nextElementSibling) if (n.matches(".scene") && visible(n)) return n;
+    return null;
+  }
+
+  /* ---- playing */
+  var STYLE = { /* device voice: speed and pitch per kind, and the pause after it (ms) */
+    title: { r: 0.92, p: 0.96, g: 650 }, heading: { r: 0.94, p: 0.98, g: 480 }, body: { r: 1, p: 1, g: 260 },
+    question: { r: 0.96, p: 1.07, g: 420 }, options: { r: 0.93, p: 1.05, g: 700 }, aside: { r: 0.97, p: 0.95, g: 280 }, feedback: { r: 0.98, p: 1.02, g: 340 }
+  };
   function setState() {
-    var busy = !!speaking || queue.length > 0;
+    var busy = !!current;
     ctl.querySelector("[data-v=pause]").disabled = !busy;
     ctl.querySelector("[data-v=stop]").disabled = !busy;
     ctl.querySelector("[data-v=pause]").innerHTML = paused ? I.play : I.pause;
@@ -323,32 +442,105 @@
     ctl.classList.toggle("busy", busy);
   }
   function unmarkNow() { Array.prototype.forEach.call(main.querySelectorAll(".voice-now"), function (x) { x.classList.remove("voice-now"); }); }
-  function next() {
-    unmarkNow();
+  function showing(e) {
+    if (!e || !e.isConnected) return;
+    if (!e.classList.contains("voice-now")) { unmarkNow(); e.classList.add("voice-now"); }
+    var r = e.getBoundingClientRect();
+    if (r.top < 70 || r.bottom > window.innerHeight - 70) e.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  }
+  function unlock() {
+    if (!AC) return;
+    try { if (!ctx) ctx = new AC(); if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; }
+  }
+  function audioFor(item) {
+    var key = rate + "|" + item.kind + "|" + item.text;
+    if (audioCache.has(key)) return audioCache.get(key);
+    var p = acct.call("POST", "/api/voice", { text: item.text, kind: item.kind, speed: rate }).then(function (r) {
+      if (r.status === 501 || r.status === 404) { neural = false; throw new Error("no natural voice"); }
+      if (r.status === 429 && r.json && r.json.quota) { neural = false; toast(r.json.error); throw new Error("quota"); }
+      if (!r.ok || !r.json || !r.json.audio) throw new Error("voice failed");
+      var bin = atob(r.json.audio), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Promise(function (res, rej) { ctx.decodeAudioData(bytes.buffer, res, rej); });
+    });
+    audioCache.set(key, p);
+    if (audioCache.size > 40) audioCache.delete(audioCache.keys().next().value);
+    p.catch(function () { audioCache.delete(key); });
+    return p;
+  }
+  function refill() {
+    if (!flow) return false;
+    var s = nextScene(flow);
+    flow = s;
+    if (!s) return false;
+    queue = itemsFor(unitsIn(s));
+    return queue.length > 0 || refill();
+  }
+  function playNext() {
+    var my = gen;
+    if (!queue.length && !refill()) { current = null; unmarkNow(); setState(); return; }
     var item = queue.shift();
-    if (!item) { speaking = null; setState(); return; }
-    var u = new SpeechSynthesisUtterance(item.text);
-    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-GB";
-    u.rate = rate;
-    u.onend = u.onerror = function () { if (speaking === u) { speaking = null; next(); } };
-    speaking = u;
-    if (item.el && item.el.isConnected) { item.el.classList.add("voice-now"); if (item.scroll) item.el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); }
-    synth.speak(u);
+    current = item;
+    showing(item.el);
+    setState();
+    if (neural && ctx) {
+      audioFor(item).then(function (buffer) {
+        if (my !== gen) return;
+        var src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(ctx.destination);
+        src.onended = function () { if (my === gen && source === src) { source = null; playNext(); } };
+        source = src;
+        src.start();
+        if (queue[0]) audioFor(queue[0]).catch(function () {}); /* the next piece is ready before this one ends */
+      }, function () { if (my === gen) speakDevice(item, my); });
+    } else speakDevice(item, my);
+  }
+  function speakDevice(item, my) {
+    if (!synth) { setTimeout(function () { if (my === gen) playNext(); }, 0); return; }
+    var st = STYLE[item.kind] || STYLE.body;
+    var bits = sentences(item.text.split(/\s*…\s*/).join(", "));
+    if (!bits.length) bits = [item.text];
+    var i = 0;
+    (function one() {
+      if (my !== gen) return;
+      if (i >= bits.length) { setTimeout(function () { if (my === gen) playNext(); }, st.g); return; }
+      var u = new SpeechSynthesisUtterance(bits[i++].trim());
+      if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
+      u.rate = rate * st.r;
+      u.pitch = st.p;
+      u.onend = u.onerror = function () { if (my === gen) one(); };
+      synth.speak(u);
+    })();
+  }
+  function stop() {
+    gen++;
+    queue = []; flow = null; current = null; paused = false;
+    if (source) { try { source.onended = null; source.stop(); } catch (e) { /* already stopped */ } source = null; }
+    if (synth) synth.cancel();
+    if (ctx && ctx.state === "suspended") ctx.resume();
+    unmarkNow();
     setState();
   }
-  function stop() { queue = []; speaking = null; paused = false; if (synth) synth.cancel(); unmarkNow(); setState(); }
-  /* long passages are spoken a sentence at a time: some browsers cut off a long utterance */
-  function say(parts) {
+  /* read from a piece of text to the end of its section, then on into the next sections */
+  function readFrom(unit) {
+    var scene = sceneOf(unit) || main;
+    var all = unitsIn(scene), at = -1;
+    for (var i = 0; i < all.length; i++) if (all[i] === unit || all[i].contains(unit) || unit.contains(all[i])) { at = i; break; }
     stop();
-    parts.forEach(function (p) {
-      (p.text.match(/[^.!?]+[.!?]*["”’)]*\s*/g) || [p.text]).forEach(function (s, i) { s = s.trim(); if (s) queue.push({ text: s, el: p.el, scroll: p.scroll && i === 0 }); });
-    });
-    if (queue.length) next();
+    unlock();
+    queue = itemsFor(at === -1 ? [unit] : all.slice(at));
+    flow = scene.matches && scene.matches(".scene") ? scene : null;
+    playNext();
   }
-  function readable(node) {
-    var e = node && node.closest ? node.closest(READABLE) : null;
-    return e && main.contains(e) && !e.closest(SKIP) && clean(e) ? e : null;
+  function readOnly(text) {
+    stop();
+    unlock();
+    queue = [{ text: forEar(text), kind: "body", el: null }];
+    playNext();
   }
+
+  /* ---- turning it on and choosing where to start */
   function setTarget(e) {
     if (target === e) return;
     if (target) target.classList.remove("voice-target");
@@ -356,7 +548,7 @@
     if (target) target.classList.add("voice-target");
   }
   function turn(state) {
-    if (state && !synth) { toast("This browser has no built-in voice. Try Chrome, Edge or Safari."); return; }
+    if (state && !synth && !(neural && AC)) { toast("This browser cannot speak. Try Chrome, Edge or Safari."); return; }
     if (state && window.ForlabAccount && !window.ForlabAccount.user()) {
       if (window.ForlabUI && window.ForlabUI.signIn) window.ForlabUI.signIn("Sign in to use the voice reader.");
       else toast("Sign in to use the voice reader.");
@@ -368,23 +560,51 @@
     ctl.hidden = !on;
     if (!on) { stop(); setTarget(null); }
     else {
+      unlock(); /* this click lets the page play sound later */
+      if (touch) toast("Tap or hold any text to listen from there.");
       pickVoice();
-      if (!voice) toast("No English voice was found on this device; the default voice will be used.");
       voiceBtn.blur(); /* otherwise the next Enter would press this button again and turn the voice off */
     }
   }
   voiceBtn.addEventListener("click", function () { turn(!on); });
-  main.addEventListener("mouseover", function (e) { if (on) setTarget(readable(e.target)); });
-  main.addEventListener("focusin", function (e) { if (on) setTarget(readable(e.target)); });
+  main.addEventListener("mouseover", function (e) { if (on && !touch) setTarget(unitOf(e.target)); });
+  main.addEventListener("focusin", function (e) { if (on) setTarget(unitOf(e.target)); });
+  /* a click or tap on text starts reading there */
+  main.addEventListener("click", function (e) {
+    if (!on || Date.now() < quietUntil) return;
+    if (e.target.closest && e.target.closest(TAPPABLE)) return;
+    var sel = window.getSelection();
+    if (sel && !sel.isCollapsed && sel.toString().trim()) return; /* selecting text, for a note or to copy */
+    var u = unitOf(e.target);
+    if (u) { setTarget(u); readFrom(u); }
+  });
+  /* phones: press and hold */
+  var hold = null;
+  main.addEventListener("touchstart", function (e) {
+    if (!on || e.touches.length !== 1) return;
+    var t = e.touches[0], u = unitOf(e.target);
+    if (!u || (e.target.closest && e.target.closest(TAPPABLE))) return;
+    hold = { x: t.clientX, y: t.clientY, timer: setTimeout(function () {
+      hold = null;
+      quietUntil = Date.now() + 800; /* the tap that ends this press must not start it again */
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { /* not allowed */ } }
+      setTarget(u);
+      readFrom(u);
+    }, 450) };
+  }, { passive: true });
+  function cancelHold() { if (hold) { clearTimeout(hold.timer); hold = null; } }
+  main.addEventListener("touchmove", function (e) { if (hold && e.touches[0] && Math.hypot(e.touches[0].clientX - hold.x, e.touches[0].clientY - hold.y) > 10) cancelHold(); }, { passive: true });
+  main.addEventListener("touchend", cancelHold);
+  main.addEventListener("touchcancel", cancelHold);
   document.addEventListener("keydown", function (e) {
     if (!on) return;
-    if (e.key === "Escape" && (speaking || queue.length)) { stop(); return; }
+    if (e.key === "Escape" && current) { stop(); return; }
     if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target, tag = t && t.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "A" || tag === "SELECT" || (t && t.isContentEditable) || (t.closest && t.closest("#forlab-theme, .find, .ntool"))) return;
     var sel = window.getSelection(), picked = sel && !sel.isCollapsed ? sel.toString().replace(/\s+/g, " ").trim() : "";
-    if (picked) { e.preventDefault(); say([{ text: picked, el: null }]); }
-    else if (target) { e.preventDefault(); say([{ text: clean(target), el: target }]); }
+    if (picked) { e.preventDefault(); readOnly(picked); }
+    else if (target) { e.preventDefault(); readFrom(target); }
   });
   ctl.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("[data-v]") : null;
@@ -392,24 +612,21 @@
     var v = b.dataset.v;
     if (v === "off") turn(false);
     else if (v === "stop") stop();
-    else if (v === "pause") { if (paused) { synth.resume(); paused = false; } else { synth.pause(); paused = true; } setState(); }
+    else if (v === "pause") {
+      if (paused) { if (ctx && source) ctx.resume(); if (synth) synth.resume(); paused = false; }
+      else { if (ctx && source) ctx.suspend(); if (synth) synth.pause(); paused = true; }
+      setState();
+    }
     else if (v === "rate") { rate = rate === 1 ? 1.25 : rate === 1.25 ? 0.8 : 1; setState(); }
     else if (v === "section") {
-      /* the section in the middle of the screen */
+      /* the section in the middle of the screen, from its top */
       var scenes = main.querySelectorAll(".scene"), mid = window.innerHeight / 2, cur = null;
       Array.prototype.forEach.call(scenes, function (s) { var r = s.getBoundingClientRect(); if (r.top <= mid && r.bottom >= mid && s.offsetParent !== null) cur = s; });
       if (!cur) cur = main.querySelector(".scene");
-      var parts = [], seen = [];
-      Array.prototype.forEach.call(cur.querySelectorAll(READABLE), function (x) {
-        if (x.closest(SKIP) || x.offsetParent === null) return;
-        if (seen.some(function (p) { return p.contains(x); })) return; /* a list item inside a card is read once, with its card */
-        if (x.closest(".reveal-a") && !x.closest(".reveal-item.open")) return;
-        var text = clean(x);
-        if (text) { seen.push(x); parts.push({ text: text, el: x, scroll: true }); }
-      });
-      say(parts);
+      var first = unitsIn(cur)[0];
+      if (first) readFrom(first);
     }
   });
-  window.addEventListener("pagehide", function () { if (synth) synth.cancel(); });
+  window.addEventListener("pagehide", function () { stop(); });
   window.addEventListener("forlab:account", function () { if (on && window.ForlabAccount && !window.ForlabAccount.user()) turn(false); });
 })();
