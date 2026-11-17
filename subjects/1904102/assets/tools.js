@@ -48,6 +48,12 @@
     return { items: {}, resetAt: 0 };
   }
   var notes = loadNotes();
+  /* notes belong to an account: a guest can select and copy text, but is asked to sign in before adding a note */
+  function signedIn() { return !!(window.ForlabAccount && window.ForlabAccount.user()); }
+  function askToSignIn() {
+    if (window.ForlabUI && window.ForlabUI.signIn) window.ForlabUI.signIn("Sign in to add notes and highlights.");
+    else toast("Sign in to add notes and highlights.");
+  }
   function saveNotes() {
     notes.at = Date.now();
     try { localStorage.setItem(NKEY, JSON.stringify(notes)); } catch (e) { /* storage unavailable */ }
@@ -95,7 +101,7 @@
   var list = null;
   function render() {
     unrender();
-    var all = liveNotes(), lost = 0;
+    var all = signedIn() ? liveNotes() : [], lost = 0;
     all.forEach(function (n) { if (!place(n)) lost++; });
     if (list) {
       list.hidden = !all.length;
@@ -183,7 +189,8 @@
     var b = e.target.closest ? e.target.closest("[data-a]") : null;
     if (!b || !cardFor) return;
     var a = b.dataset.a, c = cardFor;
-    if (a === "note") editor(null, c.anchor, c.anchor.rect);
+    if ((a === "note" || a === "mark") && !signedIn()) { hideCard(); askToSignIn(); }
+    else if (a === "note") editor(null, c.anchor, c.anchor.rect);
     else if (a === "mark") { put(null, c.anchor, ""); window.getSelection().removeAllRanges(); hideCard(); }
     else if (a === "copy") {
       var done = function () { toast("Copied"); };
@@ -254,6 +261,7 @@
     });
   }
   window.addEventListener("forlab:progress", function () { notes = loadNotes(); render(); });
+  window.addEventListener("forlab:account", function () { notes = loadNotes(); hideCard(); render(); });
   render();
 
   /* ================================================================== voice
