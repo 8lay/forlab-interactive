@@ -214,7 +214,18 @@
        Tap a word to circle it. Tap the word just before or after the circle to stretch the circle over it too
        (an error of several words, e.g. "up to date" before a noun), tap an end of the circle to take that word
        out again, and tap any other word to move the circle there. An answer is a span: { a: first, b: last }. */
-    var PEN = "<path pathLength='100' d='M8 22C10 9 40 4 62 6c22 2 33 9 31 17-2 9-26 13-50 12C20 34 4 29 9 18 13 10 30 7 46 7'/>";
+    /* the red-pen loop, drawn in a 100 × 40 box (absolute points), stretched to each circle's real size */
+    var PEN_PTS = [[8, 22], [10, 9, 40, 4, 62, 6], [84, 8, 95, 15, 93, 23], [91, 32, 67, 36, 43, 35], [20, 34, 4, 29, 9, 18], [13, 10, 30, 7, 46, 7]];
+    function penPath(sx, sy, ox, oy) {
+      var f = function (n) { return Math.round(n * 10) / 10; };
+      return PEN_PTS.map(function (seg, k) {
+        var xy = [];
+        for (var j = 0; j < seg.length; j += 2) xy.push(f((seg[j] - ox) * sx) + " " + f((seg[j + 1] - oy) * sy));
+        return (k ? "C" : "M") + xy.join(" ");
+      }).join("");
+    }
+    /* where the loop really reaches in its 100 × 40 box (it is hand-drawn, so not centred), measured once */
+    var penBox = null;
     var SPAN_MAX = 4;
     function tokens(text) { return text.split(/\s+/); }
     function bare(w) { return w.replace(/^[^\w']+|[^\w']+$/g, ""); }
@@ -255,18 +266,31 @@
         else { line.left = Math.min(line.left, r.left); line.right = Math.max(line.right, r.right); line.bottom = Math.max(line.bottom, r.bottom); }
       });
       lines.forEach(function (l) {
-        var w = l.right - l.left, ht = l.bottom - l.top, padX = Math.min(16, Math.max(6, w * .12)), padY = ht * .14;
-        var svgEl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        var w = l.right - l.left, ht = l.bottom - l.top;
+        /* the loop's drawn edges, centred on the words with room all round (an oval needs more room
+           above and below than at the ends to clear the corners of the words) */
+        var bw = w * 1.07 + 18, bh = ht * 1.5 + Math.min(8, w * .015);
+        var NS = "http://www.w3.org/2000/svg", svgEl = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
         svgEl.setAttribute("class", "pen" + (fresh ? "" : " drawn"));
-        svgEl.setAttribute("viewBox", "0 0 100 40");
-        svgEl.setAttribute("preserveAspectRatio", "none");
         svgEl.setAttribute("aria-hidden", "true");
-        svgEl.style.left = (l.left - box.left - padX) + "px";
-        svgEl.style.top = (l.top - box.top - padY) + "px";
-        svgEl.style.width = (w + padX * 2) + "px";
-        svgEl.style.height = (ht + padY * 2) + "px";
-        svgEl.innerHTML = PEN;
+        svgEl.appendChild(path);
         p.appendChild(svgEl);
+        if (!penBox) {
+          path.setAttribute("d", penPath(1, 1, 0, 0));
+          var bb = path.getBBox ? path.getBBox() : null;
+          if (bb && bb.width > 50) penBox = { x: bb.x, y: bb.y, w: bb.width, h: bb.height };
+        }
+        var pb = penBox || { x: 4.5, y: 5.5, w: 90, h: 30.5 };
+        path.setAttribute("d", penPath(bw / pb.w, bh / pb.h, pb.x, pb.y));
+        svgEl.setAttribute("viewBox", "0 0 " + bw + " " + bh);
+        svgEl.style.left = (l.left - box.left + w / 2 - bw / 2) + "px";
+        svgEl.style.top = (l.top - box.top + ht / 2 - bh / 2) + "px";
+        svgEl.style.width = bw + "px";
+        svgEl.style.height = bh + "px";
+        /* the whole loop is one dash as long as the loop itself, so it draws in completely at any width */
+        var len = Math.ceil(path.getTotalLength ? path.getTotalLength() : (bw + bh) * 2.4) + 2;
+        path.style.strokeDasharray = len;
+        path.style.strokeDashoffset = fresh ? len : 0;
         if (fresh) requestAnimationFrame(function () { requestAnimationFrame(function () { svgEl.classList.add("drawn"); }); });
       });
     }

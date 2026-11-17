@@ -155,6 +155,8 @@
     "*{-webkit-tap-highlight-color:transparent}" +
     /* text can be selected only where it can carry a note (lecture sections, which turn it back on) and in fields;
        the owner's admin page keeps normal selection */
+    /* no browser pull-to-refresh or overscroll bounce: the page draws its own (see "pull to refresh" below) */
+    "html,body{overscroll-behavior-y:none}" +
     "html:not([data-page=admin]),html:not([data-page=admin]) body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}" +
     "html:not([data-page=admin]) :is(input,textarea,select,[contenteditable='true'],[contenteditable='']){-webkit-user-select:text;user-select:text}" +
     /* the header's account entry where there is no button bar: an icon, and the name only where there is room */
@@ -1259,6 +1261,118 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted) { pref = read(); apply(pref); if (ui) ui.sync(); } });
 
   window.ForlabTheme = { get: function () { return clean(pref); }, set: update };
+
+  /* ---------------------------------------------------------------- pull to refresh
+     The browser's own pull-to-refresh is off (overscroll-behavior above); this one is drawn by the page. At the
+     top of the page, pull down with a finger, or swipe up with two fingers on a touchpad: a circle comes down
+     and fills as you pull; let go once it is full and it spins while the page reloads. A mouse wheel, text
+     fields, selection handles, pop-ups and panels with their own scrolling never start it. */
+  (function pullToRefresh() {
+    if (window.FORLAB_PTR === false || !window.addEventListener) return;
+    var NEED = 78, MAX = 124, R = 11, C = 2 * Math.PI * R;
+    var host = null, dot = null, fg = null, svgEl = null, busy = false, dist = 0;
+    function build() {
+      if (host) return;
+      host = document.createElement("div");
+      host.id = "forlab-ptr";
+      host.setAttribute("aria-hidden", "true");
+      var sh = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
+      sh.innerHTML = "<style>" +
+        ".d{position:fixed;left:50%;top:0;z-index:2147482500;width:42px;height:42px;margin-left:-21px;display:grid;place-items:center;border-radius:50%;" +
+        "background:var(--t-surface,var(--surface,var(--card,#fff)));box-shadow:0 3px 12px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.04);opacity:0;transform:translateY(-52px);pointer-events:none}" +
+        ".d.back{transition:transform .28s cubic-bezier(.3,.7,.4,1),opacity .28s}" +
+        "svg{width:28px;height:28px;overflow:visible}" +
+        "circle{fill:none;stroke-width:3;stroke-linecap:round}" +
+        ".bg{stroke:var(--t-line,rgba(127,127,127,.22))}" +
+        ".fg{stroke:var(--t-accent,var(--accent,var(--blue,#2f6fed)));stroke-dasharray:" + C.toFixed(2) + ";transform:rotate(-90deg);transform-origin:16px 16px;transition:stroke-width .15s}" +
+        ".d.full .fg{stroke-width:3.6}" +
+        ".d.spin svg{animation:s .8s linear infinite}.d.spin .fg{stroke-dasharray:" + (C * 0.62).toFixed(2) + " " + C.toFixed(2) + ";stroke-dashoffset:0!important}" +
+        "@keyframes s{to{transform:rotate(360deg)}}" +
+        "@media(prefers-reduced-motion:reduce){.d.spin svg{animation-duration:2.4s}}" +
+        "</style><div class='d'><svg viewBox='0 0 32 32'><circle class='bg' cx='16' cy='16' r='" + R + "'/><circle class='fg' cx='16' cy='16' r='" + R + "'/></svg></div>";
+      dot = sh.querySelector(".d"); fg = sh.querySelector(".fg"); svgEl = sh.querySelector("svg");
+      document.documentElement.appendChild(host);
+    }
+    /* how far the circle has come down for a pull, with resistance */
+    function ease(raw) { return MAX * (1 - Math.exp(-raw / (MAX * 1.35))); }
+    function draw(d) {
+      build();
+      dist = d;
+      var k = Math.min(1, d / NEED);
+      dot.classList.remove("back");
+      dot.classList.toggle("full", k >= 1);
+      dot.style.opacity = Math.min(1, d / 26).toFixed(2);
+      dot.style.transform = "translateY(" + (d - 44).toFixed(1) + "px)";
+      fg.style.strokeDashoffset = (C * (1 - k * 0.86)).toFixed(2);
+      svgEl.style.transform = "rotate(" + (k * 250).toFixed(0) + "deg)";
+    }
+    function release() {
+      if (!dot || busy) return;
+      if (dist >= NEED) {
+        busy = true;
+        dot.classList.add("back", "spin", "full");
+        dot.style.transform = "translateY(" + (NEED - 30) + "px)";
+        dot.style.opacity = "1";
+        svgEl.style.transform = "";
+        setTimeout(function () { location.reload(); }, 420);
+      } else {
+        dot.classList.add("back");
+        dot.style.transform = "translateY(-52px)";
+        dot.style.opacity = "0";
+      }
+      dist = 0;
+    }
+    function atTop() { var se = document.scrollingElement || document.documentElement; return (se.scrollTop || window.pageYOffset || 0) <= 0; }
+    /* places where a pull belongs to something else */
+    function blocked(t) {
+      if (busy || !t || t.nodeType !== 1) return true;
+      if (t.closest && t.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role=dialog], [aria-modal=true], .forlab-hdl, .ntool, .att-pop, #forlab-theme, #forlab-dialog, #forlab-ban, #forlab-ptr")) return true;
+      var sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed && String(sel).trim()) return true;
+      if (window.ForlabSelection && window.ForlabSelection.range()) return true;
+      for (var e = t; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+        var oy = getComputedStyle(e).overflowY;
+        if ((oy === "auto" || oy === "scroll") && e.scrollHeight > e.clientHeight + 1) return true;
+      }
+      return false;
+    }
+
+    /* a finger */
+    var start = null, pulling = false;
+    window.addEventListener("touchstart", function (e) {
+      start = null; pulling = false;
+      if (e.touches.length !== 1 || !atTop() || blocked(e.target)) return;
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }, { passive: true, capture: true });
+    window.addEventListener("touchmove", function (e) {
+      if (!start || e.touches.length !== 1) return;
+      var dx = e.touches[0].clientX - start.x, dy = e.touches[0].clientY - start.y;
+      if (!pulling) {
+        if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+        if (dy <= 0 || Math.abs(dx) > dy || !atTop()) { start = null; return; }
+        pulling = true;
+      }
+      draw(ease(Math.max(0, dy - 8)));
+    }, { passive: true, capture: true });
+    function end() { if (pulling) release(); start = null; pulling = false; }
+    window.addEventListener("touchend", end, { passive: true, capture: true });
+    window.addEventListener("touchcancel", function () { if (pulling) { dist = 0; release(); } start = null; pulling = false; }, { passive: true, capture: true });
+
+    /* a touchpad: a two-finger swipe up that starts while the page is already at the top. A mouse wheel moves in
+       large steps (about 100 a notch) and is left alone, and so is a swipe that scrolled the page up to the top. */
+    var g = null, gT = null;
+    window.addEventListener("wheel", function (e) {
+      if (busy || e.ctrlKey || e.deltaMode !== 0) return;
+      if (!g) g = { ok: atTop() && e.deltaY < 0 && !blocked(e.target), raw: 0, n: 0 };
+      clearTimeout(gT);
+      gT = setTimeout(function () { var was = g; g = null; if (was && was.ok && was.n) release(); }, 170);
+      if (!g.ok) return;
+      if (Math.abs(e.deltaY) >= 50 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !atTop()) { g.ok = false; if (g.n) { dist = 0; release(); } return; }
+      g.raw = Math.max(0, g.raw - e.deltaY);
+      g.n++;
+      if (g.n >= 3) draw(ease(g.raw * 0.55));
+    }, { passive: true, capture: true });
+  })();
 
   /* offline: a service worker shows one "you're offline" screen instead of an old saved copy of the site */
   if ("serviceWorker" in navigator && window.isSecureContext && window.FORLAB_SW !== false) {
