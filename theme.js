@@ -738,7 +738,15 @@
       },
       account: function () { if (view === "home" && !working) drawAccount(); else { sh.querySelector(".fab .on").hidden = !account.user(); drawEntry(); } },
       /* open the panel, on the sign-in form when nobody is signed in; `why` is shown above the form */
-      signIn: function (why) { open(true); if (!account.user()) { go("login"); if (why) { error = ""; var n = document.createElement("p"); n.className = "note"; n.textContent = why; acct.insertBefore(n, acct.firstChild); } } }
+      signIn: function (why) {
+        /* wait for the click that asked for this to finish, or it would count as a click outside the panel and close it */
+        setTimeout(function () {
+          open(true);
+          if (account.user()) return;
+          go("login");
+          if (why) { var n = document.createElement("p"); n.className = "note"; n.textContent = why; acct.insertBefore(n, acct.firstChild); }
+        }, 0);
+      }
     };
     ui.sync();
     drawAccount();
