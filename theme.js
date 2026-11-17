@@ -542,6 +542,32 @@
   }
   window.addEventListener("pagehide", function () { if (pending) flush(true); });
 
+  /* "still here": while someone is signed in, each open page says so every 25 seconds, and says goodbye when it
+     closes, so the owner's admin page can show who is online (api/accounts.js). A session that has been ended
+     (signed out elsewhere, or blocked) is noticed here too. */
+  var TAB = (Math.random().toString(36).slice(2, 10) + Date.now().toString(36)).slice(0, 24), pingT = null;
+  function ping(away) {
+    if (!session || window.FORLAB_PING === false) return;
+    request("POST", "/api/account/ping", { tab: TAB, away: !!away }, !!away).then(function (r) {
+      if (away) return;
+      if (r.status === 401) expire();
+      else if (r.status === 403 && r.json && r.json.accountBlocked) expire(blockMessage(r.json));
+    }).catch(function () { /* offline: the next one will tell */ });
+  }
+  var pingFor = null;
+  function pinging() {
+    var who = session ? session.username : null;
+    if (who && who === pingFor && pingT) return; /* the same user: keep the rhythm */
+    clearInterval(pingT); pingT = null; pingFor = who;
+    if (!session || window.FORLAB_PING === false) return;
+    ping(false);
+    pingT = setInterval(function () { ping(false); }, window.FORLAB_PING_MS || 25000);
+  }
+  window.addEventListener("forlab:account", pinging);
+  window.addEventListener("pagehide", function () { if (pingT) { clearInterval(pingT); pingT = null; pingFor = null; ping(true); } });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) pinging(); });
+  pinging();
+
   /* ---------------------------------------------------------------- in-page dialogs
      Replaces the browser's own confirm box. Colours come from the active theme, or from the page's own
      colours when the theme is "Original". Resolves true (confirmed) or false. */
