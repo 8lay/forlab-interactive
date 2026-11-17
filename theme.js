@@ -753,6 +753,209 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
 
+  /* ---------------------------------------------------------------- guard
+     Blocks the keyboard shortcuts for developer tools, viewing the source, saving, printing and screenshots, and
+     reports each attempt to the API. Three attempts from one network address block it for a while (15 minutes,
+     then 1 hour, 6 hours, 1 day, 7 days). While blocked, the page is covered.
+     A web page cannot stop everything: the browser's own menus, phone screenshots and screen-capture apps are
+     out of its reach. A faint watermark with the signed-in username makes any screenshot traceable instead.
+     The messages page (the owner's inbox) and accounts named in GUARD_EXEMPT_USERS are left alone. */
+  (function guard() {
+    if (window.FORLAB_GUARD === false || root.getAttribute("data-page") === "messages") return;
+    var BAN = "forlab_ban", LOCAL = "forlab_strikes", LIMIT = 3;
+    var LADDER = [15, 60, 360, 1440, 10080]; /* minutes, for when the API cannot be reached */
+    var exempt = false, lastStrike = 0, banUntil = 0, warnHost = null, banEl = null, tick = null;
+    var SURFACE = "var(--t-surface,var(--surface-strong,var(--surface,#fff)))", TEXT = "var(--t-text,var(--ink,var(--text,#122033)))";
+    var MUTED = "var(--t-muted,var(--muted,#64748b))", LINE = "var(--t-line,var(--line,var(--border,rgba(18,32,51,.16))))";
+    var ACC = "var(--t-accent,var(--accent,var(--blue,#2878f0)))", BG = "var(--t-bg,var(--paper,var(--bg,#f7f9fc)))", BAD = "var(--t-bad,var(--bad,var(--danger,#b93a48)))";
+    var FONT = "font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+
+    var style = document.createElement("style");
+    style.textContent =
+      "@media print{html body{display:none!important}html::after{content:'Printing is turned off on Forlab.';display:block;padding:40px;font:16px sans-serif}}" +
+      "html.fl-banned body{display:none!important}" +
+      "#forlab-ban{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;background:" + BG + ";color:" + TEXT + ";" + FONT + "}" +
+      "#forlab-ban .b{max-width:440px;text-align:center}" +
+      "#forlab-ban .ic{width:54px;height:54px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:" + SURFACE + ";border:1px solid " + LINE + ";color:" + BAD + "}" +
+      "#forlab-ban h1{margin:0 0 10px;font-size:22px;line-height:1.25;letter-spacing:-.01em}" +
+      "#forlab-ban p{margin:0 0 8px;font-size:15px;line-height:1.55;color:" + MUTED + "}" +
+      "#forlab-ban .t{display:inline-block;margin:12px 0 14px;padding:8px 16px;border-radius:10px;background:" + SURFACE + ";border:1px solid " + LINE + ";font:600 20px/1.2 'JetBrains Mono',ui-monospace,monospace;color:" + TEXT + "}" +
+      "#forlab-mark{position:fixed;inset:0;z-index:2147480000;pointer-events:none;background:" + TEXT + ";opacity:.055}" +
+      "@media print{#forlab-mark,#forlab-ban{display:none}}";
+    root.appendChild(style);
+
+    function now() { return Date.now(); }
+    function mins(ms) { if (ms < 60000) return Math.round(ms / 1000) + " seconds"; var m = Math.round(ms / 60000); return m >= 1440 ? (m / 1440) + (m === 1440 ? " day" : " days") : m >= 60 ? (m / 60) + (m === 60 ? " hour" : " hours") : m + " minutes"; }
+    function clock(ms) {
+      var s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+      var two = function (n) { return (n < 10 ? "0" : "") + n; };
+      return (d ? d + "d " : "") + (d || h ? two(h) + ":" : "") + two(m) + ":" + two(r);
+    }
+
+    /* ---- the block screen */
+    function showBan(until) {
+      banUntil = until;
+      sharedSet(BAN, String(until));
+      hideWarning();
+      root.classList.add("fl-banned");
+      if (!banEl) {
+        banEl = document.createElement("div");
+        banEl.id = "forlab-ban";
+        banEl.setAttribute("role", "alertdialog");
+        banEl.setAttribute("aria-labelledby", "fl-ban-t");
+        banEl.innerHTML = "<div class='b'><div class='ic' aria-hidden='true'><svg viewBox='0 0 24 24' width='26' height='26' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round'><circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/></svg></div>" +
+          "<h1 id='fl-ban-t'>Access paused</h1>" +
+          "<p>Developer tools, saving, printing and screenshots are not allowed on Forlab, and too many attempts came from your network.</p>" +
+          "<div class='t' aria-live='off'></div>" +
+          "<p>The page opens again when the timer ends. Each further block lasts longer.</p></div>";
+        root.appendChild(banEl);
+      }
+      var t = banEl.querySelector(".t");
+      clearInterval(tick);
+      (function step() {
+        var left = banUntil - now();
+        if (left <= 0) { clearInterval(tick); liftBan(); check(); return; }
+        t.textContent = clock(left);
+      })();
+      tick = setInterval(function () {
+        var left = banUntil - now();
+        if (left <= 0) { clearInterval(tick); liftBan(); check(); return; }
+        t.textContent = clock(left);
+      }, 1000);
+    }
+    function liftBan() {
+      banUntil = 0;
+      sharedSet(BAN, null);
+      clearInterval(tick);
+      root.classList.remove("fl-banned");
+      if (banEl) { banEl.remove(); banEl = null; }
+    }
+
+    /* ---- the warning card */
+    function hideWarning() { if (warnHost) { warnHost.remove(); warnHost = null; } }
+    function warn(strikes, next) {
+      if (!document.body) return;
+      hideWarning();
+      warnHost = document.createElement("div");
+      warnHost.id = "forlab-warning";
+      document.body.appendChild(warnHost);
+      var sh = warnHost.attachShadow ? warnHost.attachShadow({ mode: "open" }) : warnHost;
+      var left = LIMIT - strikes;
+      sh.innerHTML = "<style>:host{all:initial}*{box-sizing:border-box;" + FONT + "}" +
+        ".w{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147482500;width:min(430px,calc(100vw - 32px));padding:16px 18px;border:1px solid " + LINE + ";border-left:4px solid " + BAD + ";border-radius:12px;background:" + SURFACE + ";color:" + TEXT + ";box-shadow:0 18px 50px rgba(0,0,0,.28)}" +
+        "b{display:block;font-size:15px;margin-bottom:4px}p{margin:0;font-size:14px;line-height:1.5;color:" + MUTED + "}" +
+        ".dots{display:flex;gap:5px;margin-top:10px}.dots i{width:22px;height:5px;border-radius:9px;background:" + LINE + "}.dots i.on{background:" + BAD + "}" +
+        "button{position:absolute;top:10px;right:10px;border:0;background:none;color:" + MUTED + ";font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:6px}button:focus-visible{outline:2px solid " + ACC + "}" +
+        "@media(prefers-reduced-motion:no-preference){.w{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}}</style>" +
+        "<div class='w' role='alert'><button type='button' aria-label='Dismiss'>×</button><b>That isn't allowed here</b>" +
+        "<p>Developer tools, saving, printing and screenshots are turned off. Warning " + strikes + " of " + LIMIT + ": " +
+        (left === 1 ? "one more and" : "after " + left + " more,") + " your network is blocked for " + mins(next) + ".</p>" +
+        "<div class='dots' aria-hidden='true'>" + [1, 2, 3].map(function (n) { return "<i" + (n <= strikes ? " class='on'" : "") + "></i>"; }).join("") + "</div></div>";
+      var me = warnHost;
+      sh.querySelector("button").addEventListener("click", hideWarning);
+      setTimeout(function () { if (warnHost === me) hideWarning(); }, 9000);
+    }
+
+    /* ---- talking to the API, with a local count when it cannot be reached */
+    function apply(j) {
+      if (!j || typeof j !== "object") return false;
+      if (exempt !== !!j.exempt) { exempt = !!j.exempt; drawMark(); }
+      if (j.available === false) return false;
+      if (j.banned && +j.until > now()) showBan(+j.until);
+      else if (banUntil) liftBan();
+      return true;
+    }
+    function localStrike() {
+      var s = {};
+      try { s = JSON.parse(lsGet(LOCAL) || "{}") || {}; } catch (e) { s = {}; }
+      var t = now();
+      if (!(t - (+s.at || 0) < 864e5)) s.n = 0;
+      if (!(t - (+s.banAt || 0) < 30 * 864e5)) s.bans = 0;
+      s.n = (+s.n || 0) + 1; s.at = t;
+      var next = LADDER[Math.min(+s.bans || 0, LADDER.length - 1)] * 60000, out = { strikes: s.n, next: next };
+      if (s.n >= LIMIT) { out.until = t + next; s.n = 0; s.bans = (+s.bans || 0) + 1; s.banAt = t; }
+      lsSet(LOCAL, JSON.stringify(s));
+      return out;
+    }
+    function strike(kind) {
+      if (exempt || banUntil) return;
+      var t = now();
+      if (t - lastStrike < 1200) return; /* one key press can fire several events */
+      lastStrike = t;
+      request("POST", "/api/guard/strike", { kind: kind }).then(function (r) {
+        if (r.ok && apply(r.json)) { if (!r.json.banned && !r.json.exempt) warn(+r.json.strikes || 1, +r.json.next || 9e5); return; }
+        if (r.status === 403 && r.json && r.json.banned) { showBan(+r.json.until); return; }
+        throw new Error("unavailable");
+      }).catch(function () {
+        var l = localStrike();
+        if (l.until) showBan(l.until); else warn(l.strikes, l.next);
+      });
+    }
+    function check() {
+      request("GET", "/api/guard/status").then(function (r) {
+        if (r.ok) apply(r.json);
+        else if (r.status === 403 && r.json && r.json.banned) showBan(+r.json.until);
+      }).catch(function () { /* offline: keep whatever was cached */ });
+    }
+
+    /* ---- what counts as an attempt */
+    function kindOf(e) {
+      var k = e.key || "", c = e.code || "", mod = e.ctrlKey || e.metaKey;
+      if (k === "F12" || c === "F12") return "devtools";
+      if (k === "PrintScreen" || c === "PrintScreen") return "screenshot";
+      if (mod && e.shiftKey && /^Key[IJCK]$/.test(c)) return "devtools";
+      if (e.metaKey && e.altKey && /^Key[IJC]$/.test(c)) return "devtools";
+      if (e.metaKey && e.altKey && c === "KeyU") return "source";
+      if (e.ctrlKey && !e.shiftKey && !e.altKey && c === "KeyU") return "source";
+      if (e.metaKey && e.shiftKey && /^Digit[3456]$/.test(c)) return "screenshot";
+      if (e.metaKey && e.shiftKey && c === "KeyS") return "screenshot"; /* Windows snipping tool, if the browser sees it */
+      if (mod && !e.altKey && c === "KeyS") return "save";
+      if (mod && !e.altKey && c === "KeyP") return "print";
+      return null;
+    }
+    function onKey(e) {
+      var kind = kindOf(e);
+      if (!kind || exempt) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (kind === "screenshot") { try { navigator.clipboard.writeText("Screenshots are turned off on Forlab."); } catch (err) { /* not allowed */ } }
+      if (!e.repeat) strike(kind);
+    }
+    window.addEventListener("keydown", onKey, true);
+    /* Windows hands PrintScreen to the page only when the key is released */
+    window.addEventListener("keyup", function (e) { if ((e.key === "PrintScreen" || e.code === "PrintScreen") && !exempt) onKey(e); }, true);
+    window.addEventListener("beforeprint", function () { if (!exempt) strike("print"); });
+    /* the browser's right-click menu is replaced by nothing, except in text fields; the lecture pages show their own */
+    document.addEventListener("contextmenu", function (e) {
+      if (exempt) return;
+      var t = e.target;
+      if (t && t.closest && t.closest("input,textarea,[contenteditable=''],[contenteditable=true]")) return;
+      e.preventDefault();
+    });
+    document.addEventListener("dragstart", function (e) { if (!exempt && e.target && e.target.tagName === "IMG") e.preventDefault(); });
+
+    /* ---- a faint watermark with the username, on the study pages, while someone is signed in */
+    var mark = null;
+    function drawMark() {
+      var user = session ? session.username : null;
+      if (!user || exempt || !subjects.length) { if (mark) { mark.remove(); mark = null; } return; }
+      var safe = user.replace(/[&<>"']/g, function (ch) { return "&#" + ch.charCodeAt(0) + ";"; });
+      var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='190'><g transform='rotate(-24 150 95)' font-family='sans-serif' font-size='15' font-weight='600' text-anchor='middle'>" +
+        "<text x='150' y='88'>" + safe + "</text><text x='150' y='108' font-size='11' font-weight='400'>forlab.me</text></g></svg>";
+      var url = "url(\"data:image/svg+xml," + encodeURIComponent(svg) + "\")";
+      if (!mark) { mark = document.createElement("div"); mark.id = "forlab-mark"; mark.setAttribute("aria-hidden", "true"); root.appendChild(mark); }
+      mark.style.webkitMaskImage = mark.style.maskImage = url;
+      mark.style.webkitMaskRepeat = mark.style.maskRepeat = "repeat";
+    }
+    window.addEventListener("forlab:account", function () { drawMark(); check(); });
+
+    /* a block saved earlier covers the page at once; the API then confirms or lifts it */
+    var cached = +sharedGet(BAN) || 0;
+    if (cached > now()) showBan(cached); else if (cached) sharedSet(BAN, null);
+    drawMark();
+    check();
+  })();
+
   /* follow the system setting, and other tabs */
   if (window.matchMedia) {
     var mq = window.matchMedia("(prefers-color-scheme: dark)");
