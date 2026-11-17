@@ -1075,6 +1075,13 @@
 
     add(main, quiz());
 
+    /* the extra quiz: a game for this lecture, on its own page */
+    var game = h("a", "xq-entry", "<div><p class='k'>Game mode · Extra quiz</p><h2>Think you have mastered it?</h2>" +
+      "<p>Five rounds from easy to extreme: quick questions, spot the error, a crossword, a sorting game and a final round of precise questions. Your mark appears when you hand in.</p>" +
+      "<div class='dots' aria-hidden='true'><i></i><i></i><i></i><i></i><i></i></div></div><span class='play'>Play ▸</span>");
+    game.href = "extra-quiz/";
+    add(main, game);
+
     if (L.refs) {
       var refs = h("details", "refs");
       var ul = h("ul");

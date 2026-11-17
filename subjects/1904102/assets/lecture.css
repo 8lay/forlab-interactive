@@ -673,3 +673,22 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .rights { margin:28px 0 0; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:.76rem; line-height:1.5; }
 .gate-wait::before { content:""; display:inline-block; width:8px; height:8px; margin-right:9px; border-radius:50%; background:var(--accent); vertical-align:1px; animation:gate-pulse 1.2s ease-in-out infinite; }
 @keyframes gate-pulse { 50% { opacity:.25; } }
+
+/* ---------- the button at the bottom of every lecture: an arcade cabinet's marquee */
+.xq-entry { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: center; margin: 34px 0 6px; padding: 26px 28px; border-radius: 18px; background: #12151f; color: #f4f1e8; overflow: hidden; text-decoration: none; isolation: isolate; }
+.xq-entry::before { content: ""; position: absolute; inset: 0; z-index: -1; background:
+  radial-gradient(circle at 12% 120%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 55%),
+  repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 4px); }
+.xq-entry .k { margin: 0 0 6px; font: 600 .72rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #ffd166; }
+.xq-entry h2 { margin: 0 0 6px; font-family: var(--serif); font-size: 1.6rem; color: #fff; }
+.xq-entry p { margin: 0; color: #c8c6bd; font-size: .95rem; max-width: 52ch; }
+.xq-entry .play { display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border-radius: 12px; background: #ffd166; color: #1b1d26; font: 800 1rem var(--sans); box-shadow: 0 5px 0 #c99a2e; transition: transform .1s, box-shadow .1s; }
+.xq-entry:hover .play { transform: translateY(-1px); box-shadow: 0 6px 0 #c99a2e; }
+.xq-entry:active .play { transform: translateY(4px); box-shadow: 0 1px 0 #c99a2e; }
+.xq-entry .dots { display: flex; gap: 6px; margin-top: 12px; }
+.xq-entry .dots i { width: 9px; height: 9px; border-radius: 50%; background: #3a3f52; }
+.xq-entry .dots i:nth-child(1) { background: #4fd18b; } .xq-entry .dots i:nth-child(2) { background: #6fa8ff; }
+.xq-entry .dots i:nth-child(3) { background: #ffd166; } .xq-entry .dots i:nth-child(4) { background: #ff8a65; } .xq-entry .dots i:nth-child(5) { background: #ff5d73; }
+@media (prefers-reduced-motion: no-preference) { .xq-entry .dots i { animation: xq-blink 2.4s infinite; } .xq-entry .dots i:nth-child(2) { animation-delay: .2s; } .xq-entry .dots i:nth-child(3) { animation-delay: .4s; } .xq-entry .dots i:nth-child(4) { animation-delay: .6s; } .xq-entry .dots i:nth-child(5) { animation-delay: .8s; } }
+@keyframes xq-blink { 0%, 70%, 100% { opacity: 1; } 80% { opacity: .35; } }
+@media (max-width: 600px) { .xq-entry { grid-template-columns: 1fr; } .xq-entry .play { justify-self: start; } }

@@ -1,0 +1,515 @@
+/* Forlab extra quiz: a lecture's practice game.
+   The page carries only window.EXTRA_META (code, short title). The questions (window.EXTRA) come from the Forlab
+   API, for signed-in readers only. Rounds can be visited in any order; nothing is marked until the reader hands
+   the paper in, and only then are the mark, the right answers and the explanations shown.
+
+   Round types: choice (multiple choice), spot (tap the wrong word in a sentence), crossword (an intersecting
+   grid built from the words), sort (put each item in its group). */
+(function () {
+  "use strict";
+  var META = window.EXTRA_META || {};
+  var app = document.getElementById("app");
+  var ACC = window.ForlabAccount;
+  var API = (window.FORLAB_API || "https://forlab-api-8lay-ecb3cmfpd7gxbmba.italynorth-01.azurewebsites.net").replace(/\/$/, "");
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var OPEN = LOCAL && window.FORLAB_GATE === false;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var BEST = "forlab:efc:extra:" + META.code;
+
+  function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+  function shuffle(a, seed) {
+    var r = seed || Math.random() * 1e9, out = a.slice();
+    for (var i = out.length - 1; i > 0; i--) { r = (r * 9301 + 49297) % 233280; var j = Math.floor(r / 233280 * (i + 1)); var t = out[i]; out[i] = out[j]; out[j] = t; }
+    return out;
+  }
+  function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+
+  function shell(inner) {
+    document.title = "Extra quiz · Lecture " + META.code + " — Forlab";
+    app.innerHTML = "<header class='bar'><div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../../'>English for Computing</a><span class='sep hide-s'>/</span><a href='../'>Lecture " + META.code + "</a><span class='sep'>/</span><b>Extra quiz</b></nav>" +
+      "</div></header><main class='xq' id='xq'>" + inner + "</main>";
+  }
+
+  /* ---------------------------------------------------------------- who may play */
+  var reader = ACC && ACC.user ? ACC.user() : null;
+  if (!OPEN && !reader) {
+    shell("<section class='xq-gate'><div class='xq-gate-card'><p class='xq-kicker'>Lecture " + META.code + " · Extra quiz</p><h1>" + esc(META.short || "") + "</h1>" +
+      "<p>The extra quiz is open to Forlab accounts. Sign in, or create a free account in a few seconds.</p>" +
+      "<button class='btn' type='button' id='xqIn'>Sign in or create an account</button></div></section>");
+    document.getElementById("xqIn").addEventListener("click", function () { if (window.ForlabUI) window.ForlabUI.signIn("Sign in to play the extra quiz."); });
+    window.addEventListener("forlab:account", function () { if (ACC.user()) location.reload(); });
+    return;
+  }
+  if (!OPEN) window.addEventListener("forlab:account", function () { if (ACC.user() !== reader) location.reload(); });
+
+  shell("<section class='xq-gate'><p class='xq-wait'>Setting up the board…</p></section>");
+  var source;
+  if (LOCAL && window.FORLAB_LECTURES_FROM) source = fetch(window.FORLAB_LECTURES_FROM + META.code + "/extra").then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); });
+  else source = ACC.call("GET", "/api/lectures/1904102/" + encodeURIComponent(META.code) + "/extra").then(function (r) { if (!r.ok || !r.json.source) { var e = new Error("load"); e.status = r.status; throw e; } return r.json.source; });
+  source.then(function (src) {
+    new Function("window", src)(window);
+    if (!window.EXTRA || !window.EXTRA.rounds) throw new Error("bad file");
+    start(window.EXTRA);
+  }).catch(function (err) {
+    shell("<section class='xq-gate'><div class='xq-gate-card'><h1>The quiz could not be loaded</h1><p>" +
+      (err && err.status === 401 ? "Please sign in again." : "Check your connection and try again.") + "</p><button class='btn' type='button' onclick='location.reload()'>Try again</button></div></section>");
+  });
+
+  /* ================================================================ the game */
+  function start(X) {
+    var seed = Date.now() % 233280;
+    /* every round gets its own state; nothing here says whether an answer is right until marking */
+    var rounds = X.rounds.map(function (r, ri) {
+      var R = { def: r, index: ri, answers: {} };
+      if (r.type === "choice") R.order = r.items.map(function (it, i) { return shuffle(it.options.map(function (_, k) { return k; }), seed + ri * 31 + i); });
+      if (r.type === "sort") R.items = shuffle(r.items.map(function (it, i) { return i; }), seed + ri);
+      if (r.type === "crossword") R.grid = buildGrid(r.words);
+      return R;
+    });
+    var cur = 0, startedAt = Date.now(), tick = null, done = false;
+
+    function total(R) { var d = R.def; return d.type === "crossword" ? R.grid.placed.length : d.items.length; }
+    function answered(R) {
+      if (R.def.type === "crossword") return R.grid.placed.filter(function (w) { return wordGuess(R, w).indexOf(" ") === -1; }).length;
+      return Object.keys(R.answers).filter(function (k) { return R.answers[k] != null; }).length;
+    }
+    var GRAND = rounds.reduce(function (s, R) { return s + total(R); }, 0);
+
+    /* ---------------------------------------------------------- the frame */
+    var best = lsGet(BEST);
+    var m = document.getElementById("xq");
+    m.innerHTML =
+      "<section class='xq-intro'>" +
+        "<div class='xq-intro-copy'><p class='xq-kicker'>Lecture " + META.code + " · Extra quiz</p><h1>" + esc(META.short || "") + "</h1>" +
+        "<p class='xq-lede'>" + rounds.length + " rounds, from easy to extreme. Move between rounds as you like and change any answer; nothing is marked until you hand your paper in.</p>" +
+        "<ul class='xq-facts'><li><b>" + GRAND + "</b> marks</li><li><b>" + rounds.length + "</b> rounds</li>" + (best ? "<li>Your best <b>" + best.score + " / " + best.total + "</b></li>" : "") + "</ul>" +
+        "<button class='xq-go' type='button' id='xqStart'><span>Start</span><kbd>Enter</kbd></button></div>" +
+        "<ol class='xq-map' aria-label='Rounds'>" + rounds.map(function (R, i) {
+          return "<li><span class='xq-map-n'>" + (i + 1) + "</span><span><b>" + esc(R.def.name) + "</b><i class='lvl lvl-" + esc(R.def.level.toLowerCase()) + "'>" + esc(R.def.level) + "</i></span></li>";
+        }).join("") + "</ol>" +
+      "</section>";
+    function begin() {
+      document.removeEventListener("keydown", enterToStart);
+      startedAt = Date.now();
+      play();
+    }
+    function enterToStart(e) { if (e.key === "Enter") { e.preventDefault(); begin(); } }
+    document.getElementById("xqStart").addEventListener("click", begin);
+    document.addEventListener("keydown", enterToStart);
+
+    /* ---------------------------------------------------------- playing */
+    var hud, rail, stage, clock, count;
+    function play() {
+      m.innerHTML =
+        "<div class='xq-hud'>" +
+          "<ol class='xq-rail' aria-label='Rounds'></ol>" +
+          "<div class='xq-meta'><span class='xq-clock' aria-label='Time'>0:00</span><span class='xq-count' aria-live='polite'></span>" +
+          "<button class='xq-submit' type='button' data-x='submit'>Hand in</button></div>" +
+        "</div><div class='xq-stage' id='xqStage'></div>";
+      hud = m.querySelector(".xq-hud"); rail = m.querySelector(".xq-rail"); stage = m.querySelector("#xqStage");
+      clock = m.querySelector(".xq-clock"); count = m.querySelector(".xq-count");
+      rail.innerHTML = rounds.map(function (R, i) {
+        return "<li><button type='button' data-go='" + i + "' title='" + esc(R.def.name) + "'><span class='st' style='--p:0'></span><span class='nm'>" + esc(R.def.name) + "</span></button></li>";
+      }).join("");
+      m.addEventListener("click", function (e) {
+        var go = e.target.closest("[data-go]");
+        if (go) { show(+go.dataset.go); return; }
+        var x = e.target.closest("[data-x]");
+        if (!x) return;
+        if (x.dataset.x === "submit") handIn();
+        else if (x.dataset.x === "next") show(cur + 1);
+        else if (x.dataset.x === "prev") show(cur - 1);
+      });
+      tick = setInterval(function () { clock.textContent = mmss(Date.now() - startedAt); }, 1000);
+      show(0);
+    }
+    function mmss(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+    function refreshHud() {
+      var got = 0;
+      rounds.forEach(function (R, i) {
+        var a = answered(R), t = total(R); got += a;
+        var b = rail.querySelector("[data-go='" + i + "']");
+        b.querySelector(".st").style.setProperty("--p", t ? a / t : 0);
+        b.classList.toggle("now", i === cur);
+        b.classList.toggle("full", a === t);
+      });
+      count.textContent = got + " / " + GRAND + " answered";
+    }
+    function show(i) {
+      if (i < 0 || i >= rounds.length) return;
+      cur = i;
+      var R = rounds[i], d = R.def;
+      var card = h("section", "xq-round");
+      card.innerHTML = "<header class='xq-rh'><p class='xq-kicker'>Round " + (i + 1) + " of " + rounds.length + "</p><h2>" + esc(d.name) +
+        "<i class='lvl lvl-" + esc(d.level.toLowerCase()) + "'>" + esc(d.level) + "</i></h2>" + (d.intro ? "<p>" + d.intro + "</p>" : "") + "</header>";
+      var body = h("div", "xq-body");
+      ({ choice: drawChoice, spot: drawSpot, crossword: drawCross, sort: drawSort })[d.type](R, body);
+      card.appendChild(body);
+      var nav = h("nav", "xq-nav");
+      nav.innerHTML = (i > 0 ? "<button type='button' class='btn ghost' data-x='prev'>← " + esc(rounds[i - 1].def.name) + "</button>" : "<span></span>") +
+        (i < rounds.length - 1 ? "<button type='button' class='btn' data-x='next'>" + esc(rounds[i + 1].def.name) + " →</button>" : "<button type='button' class='btn' data-x='submit'>Hand in your paper</button>");
+      card.appendChild(nav);
+      stage.innerHTML = "";
+      stage.appendChild(card);
+      if (!reduce) card.classList.add("enter");
+      refreshHud();
+      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    }
+
+    /* ---------------------------------------------------------- multiple choice */
+    function drawChoice(R, body) {
+      R.def.items.forEach(function (it, n) {
+        var q = h("div", "xq-q");
+        q.innerHTML = "<p class='xq-qt'><span class='xq-qn'>" + (n + 1) + "</span><span>" + it.q + "</span></p>";
+        var opts = h("div", "xq-opts");
+        opts.setAttribute("role", "radiogroup");
+        R.order[n].forEach(function (k, pos) {
+          var b = h("button", "xq-opt", "<kbd>" + "ABCDE".charAt(pos) + "</kbd><span>" + it.options[k] + "</span>");
+          b.type = "button";
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", R.answers[n] === k ? "true" : "false");
+          b.addEventListener("click", function () {
+            R.answers[n] = k;
+            each(opts.children, function (x) { x.setAttribute("aria-checked", "false"); });
+            b.setAttribute("aria-checked", "true");
+            refreshHud();
+          });
+          opts.appendChild(b);
+        });
+        q.appendChild(opts);
+        body.appendChild(q);
+      });
+    }
+
+    /* ---------------------------------------------------------- spot the error: a red-pen circle */
+    var PEN = "<svg class='pen' viewBox='0 0 100 40' preserveAspectRatio='none' aria-hidden='true'><path d='M8 22C10 9 40 4 62 6c22 2 33 9 31 17-2 9-26 13-50 12C20 34 4 29 9 18 13 10 30 7 46 7'/></svg>";
+    function tokens(text) { return text.split(/\s+/); }
+    function bare(w) { return w.replace(/^[^\w']+|[^\w']+$/g, ""); }
+    function drawSpot(R, body) {
+      R.def.items.forEach(function (it, n) {
+        var q = h("div", "xq-q xq-spot");
+        var p = h("p", "xq-sentence");
+        p.innerHTML = "<span class='xq-qn'>" + (n + 1) + "</span>";
+        tokens(it.text).forEach(function (w, wi) {
+          var b = h("button", "xq-word" + (R.answers[n] === wi ? " picked" : ""), esc(w) + PEN);
+          b.type = "button";
+          b.setAttribute("aria-pressed", R.answers[n] === wi ? "true" : "false");
+          b.addEventListener("click", function () {
+            var again = R.answers[n] === wi;
+            R.answers[n] = again ? null : wi;
+            each(p.querySelectorAll(".xq-word"), function (x) { x.classList.remove("picked"); x.setAttribute("aria-pressed", "false"); });
+            if (!again) { b.classList.add("picked"); b.setAttribute("aria-pressed", "true"); }
+            refreshHud();
+          });
+          p.appendChild(b);
+          p.appendChild(document.createTextNode(" "));
+        });
+        q.appendChild(p);
+        body.appendChild(q);
+      });
+    }
+
+    /* ---------------------------------------------------------- crossword */
+    function buildGrid(words) {
+      var list = words.map(function (w, i) { return { word: w.word.toUpperCase().replace(/[^A-Z]/g, ""), clue: w.clue, i: i }; });
+      var bestGrid = null;
+      for (var attempt = 0; attempt < 40; attempt++) {
+        var order = attempt === 0 ? list.slice().sort(function (a, b) { return b.word.length - a.word.length; }) : shuffle(list, 7 + attempt * 13);
+        var g = tryPlace(order);
+        if (!bestGrid || g.placed.length > bestGrid.placed.length || (g.placed.length === bestGrid.placed.length && g.area < bestGrid.area)) bestGrid = g;
+        if (bestGrid.placed.length === list.length && attempt > 6) break;
+      }
+      /* numbering, left to right and top to bottom */
+      var starts = {};
+      bestGrid.placed.forEach(function (p) { starts[p.r + "," + p.c] = true; });
+      var keys = Object.keys(starts).sort(function (a, b) { var A = a.split(",").map(Number), B = b.split(",").map(Number); return A[0] - B[0] || A[1] - B[1]; });
+      var num = {};
+      keys.forEach(function (k, i) { num[k] = i + 1; });
+      bestGrid.placed.forEach(function (p) { p.n = num[p.r + "," + p.c]; });
+      return bestGrid;
+    }
+    function tryPlace(order) {
+      var cells = {}, placed = [];
+      function at(r, c) { return cells[r + "," + c]; }
+      function fits(w, r, c, down) {
+        var hits = 0;
+        if (at(r - (down ? 1 : 0), c - (down ? 0 : 1)) || at(r + (down ? w.length : 0), c + (down ? 0 : w.length))) return -1;
+        for (var k = 0; k < w.length; k++) {
+          var rr = r + (down ? k : 0), cc = c + (down ? 0 : k), ch = at(rr, cc);
+          if (ch) { if (ch.l !== w[k] || ch[down ? "d" : "a"]) return -1; hits++; continue; }
+          /* no letters touching the sides of a new letter */
+          if (down ? (at(rr, cc - 1) || at(rr, cc + 1)) : (at(rr - 1, cc) || at(rr + 1, cc))) return -1;
+        }
+        return hits;
+      }
+      function put(item, r, c, down) {
+        for (var k = 0; k < item.word.length; k++) {
+          var key = (r + (down ? k : 0)) + "," + (c + (down ? 0 : k));
+          cells[key] = cells[key] || { l: item.word[k] };
+          cells[key][down ? "d" : "a"] = true;
+        }
+        placed.push({ word: item.word, clue: item.clue, i: item.i, r: r, c: c, down: down });
+      }
+      order.forEach(function (item, idx) {
+        if (idx === 0) { put(item, 0, 0, false); return; }
+        var best = null;
+        placed.forEach(function (p) {
+          for (var a = 0; a < p.word.length; a++) for (var b = 0; b < item.word.length; b++) {
+            if (p.word[a] !== item.word[b]) continue;
+            var down = !p.down, r = p.down ? p.r + a : p.r - b, c = p.down ? p.c - b : p.c + a;
+            var s = fits(item.word, r, c, down);
+            if (s > 0 && (!best || s > best.s)) best = { s: s, r: r, c: c, down: down };
+          }
+        });
+        if (best) put(item, best.r, best.c, best.down);
+      });
+      var rs = [], cs = [];
+      Object.keys(cells).forEach(function (k) { var x = k.split(",").map(Number); rs.push(x[0]); cs.push(x[1]); });
+      var r0 = Math.min.apply(null, rs), c0 = Math.min.apply(null, cs);
+      placed.forEach(function (p) { p.r -= r0; p.c -= c0; });
+      var shifted = {};
+      Object.keys(cells).forEach(function (k) { var x = k.split(",").map(Number); shifted[(x[0] - r0) + "," + (x[1] - c0)] = cells[k]; });
+      var rows = Math.max.apply(null, rs) - r0 + 1, cols = Math.max.apply(null, cs) - c0 + 1;
+      return { cells: shifted, placed: placed, rows: rows, cols: cols, area: rows * cols };
+    }
+    function wordGuess(R, p) {
+      var out = "";
+      for (var k = 0; k < p.word.length; k++) out += R.answers[(p.r + (p.down ? k : 0)) + "," + (p.c + (p.down ? 0 : k))] || " ";
+      return out;
+    }
+    function drawCross(R, body) {
+      var G = R.grid, dir = false, active = null;
+      var wrap = h("div", "xq-cross");
+      var board = h("div", "xq-board");
+      board.style.setProperty("--cols", G.cols);
+      board.style.setProperty("--rows", G.rows);
+      var inputs = {};
+      for (var r = 0; r < G.rows; r++) for (var c = 0; c < G.cols; c++) {
+        var key = r + "," + c, cell = G.cells[key], d = h("div", cell ? "cell" : "cell void");
+        if (cell) {
+          var n = G.placed.filter(function (p) { return p.r === r && p.c === c; })[0];
+          if (n) d.appendChild(h("span", "num", String(n.n)));
+          var inp = h("input");
+          inp.maxLength = 1; inp.autocomplete = "off"; inp.spellcheck = false;
+          inp.setAttribute("autocapitalize", "characters"); inp.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1));
+          inp.dataset.k = key;
+          inp.value = R.answers[key] || "";
+          inputs[key] = inp;
+          d.appendChild(inp);
+        }
+        board.appendChild(d);
+      }
+      var clues = h("div", "xq-clues");
+      [false, true].forEach(function (down) {
+        var list = G.placed.filter(function (p) { return p.down === down; }).sort(function (a, b) { return a.n - b.n; });
+        if (!list.length) return;
+        var col = h("div", "xq-clue-col", "<h3>" + (down ? "Down" : "Across") + "</h3>");
+        var ol = h("ol");
+        list.forEach(function (p) {
+          var li = h("li", null, "<button type='button'><b>" + p.n + "</b><span>" + p.clue + " <i>(" + p.word.length + ")</i></span></button>");
+          li.firstChild.addEventListener("click", function () { dir = p.down; focus(p.r + "," + p.c); });
+          p.li = li;
+          ol.appendChild(li);
+        });
+        col.appendChild(ol);
+        clues.appendChild(col);
+      });
+      function wordAt(key, down) {
+        var rc = key.split(",").map(Number);
+        return G.placed.filter(function (p) { return p.down === down && (down ? p.c === rc[1] && rc[0] >= p.r && rc[0] < p.r + p.word.length : p.r === rc[0] && rc[1] >= p.c && rc[1] < p.c + p.word.length); })[0];
+      }
+      function light(key) {
+        var w = wordAt(key, dir) || wordAt(key, !dir);
+        if (w && w.down !== dir) dir = w.down;
+        active = w;
+        each(board.querySelectorAll(".cell"), function (x) { x.classList.remove("lit", "here"); });
+        G.placed.forEach(function (p) { if (p.li) p.li.classList.toggle("on", p === w); });
+        if (!w) return;
+        for (var k = 0; k < w.word.length; k++) inputs[(w.r + (w.down ? k : 0)) + "," + (w.c + (w.down ? 0 : k))].parentNode.classList.add("lit");
+        inputs[key].parentNode.classList.add("here");
+      }
+      function focus(key) { if (inputs[key]) { inputs[key].focus(); inputs[key].select(); light(key); } }
+      function step(key, by) {
+        var rc = key.split(",").map(Number);
+        return (rc[0] + (dir ? by : 0)) + "," + (rc[1] + (dir ? 0 : by));
+      }
+      board.addEventListener("click", function (e) {
+        var inp = e.target.closest("input");
+        if (!inp) return;
+        if (active && document.activeElement === inp && inp.dataset.k === board.dataset.last && wordAt(inp.dataset.k, !dir)) dir = !dir;
+        board.dataset.last = inp.dataset.k;
+        light(inp.dataset.k);
+      });
+      board.addEventListener("focusin", function (e) { if (e.target.dataset.k) light(e.target.dataset.k); });
+      board.addEventListener("input", function (e) {
+        var inp = e.target, v = inp.value.toUpperCase().replace(/[^A-Z]/g, "").slice(-1);
+        inp.value = v;
+        R.answers[inp.dataset.k] = v || null;
+        if (v) { var nx = step(inp.dataset.k, 1); if (inputs[nx]) focus(nx); }
+        refreshHud();
+      });
+      board.addEventListener("keydown", function (e) {
+        var k = e.target.dataset.k;
+        if (!k) return;
+        var moves = { ArrowRight: [false, 1], ArrowLeft: [false, -1], ArrowDown: [true, 1], ArrowUp: [true, -1] };
+        if (moves[e.key]) {
+          e.preventDefault();
+          dir = moves[e.key][0];
+          var nx = step(k, moves[e.key][1]);
+          if (inputs[nx]) focus(nx); else light(k);
+        } else if (e.key === "Backspace" && !e.target.value) {
+          var pv = step(k, -1);
+          if (inputs[pv]) { e.preventDefault(); inputs[pv].value = ""; R.answers[pv] = null; focus(pv); refreshHud(); }
+        }
+      });
+      wrap.appendChild(board);
+      wrap.appendChild(clues);
+      body.appendChild(wrap);
+    }
+
+    /* ---------------------------------------------------------- sort into groups */
+    function drawSort(R, body) {
+      var d = R.def, held = null;
+      var tray = h("div", "xq-tray");
+      var bins = h("div", "xq-bins");
+      bins.style.setProperty("--n", d.groups.length);
+      function chip(i) {
+        var b = h("button", "xq-chip", d.items[i].t);
+        b.type = "button";
+        b.dataset.i = i;
+        b.draggable = true;
+        b.addEventListener("click", function (e) {
+          e.stopPropagation();
+          /* holding an item and tapping one already in a group: the held item goes into that group */
+          var slot = b.parentNode;
+          if (held && held !== b && slot && slot.classList.contains("xq-slot")) { drop(slot, +slot.dataset.g); return; }
+          hold(held === b ? null : b);
+        });
+        b.addEventListener("dragstart", function (e) { hold(b); e.dataTransfer.setData("text/plain", String(i)); });
+        return b;
+      }
+      function hold(b) {
+        if (held) held.classList.remove("held");
+        held = b;
+        if (held) held.classList.add("held");
+        wrap.classList.toggle("holding", !!held);
+      }
+      function drop(target, g) {
+        if (!held) return;
+        var i = +held.dataset.i, from = held.getBoundingClientRect();
+        R.answers[i] = g;
+        target.appendChild(held);
+        if (!reduce) {
+          var to = held.getBoundingClientRect();
+          held.animate([{ transform: "translate(" + (from.left - to.left) + "px," + (from.top - to.top) + "px)" }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.8,.3,1.1)" });
+        }
+        hold(null);
+        trayEmpty();
+        refreshHud();
+      }
+      function trayEmpty() { tray.classList.toggle("empty", !tray.querySelector(".xq-chip")); }
+      R.items.forEach(function (i) { if (R.answers[i] == null) tray.appendChild(chip(i)); });
+      d.groups.forEach(function (name, g) {
+        var bin = h("div", "xq-bin");
+        bin.innerHTML = "<h3>" + name + "</h3>";
+        var slot = h("div", "xq-slot");
+        slot.dataset.g = g;
+        R.items.forEach(function (i) { if (R.answers[i] === g) slot.appendChild(chip(i)); });
+        bin.appendChild(slot);
+        bin.addEventListener("click", function () { drop(slot, g); });
+        bin.addEventListener("dragover", function (e) { e.preventDefault(); bin.classList.add("over"); });
+        bin.addEventListener("dragleave", function () { bin.classList.remove("over"); });
+        bin.addEventListener("drop", function (e) { e.preventDefault(); bin.classList.remove("over"); drop(slot, g); });
+        bins.appendChild(bin);
+      });
+      tray.addEventListener("click", function () {
+        if (!held || held.parentNode === tray) return;
+        var i = +held.dataset.i;
+        R.answers[i] = null;
+        tray.appendChild(held);
+        hold(null);
+        trayEmpty();
+        refreshHud();
+      });
+      var wrap = h("div", "xq-sort");
+      wrap.appendChild(h("p", "xq-hint", "Tap an item, then tap its group. Tap a placed item and then the tray to take it back."));
+      wrap.appendChild(tray);
+      wrap.appendChild(bins);
+      body.appendChild(wrap);
+      trayEmpty();
+    }
+
+    /* ================================================================ handing in and marking */
+    function handIn() {
+      var left = GRAND - rounds.reduce(function (s, R) { return s + answered(R); }, 0);
+      var ask = left > 0 && window.ForlabUI ? window.ForlabUI.confirm({ title: "Hand in your paper?", message: left + (left === 1 ? " question is" : " questions are") + " still unanswered. Unanswered questions get no mark.", confirmLabel: "Hand in", cancelLabel: "Keep going" }) : Promise.resolve(true);
+      ask.then(function (yes) { if (yes) mark(); });
+    }
+    function mark() {
+      if (done) return;
+      done = true;
+      clearInterval(tick);
+      var time = Date.now() - startedAt;
+      var review = [], score = 0;
+      var per = rounds.map(function (R) {
+        var d = R.def, got = 0, items = [];
+        if (d.type === "choice") d.items.forEach(function (it, n) {
+          var ok = R.answers[n] === it.answer; if (ok) got++;
+          items.push({ ok: ok, q: it.q, you: R.answers[n] == null ? null : it.options[R.answers[n]], right: it.options[it.answer], why: it.why });
+        });
+        if (d.type === "spot") d.items.forEach(function (it, n) {
+          var t = tokens(it.text), wrong = t.map(bare).indexOf(it.wrong), ok = R.answers[n] === wrong; if (ok) got++;
+          items.push({ ok: ok, q: t.map(function (w, wi) { return wi === wrong ? "<mark>" + esc(w) + "</mark>" : esc(w); }).join(" "), you: R.answers[n] == null ? null : t[R.answers[n]], right: "“" + esc(it.wrong) + "” → “" + esc(it.fix) + "”", why: it.why });
+        });
+        if (d.type === "crossword") R.grid.placed.slice().sort(function (a, b) { return (a.down - b.down) || a.n - b.n; }).forEach(function (p) {
+          var guess = wordGuess(R, p), ok = guess === p.word; if (ok) got++;
+          items.push({ ok: ok, q: p.n + (p.down ? " down" : " across") + ": " + p.clue, you: guess.trim() ? guess.replace(/ /g, "·") : null, right: p.word, why: "" });
+        });
+        if (d.type === "sort") d.items.forEach(function (it, i) {
+          var ok = R.answers[i] === it.g; if (ok) got++;
+          items.push({ ok: ok, q: it.t, you: R.answers[i] == null ? null : d.groups[R.answers[i]], right: d.groups[it.g], why: it.why || "" });
+        });
+        score += got;
+        review.push({ name: d.name, level: d.level, items: items });
+        return { name: d.name, level: d.level, got: got, of: total(R) };
+      });
+      var pct = Math.round(score / GRAND * 100);
+      var verdict = pct >= 90 ? "Outstanding" : pct >= 75 ? "Very good" : pct >= 60 ? "Good" : pct >= 50 ? "A pass" : "Keep practising";
+      var prev = lsGet(BEST);
+      var isBest = !prev || score > prev.score;
+      if (isBest) lsSet(BEST, { score: score, total: GRAND, at: Date.now() });
+
+      m.innerHTML =
+        "<section class='xq-result'>" +
+          "<div class='xq-score'>" +
+            "<svg viewBox='0 0 120 120' class='ring' aria-hidden='true'><circle cx='60' cy='60' r='52' class='ring-bg'/><circle cx='60' cy='60' r='52' class='ring-fg' style='--pct:" + pct + "'/></svg>" +
+            "<div class='xq-mark'><b data-to='" + score + "'>0</b><span>/ " + GRAND + "</span></div>" +
+            "<div class='xq-stamp" + (pct >= 50 ? "" : " low") + "'>" + verdict + "</div>" +
+          "</div>" +
+          "<div class='xq-sum'><p class='xq-kicker'>Lecture " + META.code + " · Extra quiz</p><h1>" + pct + "%</h1>" +
+            "<p>Time " + mmss(time) + (isBest && prev ? " · <b>a new best</b> (before: " + prev.score + " / " + prev.total + ")" : prev ? " · your best is " + prev.score + " / " + prev.total : "") + "</p>" +
+            "<ul class='xq-bars'>" + per.map(function (p) {
+              return "<li><span>" + esc(p.name) + " <i class='lvl lvl-" + esc(p.level.toLowerCase()) + "'>" + esc(p.level) + "</i></span><span class='xq-meter'><span style='--w:" + (p.of ? p.got / p.of : 0) + "'></span></span><b>" + p.got + " / " + p.of + "</b></li>";
+            }).join("") + "</ul>" +
+            "<div class='xq-again'><a class='btn ghost' href='#review'>Review the answers</a><button class='btn' type='button' onclick='location.reload()'>Play again</button><a class='btn ghost' href='../'>Back to the lecture</a></div>" +
+          "</div>" +
+        "</section>" +
+        "<section class='xq-review' id='review'><h2>Answers and explanations</h2>" + review.map(function (r) {
+          return "<div class='xq-rv'><h3>" + esc(r.name) + " <i class='lvl lvl-" + esc(r.level.toLowerCase()) + "'>" + esc(r.level) + "</i></h3><ol>" + r.items.map(function (it) {
+            return "<li class='" + (it.ok ? "ok" : "no") + "'><p class='q'>" + it.q + "</p>" +
+              "<p class='a'><span class='tag'>" + (it.ok ? "Right" : it.you == null ? "Not answered" : "Your answer") + "</span>" + (it.ok ? "" : (it.you == null ? "" : "<s>" + esc(String(it.you).replace(/<[^>]+>/g, "")) + "</s>")) +
+              (it.ok ? "<b>" + it.right + "</b>" : "<b>" + it.right + "</b>") + "</p>" + (it.why ? "<p class='xq-why'>" + it.why + "</p>" : "") + "</li>";
+          }).join("") + "</ol></div>";
+        }).join("") + "</section>";
+      /* the number counts up, the ring draws itself */
+      var b = m.querySelector(".xq-mark b"), to = score, t0 = performance.now();
+      if (reduce) b.textContent = to;
+      else (function up(t) { var k = Math.min(1, (t - t0) / 1100); b.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(up); })(t0);
+      window.scrollTo(0, 0);
+    }
+  }
+})();
