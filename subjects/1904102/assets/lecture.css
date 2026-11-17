@@ -606,3 +606,33 @@ body.voice-on .voice-target { outline:2px dashed var(--accent); outline-offset:3
 .voice-ctl button svg.i { width:15px; height:15px; }
 @media(max-width:600px) { .voice-tip { display:none; } .voice-ctl { left:12px; bottom:12px; } }
 @media print { .ntool, .voice-ctl { display:none; } .un { background:none; border:0; } }
+
+/* ---------- sign-in gate, and the owner's trace tool ---------- */
+.gate { min-height:100vh; display:grid; place-items:center; width:100%; max-width:none; margin:0; padding:90px 16px 40px; }
+.gate-card { width:min(560px,100%); padding:34px 32px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); box-shadow:var(--shadow); text-align:center; }
+.gate-ic { width:48px; height:48px; margin:0 auto 16px; display:grid; place-items:center; border-radius:50%; background:var(--accent-soft); color:var(--accent-ink); }
+.gate-k { margin:0 0 8px; font:600 .74rem/1.4 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--accent-ink); }
+.gate h1 { margin:0 0 12px; font-family:var(--serif); font-size:clamp(1.5rem,4vw,2rem); line-height:1.2; color:var(--ink); }
+.gate p { margin:0 auto 20px; max-width:440px; color:var(--muted); line-height:1.6; }
+.gate-row { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+.gate-form { display:grid; gap:12px; text-align:left; max-width:340px; margin:0 auto; }
+.gate-form label { display:grid; gap:5px; font-size:.86rem; font-weight:600; color:var(--ink); }
+.gate-form input { padding:9px 11px; border:1px solid var(--line-strong); border-radius:var(--r-sm); background:var(--sunk); color:var(--ink); font:inherit; }
+.gate-form .gate-row { justify-content:flex-start; }
+.gate-err { margin:0 !important; color:var(--bad-ink) !important; font-size:.88rem; }
+.trace { position:fixed; right:16px; bottom:80px; z-index:60; width:min(330px,calc(100vw - 32px)); max-height:min(70vh,560px); overflow:auto; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--surface); box-shadow:var(--shadow); font-size:.86rem; color:var(--ink); }
+.trace-head { position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--surface); }
+.trace-x { border:0; background:none; font-size:1.1rem; line-height:1; cursor:pointer; color:var(--muted); padding:2px 6px; }
+.trace.is-min .trace-body { display:none; }
+.trace-body { padding:12px 14px 14px; display:grid; gap:10px; }
+.trace-body p { margin:0; color:var(--muted); line-height:1.5; }
+.trace-picks { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+.trace-picks li { display:flex; justify-content:space-between; gap:8px; padding:5px 8px; border-radius:var(--r-sm); background:var(--sunk); font-family:var(--mono); font-size:.76rem; }
+.trace-picks button { border:0; background:none; cursor:pointer; color:var(--muted); }
+.trace-count { color:var(--ink) !important; font-weight:600; }
+.trace-list { margin:0; padding-left:18px; font-family:var(--mono); font-size:.8rem; }
+.trace-show { display:grid; gap:5px; font-weight:600; }
+.trace-show select { padding:6px 8px; border:1px solid var(--line-strong); border-radius:var(--r-sm); background:var(--sunk); color:var(--ink); font:inherit; }
+.trace-row { display:flex; gap:8px; flex-wrap:wrap; }
+::highlight(trace-pick) { background-color:rgba(37,99,235,.55); }
+::highlight(trace-mark) { background-color:rgba(220,38,38,.55); }

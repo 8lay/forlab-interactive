@@ -439,7 +439,7 @@
       if (kind === "register") body.data = { prefs: collectPrefs() };
       return request("POST", "/api/account/" + kind, body).then(function (r) {
         if (!r.ok) throw new Error(r.json.error || "Something went wrong. Please try again.");
-        session = { token: r.json.token, username: r.json.username };
+        session = { token: r.json.token, username: r.json.username, mark: r.json.mark || (session && session.mark) || null };
         saveSession();
         var wiped = reconcileOwner();
         note = "Signed in";
@@ -461,7 +461,7 @@
     changePassword: function (current, next) {
       return request("POST", "/api/account/password", { currentPassword: current, newPassword: next }).then(function (r) {
         if (!r.ok) throw new Error(r.json.error || "Could not change the password.");
-        session = { token: r.json.token, username: r.json.username };
+        session = { token: r.json.token, username: r.json.username, mark: r.json.mark || (session && session.mark) || null };
         saveSession();
         setNote("Password changed. Other devices have been signed out.");
       });
@@ -481,6 +481,8 @@
   /* what other scripts on the page may use */
   window.ForlabAccount = {
     user: account.user,
+    /* the signed-in user's seed for the hidden marks in lecture text, or null */
+    mark: function () { return session && typeof session.mark === "string" ? session.mark : null; },
     /* page preferences that should follow the user, e.g. switches in the lecture sidebar */
     getPref: function (key, fallback) { return Object.prototype.hasOwnProperty.call(pagePrefs, key) ? pagePrefs[key] : fallback; },
     setPref: function (key, value) { pagePrefs[key] = value; lsSet(PAGES, JSON.stringify(pagePrefs)); enqueue({ prefs: collectPrefs() }); },
@@ -492,7 +494,11 @@
   if (reconcileOwner()) fire("forlab:progress");
   if (session) {
     request("GET", "/api/account").then(function (r) {
-      if (r.ok) { session.username = r.json.username; note = "All changes saved"; adopt(r.json.data); }
+      if (r.ok) {
+        session.username = r.json.username; note = "All changes saved";
+        if (r.json.mark && session.mark !== r.json.mark) { session.mark = r.json.mark; saveSession(); fire("forlab:mark"); }
+        adopt(r.json.data);
+      }
       else if (r.status === 401) expire();
       else setNote("Could not reach the server. Working from this browser's copy.");
     }).catch(function () { setNote("Could not reach the server. Working from this browser's copy."); });

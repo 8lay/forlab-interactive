@@ -76,7 +76,7 @@
     var scene = document.getElementById("s" + (note.s + 1));
     if (!scene) return false;
     var nodes = textNodes(scene), full = "", starts = [];
-    nodes.forEach(function (n) { starts.push(full.length); full += n.nodeValue; });
+    nodes.forEach(function (n) { starts.push(full.length); full += n.nodeValue.replace(/\u2004/g, " "); });
     var at = -1, from = 0;
     for (var k = 0; k <= note.n; k++) { at = full.indexOf(note.q, from); if (at === -1) break; from = at + 1; }
     if (at === -1) at = full.indexOf(note.q); /* the text moved a little: fall back to its first occurrence */
@@ -126,7 +126,7 @@
         var s = n === r.startContainer ? r.startOffset : 0, e = n === r.endContainer ? r.endOffset : n.nodeValue.length;
         if (e > s) { if (a === -1) a = full.length + s; b = full.length + e; }
       }
-      full += n.nodeValue;
+      full += n.nodeValue.replace(/\u2004/g, " ");
     });
     if (a === -1) return null;
     while (a < b && /\s/.test(full.charAt(a))) a++;
