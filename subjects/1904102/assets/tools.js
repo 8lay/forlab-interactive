@@ -580,6 +580,22 @@
   voiceBtn.addEventListener("click", function () { turn(!on); });
   main.addEventListener("mouseover", function (e) { if (on && !touch) setTarget(unitOf(e.target)); });
   main.addEventListener("focusin", function (e) { if (on) setTarget(unitOf(e.target)); });
+  /* Words inside a button that opens or flips something (a reveal question and its answer, a glossary card): with
+     the voice on, a click on the words reads them, and the button does not open or close. Its own label
+     ("Show answer" / "Hide"), the number and the edges still open it; "Reveal all" still opens them all. */
+  main.addEventListener("click", function (e) {
+    if (!on || Date.now() < quietUntil || !e.target.closest) return;
+    var words = e.target.closest(".reveal-item .qt, .reveal-item.open .ans, .gloss:not(.test) .gcard");
+    if (!words || e.target.closest(".mn, span.un, .tog")) return;
+    var r = selectedRange();
+    if (r && r.toString().trim()) return;
+    var u = unitOf(e.target);
+    if (!u) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setTarget(u);
+    readFrom(u);
+  }, true);
   /* a click or tap on text starts reading there */
   main.addEventListener("click", function (e) {
     if (!on || Date.now() < quietUntil) return;
