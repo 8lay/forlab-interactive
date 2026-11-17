@@ -1444,6 +1444,72 @@
     else location.hash = "#" + to.id;
   }, true);
 
+  /* ------------------------------------------------------------------ one box around a run of text
+     Find's matches and the reader's highlights are drawn by wrapping the text in one element. When the run starts
+     or ends inside a bold or italic part ("nor|mal **bo|ld**"), that part is cut in two at the edge (both halves
+     keep data-cut), so a single element holds the whole run and the box is one piece. unwrap() puts the halves
+     back together. Runs never cross a paragraph, item or cell: blockOf() tells where one ends. */
+  var INLINE = { A: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, SMALL: 1, SUB: 1, SUP: 1, CODE: 1, KBD: 1, MARK: 1, ABBR: 1, Q: 1, BDI: 1, BDO: 1, TIME: 1, DFN: 1, VAR: 1, SAMP: 1 };
+  function inlineEl(el) { return !!el && el.nodeType === 1 && (INLINE[el.tagName] || (el.tagName === "SPAN" && !el.classList.contains("qt") && !el.classList.contains("ans"))); }
+  function blockOf(el) { while (el && el !== main && inlineEl(el)) el = el.parentNode; return el; }
+  var Wrap = window.ForlabWrap = {
+    blockOf: blockOf,
+    /* wrap the text from (n0, a) to (n1, b) in el; false when it cannot be done in one piece */
+    wrap: function (n0, a, n1, b, el) {
+      var r = document.createRange();
+      try { r.setStart(n0, a); r.setEnd(n1, b); } catch (err) { return false; }
+      if (r.collapsed) return false;
+      var common = r.commonAncestorContainer;
+      if (common.nodeType !== 1) common = common.parentNode;
+      var cut = [];
+      for (var side = 0; side < 2; side++) {
+        for (var e = (side ? n1 : n0).parentNode; e && e !== common; e = e.parentNode) {
+          if (!inlineEl(e)) return false; /* the run would leave its paragraph */
+          cut.push(e);
+        }
+      }
+      cut.forEach(function (e) { e.setAttribute("data-cut", ""); });
+      el.appendChild(r.extractContents());
+      r.insertNode(el);
+      /* a part cut exactly at its edge leaves an empty shell behind */
+      [el.previousSibling, el.nextSibling].forEach(function (x) { if (x && x.nodeType === 1 && x.hasAttribute("data-cut") && !x.textContent) x.parentNode.removeChild(x); });
+      Array.prototype.forEach.call(el.querySelectorAll("[data-cut]"), function (x) { if (!x.textContent) x.parentNode.removeChild(x); });
+      return true;
+    },
+    /* take the wrappers away and join every part that was cut back into one */
+    unwrap: function (list) {
+      var parents = [];
+      Array.prototype.forEach.call(list, function (w) {
+        var p = w.parentNode;
+        if (!p) return;
+        while (w.firstChild) p.insertBefore(w.firstChild, w);
+        p.removeChild(w);
+        if (parents.indexOf(p) === -1) parents.push(p);
+      });
+      var same = function (a, b) { return a && b && a.nodeType === 1 && b.nodeType === 1 && a.tagName === b.tagName && a.className === b.className && a.getAttribute("data-note") === b.getAttribute("data-note") && a.hasAttribute("data-cut") && b.hasAttribute("data-cut"); };
+      parents.forEach(function (p) {
+        var again = true;
+        while (again) {
+          again = false;
+          Array.prototype.forEach.call(p.querySelectorAll("[data-cut]"), function (x) {
+            var prev = x.previousSibling;
+            while (prev && prev.nodeType === 3 && prev.nodeValue === "") prev = prev.previousSibling;
+            if (x.parentNode && same(prev, x)) { while (x.firstChild) prev.appendChild(x.firstChild); x.parentNode.removeChild(x); prev.normalize(); again = true; }
+          });
+        }
+        /* a part that is whole again, and not inside another highlight, loses the marker: the page is as it was */
+        Array.prototype.forEach.call(p.querySelectorAll("[data-cut]"), function (x) {
+          var prev = x.previousSibling, next = x.nextSibling;
+          if (x.closest("span.un, mark.find-hit") || same(prev, x) || same(x, next)) return;
+          var twin = function (n) { return n && n.nodeType === 1 && n.matches && n.matches("span.un, mark.find-hit"); };
+          if (twin(prev) || twin(next)) return; /* its other half is still inside a neighbouring highlight */
+          x.removeAttribute("data-cut");
+        });
+        p.normalize();
+      });
+    }
+  };
+
   function finder() {
     var main = document.getElementById("main"), btn = document.getElementById("findBtn");
     var box = h("div", "find");
@@ -1460,24 +1526,22 @@
 
     function plain(html) { var d = document.createElement("div"); d.innerHTML = html; return d.textContent; }
     function unmark() {
-      each(main.querySelectorAll("mark.find-hit"), function (m) { var p = m.parentNode; p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); });
+      /* put back exactly what was there: a mark can hold bold or italic parts as well as text */
+      Wrap.unwrap(main.querySelectorAll("mark.find-hit"));
       each(main.querySelectorAll(".find-note, .find-now"), function (e) { e.classList.remove("find-note", "find-now"); });
       hits = []; cur = -1;
     }
     /* text the reader cannot see, or should not be shown early, is left out */
     function skip(el) {
-      if (el.closest("svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, [hidden]")) return true;
+      /* the page's own drawings and their captions (the computer case, the word-processor window) are pictures,
+         not lecture text, and the search across lectures does not have them either */
+      if (el.closest("svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, [hidden], .gui .win, p.cap")) return true;
       var why = el.closest(".why");
       if (why && !why.classList.contains("show")) return true;
       return document.body.classList.contains("no-instr") && !!el.closest(".scene.is-extra, .block.is-instr");
     }
-    /* the block a piece of text belongs to: a match can run across bold or italic parts of one line
-       ("<b>FIRM</b>ware", "ap<b>PLI</b>cation") but never from one paragraph, item or cell into the next */
-    var INLINE = { A: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, SMALL: 1, SUB: 1, SUP: 1, CODE: 1, KBD: 1, MARK: 1, ABBR: 1, Q: 1, BDI: 1, BDO: 1, TIME: 1, DFN: 1, VAR: 1, SAMP: 1 };
-    function blockOf(el) {
-      while (el && el !== main && (INLINE[el.tagName] || (el.tagName === "SPAN" && !el.classList.contains("qt") && !el.classList.contains("ans")))) el = el.parentNode;
-      return el;
-    }
+    /* a match can run across bold or italic parts of one line ("<b>FIRM</b>ware", "ap<b>PLI</b>cation") but never
+       from one paragraph, item or cell into the next (blockOf, above) */
     function mark(q) {
       unmark();
       var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, null), node, runs = [], run = null;
@@ -1501,27 +1565,34 @@
           i = r.text.indexOf(q, end);
         }
       });
-      /* wrap from the end of each text node backwards, so the earlier offsets stay right */
-      var byNode = new Map();
-      slices.forEach(function (sl) { if (!byNode.has(sl.n)) byNode.set(sl.n, []); byNode.get(sl.n).push(sl); });
-      byNode.forEach(function (list, n) {
-        list.sort(function (x, y) { return y.s - x.s; });
-        list.forEach(function (sl) {
-          var piece = n.splitText(sl.s);
-          piece.splitText(sl.e - sl.s);
-          var m = document.createElement("mark");
-          m.className = "find-hit";
-          piece.parentNode.replaceChild(m, piece);
-          m.appendChild(piece);
-          sl.group.marks.unshift(m);
-        });
-      });
+      /* Wrap the matches from the last to the first, so the offsets of the earlier ones stay right. A match over
+         whole bold or italic parts ("licen<b>c</b>e") is wrapped in one mark; one that ends partway into such a
+         part cannot be, and is marked piece by piece, drawn as one box (fh-a / fh-m / fh-z). */
       var groups = [];
-      slices.forEach(function (sl) { if (groups.indexOf(sl.group) === -1) groups.push(sl.group); });
+      slices.forEach(function (sl) { if (groups.indexOf(sl.group) === -1) { groups.push(sl.group); sl.group.slices = []; } sl.group.slices.push(sl); });
+      function wrapPiece(n, a, b) {
+        var piece = n.splitText(a);
+        piece.splitText(b - a);
+        var m = document.createElement("mark");
+        m.className = "find-hit";
+        piece.parentNode.replaceChild(m, piece);
+        m.appendChild(piece);
+        return m;
+      }
+      for (var gi = groups.length - 1; gi >= 0; gi--) {
+        var g = groups[gi], sl = g.slices;
+        if (sl.length === 1) { g.marks = [wrapPiece(sl[0].n, sl[0].s, sl[0].e)]; continue; }
+        var mk = document.createElement("mark");
+        mk.className = "find-hit";
+        if (Wrap.wrap(sl[0].n, sl[0].s, sl[sl.length - 1].n, sl[sl.length - 1].e, mk)) { g.marks = [mk]; continue; }
+        g.marks = [];
+        for (var si = sl.length - 1; si >= 0; si--) g.marks.unshift(wrapPiece(sl[si].n, sl[si].s, sl[si].e));
+      }
       groups.forEach(function (g) {
-        g.marks.sort(function (a, b) { return a === b ? 0 : (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1); });
         if (!g.marks.length || hits.length > 400) return;
         g.marks[0].findGroup = g.marks;
+        /* a match across bold or italic parts is drawn as one box: its ends close it, the middle pieces join */
+        if (g.marks.length > 1) g.marks.forEach(function (m, k) { m.classList.add(k === 0 ? "fh-a" : k === g.marks.length - 1 ? "fh-z" : "fh-m"); });
         hits.push(g.marks[0]);
       });
       /* a study note can hold the term even when the marked word does not */
@@ -1554,11 +1625,16 @@
     function collect(v, key) {
       if (typeof v === "string") return plain(strip(v)) + " ";
       if (Array.isArray(v)) {
-        if (key === "lines") return v.map(function (line) { return line.map(function (tok) { return tok[0]; }).join(""); }).join(" ") + " ";
+        /* a dialogue: [speaker, words] pairs; a typing exercise: lines of [text, kind] tokens */
+        if (key === "lines") return v.map(function (line) {
+          if (!Array.isArray(line)) return collect(line, "");
+          if (line.every(function (x) { return typeof x === "string"; })) return line.join(" ");
+          return line.map(function (tok) { return Array.isArray(tok) ? tok[0] : String(tok); }).join("");
+        }).join(" ") + " ";
         if (key === "parts") return v.map(function (p) { return p[0]; }).join(" ") + " ";
         return v.map(function (x) { return collect(x, key); }).join("");
       }
-      if (v && typeof v === "object") return Object.keys(v).map(function (k) { return /^(t|tone|icon|k|color|style|cta|answer|cols|plus|key)$/.test(k) ? "" : collect(v[k], k); }).join("");
+      if (v && typeof v === "object") return Object.keys(v).map(function (k) { return /^(t|tone|icon|k|color|style|cta|answer|answers|cols|plus|key|why)$/.test(k) ? "" : collect(v[k], k); }).join("");
       return "";
     }
     /* a lecture as searchable sections; `raw` keeps the original case for the snippets */
@@ -1590,7 +1666,7 @@
         lib.forEach(function (lec) {
           var secs = lec.sections.filter(function (s) { return s.text.indexOf(q) !== -1; });
           if (!secs.length) return;
-          out += "<div class='find-lec'><b>Lecture " + lec.code + "</b><span>" + esc(lec.short) + "</span><ul>" +
+          out += "<div class='find-lec'><b>Lecture " + lec.code + "</b><span>" + esc(lec.short) + "</span><em>" + plural(secs.length, "section", "sections") + "</em><ul>" +
             secs.slice(0, 5).map(function (s) { return "<li><a href='" + lec.dir + "?find=" + encodeURIComponent(q) + "#s" + s.n + "'><i>" + pad(s.n) + "</i>" + esc(s.title) + "</a></li>"; }).join("") +
             (secs.length > 5 ? "<li><button type='button' class='find-all-btn' data-f='all'>and " + (secs.length - 5) + " more sections</button></li>" : "") + "</ul></div>";
         });
@@ -1599,6 +1675,8 @@
           : "<p class='find-msg'>" + (hits.length ? "Not in any other lecture." : "Not found in any lecture.") + "</p>";
       });
     }
+
+    function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 
     /* every section, in every lecture, that has the word: a window in the middle of the screen */
     var allBox = null;
@@ -1639,6 +1717,8 @@
       var fin2 = allBox.querySelector("input");
       fin2.value = q || input.value.trim();
       if (!allBox.open) allBox.showModal();
+      /* the reader's watermark, which the page's own does not reach over a window like this */
+      if (window.ForlabWatermark) window.ForlabWatermark.into(allBox);
       fin2.focus(); fin2.select();
       fill(fin2.value);
     }
@@ -1650,18 +1730,19 @@
       note.textContent = "Searching…";
       loadLibrary().then(function (lib) {
         if (mine !== fillRun) return;
-        var here = shape(L.code, "", L), total = 0, out = "";
+        var here = shape(L.code, "", L), total = 0, lectures = 0, out = "";
         [here].concat(lib).forEach(function (lec) {
           var secs = lec.sections.filter(function (x) { return x.text.indexOf(q) !== -1; });
           if (!secs.length) return;
-          total += secs.length;
-          out += "<section class='fa-lec'><h3>Lecture " + lec.code + (lec === here ? " <span>this lecture</span>" : "") + "<small>" + esc(lec.short) + "</small></h3><ul>" +
+          total += secs.length; lectures++;
+          out += "<section class='fa-lec'><h3>Lecture " + lec.code + (lec === here ? " <span>this lecture</span>" : "") + "<small>" + esc(lec.short) + "</small>" +
+            "<em>" + plural(secs.length, "section", "sections") + "</em></h3><ul>" +
             secs.map(function (x) {
               var href = lec === here ? "#s" + x.n : lec.dir + "?find=" + encodeURIComponent(q) + "#s" + x.n;
               return "<li><a href='" + href + "'" + (lec === here ? " data-here='" + x.n + "'" : "") + "><b><i>" + pad(x.n) + "</i>" + esc(x.title) + "</b><span>" + snippet(x.raw, q) + "</span></a></li>";
             }).join("") + "</ul></section>";
         });
-        note.textContent = total ? total + (total === 1 ? " section" : " sections") + " across the lectures" : "Not found in any lecture.";
+        note.textContent = total ? plural(total, "section", "sections") + " in " + plural(lectures, "lecture", "lectures") : "Not found in any lecture.";
         list.innerHTML = out;
       });
     }

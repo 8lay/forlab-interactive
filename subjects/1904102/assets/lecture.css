@@ -570,6 +570,15 @@ li.find-msg { text-transform:none; letter-spacing:0; font-weight:500; font-size:
 .find-lec a i { font:500 .76rem/1.7 var(--mono); font-style:normal; color:var(--muted); }
 mark.find-hit { background:var(--hl); color:inherit; padding:0; border-radius:2px; box-shadow:0 0 0 1px var(--sun); }
 mark.find-hit.find-now { box-shadow:0 0 0 2px var(--accent); }
+/* one match split over bold or italic parts: one box across the pieces (outline on the outer edges only) */
+mark.find-hit.fh-a { border-radius:2px 0 0 2px; box-shadow:-1px 0 0 var(--sun), 0 -1px 0 var(--sun), 0 1px 0 var(--sun), -1px -1px 0 var(--sun), -1px 1px 0 var(--sun); }
+mark.find-hit.fh-m { border-radius:0; box-shadow:0 -1px 0 var(--sun), 0 1px 0 var(--sun); }
+/* each following piece reaches 1px under the one before (the text does not move), so no seam shows between them */
+mark.find-hit.fh-m, mark.find-hit.fh-z { margin-left:-1px; padding-left:1px; }
+mark.find-hit.fh-z { border-radius:0 2px 2px 0; box-shadow:1px 0 0 var(--sun), 0 -1px 0 var(--sun), 0 1px 0 var(--sun), 1px -1px 0 var(--sun), 1px 1px 0 var(--sun); }
+mark.find-hit.find-now.fh-a { box-shadow:-2px 0 0 var(--accent), 0 -2px 0 var(--accent), 0 2px 0 var(--accent), -2px -2px 0 var(--accent), -2px 2px 0 var(--accent); }
+mark.find-hit.find-now.fh-m { box-shadow:0 -2px 0 var(--accent), 0 2px 0 var(--accent); }
+mark.find-hit.find-now.fh-z { box-shadow:2px 0 0 var(--accent), 0 -2px 0 var(--accent), 0 2px 0 var(--accent), 2px -2px 0 var(--accent), 2px 2px 0 var(--accent); }
 .mn.find-note { box-shadow:0 0 0 1px var(--sun); }
 .mn.find-note.find-now { box-shadow:0 0 0 2px var(--accent); }
 @media(max-width:600px) { .find { right:12px; top:60px; } }
@@ -662,6 +671,9 @@ body.voice-on .voice-target { cursor:pointer; }
 dialog.find-all { width:min(680px, calc(100vw - 24px)); max-height:min(80vh, 760px); padding:0; border:1px solid var(--line-strong); border-radius:14px; background:var(--surface); color:var(--ink); box-shadow:0 30px 80px rgba(10,14,25,.35); overflow:hidden; }
 dialog.find-all[open] { display:flex; flex-direction:column; }
 dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
+/* the search windows show lecture text: like the page itself, it cannot be selected; only the typing field can */
+.find, .find *, dialog.find-all, dialog.find-all * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.find input, dialog.find-all input { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
 .fa-head { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); }
 .fa-head svg.i { color:var(--muted); }
 .fa-head input { flex:1; min-width:0; border:0; outline:0; background:none; color:var(--ink); font:inherit; font-size:1.05rem; }
@@ -672,6 +684,8 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .fa-lec h3 { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin:12px 8px 4px; font:700 .9rem/1.3 var(--sans); color:var(--ink); }
 .fa-lec h3 span { padding:1px 7px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink); font-size:.7rem; font-weight:600; }
 .fa-lec h3 small { color:var(--muted); font-weight:500; font-size:.82rem; }
+.fa-lec h3 em, .find-lec > em { margin-left:auto; font:500 .74rem/1.6 var(--mono); font-style:normal; color:var(--muted); white-space:nowrap; }
+.find-lec > em { display:block; margin:1px 0 0; }
 .fa-lec ul { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
 .fa-lec a { display:grid; gap:2px; padding:8px 10px; border-radius:8px; color:var(--body); text-decoration:none; }
 .fa-lec a:hover, .fa-lec a:focus-visible { background:var(--accent-soft); }

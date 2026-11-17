@@ -891,6 +891,8 @@
       "#forlab-ban p{margin:0 0 8px;font-size:15px;line-height:1.55;color:" + MUTED + "}" +
       "#forlab-ban .t{display:inline-block;margin:12px 0 14px;padding:8px 16px;border-radius:10px;background:" + SURFACE + ";border:1px solid " + LINE + ";font:600 20px/1.2 'JetBrains Mono',ui-monospace,monospace;color:" + TEXT + "}" +
       "#forlab-mark{position:fixed;inset:0;z-index:2147480000;pointer-events:none;background:" + TEXT + ";opacity:.028}" +
+      /* the same watermark inside windows drawn above the page (a <dialog>), which the page's own does not reach */
+      ".forlab-mark-in{position:absolute;inset:0;z-index:50;pointer-events:none;background:" + TEXT + ";opacity:.028}" +
       "@media print{#forlab-mark,#forlab-ban{display:none}}";
     root.appendChild(style);
 
@@ -1128,11 +1130,110 @@
     /* Windows hands PrintScreen to the page only when the key is released */
     window.addEventListener("keyup", function (e) { if ((e.key === "PrintScreen" || e.code === "PrintScreen") && !exempt) onKey(e); }, true);
     window.addEventListener("beforeprint", function () { if (!exempt) strike("print"); });
-    /* the browser's right-click menu is replaced by nothing, except in text fields; the lecture pages show their own */
+    /* the browser's right-click menu is replaced by nothing; the lecture pages show their own on selected text, and
+       text fields get the small menu below. On phones a long press in a field keeps the phone's own text toolbar
+       (cut, copy, paste), which has none of the browser's extras. */
+    var lastPointer = "mouse";
+    document.addEventListener("pointerdown", function (e) { lastPointer = e.pointerType || "mouse"; }, true);
     document.addEventListener("contextmenu", function (e) {
-      if (exempt || editable(e.target)) return;
+      if (exempt) return;
+      var field = editable(e.target) ? e.target.closest("input,textarea,[contenteditable=''],[contenteditable=true]") : null;
+      if (field && lastPointer === "touch") return;
       e.preventDefault();
+      if (field && !field.disabled && field.type !== "hidden") fieldMenu(field, e.clientX, e.clientY);
     });
+
+    /* ---- text fields: the page's own Cut / Copy / Paste / Select all, instead of the browser's menu, which also
+       offers web search, translation, "Inspect" and more. Works on the field's own text only. */
+    var fm = null;
+    function closeFieldMenu() {
+      if (!fm) return;
+      fm.host.remove(); fm = null;
+      document.removeEventListener("pointerdown", fmOutside, true);
+      window.removeEventListener("blur", closeFieldMenu);
+      window.removeEventListener("resize", closeFieldMenu);
+      window.removeEventListener("scroll", closeFieldMenu, true);
+    }
+    function fmOutside(e) { if (fm && !e.composedPath().includes(fm.host)) closeFieldMenu(); }
+    function picked(f) {
+      if (f.isContentEditable) { var s = window.getSelection(); return !!(s && !s.isCollapsed && f.contains(s.anchorNode)); }
+      try { return f.selectionStart !== f.selectionEnd; } catch (err) { return false; }
+    }
+    function fieldMenu(f, x, y) {
+      closeFieldMenu();
+      var ro = !!(f.readOnly || f.disabled) || (f.isContentEditable === false && f.tagName !== "INPUT" && f.tagName !== "TEXTAREA");
+      var secret = f.type === "password", has = picked(f), text = f.isContentEditable ? f.textContent : (f.value || "");
+      var key = isMac ? "\u2318" : "Ctrl+";
+      var items = [
+        ["cut", "Cut", key + "X", has && !ro && !secret],
+        ["copy", "Copy", key + "C", has && !secret],
+        ["paste", "Paste", key + "V", !ro],
+        ["all", "Select all", key + "A", text.length > 0]
+      ];
+      var host = document.createElement("div");
+      host.id = "forlab-fieldmenu";
+      var sh = host.attachShadow({ mode: "open" });
+      sh.innerHTML = "<style>:host{all:initial}" + NOSEL + "*{box-sizing:border-box;" + FONT + "}" +
+        ".m{position:fixed;z-index:2147483400;min-width:190px;padding:5px;border-radius:10px;border:1px solid " + LINE + ";background:" + SURFACE + ";color:" + TEXT + ";" +
+        "box-shadow:0 10px 30px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.08);font-size:13.5px}" +
+        "button{display:flex;align-items:center;justify-content:space-between;gap:26px;width:100%;padding:7px 10px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}" +
+        "button:hover:not(:disabled),button:focus-visible{background:" + ACC + ";color:#fff;outline:none}" +
+        "button:disabled{opacity:.4;cursor:default}" +
+        "kbd{font:500 11.5px/1 'JetBrains Mono',ui-monospace,monospace;opacity:.65}button:hover:not(:disabled) kbd{opacity:.9}" +
+        "hr{border:0;border-top:1px solid " + LINE + ";margin:4px 2px}</style>" +
+        "<div class='m' role='menu'>" + items.map(function (it, i) {
+          return (i === 3 ? "<hr>" : "") + "<button type='button' role='menuitem' data-a='" + it[0] + "'" + (it[3] ? "" : " disabled") + "><span>" + it[1] + "</span><kbd>" + it[2] + "</kbd></button>";
+        }).join("") + "</div>";
+      /* inside an open <dialog> the menu must live in that dialog, or it would sit behind it */
+      (f.closest("dialog[open]") || document.body || root).appendChild(host);
+      var m = sh.querySelector(".m");
+      var w = m.offsetWidth, h = m.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+      m.style.left = Math.max(6, Math.min(x, vw - w - 6)) + "px";
+      m.style.top = Math.max(6, y + h > vh - 6 ? y - h : y) + "px";
+      fm = { host: host, field: f };
+      /* the field keeps its focus and selection while the menu is used */
+      m.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      m.addEventListener("click", function (e) {
+        var b = e.target.closest("button");
+        if (!b || b.disabled) return;
+        var a = b.dataset.a;
+        closeFieldMenu();
+        f.focus();
+        if (a === "all") { if (f.select) f.select(); else document.execCommand("selectAll"); }
+        else if (a === "cut" || a === "copy") { try { document.execCommand(a); } catch (err) { /* not allowed */ } }
+        else if (a === "paste") {
+          var tip = function () { notice("Paste with the keyboard", "This browser lets pages paste only with " + (isMac ? "\u2318V" : "Ctrl+V") + ". Press it now: the field is ready."); };
+          if (!navigator.clipboard || !navigator.clipboard.readText) { tip(); return; }
+          navigator.clipboard.readText().then(function (t) {
+            f.focus();
+            if (!document.execCommand("insertText", false, t)) {
+              var s0 = f.selectionStart, s1 = f.selectionEnd;
+              f.value = f.value.slice(0, s0) + t + f.value.slice(s1);
+              f.selectionStart = f.selectionEnd = s0 + t.length;
+              f.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+          }, tip);
+        }
+      });
+      m.addEventListener("keydown", function (e) {
+        var list = Array.prototype.filter.call(m.querySelectorAll("button"), function (b) { return !b.disabled; }), at = list.indexOf(sh.activeElement);
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeFieldMenu(); f.focus(); }
+        else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (list.length) list[(at + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length].focus(); }
+        else if (e.key === "Tab") { e.preventDefault(); closeFieldMenu(); f.focus(); }
+      });
+      setTimeout(function () {
+        document.addEventListener("pointerdown", fmOutside, true);
+        window.addEventListener("blur", closeFieldMenu);
+        window.addEventListener("resize", closeFieldMenu);
+        window.addEventListener("scroll", closeFieldMenu, true);
+      }, 0);
+    }
+    /* Escape closes only this menu, not the search box or window around the field as well */
+    window.addEventListener("keydown", function (e) {
+      if (!fm || e.key !== "Escape") return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      var f = fm.field; closeFieldMenu(); f.focus();
+    }, true);
     document.addEventListener("dragstart", function (e) { if (!exempt && e.target && e.target.tagName === "IMG") e.preventDefault(); });
 
     /* ---- the page keeps its own selection
@@ -1264,7 +1365,29 @@
       if (!mark) { mark = document.createElement("div"); mark.id = "forlab-mark"; mark.setAttribute("aria-hidden", "true"); root.appendChild(mark); }
       mark.style.webkitMaskImage = mark.style.maskImage = url;
       mark.style.webkitMaskRepeat = mark.style.maskRepeat = "repeat";
+      paintLayers();
     }
+    /* windows drawn above the page (a <dialog>, such as "every section with the word") get their own copy */
+    var layers = [];
+    function paintLayers() {
+      layers = layers.filter(function (l) { return l.isConnected; });
+      layers.forEach(function (l) {
+        l.hidden = !mark;
+        if (!mark) return;
+        l.style.webkitMaskImage = l.style.maskImage = mark.style.maskImage || mark.style.webkitMaskImage;
+        l.style.webkitMaskRepeat = l.style.maskRepeat = "repeat";
+      });
+    }
+    window.ForlabWatermark = {
+      into: function (box) {
+        if (!box || !box.appendChild) return;
+        var l = null;
+        for (var i = 0; i < box.children.length; i++) if (box.children[i].classList.contains("forlab-mark-in")) l = box.children[i];
+        if (!l) { l = document.createElement("div"); l.className = "forlab-mark-in"; l.setAttribute("aria-hidden", "true"); box.appendChild(l); layers.push(l); }
+        if (layers.indexOf(l) === -1) layers.push(l);
+        drawMark();
+      }
+    };
     window.addEventListener("forlab:account", function () { drawMark(); check(); });
 
     /* a block saved earlier covers the page at once; the API then confirms or lifts it */
