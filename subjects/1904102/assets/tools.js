@@ -112,10 +112,19 @@
   }
 
   /* what the reader has selected, as an anchor; null when it is not something a note can attach to */
-  function anchorFromSelection() {
+  /* the selection: the browser's, or the one the page keeps after a mouse selection (see ForlabSelection in theme.js) */
+  function selectedRange() {
     var sel = window.getSelection();
-    if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
-    var r = sel.getRangeAt(0);
+    if (sel && !sel.isCollapsed && sel.rangeCount) return sel.getRangeAt(0);
+    return window.ForlabSelection && window.ForlabSelection.range() ? window.ForlabSelection.range() : null;
+  }
+  function clearSelection() {
+    window.getSelection().removeAllRanges();
+    if (window.ForlabSelection) window.ForlabSelection.clear();
+  }
+  function anchorFromSelection() {
+    var r = selectedRange();
+    if (!r || r.collapsed) return null;
     var startEl = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode;
     var endEl = r.endContainer.nodeType === 1 ? r.endContainer : r.endContainer.parentNode;
     var scene = startEl && startEl.closest ? startEl.closest(".scene") : null;
@@ -193,14 +202,14 @@
     var a = b.dataset.a, c = cardFor;
     if ((a === "note" || a === "mark") && !signedIn()) { hideCard(); askToSignIn(); }
     else if (a === "note") editor(null, c.anchor, c.anchor.rect);
-    else if (a === "mark") { put(null, c.anchor, ""); window.getSelection().removeAllRanges(); hideCard(); }
+    else if (a === "mark") { put(null, c.anchor, ""); clearSelection(); hideCard(); }
     else if (a === "copy") {
       var done = function () { toast("Copied"); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c.anchor.raw || c.anchor.q).then(done, function () { toast("Could not copy"); });
       else { window.FORLAB_COPYING = true; try { document.execCommand("copy"); done(); } catch (err) { toast("Could not copy"); } window.FORLAB_COPYING = false; }
       hideCard();
     }
-    else if (a === "save") { var t = card.querySelector("textarea").value.trim(); put(c.id, c.anchor, t); window.getSelection().removeAllRanges(); hideCard(); }
+    else if (a === "save") { var t = card.querySelector("textarea").value.trim(); put(c.id, c.anchor, t); clearSelection(); hideCard(); }
     else if (a === "cancel") hideCard();
     else if (a === "edit") editor(c.id, null, c.rect);
     else if (a === "delete") { notes.items[c.id] = { v: null, at: Date.now() }; saveNotes(); render(); hideCard(); }
@@ -573,8 +582,8 @@
   main.addEventListener("click", function (e) {
     if (!on || Date.now() < quietUntil) return;
     if (e.target.closest && e.target.closest(TAPPABLE)) return;
-    var sel = window.getSelection();
-    if (sel && !sel.isCollapsed && sel.toString().trim()) return; /* selecting text, for a note or to copy */
+    var r = selectedRange();
+    if (r && r.toString().trim()) return; /* selecting text, for a note or to copy */
     var u = unitOf(e.target);
     if (u) { setTarget(u); readFrom(u); }
   });
@@ -602,7 +611,7 @@
     if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target, tag = t && t.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "A" || tag === "SELECT" || (t && t.isContentEditable) || (t.closest && t.closest("#forlab-theme, .find, .ntool"))) return;
-    var sel = window.getSelection(), picked = sel && !sel.isCollapsed ? sel.toString().replace(/\s+/g, " ").trim() : "";
+    var r = selectedRange(), picked = r ? r.toString().replace(/\s+/g, " ").trim() : "";
     if (picked) { e.preventDefault(); readOnly(picked); }
     else if (target) { e.preventDefault(); readFrom(target); }
   });
