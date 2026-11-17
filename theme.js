@@ -147,12 +147,15 @@
     "::-webkit-scrollbar-thumb{border:4px solid transparent;border-radius:99px;background:" + ACCENT + " padding-box;box-shadow:inset 0 0 0 99px rgba(255,255,255,.45)}" +
     "::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{border-width:3px;box-shadow:none}" +
     "::-webkit-scrollbar-corner,::-webkit-scrollbar-button{background:transparent;width:0;height:0}";
+  /* the site's own panels and cards are sealed off from page styles (shadow DOM), so each one repeats this:
+     their text cannot be selected (no browser selection menu), only what is typed into their fields */
+  var NOSEL = "*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}";
   var FIXES = SCROLLBARS +
     /* no grey or blue box on phones when a button or link is tapped */
     "*{-webkit-tap-highlight-color:transparent}" +
     /* text can be selected only where it can carry a note (lecture sections, which turn it back on) and in fields;
        the owner's admin page keeps normal selection */
-    "html:not([data-page=admin]) body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}" +
+    "html:not([data-page=admin]),html:not([data-page=admin]) body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}" +
     "html:not([data-page=admin]) :is(input,textarea,select,[contenteditable='true'],[contenteditable='']){-webkit-user-select:text;user-select:text}" +
     /* the header's account entry where there is no button bar: an icon, and the name only where there is room */
     "#forlab-account.fl-plain{display:inline-flex;align-items:center;gap:6px;min-width:0;flex:none}" +
@@ -547,7 +550,7 @@
       var MUTED = "var(--t-muted,var(--muted,#64748b))", LINE = "var(--t-line,var(--line,var(--border,rgba(18,32,51,.16))))";
       var ACCENT = "var(--t-accent,var(--accent,var(--blue,#2878f0)))", ON = "var(--t-on-accent,var(--on-accent,#fff))", BAD = "var(--t-bad,var(--bad,var(--danger,#b93a48)))";
       sh.innerHTML =
-        "<style>" + SCROLLBARS + ":host{all:initial}*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
+        "<style>" + SCROLLBARS + ":host{all:initial}" + NOSEL + "*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
         "dialog{width:min(400px,calc(100vw - 32px));margin:auto;padding:22px;border:1px solid " + LINE + ";border-radius:14px;background:" + SURFACE + ";color:" + TEXT + ";box-shadow:0 24px 70px rgba(0,0,0,.35)}" +
         "dialog::backdrop{background:rgba(10,14,25,.5)}" +
         "h2{margin:0 0 6px;font-size:17px;line-height:1.3}p{margin:0;font-size:14.5px;line-height:1.5;color:" + MUTED + "}" +
@@ -598,7 +601,7 @@
       game: "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M6.5 8h11a4 4 0 0 1 3.9 4.9l-.9 4a2.4 2.4 0 0 1-4.2 1l-1.8-2.4H9.5l-1.8 2.4a2.4 2.4 0 0 1-4.2-1l-.9-4A4 4 0 0 1 6.5 8z'/><path d='M8 11v3M6.5 12.5h3'/><circle cx='15.5' cy='11.5' r='.6' fill='currentColor'/><circle cx='17' cy='13.5' r='.6' fill='currentColor'/></svg>",
       info: "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 11v5M12 8h.01'/></svg>"
     };
-    sh.innerHTML = "<style>:host{all:initial;display:block}*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif}" +
+    sh.innerHTML = "<style>:host{all:initial;display:block}" + NOSEL + "*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif}" +
       ".n{position:relative;display:flex;gap:14px;align-items:flex-start;margin:0 0 18px;padding:14px 46px 14px 14px;border:1px solid " + LINE + ";border-radius:14px;background:" + SURFACE + ";color:" + TEXT + ";overflow:hidden}" +
       ".n::before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:" + ACCENT + "}" +
       ".ic{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:" + ACCENT + ";background:color-mix(in srgb," + ACCENT + " 12%,transparent)}" +
@@ -650,7 +653,7 @@
     var label = { original: "Original", system: "System" };
 
     sh.innerHTML =
-      "<style>" + SCROLLBARS +
+      "<style>" + SCROLLBARS + NOSEL +
       ":host{all:initial}" +
       "*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
       ".fab{position:fixed;right:18px;bottom:18px;z-index:2147483000;width:44px;height:44px;border-radius:50%;border:1px solid var(--t-line,rgba(18,32,51,.16));background:var(--t-surface,#fff);color:var(--t-text,#122033);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18);transition:transform .2s}" +
@@ -915,7 +918,7 @@
       warnHost.setAttribute("data-kind", "notice");
       document.body.appendChild(warnHost);
       var sh = warnHost.attachShadow ? warnHost.attachShadow({ mode: "open" }) : warnHost;
-      sh.innerHTML = "<style>:host{all:initial}*{box-sizing:border-box;" + FONT + "}" +
+      sh.innerHTML = "<style>:host{all:initial}" + NOSEL + "*{box-sizing:border-box;" + FONT + "}" +
         ".w{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:2147482500;width:min(420px,calc(100vw - 32px));padding:14px 40px 14px 16px;border:1px solid " + LINE + ";border-left:4px solid " + ACC + ";border-radius:12px;background:" + SURFACE + ";color:" + TEXT + ";box-shadow:0 18px 50px rgba(0,0,0,.22)}" +
         "b{display:block;font-size:14.5px;margin-bottom:3px}p{margin:0;font-size:13.5px;line-height:1.5;color:" + MUTED + "}" +
         "button{position:absolute;top:8px;right:8px;border:0;background:none;color:" + MUTED + ";font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:6px}button:focus-visible{outline:2px solid " + ACC + "}" +
@@ -935,7 +938,7 @@
       document.body.appendChild(warnHost);
       var sh = warnHost.attachShadow ? warnHost.attachShadow({ mode: "open" }) : warnHost;
       var left = LIMIT - strikes;
-      sh.innerHTML = "<style>:host{all:initial}*{box-sizing:border-box;" + FONT + "}" +
+      sh.innerHTML = "<style>:host{all:initial}" + NOSEL + "*{box-sizing:border-box;" + FONT + "}" +
         ".w{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147482500;width:min(430px,calc(100vw - 32px));padding:16px 18px;border:1px solid " + LINE + ";border-left:4px solid " + BAD + ";border-radius:12px;background:" + SURFACE + ";color:" + TEXT + ";box-shadow:0 18px 50px rgba(0,0,0,.28)}" +
         "b{display:block;font-size:15px;margin-bottom:4px}p{margin:0;font-size:14px;line-height:1.5;color:" + MUTED + "}" +
         ".dots{display:flex;gap:5px;margin-top:10px}.dots i{width:22px;height:5px;border-radius:9px;background:" + LINE + "}.dots i.on{background:" + BAD + "}" +
