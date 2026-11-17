@@ -148,6 +148,17 @@
     "::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{border-width:3px;box-shadow:none}" +
     "::-webkit-scrollbar-corner,::-webkit-scrollbar-button{background:transparent;width:0;height:0}";
   var FIXES = SCROLLBARS +
+    /* no grey or blue box on phones when a button or link is tapped */
+    "*{-webkit-tap-highlight-color:transparent}" +
+    /* text can be selected only where it can carry a note (lecture sections, which turn it back on) and in fields;
+       the owner's admin page keeps normal selection */
+    "html:not([data-page=admin]) body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}" +
+    "html:not([data-page=admin]) :is(input,textarea,select,[contenteditable='true'],[contenteditable='']){-webkit-user-select:text;user-select:text}" +
+    /* the header's account entry where there is no button bar: an icon, and the name only where there is room */
+    "#forlab-account.fl-plain{display:inline-flex;align-items:center;gap:6px;min-width:0;flex:none}" +
+    "#forlab-account.fl-plain .fl-name{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    "@media(max-width:600px){#forlab-account.fl-plain .fl-name{display:none}#forlab-account.fl-plain{padding:8px!important}}" +
+    "html[data-page=home] .nav .pill{white-space:nowrap}" +
     "#loader.loader{display:none!important}" +
     "html[data-size] body{font-size:1rem}" +
     "html[data-themed][data-page] body{background:var(--t-bg);color:var(--t-text)}" +
@@ -731,7 +742,8 @@
       entry.type = "button";
       entry.id = "forlab-account";
       if (bar) entry.className = "bar-btn";
-      else entry.setAttribute("style", "border:0;background:none;padding:6px 4px;font:inherit;font-size:.94rem;font-weight:600;color:inherit;opacity:.8;cursor:pointer;white-space:nowrap" + (nav ? ";margin-left:auto" : ";margin-left:auto;margin-right:18px"));
+      else entry.className = "fl-plain";
+      if (!bar) entry.setAttribute("style", "border:0;background:none;padding:6px 4px;font:inherit;font-size:.94rem;font-weight:600;color:inherit;opacity:.8;cursor:pointer;white-space:nowrap" + (nav ? ";margin-left:auto" : ";margin-left:auto;margin-right:18px"));
       where.insertBefore(entry, nav ? nav.querySelector(".pill") : bar ? null : where.lastElementChild);
       entry.addEventListener("click", function (e) {
         e.stopPropagation();
@@ -743,7 +755,8 @@
       if (!entry) return;
       var user = account.user();
       var icon = "<svg class='i' viewBox='0 0 24 24' aria-hidden='true' style='width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;flex:none'><circle cx='12' cy='8' r='3.5'/><path d='M5 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5'/></svg>";
-      entry.innerHTML = (entry.className ? icon : "") + "<span" + (entry.className ? " class='hide-s'" : "") + ">" + (user ? text(user) : "Sign in") + "</span>";
+      var plain = entry.className === "fl-plain";
+      entry.innerHTML = icon + "<span class='" + (plain ? "fl-name" : "hide-s") + "'>" + (user ? text(user) : "Sign in") + "</span>";
       entry.setAttribute("aria-label", user ? "Account: " + user : "Sign in");
       entry.title = user ? "Signed in as " + user : "Sign in to keep your progress on every device";
     }
