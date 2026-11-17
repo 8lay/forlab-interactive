@@ -1243,7 +1243,7 @@
        tools (notes, copy, voice) use ForlabSelection.
        Phones do the same once the finger lifts: Chrome's "Tap to see search results" bar (Touch to Search) belongs to
        the browser's selection and closes with it. The browser's drag handles go with it, so the page draws its own. */
-    var held = null, paint = !!(window.CSS && CSS.highlights && window.Highlight);
+    var kept = null, paint = !!(window.CSS && CSS.highlights && window.Highlight);
     if (paint) {
       var selStyle = document.createElement("style");
       selStyle.textContent = "::highlight(forlab-sel){background-color:Highlight;color:HighlightText}" +
@@ -1254,16 +1254,16 @@
       root.appendChild(selStyle);
     }
     var handles = null, dragging = null, scope = null, byTouch = false;
-    function dropHeld() { if (held) { held = null; CSS.highlights.delete("forlab-sel"); showHandles(false); fire("forlab:selection"); } }
+    function dropKept() { if (kept) { kept = null; CSS.highlights.delete("forlab-sel"); showHandles(false); fire("forlab:selection"); } }
     /* keep the browser's selection as the page's own; false when there is nothing to keep */
     function keep(touch) {
       var sel = window.getSelection();
       if (exempt || !paint || !sel || sel.isCollapsed || !sel.rangeCount || !sel.toString().trim()) return false;
       var r = sel.getRangeAt(0), n = r.commonAncestorContainer, el = n.nodeType === 1 ? n : n.parentElement;
       if (!el || editable(el)) return false;
-      held = r.cloneRange();
+      kept = r.cloneRange();
       scope = (el.closest && el.closest(".scene")) || document.body;
-      CSS.highlights.set("forlab-sel", new Highlight(held));
+      CSS.highlights.set("forlab-sel", new Highlight(kept));
       sel.removeAllRanges();
       showHandles(touch);
       fire("forlab:selection");
@@ -1285,16 +1285,16 @@
     document.addEventListener("selectionchange", function () { if (byTouch && !dragging) settle(); });
     document.addEventListener("pointerdown", function (e) {
       if (e.pointerType === "mouse") byTouch = false;
-      if (held && e.button === 0 && !(e.target.closest && e.target.closest(".ntool, .forlab-hdl"))) dropHeld();
+      if (kept && e.button === 0 && !(e.target.closest && e.target.closest(".ntool, .forlab-hdl"))) dropKept();
     }, true);
 
     /* the page's drag handles for a kept touch selection */
     function edgeRect(atEnd) {
-      var rects = Array.prototype.filter.call(held.getClientRects(), function (r) { return r.width > 0 || r.height > 0; });
-      return rects.length ? rects[atEnd ? rects.length - 1 : 0] : held.getBoundingClientRect();
+      var rects = Array.prototype.filter.call(kept.getClientRects(), function (r) { return r.width > 0 || r.height > 0; });
+      return rects.length ? rects[atEnd ? rects.length - 1 : 0] : kept.getBoundingClientRect();
     }
     function placeHandles() {
-      if (!handles || !held) return;
+      if (!handles || !kept) return;
       var a = edgeRect(false), b = edgeRect(true), sx = window.pageXOffset, sy = window.pageYOffset;
       handles[0].style.left = (a.left + sx - 22) + "px"; handles[0].style.top = (a.bottom + sy) + "px";
       handles[1].style.left = (b.right + sx) + "px"; handles[1].style.top = (b.bottom + sy) + "px";
@@ -1329,28 +1329,28 @@
       return null;
     }
     function moveEdge(x, y) {
-      if (!held) return;
+      if (!kept) return;
       var c = caretAt(x, y - 24);
       if (!c || c.node.nodeType !== 3 || !scope.contains(c.node)) return;
       var edge = document.createRange();
       if (dragging === "start") {
-        edge.setStart(held.endContainer, held.endOffset);
+        edge.setStart(kept.endContainer, kept.endOffset);
         if (edge.comparePoint(c.node, c.offset) >= 0) return;
-        held.setStart(c.node, c.offset);
+        kept.setStart(c.node, c.offset);
       } else {
-        edge.setStart(held.startContainer, held.startOffset);
+        edge.setStart(kept.startContainer, kept.startOffset);
         if (edge.comparePoint(c.node, c.offset) <= 0) return;
-        held.setEnd(c.node, c.offset);
+        kept.setEnd(c.node, c.offset);
       }
-      CSS.highlights.set("forlab-sel", new Highlight(held));
+      CSS.highlights.set("forlab-sel", new Highlight(kept));
       placeHandles();
     }
     window.addEventListener("resize", placeHandles);
-    document.addEventListener("keydown", function (e) { if (held && e.key === "Escape") dropHeld(); });
+    document.addEventListener("keydown", function (e) { if (kept && e.key === "Escape") dropKept(); });
     window.ForlabSelection = {
-      range: function () { return held; },
-      text: function () { return held ? held.toString() : ""; },
-      clear: dropHeld
+      range: function () { return kept; },
+      text: function () { return kept ? kept.toString() : ""; },
+      clear: dropKept
     };
 
     /* ---- a faint watermark with the username, on the study pages, while someone is signed in */
