@@ -801,7 +801,7 @@
       "#forlab-ban h1{margin:0 0 10px;font-size:22px;line-height:1.25;letter-spacing:-.01em}" +
       "#forlab-ban p{margin:0 0 8px;font-size:15px;line-height:1.55;color:" + MUTED + "}" +
       "#forlab-ban .t{display:inline-block;margin:12px 0 14px;padding:8px 16px;border-radius:10px;background:" + SURFACE + ";border:1px solid " + LINE + ";font:600 20px/1.2 'JetBrains Mono',ui-monospace,monospace;color:" + TEXT + "}" +
-      "#forlab-mark{position:fixed;inset:0;z-index:2147480000;pointer-events:none;background:" + TEXT + ";opacity:.055}" +
+      "#forlab-mark{position:fixed;inset:0;z-index:2147480000;pointer-events:none;background:" + TEXT + ";opacity:.028}" +
       "@media print{#forlab-mark,#forlab-ban{display:none}}";
     root.appendChild(style);
 
@@ -970,7 +970,8 @@
     }
     function isCopyKey(e) {
       var mod = e.ctrlKey || e.metaKey;
-      return (mod && !e.altKey && (e.code === "KeyC" || e.code === "KeyX" || e.code === "Insert")) || (e.shiftKey && e.code === "Delete");
+      /* not with Shift: Ctrl+Shift+C opens the developer tools' element picker, which is a strike, not a copy */
+      return (mod && !e.altKey && !e.shiftKey && (e.code === "KeyC" || e.code === "KeyX" || e.code === "Insert")) || (e.shiftKey && !mod && e.code === "Delete");
     }
     ["copy", "cut"].forEach(function (type) {
       document.addEventListener(type, function (e) {
