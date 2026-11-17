@@ -47,6 +47,21 @@
     } catch (e) { return null; }
   }
   function traceGate() {
+    /* opened from the admin page: the admin token arrives in the address fragment, which never reaches a server */
+    var handed = location.hash.match(/^#t=([^&]+)/);
+    if (handed) {
+      var token = decodeURIComponent(handed[1]);
+      history.replaceState(null, "", location.pathname + location.search);
+      gateShell("<h1>Trace a screenshot</h1><p>Opening the trace tool…</p>");
+      fetch(API_BASE + "/api/admin/marks", { headers: { Authorization: "Bearer " + token } })
+        .then(function (r) { return r.json().then(function (m) { if (!r.ok) throw new Error(m.error || "Could not load accounts"); return m; }); })
+        .then(function (m) { sessionStorage.setItem(TRACE_KEY, JSON.stringify({ token: token, users: m.users || [], exp: Date.now() + 7 * 3600 * 1000 })); location.reload(); })
+        .catch(function () { traceForm(); });
+      return;
+    }
+    traceForm();
+  }
+  function traceForm() {
     gateShell("<h1>Trace a screenshot</h1><p>Owner only. Sign in with the admin account used for the messages dashboard.</p>" +
       "<form class='gate-form' id='traceForm'><label>Username<input name='username' autocomplete='username' required></label>" +
       "<label>Password<input name='password' type='password' autocomplete='current-password' required></label>" +
@@ -982,7 +997,7 @@
     add(hero, h("div", "eyebrow", "English for Computing · Week " + L.week + " · Lecture " + L.code),
       h("h1", null, L.title), h("p", "intro", L.intro));
     var facts = h("ul", "facts",
-      "<li>" + svg("list") + L.scenes.length + " sections</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + L.quiz.length + "-question quiz</li>");
+      "<li>" + svg("list") + L.scenes.length + " sections</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + L.quiz.length + "-question quiz</li><li class='ref-li' title='Your reader reference'><span class='ref-code'></span></li>");
     add(hero, facts);
     var cta = h("div", "cta");
     var start = h("a", "btn", "Start the lecture"); start.href = "#s1"; start.id = "startBtn";
@@ -1018,7 +1033,7 @@
       var mark = button("mark", ""); mark.dataset.i = i;
       var nextI = i + 1 < L.scenes.length ? "#s" + (i + 2) : "#quiz";
       var cont = h("a", "next", (i + 1 < L.scenes.length ? "Next section" : "Final quiz") + svg("arrow")); cont.href = nextI; cont.dataset.next = i;
-      add(end, mark, cont);
+      add(end, mark, h("span", "ref-code"), cont);
       add(sec, end);
       add(main, sec);
     });
@@ -1573,7 +1588,13 @@
   if (TRACE) tracer();
   else if (ACC && ACC.mark) {
     if (ACC.mark()) setMarks(ACC.mark());
-    window.addEventListener("forlab:mark", function () { setMarks(ACC.mark()); });
+    paintRef();
+    window.addEventListener("forlab:mark", function () { setMarks(ACC.mark()); paintRef(); });
+  }
+  /* the reader's short reference, shown quietly in the lecture facts and at the end of each section */
+  function paintRef() {
+    var ref = ACC.ref ? ACC.ref() : null;
+    Array.prototype.forEach.call(app.querySelectorAll(".ref-code"), function (e) { e.textContent = ref ? "Ref. " + ref : ""; });
   }
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");

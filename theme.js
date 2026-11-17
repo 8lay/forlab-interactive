@@ -166,12 +166,12 @@
     "html[data-themed][data-page=lesson] .word{background:#fff;color:#122033}" +
     "html[data-themed][data-page=lesson] .next{background:var(--t-accent);color:var(--t-on-accent)}" +
     /* messages dashboard */
-    "html[data-themed][data-page=messages]{--surface:var(--t-surface);--accent:var(--t-accent)}" +
-    "html[data-themed][data-page=messages] .panel,html[data-themed][data-page=messages] .message{backdrop-filter:none;-webkit-backdrop-filter:none}" +
-    "html[data-themed][data-page=messages] input:not([type=checkbox]){background:var(--t-sunk);color:var(--t-text)}" +
-    "html[data-themed][data-page=messages] button{background:var(--t-accent);color:var(--t-on-accent)}" +
-    "html[data-themed][data-page=messages] .delete-button{background:var(--t-bad-soft);color:var(--t-bad)}" +
-    "html[data-themed][data-page=messages] .cancel-button{background:var(--t-sunk);color:var(--t-text)}";
+    "html[data-themed][data-page=admin]{--surface:var(--t-surface);--accent:var(--t-accent)}" +
+    "html[data-themed][data-page=admin] .panel,html[data-themed][data-page=admin] .message{backdrop-filter:none;-webkit-backdrop-filter:none}" +
+    "html[data-themed][data-page=admin] input:not([type=checkbox]){background:var(--t-sunk);color:var(--t-text)}" +
+    "html[data-themed][data-page=admin] button{background:var(--t-accent);color:var(--t-on-accent)}" +
+    "html[data-themed][data-page=admin] .delete-button{background:var(--t-bad-soft);color:var(--t-bad)}" +
+    "html[data-themed][data-page=admin] .cancel-button{background:var(--t-sunk);color:var(--t-text)}";
 
   var pref = read();
   apply(pref);
@@ -265,6 +265,13 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, json: j || {} }; }); });
   }
   function setNote(text) { note = text; if (ui) ui.account(); }
+  /* the message for a refused sign-in or sign-up, when the owner or the guard has blocked it */
+  function blockMessage(j) {
+    var when = j.permanent || !j.until ? "" : new Date(+j.until).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    if (j.accountBlocked) return j.permanent ? "This account has been blocked permanently." : "This account is blocked until " + when + ".";
+    if (j.banned) return j.permanent ? "Your network has been blocked from Forlab. You can't sign in or create an account from it." : "You can't sign in or create an account from this network until " + when + ".";
+    return null;
+  }
 
   function localKey(subject, key) { return "forlab:" + subject + ":" + (key === "last" ? "last" : key + ":state"); }
   function localProgress(subject) {
@@ -425,9 +432,9 @@
   }
   function saveSession() { sharedSet(SESSION, session ? JSON.stringify(session) : null); if (session) sharedSet(LEFT, null); }
   function leave() { var who = session ? session.username.toLowerCase() : ""; session = null; remote = null; pending = null; if (who) sharedSet(LEFT, who); saveSession(); }
-  function expire() {
+  function expire(why) {
     session = null; remote = null; pending = null; saveSession();
-    setNote("Your session has ended. Please sign in again.");
+    setNote(why || "Your session has ended. Please sign in again.");
     fire("forlab:account");
   }
 
@@ -438,8 +445,8 @@
       var body = { username: username, password: password };
       if (kind === "register") body.data = { prefs: collectPrefs() };
       return request("POST", "/api/account/" + kind, body).then(function (r) {
-        if (!r.ok) throw new Error(r.json.error || "Something went wrong. Please try again.");
-        session = { token: r.json.token, username: r.json.username, mark: r.json.mark || (session && session.mark) || null };
+        if (!r.ok) throw new Error(blockMessage(r.json) || r.json.error || "Something went wrong. Please try again.");
+        session = { token: r.json.token, username: r.json.username, mark: r.json.mark || (session && session.mark) || null, ref: r.json.ref || (session && session.ref) || null };
         saveSession();
         var wiped = reconcileOwner();
         note = "Signed in";
@@ -461,7 +468,7 @@
     changePassword: function (current, next) {
       return request("POST", "/api/account/password", { currentPassword: current, newPassword: next }).then(function (r) {
         if (!r.ok) throw new Error(r.json.error || "Could not change the password.");
-        session = { token: r.json.token, username: r.json.username, mark: r.json.mark || (session && session.mark) || null };
+        session = { token: r.json.token, username: r.json.username, mark: r.json.mark || (session && session.mark) || null, ref: r.json.ref || (session && session.ref) || null };
         saveSession();
         setNote("Password changed. Other devices have been signed out.");
       });
@@ -483,6 +490,8 @@
     user: account.user,
     /* the signed-in user's seed for the hidden marks in lecture text, or null */
     mark: function () { return session && typeof session.mark === "string" ? session.mark : null; },
+    /* the signed-in user's short reference, shown on the lecture pages */
+    ref: function () { return session && typeof session.ref === "string" ? session.ref : null; },
     /* page preferences that should follow the user, e.g. switches in the lecture sidebar */
     getPref: function (key, fallback) { return Object.prototype.hasOwnProperty.call(pagePrefs, key) ? pagePrefs[key] : fallback; },
     setPref: function (key, value) { pagePrefs[key] = value; lsSet(PAGES, JSON.stringify(pagePrefs)); enqueue({ prefs: collectPrefs() }); },
@@ -496,10 +505,11 @@
     request("GET", "/api/account").then(function (r) {
       if (r.ok) {
         session.username = r.json.username; note = "All changes saved";
-        if (r.json.mark && session.mark !== r.json.mark) { session.mark = r.json.mark; saveSession(); fire("forlab:mark"); }
+        if ((r.json.mark && session.mark !== r.json.mark) || (r.json.ref && session.ref !== r.json.ref)) { session.mark = r.json.mark || session.mark; session.ref = r.json.ref || session.ref; saveSession(); fire("forlab:mark"); }
         adopt(r.json.data);
       }
       else if (r.status === 401) expire();
+      else if (r.status === 403 && r.json && r.json.accountBlocked) expire(blockMessage(r.json));
       else setNote("Could not reach the server. Working from this browser's copy.");
     }).catch(function () { setNote("Could not reach the server. Working from this browser's copy."); });
   }
@@ -669,7 +679,7 @@
     /* the header entry: "Sign in", or the user's name once signed in; it opens this panel */
     var entry = null;
     (function () {
-      if (root.getAttribute("data-page") === "messages") return;
+      if (root.getAttribute("data-page") === "admin") return;
       var bar = document.querySelector(".bar-in"), nav = document.querySelector(".nav-inner"), plain = document.querySelector("body > .wrap > header, body > header");
       var where = bar || nav || plain;
       if (!where) return;
@@ -767,7 +777,7 @@
      out of its reach. A faint watermark with the signed-in username makes any screenshot traceable instead.
      The messages page (the owner's inbox) and accounts named in GUARD_EXEMPT_USERS are left alone. */
   (function guard() {
-    if (window.FORLAB_GUARD === false || root.getAttribute("data-page") === "messages") return;
+    if (window.FORLAB_GUARD === false || root.getAttribute("data-page") === "admin") return;
     var BAN = "forlab_ban", LOCAL = "forlab_strikes", LIMIT = 3;
     var LADDER = [15, 60, 360, 1440, 10080]; /* minutes, for when the API cannot be reached */
     var exempt = false, lastStrike = 0, banUntil = 0, warnHost = null, banEl = null, tick = null;
@@ -799,9 +809,12 @@
     }
 
     /* ---- the block screen */
-    function showBan(until) {
-      banUntil = until;
-      sharedSet(BAN, String(until));
+    /* info: { permanent, reason } where reason is "strikes" (shortcut attempts) or "admin" (blocked by the owner) */
+    function showBan(until, info) {
+      info = info || {};
+      var permanent = !!info.permanent, byOwner = permanent || info.reason === "admin";
+      banUntil = permanent ? Infinity : until;
+      sharedSet(BAN, JSON.stringify({ u: permanent ? 0 : until, p: permanent, a: byOwner }));
       hideWarning();
       root.classList.add("fl-banned");
       if (!banEl) {
@@ -809,25 +822,23 @@
         banEl.id = "forlab-ban";
         banEl.setAttribute("role", "alertdialog");
         banEl.setAttribute("aria-labelledby", "fl-ban-t");
-        banEl.innerHTML = "<div class='b'><div class='ic' aria-hidden='true'><svg viewBox='0 0 24 24' width='26' height='26' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round'><circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/></svg></div>" +
-          "<h1 id='fl-ban-t'>Access paused</h1>" +
-          "<p>Developer tools, saving, printing and screenshots are not allowed on Forlab, and too many attempts came from your network.</p>" +
-          "<div class='t' aria-live='off'></div>" +
-          "<p>The page opens again when the timer ends. Each further block lasts longer.</p></div>";
         root.appendChild(banEl);
       }
-      var t = banEl.querySelector(".t");
+      banEl.innerHTML = "<div class='b'><div class='ic' aria-hidden='true'><svg viewBox='0 0 24 24' width='26' height='26' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round'><circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/></svg></div>" +
+        (byOwner
+          ? "<h1 id='fl-ban-t'>Access blocked</h1><p>Access to Forlab from your network has been blocked" + (permanent ? " permanently" : "") + " by the site owner.</p>"
+          : "<h1 id='fl-ban-t'>Access paused</h1><p>Developer tools, saving, printing and screenshots are not allowed on Forlab, and too many attempts came from your network.</p>") +
+        (permanent ? "" : "<div class='t' aria-live='off'></div><p>The page opens again when the timer ends." + (byOwner ? "" : " Each further block lasts longer.") + "</p>") + "</div>";
       clearInterval(tick);
-      (function step() {
+      if (permanent) return;
+      var t = banEl.querySelector(".t");
+      var step = function () {
         var left = banUntil - now();
         if (left <= 0) { clearInterval(tick); liftBan(); check(); return; }
         t.textContent = clock(left);
-      })();
-      tick = setInterval(function () {
-        var left = banUntil - now();
-        if (left <= 0) { clearInterval(tick); liftBan(); check(); return; }
-        t.textContent = clock(left);
-      }, 1000);
+      };
+      step();
+      tick = setInterval(step, 1000);
     }
     function liftBan() {
       banUntil = 0;
@@ -867,7 +878,7 @@
       if (!j || typeof j !== "object") return false;
       if (exempt !== !!j.exempt) { exempt = !!j.exempt; drawMark(); }
       if (j.available === false) return false;
-      if (j.banned && +j.until > now()) showBan(+j.until);
+      if (j.banned && (j.permanent || +j.until > now())) showBan(+j.until, j);
       else if (banUntil) liftBan();
       return true;
     }
@@ -890,7 +901,7 @@
       lastStrike = t;
       request("POST", "/api/guard/strike", { kind: kind }).then(function (r) {
         if (r.ok && apply(r.json)) { if (!r.json.banned && !r.json.exempt) warn(+r.json.strikes || 1, +r.json.next || 9e5); return; }
-        if (r.status === 403 && r.json && r.json.banned) { showBan(+r.json.until); return; }
+        if (r.status === 403 && r.json && r.json.banned) { showBan(+r.json.until, r.json); return; }
         throw new Error("unavailable");
       }).catch(function () {
         var l = localStrike();
@@ -900,7 +911,7 @@
     function check() {
       request("GET", "/api/guard/status").then(function (r) {
         if (r.ok) apply(r.json);
-        else if (r.status === 403 && r.json && r.json.banned) showBan(+r.json.until);
+        else if (r.status === 403 && r.json && r.json.banned) showBan(+r.json.until, r.json);
       }).catch(function () { /* offline: keep whatever was cached */ });
     }
 
@@ -956,8 +967,11 @@
     window.addEventListener("forlab:account", function () { drawMark(); check(); });
 
     /* a block saved earlier covers the page at once; the API then confirms or lifts it */
-    var cached = +sharedGet(BAN) || 0;
-    if (cached > now()) showBan(cached); else if (cached) sharedSet(BAN, null);
+    var cached = null;
+    try { cached = JSON.parse(sharedGet(BAN) || "null"); } catch (e) { cached = null; }
+    if (typeof cached === "number") cached = { u: cached };
+    if (cached && (cached.p || +cached.u > now())) showBan(+cached.u, { permanent: !!cached.p, reason: cached.a ? "admin" : "strikes" });
+    else if (cached) sharedSet(BAN, null);
     drawMark();
     check();
   })();

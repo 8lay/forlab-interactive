@@ -636,3 +636,6 @@ body.voice-on .voice-target { outline:2px dashed var(--accent); outline-offset:3
 .trace-row { display:flex; gap:8px; flex-wrap:wrap; }
 ::highlight(trace-pick) { background-color:rgba(37,99,235,.55); }
 ::highlight(trace-mark) { background-color:rgba(220,38,38,.55); }
+.ref-code { font:500 .7rem/1 var(--mono); letter-spacing:.04em; color:var(--muted); opacity:.75; white-space:nowrap; }
+.ref-code:empty, .ref-li:has(.ref-code:empty) { display:none; }
+.sec-end .ref-code { margin:0 auto; }
