@@ -97,7 +97,9 @@
 
   /* ---- one sentence becomes another; the words that change light up (1.1 audience, 3.3 passive) */
   B.morph = function (b) {
-    var w = h("div", "morph rv"), k = 0, side = 0;
+    var w = h("div", "morph rv" + (b.skin === "screens" ? " mo-screens" : "")), k = 0, side = 0;
+    /* skin "screens": the text sits on the screen each audience sees (b.frames: a title for each side) */
+    var frame = b.skin === "screens" ? h("div", "mo-frame") : null, fbar = frame ? h("div", "mo-fbar") : null, fbtn = frame ? h("div", "mo-fbtn") : null;
     var head = h("div", "mo-head"), text = h("p", "mo-text"), note = h("p", "mo-note");
     text.setAttribute("aria-live", "polite");
     var sw = button("mo-switch", "");
@@ -113,17 +115,26 @@
       return keep;
     }
     function draw(animate) {
-      var pr = b.pairs[k], from = pr.texts[1 - side], to = pr.texts[side], keep = changed(from, to), n = 0;
+      var pr = b.pairs[k], from = pr.texts[1 - side], to = pr.texts[side], keep = animate ? changed(from, to) : null, n = 0;
+      /* before the first switch nothing has changed yet: no highlights */
+      if (!keep) { keep = {}; to.split(/\s+/).forEach(function (_, j) { keep[j] = true; }); }
       text.innerHTML = to.split(/\s+/).map(function (wd, j) { return keep[j] ? esc(wd) : "<mark class='mo-chg' style='--d:" + (n++ * 40) + "ms'>" + esc(wd) + "</mark>"; }).join(" ");
       if (animate && !reduce) { text.classList.remove("in"); void text.offsetWidth; text.classList.add("in"); }
       note.innerHTML = pr.notes ? pr.notes[side] : "";
       head.innerHTML = "<span class='" + (side === 0 ? "on" : "") + "'>" + b.labels[0] + "</span><span class='" + (side === 1 ? "on" : "") + "'>" + b.labels[1] + "</span>";
       sw.textContent = "Switch to “" + b.labels[1 - side] + "”";
+      if (frame) {
+        frame.className = "mo-frame side-" + side;
+        fbar.innerHTML = "<i></i><i></i><i></i><span>" + ((b.frames || [])[side] || b.labels[side]) + "</span>";
+        fbtn.innerHTML = side === 1 ? "<span class='in-btn yes'>Try again</span>" : "";
+        if (animate && !reduce) { frame.classList.remove("swap"); void frame.offsetWidth; frame.classList.add("swap"); }
+      }
     }
     sw.addEventListener("click", function () { side = 1 - side; draw(true); });
     if (next) next.addEventListener("click", function () { k = (k + 1) % b.pairs.length; side = 0; draw(true); });
     var row = h("div", "mo-row"); add(row, sw); if (next) add(row, next);
-    add(w, head, text, note, row);
+    if (frame) { add(frame, fbar, text, fbtn); add(w, head, frame, note, row); }
+    else add(w, head, text, note, row);
     draw(false);
     return w;
   };

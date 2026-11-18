@@ -117,6 +117,9 @@
       /* the page's own drawings and their captions (the computer case, the word-processor window) are pictures,
          not lecture text, and the search across lectures does not have them either */
       if (el.closest("svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, [hidden], .gui .win, p.cap, .bits, .cv-sum")) return true;
+      /* the animated blocks: only what they show before the reader does anything (the search across lectures has
+         the same), not their hints, their answers or the screens that change as they play */
+      if (el.closest(".sg-n, .sg-fix, .sg-gap, .sg-hint, .so-hint, .so-fb, .xp-mean, .xp-part small, .xp-part em, .xp-tip, .st-stage, .st-rail, .st-nav, .ro-back, .ro-front small, .ro-nav, .ds-out, .ds-key, .li-card, .li-ends, .dk-hint, .dk-win, .dk-say, .in-win, .in-say, .mo-fbar, .mo-fbtn")) return true;
       var why = el.closest(".why");
       if (why && !why.classList.contains("show")) return true;
       return document.body.classList.contains("no-instr") && !!el.closest(".scene.is-extra, .block.is-instr");
@@ -222,7 +225,17 @@
         if (key === "pairs") { var f = v[0] || {}; return f.texts ? collect(f.texts[0], "") + (f.notes ? collect(f.notes[0], "") : "") : collect(v.slice(0, 1), ""); }
         return v.map(function (x) { return collect(x, key); }).join("");
       }
-      if (v && typeof v === "object") return Object.keys(v).map(function (k) { return /^(t|tone|icon|k|color|style|cta|answer|answers|cols|plus|key|why)$/.test(k) ? "" : collect(v[k], k); }).join("");
+      if (v && typeof v === "object") {
+        /* the animated blocks: only what shows before the reader does anything (Find on the page skips the rest) */
+        if (v.word && v.parts) return collect(v.word, "");
+        if (v.role) return collect(v.role, "");
+        if (v.name && (v.say || v.cost || v.means)) return collect(v.name, "");
+        return Object.keys(v).map(function (k) {
+          if (k === "t") return "g" in v ? collect(v[k], k) : "";
+          if (k === "steps" && Array.isArray(v[k]) && v[k].some(function (x) { return x && typeof x === "object"; })) return "";
+          return /^(tone|icon|k|color|style|cta|answer|answers|cols|plus|key|why|wrong|fix|frames|skin|panes|menu|app|start|darkKey|hint|ui|checks|file|from|to|ms)$/.test(k) ? "" : collect(v[k], k);
+        }).join("");
+      }
       return "";
     }
     /* a lecture as searchable sections; `raw` keeps the original case for the snippets */
