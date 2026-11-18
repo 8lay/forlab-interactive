@@ -1,7 +1,9 @@
 /* Forlab lecture engine.
    A lecture page carries only its public details (window.LECTURE_META: code, week, title). The lecture itself is
    fetched from the Forlab API, which gives it only to signed-in readers, and then rendered here.
-   Inline study notes are written in content as [[visible text::note text]]. */
+   Inline study notes are written in content as [[visible text::note text]].
+   This file is built: the code lives in assets/lecture/*.js (one part per feature). Edit a part, then run
+   node tools/build-lecture.mjs from the repository root. */
 (function main() {
   "use strict";
   var L = window.LECTURE || window.LECTURE_META;

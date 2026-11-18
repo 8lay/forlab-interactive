@@ -1,0 +1,191 @@
+  /* ------------------------------------------------------------------ progress, contents, motion */
+  function countUp(el) {
+    var to = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec, 10) || 0, suf = el.dataset.suffix || "";
+    if (reduce) { el.textContent = to.toFixed(dec) + suf; return; }
+    var t0 = null, dur = 1300;
+    function step(t) {
+      if (t0 === null) t0 = t;
+      var p = Math.min((t - t0) / dur, 1);
+      el.textContent = (to * (1 - Math.pow(1 - p, 3))).toFixed(dec) + suf;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function wire() {
+    var body = document.body;
+    var links = document.querySelectorAll(".toc a");
+    var marks = document.querySelectorAll(".sec-end .mark");
+    var el = function (id) { return document.getElementById(id); };
+    var offByHand = {};
+
+    function setSeen(i, on) {
+      if (isSeen(i) === on) return;
+      state.items[sectionKey(i)] = { v: on ? 1 : 0, at: stamp() };
+      save();
+    }
+    function paint(st) {
+      each(links, function (a) { if (a.dataset.i !== "quiz") a.classList.toggle("seen", isSeen(+a.dataset.i)); else a.classList.toggle("seen", st.passed); });
+      each(marks, function (m) {
+        var on = isSeen(+m.dataset.i);
+        m.classList.toggle("on", on);
+        m.setAttribute("aria-pressed", on ? "true" : "false");
+        m.innerHTML = svg("check") + (on ? "Read" : "Mark as read");
+      });
+      var optional = L.scenes.length - st.req;
+      el("pBar").style.transform = "scaleX(" + (st.req ? st.reqSeen / st.req : 0) + ")";
+      el("pSec").textContent = st.reqSeen + " / " + st.req + (optional ? " (+" + optional + " optional)" : "");
+      el("pPrac").textContent = st.pTotal ? st.pOk + " / " + st.pTotal : "none in this lecture";
+      var q = quizRecord();
+      el("pQuiz").textContent = q ? "best " + q.best + " / " + q.total + " · " + q.attempts + (q.attempts === 1 ? " attempt" : " attempts") : "not taken yet";
+      var need = Math.ceil(QUIZ_SIZE * PASS);
+      el("pStatus").className = "pstatus" + (st.done ? " done" : "");
+      el("pBar").parentNode.classList.toggle("done", st.done);
+      el("pStatus").textContent = st.done ? "Lecture completed." : "To complete: read every section and score " + need + " or more in the quiz.";
+    }
+    onProgress = paint;
+    var paintSeen = function () { paint(stats()); };
+    each(marks, function (m) {
+      m.addEventListener("click", function () { var i = +m.dataset.i, on = !isSeen(i); if (!on) offByHand[i] = true; setSeen(i, on); });
+    });
+    each(document.querySelectorAll(".sec-end .next"), function (a) {
+      a.addEventListener("click", function () { var i = +a.dataset.next; if (!offByHand[i]) setSeen(i, true); });
+    });
+    function setNow(key) {
+      each(links, function (a) { var on = a.dataset.i === String(key); a.classList.toggle("now", on); if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+    }
+
+    /* reveal on scroll */
+    var targets = document.querySelectorAll(".rv, [data-inview], .big[data-to]");
+    function fire(el) {
+      el.classList.add("in");
+      if (el.dataset.to != null && !el.dataset.done) { el.dataset.done = "1"; countUp(el); }
+      if (el.dataset.inview === "play" && el._play && !el.dataset.done) { el.dataset.done = "1"; el._play(); }
+    }
+    if (!("IntersectionObserver" in window)) { each(targets, fire); }
+    else {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { fire(en.target); io.unobserve(en.target); } });
+      }, { rootMargin: "0px 0px -6% 0px", threshold: 0.05 });
+      each(targets, function (t) { io.observe(t); });
+
+      /* which section is being read */
+      var spy = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          var id = en.target.id;
+          /* a section address in the bar ("#s2" from a link) follows the reader, so a refresh or a copied
+             link opens the section being read now, not the one the link pointed at */
+          if (/^#(s\d+|quiz)$/.test(location.hash) && location.hash !== "#" + id && history.replaceState) {
+            try { history.replaceState(history.state, "", location.pathname + location.search + "#" + id); } catch (err) { /* not allowed here */ }
+          }
+          if (id === "quiz") { setNow("quiz"); return; }
+          var i = +en.target.dataset.i;
+          setNow(i);
+          current = i;
+          if (state.last !== i) { state.last = i; save(); }
+          tryMark(i);
+        });
+      }, { rootMargin: "-40% 0px -55% 0px" });
+      each(document.querySelectorAll(".scene, .quiz-sec"), function (s) { spy.observe(s); });
+
+      /* A section counts as read once its end has been on screen and the reader has spent a few seconds in it.
+         Scrolling straight past does not count; the button at the end of each section overrides either way. */
+      var endSeen = {}, dwell = {}, current = -1, DWELL = 5;
+      var tryMark = function (i) { if (endSeen[i] && (dwell[i] || 0) >= DWELL && !offByHand[i] && !isSeen(i)) setSeen(i, true); };
+      var ends = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { var i = +en.target.querySelector(".mark").dataset.i; endSeen[i] = true; tryMark(i); } });
+      });
+      each(document.querySelectorAll(".sec-end"), function (e) { ends.observe(e); });
+      setInterval(function () {
+        if (document.hidden || current < 0) return;
+        dwell[current] = (dwell[current] || 0) + 1;
+        tryMark(current);
+      }, 1000);
+    }
+
+    /* reading progress */
+    var prog = document.getElementById("prog"), ticking = false;
+    function upd() {
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      prog.style.transform = "scaleX(" + (max > 0 ? Math.min(window.scrollY / max, 1) : 0) + ")";
+      ticking = false;
+    }
+    window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+    upd();
+
+    /* contents drawer (small screens) */
+    var menuBtn = document.getElementById("menuBtn");
+    function menu(open) { body.classList.toggle("menu-open", open); menuBtn.setAttribute("aria-expanded", open ? "true" : "false"); }
+    menuBtn.addEventListener("click", function () { menu(!body.classList.contains("menu-open")); });
+    document.querySelector(".scrim").addEventListener("click", function () { menu(false); });
+    each(links, function (a) { a.addEventListener("click", function () { menu(false); }); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") menu(false); });
+
+    /* switches: preferences that follow a signed-in user (theme.js keeps and syncs them) */
+    function prefAll() {
+      var account = window.ForlabAccount;
+      var saved = (account && account.getPref("lecture", null)) || store.get("forlab:efc:prefs", null);
+      return saved || { instructions: !store.get("forlab:efc:focus", false), notes: store.get("forlab:efc:notes", true) !== false };
+    }
+    function prefSet(key, value) {
+      var all = prefAll();
+      all[key] = value;
+      store.set("forlab:efc:prefs", all);
+      if (window.ForlabAccount) window.ForlabAccount.setPref("lecture", all);
+    }
+    var instrSw = el("instrSw"), notesSw = el("notesSw");
+    function applyPrefs() {
+      var p = prefAll();
+      instrSw.checked = p.instructions !== false;
+      notesSw.checked = p.notes !== false;
+      body.classList.toggle("no-instr", !instrSw.checked);
+      body.classList.toggle("notes-off", !notesSw.checked);
+      paintSeen();
+    }
+    instrSw.addEventListener("change", function () { prefSet("instructions", instrSw.checked); applyPrefs(); });
+    notesSw.addEventListener("change", function () { prefSet("notes", notesSw.checked); applyPrefs(); });
+    applyPrefs();
+    window.addEventListener("forlab:prefs", applyPrefs);
+    /* progress arrived from the account, or was cleared because the user changed */
+    window.addEventListener("forlab:progress", function () { state = load(); paintSeen(); });
+
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      ask({ title: "Reset Lecture " + L.code + "?", message: "Your reading, practice and quiz progress for this lecture will be cleared.", confirmLabel: "Reset lecture", danger: true }).then(function (yes) {
+        if (!yes) return;
+        /* a dated reset, so it also clears what the user's other devices hold */
+        state = { items: {}, resetAt: Date.now(), last: 0 };
+        save();
+      });
+    });
+
+    /* resume where the reader stopped */
+    var startBtn = document.getElementById("startBtn");
+    if (state.last > 0 && !location.hash) {
+      startBtn.textContent = "Continue at section " + (state.last + 1);
+      startBtn.href = "#s" + (state.last + 1);
+    }
+    paintSeen();
+  }
+
+  build();
+  popovers();
+  wire();
+  finder();
+  if (TRACE) tracer();
+  else if (ACC && ACC.mark) {
+    if (ACC.mark()) setMarks(ACC.mark());
+    paintRef();
+    window.addEventListener("forlab:mark", function () { setMarks(ACC.mark()); paintRef(); });
+  }
+  /* the reader's short reference, shown quietly in the lecture facts and at the end of each section */
+  function paintRef() {
+    var ref = ACC.ref ? ACC.ref() : null;
+    Array.prototype.forEach.call(app.querySelectorAll(".ref-code"), function (e) { e.textContent = ref ? "Ref. " + ref : ""; });
+  }
+  /* the reader's tools (notes, voice) work on the finished page */
+  var tools = document.createElement("script");
+  tools.src = "../assets/tools.js";
+  document.body.appendChild(tools);
+  var loader = document.getElementById("loader");
+  if (loader) loader.classList.add("is-hidden");

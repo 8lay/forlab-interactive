@@ -1,0 +1,210 @@
+  /* ------------------------------------------------------------------ page */
+  var visible = function () { return L.scenes.map(function (s, i) { return i; }).filter(function (i) { return !(document.body.classList.contains("no-instr") && L.scenes[i].extra); }); };
+
+  /* marks content that is not in the lecture slides (it comes from the study guide) */
+  function plusTag() { return "<span class='plus-tag'>" + svg("plus") + "Extra · not in the slides</span>"; }
+
+  /* ------------------------------------------------------------------ the owner's trace tool
+     Click, on this page, each gap that looks wider in the leaked screenshot; the accounts whose marks match
+     every click are listed. "Show marks" puts one account's marks on the page and highlights them. */
+  function tracer() {
+    var users = traceData.users, picks = [], targets = markTargets();
+    var hl = window.CSS && CSS.highlights && window.Highlight ? CSS.highlights : null;
+    var panel = h("aside", "trace");
+    panel.setAttribute("aria-label", "Trace a screenshot");
+    panel.innerHTML = "<div class='trace-head'><b>Trace a screenshot</b><button type='button' class='trace-x' data-t='min' aria-label='Minimise'>–</button></div>" +
+      "<div class='trace-body'><p>In the screenshot, find a gap between two words that is a little wider than the gaps around it; most paragraphs have one. Click the same gap on this page. Each gap you add narrows the list.</p>" +
+      "<ol class='trace-picks'></ol><p class='trace-count' aria-live='polite'></p><ul class='trace-list'></ul>" +
+      "<label class='trace-show'>Show one account's marks<select><option value=''>None</option>" +
+      users.map(function (u) { return "<option value='" + esc(u.mark) + "'>" + esc(u.username) + "</option>"; }).join("") + "</select></label>" +
+      "<div class='trace-row'><button type='button' class='btn sm ghost' data-t='clear'>Clear clicks</button><button type='button' class='btn sm ghost' data-t='out'>Close the tool</button></div></div>";
+    document.body.appendChild(panel);
+    function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;").replace(/"/g, "&quot;"); }
+    function rangeAt(g, pos) { var t = nodeAt(g, pos); if (!t) return null; var r = document.createRange(); r.setStart(t.n, t.o); r.setEnd(t.n, t.o + 1); return r; }
+    function paintPicks() {
+      if (!hl) return;
+      var rs = [];
+      picks.forEach(function (p) { var g = gapsOf(targets[p.idx]); var r = rangeAt(g, g.list[p.gap]); if (r) rs.push(r); });
+      hl.set("trace-pick", new Highlight(...rs));
+    }
+    function draw() {
+      panel.querySelector(".trace-picks").innerHTML = picks.map(function (p, i) {
+        return "<li><span>§" + p.sec + " · …" + esc(p.label) + "…</span><button type='button' data-rm='" + i + "' aria-label='Remove'>×</button></li>";
+      }).join("");
+      var match = users.filter(function (u) { return picks.every(function (p) { return gapIndex(u.mark, p.idx, p.count) === p.gap; }); });
+      panel.querySelector(".trace-count").textContent = !picks.length ? users.length + " accounts. Click a wide gap to start." :
+        match.length === 1 ? "One account matches." : match.length + " of " + users.length + " accounts match.";
+      panel.querySelector(".trace-list").innerHTML = picks.length && match.length <= 25 ? match.map(function (u) { return "<li>" + esc(u.username) + "</li>"; }).join("") : "";
+      paintPicks();
+    }
+    var caret = function (x, y) {
+      if (document.caretRangeFromPoint) { var r = document.caretRangeFromPoint(x, y); return r ? { n: r.startContainer, o: r.startOffset } : null; }
+      if (document.caretPositionFromPoint) { var c = document.caretPositionFromPoint(x, y); return c ? { n: c.offsetNode, o: c.offset } : null; }
+      return null;
+    };
+    app.addEventListener("click", function (ev) {
+      var at = caret(ev.clientX, ev.clientY);
+      if (!at || at.n.nodeType !== 3) return;
+      var idx = -1;
+      for (var i = 0; i < targets.length; i++) if (targets[i].contains(at.n)) idx = i;
+      if (idx === -1) return;
+      var g = gapsOf(targets[idx]);
+      if (g.list.length < MIN_GAPS) return;
+      var base = -1;
+      g.nodes.forEach(function (x) { if (x.n === at.n) base = x.at; });
+      if (base === -1) return;
+      var pos = base + at.o, best = 0;
+      g.list.forEach(function (q, k) { if (Math.abs(q - pos) < Math.abs(g.list[best] - pos)) best = k; });
+      if (Math.abs(g.list[best] - pos) > 2) return; /* not near a gap */
+      ev.preventDefault();
+      ev.stopPropagation();
+      var q = g.list[best], from = g.full.lastIndexOf(" ", q - 1), to = g.full.indexOf(" ", q + 1);
+      var label = g.full.slice(from + 1, to === -1 ? undefined : to).replace(/\s/, " ⟷ ");
+      var scene = targets[idx].closest(".scene");
+      picks = picks.filter(function (p) { return p.idx !== idx; });
+      picks.push({ idx: idx, gap: best, count: g.list.length, label: label, sec: scene ? +scene.dataset.i + 1 : "?" });
+      draw();
+    }, true);
+    panel.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button");
+      if (!b) return;
+      if (b.dataset.rm) { picks.splice(+b.dataset.rm, 1); draw(); }
+      else if (b.dataset.t === "clear") { picks = []; draw(); }
+      else if (b.dataset.t === "out") { sessionStorage.removeItem(TRACE_KEY); location.href = location.pathname; }
+      else if (b.dataset.t === "min") { panel.classList.toggle("is-min"); }
+    });
+    panel.querySelector("select").addEventListener("change", function () {
+      var on = setMarks(this.value || null);
+      if (hl) {
+        var rs = [];
+        on.forEach(function (m) { var r = rangeAt(m.g, m.pos); if (r) rs.push(r); });
+        hl.set("trace-mark", new Highlight(...rs));
+      }
+      paintPicks();
+    });
+    draw();
+  }
+
+  function build() {
+    document.title = "Lecture " + L.code + ": " + L.short + " — Forlab";
+    /* replace the "Opening the lecture…" card, keeping the account button the site placed in its top bar */
+    var keep = document.getElementById("forlab-account");
+    app.innerHTML = "";
+
+    var bar = h("header", "bar");
+    bar.innerHTML = "<div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>English for Computing</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<button class='bar-btn' id='findBtn' type='button' aria-expanded='false' aria-controls='findBox' title='Find in this lecture ( / )'>" + svg("search") + "<span class='hide-s'>Find</span></button>" +
+      "<button class='bar-btn' id='menuBtn' type='button' aria-expanded='false' aria-controls='side'>" + svg("menu") + "Contents</button>" +
+      "<a class='bar-btn hide-s' href='../'>All lectures</a></div><div class='bar-progress'><span id='prog'></span></div>";
+    add(app, bar);
+    if (keep) bar.querySelector(".bar-in").appendChild(keep);
+
+    var shell = h("div", "shell");
+    var side = h("aside", "side"); side.id = "side"; side.setAttribute("aria-label", "Lecture contents");
+    var back = h("a", "side-back", "← All lectures"); back.href = "../";
+    add(side, back, h("h2", null, "In this lecture"));
+    var toc = h("ol", "toc");
+    L.scenes.forEach(function (s, i) {
+      var li = h("li", s.extra ? "is-extra" : null);
+      var a = h("a", null, "<span class='tn'><span>" + pad(i + 1) + "</span></span><span>" + (s.nav || s.title) + "</span>");
+      a.href = "#s" + (i + 1); a.dataset.i = i;
+      add(li, a); add(toc, li);
+    });
+    var tq = h("li", "tq"); var tqa = h("a", null, "<span class='tn'><span>★</span></span><span>Final quiz</span>"); tqa.href = "#quiz"; tqa.dataset.i = "quiz";
+    add(tq, tqa); add(toc, tq);
+    add(side, toc);
+
+    var tools = h("div", "side-tools");
+    var sw = h("label", "switch", "<input type='checkbox' id='instrSw' checked><span class='tr'></span><span><b>Show lecture instructions</b>Class activities and the “What to do” steps from the slides. Turn off to keep only the material to revise.</span>");
+    add(tools, sw);
+    var sw2 = h("label", "switch", "<input type='checkbox' id='notesSw' checked><span class='tr'></span><span><b>Study notes</b>Highlight words that carry a note.</span>");
+    add(tools, sw2);
+    add(side, tools);
+    var panel = h("div", "prog-panel",
+      "<h2>Your progress</h2><div class='pbar' aria-hidden='true'><span id='pBar'></span></div>" +
+      "<dl><dt>Sections</dt><dd id='pSec'></dd><dt>Practice</dt><dd id='pPrac'></dd><dt>Quiz</dt><dd id='pQuiz'></dd></dl>" +
+      "<p id='pStatus' class='pstatus'></p><button type='button' id='resetBtn'>Reset this lecture</button>");
+    add(side, panel);
+
+    var main = h("main");
+    main.id = "main";
+    var hero = h("section", "hero");
+    var mins = Math.max(10, Math.round(L.scenes.length * 2.2 / 5) * 5);
+    add(hero, h("div", "eyebrow", "English for Computing · Week " + L.week + " · Lecture " + L.code),
+      h("h1", null, L.title), h("p", "intro", L.intro));
+    var facts = h("ul", "facts",
+      "<li>" + svg("list") + L.scenes.length + " sections</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + QUIZ_SIZE + "-question quiz</li><li class='ref-li' title='Your reader reference'><span class='ref-code'></span></li>");
+    add(hero, facts);
+    var cta = h("div", "cta");
+    var start = h("a", "btn", "Start the lecture"); start.href = "#s1"; start.id = "startBtn";
+    var toQuiz = h("a", "btn ghost", "Go to the quiz"); toQuiz.href = "#quiz";
+    add(cta, start, toQuiz);
+    add(hero, cta);
+
+    var out = h("div", "outcomes rv");
+    add(out, h("h2", null, "By the end, you will be able to"));
+    var ol = h("ol");
+    L.outcomes.forEach(function (o) { add(ol, h("li", null, "<span>" + o + "</span>")); });
+    add(out, ol);
+    add(hero, out);
+    if (L.guide) add(hero, h("div", "legend-note rv", svg("pencil") + "<span>Words marked <span class='mn' tabindex='0' role='button' data-note='Like this. Notes come from the Quiz 1 study guide: extra explanations, Arabic meanings and memory tricks.'>like this</span> carry a note from the study guide. Hover over them, tap them, or focus them with the keyboard.</span>"));
+    if (L.guide) add(hero, h("div", "legend-plus rv", plusTag() + "<span>marks material that the study guide adds to the lecture slides.</span>"));
+    add(main, hero);
+
+    L.scenes.forEach(function (s, i) {
+      var sec = h("section", "scene" + (s.extra ? " is-extra" : ""));
+      sec.id = "s" + (i + 1); sec.dataset.i = i;
+      var top = h("div", "scene-top rv", "<span class='scene-num'>" + pad(i + 1) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
+        (s.extra ? "<span class='tag-extra'>Optional</span>" : ""));
+      add(sec, top, h("h2", "rv", s.title));
+      s.blocks.forEach(function (b, j) {
+        if (!B[b.t]) throw new Error("Unknown block type: " + b.t);
+        var wrap = h("div", "block" + (b.plus ? " is-plus" : "") + (b.t === "callout" && b.tone === "todo" ? " is-instr" : ""));
+        if (b.plus) wrap.insertAdjacentHTML("beforeend", plusTag());
+        CTX = i + "." + j;
+        /* a kind of block this version of the engine does not know is skipped, never fatal */
+        if (B[b.t]) add(wrap, B[b.t](b));
+        add(sec, wrap);
+      });
+      var end = h("div", "sec-end");
+      var mark = button("mark", ""); mark.dataset.i = i;
+      var nextI = i + 1 < L.scenes.length ? "#s" + (i + 2) : "#quiz";
+      var cont = h("a", "next", (i + 1 < L.scenes.length ? "Next section" : "Final quiz") + svg("arrow")); cont.href = nextI; cont.dataset.next = i;
+      add(end, mark, h("span", "ref-code"), cont);
+      add(sec, end);
+      add(main, sec);
+    });
+
+    add(main, quiz());
+
+    /* the extra quiz: a game for this lecture, on its own page */
+    /* only the Play button opens the game; the card itself is not a link */
+    var game = h("section", "xq-entry", "<div><p class='k'>Game mode · Extra quiz</p><h2>Think you have mastered it?</h2>" +
+      "<p>Five rounds from easy to extreme: quick questions, spot the error, a crossword, a sorting game and a final round of precise questions. Your mark appears when you hand in.</p>" +
+      "<div class='dots' aria-hidden='true'><i></i><i></i><i></i><i></i><i></i></div></div><a class='play' href='extra-quiz/'>Play ▸</a>");
+    game.setAttribute("aria-label", "Extra quiz");
+    add(main, game);
+
+    if (L.refs) {
+      var refs = h("details", "refs");
+      var ul = h("ul");
+      L.refs.forEach(function (r) { add(ul, h("li", null, r)); });
+      add(refs, h("summary", null, "References used in this lecture"), ul);
+      if (L.refsNote) add(refs, h("p", null, "<i>" + L.refsNote + "</i>"));
+      add(main, refs);
+    }
+
+    var pager = h("nav", "pager");
+    pager.setAttribute("aria-label", "Other lectures");
+    var p = h("a", "btn ghost", L.prev ? "← " + L.prev.label : "← All lectures"); p.href = L.prev ? L.prev.href : "../";
+    var n = h("a", "btn ghost", L.next ? L.next.label + " →" : "All lectures →"); n.href = L.next ? L.next.href : "../";
+    add(pager, p, n);
+    /* the copyright line under every lecture */
+    var rights = h("p", "rights", "© " + new Date().getFullYear() + " Forlab. All rights reserved. The lecture texts, questions, notes and design may not be copied, republished or shared without permission.");
+    add(main, pager, rights);
+
+    add(shell, side, main);
+    add(app, shell, h("div", "scrim"));
+  }
+

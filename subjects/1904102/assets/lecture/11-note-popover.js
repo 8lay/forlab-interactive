@@ -1,0 +1,62 @@
+  /* ------------------------------------------------------------------ study-note popover */
+  function popovers() {
+    var pop = h("div", "pop"); pop.id = "pop"; pop.setAttribute("role", "tooltip");
+    document.body.appendChild(pop);
+    var cur = null, hideT = null;
+    function place(el) {
+      var r = el.getBoundingClientRect();
+      var pw = pop.offsetWidth, ph = pop.offsetHeight;
+      var x = Math.max(12, Math.min(r.left + r.width / 2 - pw / 2, document.documentElement.clientWidth - pw - 12));
+      var above = r.top - ph - 12 > 60;
+      pop.classList.toggle("below", !above);
+      pop.style.left = (x + window.scrollX) + "px";
+      pop.style.top = ((above ? r.top - ph - 10 : r.bottom + 10) + window.scrollY) + "px";
+      pop.style.setProperty("--ax", Math.max(14, Math.min(r.left + r.width / 2 - x - 5, pw - 24)) + "px");
+    }
+    function show(el) {
+      if (document.body.classList.contains("notes-off")) return;
+      clearTimeout(hideT);
+      if (cur && cur !== el) cur.classList.remove("open");
+      cur = el;
+      pop.innerHTML = el.dataset.note;
+      pop.dir = "auto";
+      el.classList.add("open");
+      el.setAttribute("aria-describedby", "pop");
+      place(el);
+      pop.classList.add("show");
+    }
+    var pinned = false;
+    function hide(now) {
+      clearTimeout(hideT);
+      hideT = setTimeout(function () {
+        pop.classList.remove("show");
+        pinned = false;
+        if (cur) { cur.classList.remove("open"); cur.removeAttribute("aria-describedby"); cur = null; }
+      }, now ? 0 : 140);
+    }
+    function mnOf(e) { return e.target.closest ? e.target.closest(".mn") : null; }
+    function inPop(e) { return e.target.closest ? e.target.closest(".pop") : null; }
+    /* hover and keyboard focus preview a note; a click or tap pins it until the next click elsewhere */
+    document.addEventListener("mouseover", function (e) { var m = mnOf(e); if (m && !(pinned && cur !== m)) show(m); else if (inPop(e)) clearTimeout(hideT); });
+    document.addEventListener("mouseout", function (e) { if (!pinned && (mnOf(e) || inPop(e))) hide(false); });
+    document.addEventListener("focusin", function (e) { var m = mnOf(e); if (m && !pinned) show(m); });
+    document.addEventListener("focusout", function (e) { if (!pinned && mnOf(e)) hide(false); });
+    document.addEventListener("click", function (e) {
+      var m = mnOf(e);
+      if (m) {
+        e.preventDefault();
+        if (pinned && cur === m) hide(true); else { show(m); pinned = true; }
+      } else if (!inPop(e)) hide(true);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") hide(true);
+      var m = mnOf(e);
+      if (m && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); if (pinned && cur === m) hide(true); else { show(m); pinned = true; } }
+    });
+    window.addEventListener("scroll", function () { if (cur) hide(true); }, { passive: true });
+    window.addEventListener("resize", function () { if (cur) place(cur); });
+  }
+
+  /* a themed in-page dialog (theme.js); falls back to the browser's own if that script is missing */
+  function ask(o) { return window.ForlabUI ? window.ForlabUI.confirm(o) : Promise.resolve(window.confirm(o.message)); }
+
