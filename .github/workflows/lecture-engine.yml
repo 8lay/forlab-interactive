@@ -1,0 +1,15 @@
+name: Lecture engine is built from its parts
+on:
+  push:
+    paths: ["subjects/1904102/assets/lecture.js", "subjects/1904102/assets/lecture/**", "tools/build-lecture.mjs"]
+  pull_request:
+    paths: ["subjects/1904102/assets/lecture.js", "subjects/1904102/assets/lecture/**", "tools/build-lecture.mjs"]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/build-lecture.mjs --check
