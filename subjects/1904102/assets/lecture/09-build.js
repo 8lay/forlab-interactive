@@ -159,12 +159,12 @@
         (s.extra ? "<span class='tag-extra'>Optional</span>" : ""));
       add(sec, top, h("h2", "rv", s.title));
       s.blocks.forEach(function (b, j) {
-        if (!B[b.t]) throw new Error("Unknown block type: " + b.t);
+        /* a kind of block this version of the engine does not know (newer content, an older cached engine) is left out */
+        if (!B[b.t]) { if (window.console) console.warn("Unknown block type: " + b.t); return; }
         var wrap = h("div", "block" + (b.plus ? " is-plus" : "") + (b.t === "callout" && b.tone === "todo" ? " is-instr" : ""));
         if (b.plus) wrap.insertAdjacentHTML("beforeend", plusTag());
         CTX = i + "." + j;
-        /* a kind of block this version of the engine does not know is skipped, never fatal */
-        if (B[b.t]) add(wrap, B[b.t](b));
+        add(wrap, B[b.t](b));
         add(sec, wrap);
       });
       var end = h("div", "sec-end");

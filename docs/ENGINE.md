@@ -43,7 +43,8 @@ The parts are slices of one function, joined in file-name order, so they share t
 | `05-helpers.js` | `h(tag, class, html)`, `add(parent, …children)`, `each`, `stagger`, `button`, `bullets`, `esc` |
 | `06-blocks-text.js` | text and practice blocks: `p sub list chips cards stats table callout toasts code reveal pick type` |
 | `07-blocks-diagrams.js` | diagrams: `flow pipe builder chat reading layers unit gui bits clock gib` |
-| `08-blocks-simulations.js` | simulations: `ramsim bars convert morph glossary` |
+| `08-blocks-animations.js` | animated and interactive blocks: `surgery explode sort steps roles describe licence desktop installer`, and the `flip` and `stepper` helpers |
+| `08-blocks-simulations.js` | simulations: `ramsim bars convert morph glossary` (`morph` also has `skin: "screens"`) |
 | `09-build.js` | the page: hero, contents, sections, trace tool |
 | `10-quiz.js` | the final quiz: draws each attempt from the bank |
 | `11-note-popover.js` | the `[[words::note]]` popovers |
