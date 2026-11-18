@@ -1,0 +1,127 @@
+/* Builds everything on this site that lists the lectures, from one file: subjects/1904102/course.json.
+
+     node tools/build-course.mjs           write the files
+     node tools/build-course.mjs --check   change nothing; exit 1 if a file is out of date
+
+   From course.json it writes:
+     - lecture-x-y/index.html and lecture-x-y/extra-quiz/index.html for every lecture (new ones are created)
+     - the week-by-week list on subjects/1904102/index.html (between the "lectures" markers) and its "0 of N"
+     - the lecture codes in subjects/index.html (progress on the subjects page) and in the engine's Find
+       (assets/lecture/12-find.js), then rebuilds assets/lecture.js from its parts
+   The lecture content itself is not here: it is in the forlab repository (content/1904102/), served by the API.
+   Its checker (node tools/check-content.mjs there) gives the numbers course.json needs for each lecture. */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SUB = path.join(root, "subjects/1904102");
+const check = process.argv.includes("--check");
+const course = JSON.parse(fs.readFileSync(path.join(SUB, "course.json"), "utf8"));
+const L = course.lectures;
+
+/* ---------------------------------------------------------------- the catalogue must make sense */
+const problems = [];
+const seen = new Set();
+L.forEach((x, i) => {
+  const where = `course.json lecture ${i + 1} (${x.code || "no code"})`;
+  if (!/^\d+\.\d+$/.test(x.code || "")) problems.push(`${where}: code must look like 4.2`);
+  if (seen.has(x.code)) problems.push(`${where}: the code is used twice`);
+  seen.add(x.code);
+  if (x.code && +x.code.split(".")[0] !== x.week) problems.push(`${where}: week ${x.week} does not match the code`);
+  for (const k of ["short", "title", "blurb"]) if (typeof x[k] !== "string" || !x[k].trim()) problems.push(`${where}: "${k}" is missing`);
+  for (const k of ["requiredSections", "summarySection", "quizQuestions"]) if (!Number.isInteger(x[k]) || x[k] < 1) problems.push(`${where}: "${k}" must be a whole number (see check-content.mjs in forlab)`);
+  if (i && compare(L[i - 1].code, x.code) >= 0) problems.push(`${where}: lectures must be in order (after ${L[i - 1].code})`);
+});
+if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
+function compare(a, b) { const [a1, a2] = a.split(".").map(Number), [b1, b2] = b.split(".").map(Number); return a1 - b1 || a2 - b2; }
+
+const slug = (code) => "lecture-" + code.replace(".", "-");
+const json = (o) => JSON.stringify(o);
+
+/* ---------------------------------------------------------------- the files */
+const out = new Map(); /* path → wanted content */
+
+for (const x of L) {
+  out.set(path.join(SUB, slug(x.code), "index.html"), `<!doctype html>
+<html lang="en" data-progress="efc">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <script src="/theme.js"></script>
+  <title>Lecture ${x.code} — English for Computing — Forlab</title>
+  <link rel="stylesheet" href="../assets/lecture.css">
+</head>
+<body>
+  <div id="app"></div>
+  <noscript><p style="padding:40px;text-align:center">This interactive lecture needs JavaScript. Please enable it and reload the page.</p></noscript>
+  <script>window.LECTURE_META = ${json({ code: x.code, week: x.week, short: x.short, title: x.title })};</script>
+  <script src="../assets/lecture.js"></script>
+</body>
+</html>
+`);
+  out.set(path.join(SUB, slug(x.code), "extra-quiz", "index.html"), `<!doctype html>
+<html lang="en" data-progress="efc">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <script src="/theme.js"></script>
+  <title>Extra quiz · Lecture ${x.code} — Forlab</title>
+  <link rel="stylesheet" href="../../assets/lecture.css">
+  <link rel="stylesheet" href="../../assets/extra.css">
+</head>
+<body>
+  <div id="app"></div>
+  <noscript><p style="padding:40px;text-align:center">The extra quiz needs JavaScript. Please enable it and reload the page.</p></noscript>
+  <script>window.EXTRA_META = ${json({ code: x.code, short: x.short })};</script>
+  <script src="../../assets/extra.js"></script>
+</body>
+</html>
+`);
+}
+
+/* the lecture list, week by week */
+const listFile = path.join(SUB, "index.html");
+let list = fs.readFileSync(listFile, "utf8");
+const START = "    <!-- lectures: built from course.json by tools/build-course.mjs; edit course.json, not this list -->\n", END = "    <!-- /lectures -->\n";
+if (!list.includes(START) || !list.includes(END)) { console.error("subjects/1904102/index.html has lost its lectures markers"); process.exit(1); }
+const weeks = [...new Set(L.map((x) => x.week))];
+const rows = weeks.map((w) => `    <section class="week"><h2>Week ${w}</h2><div class="rows">\n` +
+  L.filter((x) => x.week === w).map((x) => `      <div class="item"><a class="row" href="${slug(x.code)}/" data-code="${x.code}" data-req="${x.requiredSections}" data-summary="${x.summarySection}" data-quiz="${x.quizQuestions}"><span class="no">${x.code}</span><div><h3>${x.short}</h3><p>${x.blurb}</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>\n`).join("") +
+  `    </div></section>\n`).join("\n");
+list = list.slice(0, list.indexOf(START) + START.length) + rows + list.slice(list.indexOf(END));
+list = list.replace(/<b id="oCount">0 of \d+<\/b>/, `<b id="oCount">0 of ${L.length}</b>`);
+out.set(listFile, list);
+
+/* the codes, where scripts need the whole list */
+const codes = json(L.map((x) => x.code)).replace(/,/g, ", ");
+function codesIn(file, name) {
+  const f = path.join(root, file), s = fs.readFileSync(f, "utf8"), re = new RegExp(`var ${name} = \\[[^\\]]*\\]`);
+  if (!re.test(s)) { console.error(`${file}: "var ${name} = [...]" not found`); process.exit(1); }
+  out.set(f, s.replace(re, `var ${name} = ${codes}`));
+}
+codesIn("subjects/index.html", "CODES");
+codesIn("subjects/1904102/assets/lecture/12-find.js", "LECTURE_CODES");
+
+/* ---------------------------------------------------------------- write, or report */
+const stale = [];
+for (const [f, want] of out) {
+  const now = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : null;
+  if (now === want) continue;
+  stale.push(path.relative(root, f) + (now === null ? " (new)" : ""));
+  if (!check) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, want); }
+}
+/* lecture pages on disk that course.json no longer lists */
+for (const d of fs.readdirSync(SUB)) if (/^lecture-\d+-\d+$/.test(d) && !L.some((x) => slug(x.code) === d)) console.warn(`note: ${d}/ is not in course.json (remove the folder if the lecture is gone)`);
+
+if (check) {
+  if (stale.length) { console.error("Out of date (run node tools/build-course.mjs):\n  " + stale.join("\n  ")); process.exit(1); }
+  console.log(`Course pages match course.json (${L.length} lectures).`);
+  execFileSync(process.execPath, [path.join(root, "tools/build-lecture.mjs"), "--check"], { stdio: "inherit" });
+} else {
+  console.log(stale.length ? "Written:\n  " + stale.join("\n  ") : `Already up to date (${L.length} lectures).`);
+  execFileSync(process.execPath, [path.join(root, "tools/build-lecture.mjs")], { stdio: "inherit" });
+}

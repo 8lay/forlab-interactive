@@ -1,0 +1,106 @@
+{
+  "subject": "1904102",
+  "name": "English for Computing",
+  "lectures": [
+    {
+      "code": "1.1",
+      "week": 1,
+      "short": "English in the IT profession",
+      "title": "Introduction to English for Computing and the role of English in the IT profession",
+      "blurb": "Where English lives in computing: code, interfaces, documentation and teamwork. Read on-screen messages and tell <i>log in</i> from <i>login</i>.",
+      "requiredSections": 9,
+      "summarySection": 11,
+      "quizQuestions": 12
+    },
+    {
+      "code": "1.2",
+      "week": 1,
+      "short": "Vocabulary, abbreviations and word formation",
+      "title": "Core computing vocabulary, abbreviations, and word formation",
+      "blurb": "Core computing terms, <i>a</i> or <i>an</i> before abbreviations, and how prefixes, suffixes and compounds build new words.",
+      "requiredSections": 13,
+      "summarySection": 14,
+      "quizQuestions": 12
+    },
+    {
+      "code": "1.3",
+      "week": 1,
+      "short": "IT study, skills, careers and roles",
+      "title": "Talking about IT study, skills, careers, and professional roles",
+      "blurb": "Describe your studies, match IT jobs to their duties, talk about your skills, and hold a careers-day conversation.",
+      "requiredSections": 7,
+      "summarySection": 10,
+      "quizQuestions": 12
+    },
+    {
+      "code": "2.1",
+      "week": 2,
+      "short": "Computer hardware vocabulary",
+      "title": "Computer hardware vocabulary: CPU, memory, storage, and input/output devices",
+      "blurb": "CPU, memory, storage and input/output devices. Explore the system unit, read a spec sheet, and give upgrade advice.",
+      "requiredSections": 11,
+      "summarySection": 12,
+      "quizQuestions": 12
+    },
+    {
+      "code": "2.2",
+      "week": 2,
+      "short": "Describing components and their functions",
+      "title": "Describing computer components and their functions",
+      "blurb": "Five patterns for describing function, the definition formula, location language, and a model technical description.",
+      "requiredSections": 9,
+      "summarySection": 11,
+      "quizQuestions": 12
+    },
+    {
+      "code": "2.3",
+      "week": 2,
+      "short": "Reading specifications and comparing devices",
+      "title": "Reading computer specifications and comparing devices",
+      "blurb": "Read a spec sheet, say the numbers aloud, separate facts from marketing claims, and compare laptops to recommend the right one.",
+      "requiredSections": 10,
+      "summarySection": 12,
+      "quizQuestions": 12
+    },
+    {
+      "code": "3.1",
+      "week": 3,
+      "short": "Software terminology and types of software",
+      "title": "Software terminology and types of software",
+      "blurb": "The layers of software, its three main types, classification language, licence types and software word families.",
+      "requiredSections": 7,
+      "summarySection": 9,
+      "quizQuestions": 10
+    },
+    {
+      "code": "3.2",
+      "week": 3,
+      "short": "Operating systems, applications and UI language",
+      "title": "Operating systems, applications, and user-interface language",
+      "blurb": "What an operating system does, the parts of a GUI, on-screen verbs such as <i>select</i> and <i>clear</i>, system messages and a help page.",
+      "requiredSections": 8,
+      "summarySection": 10,
+      "quizQuestions": 10
+    },
+    {
+      "code": "3.3",
+      "week": 3,
+      "short": "Describing software functions, installation and use",
+      "title": "Describing software functions, installation, and use",
+      "blurb": "Say what software does, read system requirements, and describe an installation process with the passive.",
+      "requiredSections": 8,
+      "summarySection": 10,
+      "quizQuestions": 10
+    },
+    {
+      "code": "4.1",
+      "week": 4,
+      "short": "Number systems terminology",
+      "title": "Number systems terminology: decimal, binary, octal, and hexadecimal",
+      "blurb": "Decimal, binary, octal and hexadecimal: bases, digits, place value, and how to say the numbers aloud.",
+      "requiredSections": 7,
+      "summarySection": 9,
+      "quizQuestions": 10
+    }
+  ]
+}

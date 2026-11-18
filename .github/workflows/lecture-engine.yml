@@ -1,9 +1,9 @@
-name: Lecture engine is built from its parts
+name: Built files match their sources
 on:
   push:
-    paths: ["subjects/1904102/assets/lecture.js", "subjects/1904102/assets/lecture/**", "tools/build-lecture.mjs"]
+    paths: ["subjects/**", "tools/**"]
   pull_request:
-    paths: ["subjects/1904102/assets/lecture.js", "subjects/1904102/assets/lecture/**", "tools/build-lecture.mjs"]
+    paths: ["subjects/**", "tools/**"]
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -12,4 +12,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tools/build-lecture.mjs --check
+      # the pages, the lecture list and the lecture codes (from course.json), then lecture.js (from its parts)
+      - run: node tools/build-course.mjs --check
