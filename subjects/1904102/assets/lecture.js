@@ -194,7 +194,9 @@
   function stamp() { return Math.max(Date.now(), (+state.resetAt || 0) + 1); }
   function isSeen(i) { var it = state.items[sectionKey(i)]; return !!it && it.v === 1; }
   /* a score from an older version of the quiz does not count */
-  function quizRecord() { var it = state.items.q, q = it && it.v; return q && q.total === L.quiz.length ? q : null; }
+  /* The final quiz is drawn from a bank: QUIZ_SIZE questions per attempt out of L.quiz (see drawQuiz). */
+  var QUIZ_SIZE = L.quiz ? Math.min(L.quizSize || L.quiz.length, L.quiz.length) : 0;
+  function quizRecord() { var it = state.items.q, q = it && it.v; return q && q.total === QUIZ_SIZE ? q : null; }
   function stats() {
     var reqSeen = REQUIRED.filter(isSeen).length, pDone = 0, pOk = 0;
     Object.keys(state.items).forEach(function (k) { if (k.indexOf("p:") === 0) { pDone++; if (state.items[k].v === 1) pOk++; } });
@@ -1162,7 +1164,7 @@
     add(hero, h("div", "eyebrow", "English for Computing · Week " + L.week + " · Lecture " + L.code),
       h("h1", null, L.title), h("p", "intro", L.intro));
     var facts = h("ul", "facts",
-      "<li>" + svg("list") + L.scenes.length + " sections</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + L.quiz.length + "-question quiz</li><li class='ref-li' title='Your reader reference'><span class='ref-code'></span></li>");
+      "<li>" + svg("list") + L.scenes.length + " sections</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + QUIZ_SIZE + "-question quiz</li><li class='ref-li' title='Your reader reference'><span class='ref-code'></span></li>");
     add(hero, facts);
     var cta = h("div", "cta");
     var start = h("a", "btn", "Start the lecture"); start.href = "#s1"; start.id = "startBtn";
@@ -1247,9 +1249,32 @@
     sec.id = "quiz";
     var box = h("div", "quiz rv");
     add(sec, box);
-    var Q = L.quiz, idx, score, missed, answered;
+    var Q = [], idx, score, missed, answered;
+    /* Each attempt: QUIZ_SIZE questions from the bank. The questions not asked in the reader's last attempt come
+       first, and every pick goes to the topic with the fewest questions so far, so each attempt covers the topics
+       evenly; the order is new every time. */
+    var LAST_Q = "forlab:efc:" + L.code + ":lastquiz";
+    function drawQuiz() {
+      var before = store.get(LAST_Q, []) || [], count = {}, picked = [];
+      var left = shuffle(L.quiz.map(function (q, i) { return i; }));
+      function topic(i) { return L.quiz[i].topic || "general"; }
+      while (picked.length < QUIZ_SIZE && left.length) {
+        var best = 0;
+        for (var k = 1; k < left.length; k++) {
+          var a = left[k], c = left[best];
+          var ka = (before.indexOf(a) !== -1) * 1000 + (count[topic(a)] || 0), kc = (before.indexOf(c) !== -1) * 1000 + (count[topic(c)] || 0);
+          if (ka < kc) best = k;
+        }
+        var i = left.splice(best, 1)[0];
+        count[topic(i)] = (count[topic(i)] || 0) + 1;
+        picked.push(i);
+      }
+      store.set(LAST_Q, picked);
+      return shuffle(picked).map(function (i) { return L.quiz[i]; });
+    }
 
     function start() {
+      Q = drawQuiz();
       idx = 0; score = 0; missed = []; answered = false;
       box.innerHTML = "";
       add(box, h("div", "eyebrow", "Final quiz · Lecture " + L.code), h("h2", null, "Check what you learned"),
@@ -1936,7 +1961,7 @@
       el("pPrac").textContent = st.pTotal ? st.pOk + " / " + st.pTotal : "none in this lecture";
       var q = quizRecord();
       el("pQuiz").textContent = q ? "best " + q.best + " / " + q.total + " · " + q.attempts + (q.attempts === 1 ? " attempt" : " attempts") : "not taken yet";
-      var need = Math.ceil(L.quiz.length * PASS);
+      var need = Math.ceil(QUIZ_SIZE * PASS);
       el("pStatus").className = "pstatus" + (st.done ? " done" : "");
       el("pBar").parentNode.classList.toggle("done", st.done);
       el("pStatus").textContent = st.done ? "Lecture completed." : "To complete: read every section and score " + need + " or more in the quiz.";
