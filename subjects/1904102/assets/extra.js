@@ -65,7 +65,21 @@
   function start(X) {
     var seed = Date.now() % 233280;
     /* every round gets its own state; nothing here says whether an answer is right until marking */
-    var rounds = X.rounds.map(function (r, ri) {
+    /* A round with "draw": that many of its questions per game, the ones not in the last game first, in a new order */
+    var LAST = "forlab:efc:extra:" + META.code + ":last", lastPicks = lsGet(LAST) || {}, nowPicks = {};
+    function drawRound(r, ri) {
+      if (!r.draw || !r.items || r.draw >= r.items.length) return r;
+      var before = lastPicks[ri] || [], idx = shuffle(r.items.map(function (_, i) { return i; }), seed + ri * 977);
+      idx.sort(function (a, b) { return (before.indexOf(a) !== -1) - (before.indexOf(b) !== -1); });
+      var keep = idx.slice(0, r.draw);
+      nowPicks[ri] = keep;
+      var copy = {};
+      Object.keys(r).forEach(function (k) { copy[k] = r[k]; });
+      copy.items = keep.map(function (i) { return r.items[i]; });
+      return copy;
+    }
+    var rounds = X.rounds.map(function (r0, ri) {
+      var r = drawRound(r0, ri);
       var R = { def: r, index: ri, answers: {} };
       if (r.type === "choice") R.order = r.items.map(function (it, i) { return shuffle(it.options.map(function (_, k) { return k; }), seed + ri * 31 + i); });
       if (r.type === "sort") R.items = shuffle(r.items.map(function (it, i) { return i; }), seed + ri);
@@ -73,6 +87,7 @@
       return R;
     });
     var cur = 0, startedAt = Date.now(), tick = null, done = false;
+    lsSet(LAST, nowPicks);
 
     function total(R) { var d = R.def; return d.type === "crossword" ? R.grid.placed.length : d.items.length; }
     function answered(R) {
@@ -625,7 +640,8 @@
       var pct = Math.round(score / GRAND * 100);
       var verdict = pct >= 90 ? "Outstanding" : pct >= 75 ? "Very good" : pct >= 60 ? "Good" : pct >= 50 ? "A pass" : "Keep practising";
       var prev = lsGet(BEST);
-      var isBest = !prev || score > prev.score;
+      /* games can differ in size (drawn rounds), so the best is the best share of marks */
+      var isBest = !prev || !prev.total || score / GRAND > prev.score / prev.total;
       if (isBest) lsSet(BEST, { score: score, total: GRAND, at: Date.now() });
       /* every hand-in is kept (the latest 15) for the attempts record on the lecture list, and saved to the
          account so it is the same on every device */
