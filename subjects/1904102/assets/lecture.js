@@ -1691,6 +1691,11 @@
     });
     var tq = h("li", "tq"); var tqa = h("a", null, "<span class='tn'><span>★</span></span><span>Final quiz</span>"); tqa.href = "#quiz"; tqa.dataset.i = "quiz";
     add(tq, tqa); add(toc, tq);
+    /* a lecture with its own summary page (L.summaryPage, e.g. "summary/") lists it last */
+    if (L.summaryPage) {
+      var tsp = h("li", "tsp"); var tspa = h("a", null, "<span class='tn'><span>◆</span></span><span>Summary page</span>"); tspa.href = L.summaryPage;
+      add(tsp, tspa); add(toc, tsp);
+    }
     add(side, toc);
 
     var tools = h("div", "side-tools");
@@ -1763,6 +1768,14 @@
       "<div class='dots' aria-hidden='true'><i></i><i></i><i></i><i></i><i></i></div></div><a class='play' href='extra-quiz/'>Play ▸</a>");
     game.setAttribute("aria-label", "Extra quiz");
     add(main, game);
+
+    /* the summary page: the whole lecture on one animated page */
+    if (L.summaryPage) {
+      var sp = h("section", "sp-entry", "<div><p class='k'>Summary page<i class='dot' aria-hidden='true'></i></p><h2>The whole lecture on one page</h2>" +
+        "<p>Everything to remember from Lecture " + L.code + ", in one short, animated page to revise from.</p></div><a class='sp-go' href='" + L.summaryPage + "'>Open the summary ▸</a>");
+      sp.setAttribute("aria-label", "Summary page");
+      add(main, sp);
+    }
 
     if (L.refs) {
       var refs = h("details", "refs");
