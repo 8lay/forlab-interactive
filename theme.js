@@ -179,6 +179,9 @@
     "@media(max-width:900px){#forlab-account .fl-role{display:none}}" +
     /* the Admin button, for accounts with the Admin role */
     "#forlab-admin-link{text-decoration:none;flex:none}" +
+    /* forlab.me's menu row puts a wide gap between items; the Admin button and the account button stay a pair */
+    ".nav-inner #forlab-account.fl-after-admin{margin-left:-16px!important}" +
+    "@media(max-width:380px){.nav-inner #forlab-account.fl-after-admin{margin-left:-4px!important}}" +
     "#forlab-admin-link.fl-plain{display:inline-flex;align-items:center;gap:6px;padding:6px 4px;font-size:.94rem;font-weight:600;color:inherit;opacity:.8;white-space:nowrap}" +
     "#forlab-admin-link.fl-plain:hover{opacity:1}" +
     /* where the bar gets tight, the Admin button keeps only its icon (its name stays in aria-label and the tooltip) */
@@ -753,6 +756,12 @@
       ".link{border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:12px;padding:0;white-space:nowrap}" +
       ".acct{padding:12px;border-radius:10px;background:var(--t-sunk,#f1f4f9);font-size:13px}" +
       ".acct p{margin:0 0 9px}.acct .who{font-weight:700}" +
+      /* the role badge next to "Signed in as …": the page's own badge rules don't reach inside this panel */
+      ".acct .signed{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}" +
+      ".fl-role{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border:1px solid;border-radius:5px;font:600 11px/1 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:.02em;white-space:nowrap;flex:none}" +
+      ".fl-role-admin{color:var(--t-accent,#2457d6);background:color-mix(in srgb,var(--t-accent,#2457d6) 8%,transparent);border-color:color-mix(in srgb,var(--t-accent,#2457d6) 30%,transparent)}" +
+      ".fl-role-qa{color:color-mix(in srgb,#b8730f 82%,var(--t-text,#1b2230));background:color-mix(in srgb,#d89a2b 9%,transparent);border-color:color-mix(in srgb,#d89a2b 38%,transparent)}" +
+      ".fl-role-student{color:var(--t-muted,#667085);background:transparent;border-color:var(--t-line,rgba(18,32,51,.16))}" +
       ".acct .note{margin:8px 0 0;font-size:12px;color:var(--t-muted,#64748b)}.acct .err{margin:8px 0 0;font-size:12px;color:var(--t-bad,#b93a48);font-weight:600}" +
       ".row{display:flex;flex-wrap:wrap;gap:6px}" +
       ".btn{border:1px solid var(--t-line,rgba(18,32,51,.2));background:var(--t-surface,#fff);color:inherit;border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:650;cursor:pointer}" +
@@ -793,7 +802,7 @@
     };
     function roleBadge(role) {
       if (!ROLE_NAME[role]) return "";
-      return "<span class='fl-role fl-role-" + role + "'><svg viewBox='0 0 24 24' aria-hidden='true'>" + ROLE_ICON[role] + "</svg>" + ROLE_NAME[role] + "</span>";
+      return "<span class='fl-role fl-role-" + role + "'><svg viewBox='0 0 24 24' width='10' height='10' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='width:10px;height:10px;flex:none'>" + ROLE_ICON[role] + "</svg>" + ROLE_NAME[role] + "</span>";
     }
     function drawAccount() {
       var user = account.user(), html = "";
@@ -806,7 +815,7 @@
       else if (view === "register") html = "<form data-form='register'>" + field("username", "Choose a username", "text", "username") + field("password", "Choose a password (8 or more characters)", "password", "new-password") + field("confirm", "Repeat the password", "password", "new-password") + actions("Create account") + "</form><p class='note'>There is no email on the account, so a forgotten password cannot be recovered.</p>";
       else if (view === "password") html = "<form data-form='password'>" + field("current", "Current password", "password", "current-password") + field("password", "New password", "password", "new-password") + actions("Change password") + "</form>";
       else if (view === "delete") html = "<form data-form='delete'><p>This permanently deletes the account <b>" + text(user) + "</b> and its saved progress.</p>" + field("password", "Password", "password", "current-password") + actions("Delete account") + "</form>";
-      else if (user) html = "<p>Signed in as <span class='who'>" + text(user) + "</span> " + roleBadge(window.ForlabAccount.role()) + "</p><div class='row'><button class='btn' type='button' data-act='signout'>Sign out</button></div><div class='links'><button class='link' type='button' data-view='password'>Change password</button><button class='link' type='button' data-view='delete'>Delete account</button></div>";
+      else if (user) html = "<p class='signed'><span>Signed in as <span class='who'>" + text(user) + "</span></span>" + roleBadge(window.ForlabAccount.role()) + "</p><div class='row'><button class='btn' type='button' data-act='signout'>Sign out</button></div><div class='links'><button class='link' type='button' data-view='password'>Change password</button><button class='link' type='button' data-view='delete'>Delete account</button></div>";
       else html = "<p>Sign in to keep your theme, preferences and lecture progress on every device.</p><div class='row'><button class='btn pri' type='button' data-view='login'>Sign in</button><button class='btn' type='button' data-view='register'>Create account</button></div>";
       if (error) html += "<p class='err' role='alert'>" + text(error) + "</p>";
       else if (account.note() && view === "home") html += "<p class='note'>" + text(account.note()) + "</p>";
@@ -854,6 +863,8 @@
       adminLink.innerHTML = "<svg viewBox='0 0 24 24' aria-hidden='true' style='width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none'><path d='M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z'/><path d='M9 12l2 2 4-4'/></svg><span class='fl-al" + (bar ? " hide-s" : "") + "'>Admin</span>";
       adminLink.style.display = "none"; /* a class's display would beat the hidden attribute */
       where.insertBefore(adminLink, entry);
+      /* outside a button bar the account button pushes itself to the right; the Admin button goes there with it */
+      if (!bar) { adminLink.style.marginLeft = "auto"; entry.style.marginLeft = "2px"; }
       entry.addEventListener("click", function (e) {
         e.stopPropagation();
         open(true);
@@ -872,7 +883,7 @@
       if (!entry) return;
       var user = account.user();
       var icon = "<svg class='i' viewBox='0 0 24 24' aria-hidden='true' style='width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;flex:none'><circle cx='12' cy='8' r='3.5'/><path d='M5 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5'/></svg>";
-      var plain = entry.className === "fl-plain";
+      var plain = entry.classList.contains("fl-plain");
       if (user && cookieGet(SEEN) !== "1") cookieSet(SEEN, "1");
       var label = user ? text(user) : newcomer() ? "Create account" : "Sign in";
       /* signed out, the words stay on every screen size: the button is the way in */
@@ -880,7 +891,12 @@
       var words = !user && label === "Create account" ? "<span class='fl-cta fl-long'>Create account</span><span class='fl-cta fl-short'>Sign up</span>" : "<span class='" + (user ? (plain ? "fl-name" : "hide-s") : "fl-cta") + "'>" + label + "</span>";
       var role = window.ForlabAccount.role();
       entry.innerHTML = icon + words + (user ? roleBadge(role) : "");
-      if (adminLink) adminLink.style.display = role === "admin" ? "" : "none";
+      if (adminLink) {
+        adminLink.style.display = role === "admin" ? "" : "none";
+        /* without the Admin button, the account button keeps the right-hand side itself */
+        if (adminLink.className === "fl-plain") entry.style.marginLeft = role === "admin" ? "2px" : "auto";
+        entry.classList.toggle("fl-after-admin", role === "admin");
+      }
       entry.classList.toggle("fl-out", !user);
       entry.setAttribute("aria-label", user ? "Account: " + user : label);
       entry.title = user ? "Signed in as " + user : newcomer() ? "Create a free account to keep your progress on every device" : "Sign in to keep your progress on every device";
