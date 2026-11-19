@@ -458,6 +458,17 @@
     t = " " + amounts(notation(t)) + " ";
     t = t.replace(/_{2,}/g, " … ");                                            /* a gap is a pause, never "underscore" */
     t = t.replace(/\b\d{5,}\b/g, function (d) { return d.split("").map(function (x) { return ONES[+x]; }).join(" "); }); /* 1904102 */
+    /* references and short forms in the text, said in full: (para 2) "paragraph 2", (p. 46) "page 46" */
+    t = t.replace(/\bparas?\.?\s*(\d+)\s*(?:[–-]|and)\s*(\d+)/gi, "paragraphs $1 and $2").replace(/\bparas?\.?(?=\s*\d)/gi, "paragraph");
+    t = t.replace(/\bpp\.\s*(\d+)\s*[–-]\s*(\d+)/g, "pages $1 to $2").replace(/\bpp\.\s*(?=\d)/g, "pages ").replace(/(^|[\s(])p\.\s*(?=\d)/g, "$1page ");
+    t = t.replace(/\bNo\.\s*(?=\d)/g, "number ").replace(/\bnos?\.\s*(?=\d)/g, "number ");
+    t = t.replace(/\bFigs?\.\s*(?=\d)/g, "figure ").replace(/\bEx\.\s*(?=\d)/g, "exercise ").replace(/\bQ(\d{1,2})\b/g, "question $1");
+    t = t.replace(/\bapprox\.(?=\s)/gi, "approximately").replace(/\bcf\.(?=\s)/gi, "compare").replace(/\bRef\.(?=\s)/g, "reference");
+    t = t.replace(/\b([A-F])\s?[–-]\s?([A-F])\b/g, "$1 to $2");                     /* A–F */
+    /* arithmetic said in words: 12 × 16 + 8 = 200 */
+    t = t.replace(/(\w|\))\s=\s(?=[\w(#])/g, "$1 equals ").replace(/(\d)\s?\+\s?(?=\d)/g, "$1 plus ");
+    /* letters a voice would read as a word, or not at all */
+    t = t.replace(/\bIoT\b/g, "I O T").replace(/\bQ&A\b/g, "Q and A").replace(/\bICT\b/g, "I C T").replace(/\bPEU\b/g, "P E U").replace(/\bLSB\b/g, "L S B").replace(/\bMSB\b/g, "M S B");
     t = t.replace(/\be\.g\.,?/gi, "for example,").replace(/\bi\.e\.,?/gi, "that is,").replace(/\betc\./gi, "and so on.").replace(/\bvs\.?(?=\s)/gi, "versus");
     t = t.replace(/(\d)\s?[–-]\s?(\d)/g, "$1 to $2").replace(/\b(\d+)\s?min\b/g, "$1 minutes").replace(/\b1 minutes\b/g, "1 minute");
     t = t.replace(/\(U\)/g, ", uncountable,").replace(/\(C\)/g, ", countable,");
@@ -576,13 +587,16 @@
     if (!AC) return;
     try { if (!ctx) ctx = new AC(); if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; }
   }
+  /* said once a page: the device voice is standing in, so its sound is not mistaken for the natural voice */
+  var fellBack = false;
+  function fallbackNote(msg) { if (fellBack) return; fellBack = true; toast(msg); }
   function audioFor(item) {
     var key = rate + "|" + item.kind + "|" + item.text;
     if (audioCache.has(key)) return audioCache.get(key);
     var p = acct.call("POST", "/api/voice", { text: item.text, kind: item.kind, speed: rate }).then(function (r) {
-      if (r.status === 501 || r.status === 404) { neural = false; throw new Error("no natural voice"); }
+      if (r.status === 501 || r.status === 404) { neural = false; fallbackNote("The natural voice isn't set up yet, so your device's own voice is reading."); throw new Error("no natural voice"); }
       if (r.status === 429 && r.json && r.json.quota) { neural = false; toast(r.json.error); throw new Error("quota"); }
-      if (!r.ok || !r.json || !r.json.audio) throw new Error("voice failed");
+      if (!r.ok || !r.json || !r.json.audio) { fallbackNote("The natural voice isn't answering right now, so your device's own voice is reading."); throw new Error("voice failed"); }
       var bin = atob(r.json.audio), bytes = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       return new Promise(function (res, rej) { ctx.decodeAudioData(bytes.buffer, res, rej); });
