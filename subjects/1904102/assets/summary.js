@@ -5,12 +5,13 @@
   var hero = document.getElementById("hero"), terminal = document.getElementById("terminal"), seed = document.getElementById("seed");
   var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* the red dot sits exactly on the computer's red light, and the computer grows from that point */
+  /* the dot sits exactly on the light of the thing at the centre (the week's scene), and that thing grows from it */
+  var led = (terminal.getAttribute("data-led") || "100,258").split(",");
   function placeSeed() {
-    /* measured from the computer's untransformed box, which is right even while it is still scaled down */
+    /* measured from the untransformed box, which is right even while it is still scaled down */
     var box = terminal.offsetParent ? { left: terminal.offsetLeft, top: terminal.offsetTop, width: terminal.offsetWidth, height: terminal.offsetHeight } : null;
     if (!box) return;
-    var fx = 100 / 200, fy = 258 / 420; /* the light's place in the drawing */
+    var fx = +led[0] / 200, fy = +led[1] / 420; /* the light's place in the drawing (viewBox 200 x 420) */
     seed.style.left = (box.left + box.width * fx) + "px";
     seed.style.top = (box.top + box.height * fy) + "px";
     terminal.style.setProperty("--ox", (fx * 100) + "%");
@@ -22,11 +23,13 @@
   var start = function () { if (!still) hero.classList.add("play"); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
   if (still) seed.style.display = "none";
-  /* the seed is gone once the computer has grown */
+  /* the dot is gone once the thing at the centre has grown */
   setTimeout(function () { seed.style.display = "none"; }, 2200);
+  /* the scene's own motion (a fan, steam, blinking lights) pauses while it is scrolled out of view */
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { hero.classList.toggle("away", !es[es.length - 1].isIntersecting); }).observe(hero);
 
   /* after the opening, the scene follows the pointer a little: nearer things move more */
-  var layers = [].slice.call(document.querySelectorAll(".layer[data-depth]")), ready = false, raf = 0, px = 0, py = 0;
+  var layers = [].slice.call(document.querySelectorAll(".layer[data-depth], .decor[data-depth]")), ready = false, raf = 0, px = 0, py = 0;
   setTimeout(function () { ready = true; layers.forEach(function (l) { l.style.animation = "none"; l.style.opacity = "1"; l.style.transform = "none"; }); }, still ? 0 : 3700);
   hero.addEventListener("pointermove", function (e) {
     if (!ready || still || e.pointerType === "touch") return;

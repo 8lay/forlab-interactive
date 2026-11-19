@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-loader="off">
+<html lang="en" data-loader="off" data-week="2">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,6 +16,14 @@
   </header>
 
   <section class="hero" id="hero" aria-label="Lecture 2.1 summary: Computer hardware vocabulary">
+    <!-- circuit lines on the wall, a pulse running along each -->
+    <div class="decor" data-depth="4" aria-hidden="true">
+      <svg class="decor-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        <g class="traces" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M0 200 H110 L150 240 V300"/><path d="M0 380 H120 L170 430 H300 L340 390 H420"/><path d="M0 540 H90 L140 590 H250"/><path d="M60 750 V660 L110 610 H210 L250 570"/><path d="M1600 170 H1500 L1460 210 V290"/><path d="M1600 400 H1450 L1400 450 H1270"/><path d="M1600 570 H1500 L1450 520 H1350 L1310 480"/><path d="M1360 750 V670 L1410 620 H1520"/><path d="M520 720 H620 L660 680 H760"/><path d="M880 740 H980 L1020 700 H1110"/></g>
+        <g class="pads"><circle cx="0" cy="200" r="7"/><circle cx="150" cy="300" r="7"/><circle cx="0" cy="380" r="7"/><circle cx="420" cy="390" r="7"/><circle cx="0" cy="540" r="7"/><circle cx="250" cy="590" r="7"/><circle cx="60" cy="750" r="7"/><circle cx="250" cy="570" r="7"/><circle cx="1600" cy="170" r="7"/><circle cx="1460" cy="290" r="7"/><circle cx="1600" cy="400" r="7"/><circle cx="1270" cy="450" r="7"/><circle cx="1600" cy="570" r="7"/><circle cx="1310" cy="480" r="7"/><circle cx="1360" cy="750" r="7"/><circle cx="1520" cy="620" r="7"/><circle cx="520" cy="720" r="7"/><circle cx="760" cy="680" r="7"/><circle cx="880" cy="740" r="7"/><circle cx="1110" cy="700" r="7"/></g>
+        <g class="pulses" fill="none" stroke-width="4" stroke-linecap="round"><path pathLength="100" style="--k:0" d="M0 200 H110 L150 240 V300"/><path pathLength="100" style="--k:1" d="M0 380 H120 L170 430 H300 L340 390 H420"/><path pathLength="100" style="--k:2" d="M0 540 H90 L140 590 H250"/><path pathLength="100" style="--k:3" d="M60 750 V660 L110 610 H210 L250 570"/><path pathLength="100" style="--k:4" d="M1600 170 H1500 L1460 210 V290"/><path pathLength="100" style="--k:5" d="M1600 400 H1450 L1400 450 H1270"/><path pathLength="100" style="--k:6" d="M1600 570 H1500 L1450 520 H1350 L1310 480"/><path pathLength="100" style="--k:7" d="M1360 750 V670 L1410 620 H1520"/><path pathLength="100" style="--k:8" d="M520 720 H620 L660 680 H760"/><path pathLength="100" style="--k:9" d="M880 740 H980 L1020 700 H1110"/></g>
+      </svg>
+    </div>
     <div class="floor" aria-hidden="true"></div>
 
     <h1 class="title" aria-label="Hardware, Lecture 2.1">
@@ -23,70 +31,98 @@
       <span class="sfx" aria-hidden="true"><i class="tdot"></i><span>2.1</span></span>
     </h1>
 
-    <!-- a stool with an abacus: counting before computers -->
+    <!-- a workshop stool with a toolbox and a screwdriver -->
     <div class="layer stool" data-depth="14" aria-hidden="true">
       <svg viewBox="0 0 220 300">
-        <defs>
-          <linearGradient id="wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e6b77c"/><stop offset="1" stop-color="#c98f52"/></linearGradient>
-          <linearGradient id="pinkf" x1="0" x2="1"><stop offset="0" stop-color="#ff9cc0"/><stop offset="1" stop-color="#f27aa6"/></linearGradient>
-        </defs>
-        <ellipse cx="110" cy="296" rx="96" ry="6" fill="rgba(60,40,10,.18)"/>
-        <rect x="38" y="168" width="16" height="126" rx="4" fill="#c58a4c"/>
-        <rect x="166" y="168" width="16" height="126" rx="4" fill="#c58a4c"/>
-        <rect x="102" y="168" width="16" height="122" rx="4" fill="#b67d42"/>
-        <rect x="46" y="236" width="128" height="10" rx="3" fill="#b67d42"/>
-        <rect x="18" y="150" width="184" height="22" rx="8" fill="url(#wood)"/>
-        <rect x="18" y="150" width="184" height="6" rx="3" fill="#f0c890"/>
-        <!-- the abacus -->
-        <rect x="36" y="140" width="10" height="12" rx="2" fill="#d9648e"/><rect x="174" y="140" width="10" height="12" rx="2" fill="#d9648e"/>
-        <rect x="38" y="30" width="144" height="114" rx="10" fill="none" stroke="url(#pinkf)" stroke-width="12"/>
-        <g stroke="#c9b8a6" stroke-width="3"><line x1="44" y1="58" x2="176" y2="58"/><line x1="44" y1="80" x2="176" y2="80"/><line x1="44" y1="102" x2="176" y2="102"/><line x1="44" y1="124" x2="176" y2="124"/></g>
-        <g><circle cx="58" cy="58" r="8" fill="#ff4b2b"/><circle cx="76" cy="58" r="8" fill="#ff4b2b"/><circle cx="150" cy="58" r="8" fill="#fff4dc"/><circle cx="166" cy="58" r="8" fill="#fff4dc"/>
-          <circle cx="58" cy="80" r="8" fill="#ffd166"/><circle cx="128" cy="80" r="8" fill="#ffd166"/><circle cx="146" cy="80" r="8" fill="#ffd166"/><circle cx="164" cy="80" r="8" fill="#ffd166"/>
-          <circle cx="58" cy="102" r="8" fill="#fff4dc"/><circle cx="76" cy="102" r="8" fill="#fff4dc"/><circle cx="94" cy="102" r="8" fill="#fff4dc"/><circle cx="164" cy="102" r="8" fill="#12151f"/>
-          <circle cx="58" cy="124" r="8" fill="#12151f"/><circle cx="146" cy="124" r="8" fill="#12151f"/><circle cx="164" cy="124" r="8" fill="#12151f"/></g>
+        <ellipse cx="110" cy="295" rx="98" ry="6" fill="rgba(0,0,0,.28)"/>
+        <g stroke-linecap="round"><path d="M52 186 L36 290" stroke="#c9d0d9" stroke-width="9"/><path d="M168 186 L184 290" stroke="#c9d0d9" stroke-width="9"/><path d="M110 186 V286" stroke="#9aa4b1" stroke-width="9"/></g>
+        <rect x="44" y="240" width="132" height="7" rx="3.5" fill="#9aa4b1"/>
+        <rect x="22" y="172" width="176" height="18" rx="9" fill="#ffb020"/>
+        <rect x="22" y="172" width="176" height="5" rx="2.5" fill="#ffd166"/>
+        <path d="M84 98 V80 Q84 72 92 72 H128 Q136 72 136 80 V98" fill="none" stroke="#2a3039" stroke-width="8" stroke-linecap="round"/>
+        <rect x="38" y="96" width="144" height="76" rx="8" fill="#e5484d"/>
+        <rect x="34" y="96" width="152" height="24" rx="6" fill="#f2575c"/>
+        <rect x="34" y="118" width="152" height="5" fill="#c23a3f"/>
+        <rect x="58" y="112" width="16" height="16" rx="3" fill="#d9dde3"/><rect x="146" y="112" width="16" height="16" rx="3" fill="#d9dde3"/>
+        <rect x="88" y="138" width="44" height="18" rx="3" fill="#ffd9d9"/>
+        <g transform="rotate(-7 70 166)"><rect x="28" y="160" width="42" height="12" rx="6" fill="#5fd4ff"/><rect x="34" y="160" width="6" height="12" fill="#3bb4e0"/><rect x="70" y="164" width="54" height="4" rx="2" fill="#d9dde3"/></g>
       </svg>
     </div>
 
-    <!-- the little computer that stands at the centre; its red light is the dot the scene grows from -->
-    <div class="layer terminal" id="terminal" data-depth="7" aria-hidden="true">
+    <!-- a computer tower: its screen shows the lecture's lines, its fan spins; its green power light is the dot the scene grows from -->
+    <div class="layer terminal" id="terminal" data-depth="7" data-led="100,186" aria-hidden="true">
       <svg viewBox="0 0 200 420">
         <defs>
-          <linearGradient id="case" x1="0" x2="1"><stop offset="0" stop-color="#f1ead8"/><stop offset=".7" stop-color="#e5dcc6"/><stop offset="1" stop-color="#d3c8ae"/></linearGradient>
-          <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#17303a"/><stop offset="1" stop-color="#0c1a20"/></linearGradient>
+          <linearGradient id="pc-case" x1="0" x2="1"><stop offset="0" stop-color="#f4f6f9"/><stop offset=".72" stop-color="#e2e6ec"/><stop offset="1" stop-color="#c5ccd6"/></linearGradient>
+          <linearGradient id="pc-lcd" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#152536"/><stop offset="1" stop-color="#0b1520"/></linearGradient>
         </defs>
-        <ellipse cx="100" cy="414" rx="70" ry="6" fill="rgba(40,30,10,.22)"/>
-        <!-- legs and red feet -->
-        <rect x="72" y="372" width="12" height="38" rx="5" fill="#2b2d36"/><rect x="116" y="372" width="12" height="38" rx="5" fill="#2b2d36"/>
-        <ellipse cx="74" cy="410" rx="16" ry="7" fill="#e8331c"/><ellipse cx="126" cy="410" rx="16" ry="7" fill="#e8331c"/>
-        <!-- the body -->
-        <rect x="52" y="226" width="96" height="152" rx="14" fill="url(#case)"/>
-        <rect x="52" y="226" width="96" height="10" rx="5" fill="#f7f1e3"/>
-        <g stroke="#cbbfa3" stroke-width="3" stroke-linecap="round"><line x1="66" y1="330" x2="134" y2="330"/><line x1="66" y1="340" x2="134" y2="340"/><line x1="66" y1="350" x2="134" y2="350"/></g>
-        <rect x="64" y="288" width="72" height="12" rx="3" fill="#cfc4aa"/>
-        <circle id="led" cx="100" cy="258" r="8" fill="#ff4b2b"/>
-        <circle cx="97" cy="255" r="2.5" fill="#ffb4a3"/>
-        <!-- the neck and the screen -->
-        <rect x="88" y="190" width="24" height="40" rx="4" fill="#d7cdb5"/>
-        <rect x="14" y="36" width="172" height="160" rx="22" fill="url(#case)"/>
-        <rect x="14" y="36" width="172" height="12" rx="6" fill="#f7f1e3"/>
-        <rect x="30" y="54" width="140" height="118" rx="12" fill="url(#glass)"/>
-        <text class="screen-text" x="44" y="92" fill="#8cf5a8">CPU</text>
-        <text class="screen-text" x="44" y="120" fill="#8cf5a8">RAM 16GB</text>
-        <text class="screen-text" x="44" y="148" fill="#8cf5a8">SSD 1TB<tspan class="blink">_</tspan></text>
-        <rect x="30" y="54" width="140" height="22" rx="12" fill="rgba(255,255,255,.05)"/>
-        <circle cx="166" cy="184" r="4" fill="#9a8f74"/>
+        <ellipse cx="100" cy="414" rx="82" ry="6" fill="rgba(0,0,0,.3)"/>
+        <rect x="38" y="396" width="26" height="14" rx="4" fill="#15181d"/><rect x="136" y="396" width="26" height="14" rx="4" fill="#15181d"/>
+        <rect x="26" y="34" width="148" height="368" rx="14" fill="url(#pc-case)"/>
+        <rect x="30" y="34" width="140" height="9" rx="4.5" fill="#ffffff"/>
+        <rect x="38" y="52" width="124" height="106" rx="10" fill="url(#pc-lcd)"/>
+        <text class="screen-text" x="50" y="86" fill="#7fe3ff">CPU</text>
+        <text class="screen-text" x="50" y="112" fill="#7fe3ff">RAM 16GB</text>
+        <text class="screen-text" x="50" y="138" fill="#7fe3ff">SSD 1TB<tspan class="blink">_</tspan></text>
+        <rect x="38" y="52" width="124" height="20" rx="10" fill="rgba(255,255,255,.05)"/>
+        <!-- the power button -->
+        <circle cx="100" cy="186" r="15" fill="#d3d9e1"/>
+        <circle cx="100" cy="186" r="12" fill="#2a3039"/>
+        <circle class="halo" cx="100" cy="186" r="11" fill="rgba(52,227,155,.35)"/>
+        <circle id="led" cx="100" cy="186" r="7" fill="#34e39b"/>
+        <circle cx="98.3" cy="184.3" r="2" fill="#c9ffe6"/>
+        <rect x="58" y="210" width="30" height="8" rx="2" fill="#2a3039"/><rect x="112" y="210" width="30" height="8" rx="2" fill="#2a3039"/>
+        <!-- the fan, behind glass -->
+        <rect x="40" y="232" width="120" height="120" rx="14" fill="#1a1f27"/>
+        <circle cx="100" cy="292" r="50" fill="none" stroke="#5fd4ff" stroke-width="3" opacity=".9"/>
+        <circle cx="100" cy="292" r="44" fill="none" stroke="#5fd4ff" stroke-width="1" opacity=".35"/>
+        <g class="fan"><g transform="translate(100 292)" fill="#a9b4c4"><path transform="rotate(0)" d="M-5 -9 Q16 -20 13 -43 Q1 -41 -8 -14 Z"/><path transform="rotate(51.4)" d="M-5 -9 Q16 -20 13 -43 Q1 -41 -8 -14 Z"/><path transform="rotate(102.9)" d="M-5 -9 Q16 -20 13 -43 Q1 -41 -8 -14 Z"/><path transform="rotate(154.3)" d="M-5 -9 Q16 -20 13 -43 Q1 -41 -8 -14 Z"/><path transform="rotate(205.7)" d="M-5 -9 Q16 -20 13 -43 Q1 -41 -8 -14 Z"/><path transform="rotate(257.1)" d="M-5 -9 Q16 -20 13 -43 Q1 -41 -8 -14 Z"/><path transform="rotate(308.6)" d="M-5 -9 Q16 -20 13 -43 Q1 -41 -8 -14 Z"/></g></g>
+        <circle cx="100" cy="292" r="11" fill="#d3d9e1"/>
+        <rect x="40" y="232" width="120" height="30" rx="14" fill="rgba(255,255,255,.06)"/>
+        <g stroke="#c3cad4" stroke-width="3" stroke-linecap="round"><line x1="54" y1="368" x2="146" y2="368"/><line x1="54" y1="377" x2="146" y2="377"/><line x1="54" y1="386" x2="146" y2="386"/></g>
       </svg>
     </div>
 
-    <!-- an orange floor lamp -->
+    <!-- a server rack, its lights blinking -->
     <div class="layer lamp" data-depth="20" aria-hidden="true">
       <svg viewBox="0 0 160 520">
-        <ellipse cx="104" cy="512" rx="44" ry="6" fill="rgba(60,30,10,.2)"/>
-        <ellipse cx="104" cy="504" rx="38" ry="10" fill="#ff5a1f"/>
-        <rect x="66" y="494" width="76" height="10" rx="5" fill="#ff5a1f"/>
-        <path d="M104 496 V150 Q104 96 70 84" fill="none" stroke="#ff5a1f" stroke-width="7" stroke-linecap="round"/>
-        <g transform="rotate(-28 64 86)"><path d="M36 64 L92 64 L118 128 L10 128 Z" fill="#ff6a2e"/><path d="M36 64 L92 64 L96 74 L32 74 Z" fill="#ff8a55"/><ellipse cx="64" cy="128" rx="54" ry="10" fill="#ffe7a6"/></g>
+        <ellipse cx="80" cy="512" rx="64" ry="6" fill="rgba(0,0,0,.3)"/>
+        <rect x="26" y="494" width="14" height="14" rx="4" fill="#15181d"/><rect x="120" y="494" width="14" height="14" rx="4" fill="#15181d"/>
+        <rect x="16" y="96" width="128" height="402" rx="10" fill="#46505f"/>
+        <rect x="20" y="96" width="120" height="8" rx="4" fill="#6b778a"/>
+        <rect x="26" y="114" width="108" height="376" rx="6" fill="#161a21"/>
+        <rect x="32" y="122" width="96" height="37" rx="4" fill="#e6eaef"/>
+        <g fill="#aeb7c3"><rect x="44" y="131" width="6" height="19" rx="1.5"/><rect x="54" y="131" width="6" height="19" rx="1.5"/><rect x="64" y="131" width="6" height="19" rx="1.5"/><rect x="74" y="131" width="6" height="19" rx="1.5"/></g>
+        <circle class="blinky" style="--k:0" cx="106" cy="140.5" r="3.4" fill="#34e39b"/>
+        <circle class="blinky" style="--k:0.5" cx="118" cy="140.5" r="3.4" fill="#34e39b"/>
+        <rect x="32" y="167" width="96" height="37" rx="4" fill="#cfd6df"/>
+        <g fill="#aeb7c3"><rect x="44" y="176" width="6" height="19" rx="1.5"/><rect x="54" y="176" width="6" height="19" rx="1.5"/><rect x="64" y="176" width="6" height="19" rx="1.5"/><rect x="74" y="176" width="6" height="19" rx="1.5"/></g>
+        <circle class="blinky" style="--k:1" cx="106" cy="185.5" r="3.4" fill="#ffb020"/>
+        <circle class="blinky" style="--k:5.5" cx="118" cy="185.5" r="3.4" fill="#34e39b"/>
+        <rect x="32" y="212" width="96" height="37" rx="4" fill="#e6eaef"/>
+        <g fill="#aeb7c3"><rect x="44" y="221" width="6" height="19" rx="1.5"/><rect x="54" y="221" width="6" height="19" rx="1.5"/><rect x="64" y="221" width="6" height="19" rx="1.5"/><rect x="74" y="221" width="6" height="19" rx="1.5"/></g>
+        <circle class="blinky" style="--k:2" cx="106" cy="230.5" r="3.4" fill="#5fd4ff"/>
+        <circle class="blinky" style="--k:2.5" cx="118" cy="230.5" r="3.4" fill="#34e39b"/>
+        <rect x="32" y="257" width="96" height="37" rx="4" fill="#e6eaef"/>
+        <g fill="#aeb7c3"><rect x="44" y="266" width="6" height="19" rx="1.5"/><rect x="54" y="266" width="6" height="19" rx="1.5"/><rect x="64" y="266" width="6" height="19" rx="1.5"/><rect x="74" y="266" width="6" height="19" rx="1.5"/></g>
+        <circle class="blinky" style="--k:3" cx="106" cy="275.5" r="3.4" fill="#34e39b"/>
+        <circle class="blinky" style="--k:7.5" cx="118" cy="275.5" r="3.4" fill="#34e39b"/>
+        <rect x="32" y="302" width="96" height="37" rx="4" fill="#cfd6df"/>
+        <g fill="#aeb7c3"><rect x="44" y="311" width="6" height="19" rx="1.5"/><rect x="54" y="311" width="6" height="19" rx="1.5"/><rect x="64" y="311" width="6" height="19" rx="1.5"/><rect x="74" y="311" width="6" height="19" rx="1.5"/></g>
+        <circle class="blinky" style="--k:4" cx="106" cy="320.5" r="3.4" fill="#ffb020"/>
+        <circle class="blinky" style="--k:4.5" cx="118" cy="320.5" r="3.4" fill="#34e39b"/>
+        <rect x="32" y="347" width="96" height="37" rx="4" fill="#e6eaef"/>
+        <g fill="#aeb7c3"><rect x="44" y="356" width="6" height="19" rx="1.5"/><rect x="54" y="356" width="6" height="19" rx="1.5"/><rect x="64" y="356" width="6" height="19" rx="1.5"/><rect x="74" y="356" width="6" height="19" rx="1.5"/></g>
+        <circle class="blinky" style="--k:5" cx="106" cy="365.5" r="3.4" fill="#5fd4ff"/>
+        <circle class="blinky" style="--k:1.5" cx="118" cy="365.5" r="3.4" fill="#34e39b"/>
+        <rect x="32" y="392" width="96" height="37" rx="4" fill="#e6eaef"/>
+        <g fill="#aeb7c3"><rect x="44" y="401" width="6" height="19" rx="1.5"/><rect x="54" y="401" width="6" height="19" rx="1.5"/><rect x="64" y="401" width="6" height="19" rx="1.5"/><rect x="74" y="401" width="6" height="19" rx="1.5"/></g>
+        <circle class="blinky" style="--k:6" cx="106" cy="410.5" r="3.4" fill="#34e39b"/>
+        <circle class="blinky" style="--k:6.5" cx="118" cy="410.5" r="3.4" fill="#34e39b"/>
+        <rect x="32" y="437" width="96" height="37" rx="4" fill="#cfd6df"/>
+        <g fill="#aeb7c3"><rect x="44" y="446" width="6" height="19" rx="1.5"/><rect x="54" y="446" width="6" height="19" rx="1.5"/><rect x="64" y="446" width="6" height="19" rx="1.5"/><rect x="74" y="446" width="6" height="19" rx="1.5"/></g>
+        <circle class="blinky" style="--k:7" cx="106" cy="455.5" r="3.4" fill="#ffb020"/>
+        <circle class="blinky" style="--k:3.5" cx="118" cy="455.5" r="3.4" fill="#34e39b"/>
       </svg>
     </div>
 
