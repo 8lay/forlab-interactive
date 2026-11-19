@@ -793,7 +793,9 @@
       entry.addEventListener("click", function (e) {
         e.stopPropagation();
         open(true);
-        if (!account.user()) go(newcomer() ? "register" : "login");
+        /* nobody has created an account on this network: straight to the create-account form, cursor in the username box.
+           Otherwise the panel offers both, Sign in and Create account: the reader may have an account or want another. */
+        if (newcomer()) go("register");
       });
       /* first visit from a network where nobody has an account yet: the button offers "Create account" */
       if (!account.user() && !seenHere()) {
