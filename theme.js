@@ -412,6 +412,7 @@
         setNote("All changes saved");
       }
       else if (r.status === 401) { expire(); return; }
+      else if (isPaused(r)) { pauseOut(r); return; }
       else if (r.status === 400 || r.status === 413) { setNote("Could not save: " + (r.json.error || "the data was rejected")); return; }
       else throw new Error("server " + r.status);
       if (pending) flush();
@@ -462,8 +463,17 @@
   function leave() { var who = session ? session.username.toLowerCase() : ""; session = null; remote = null; pending = null; if (who) sharedSet(LEFT, who); saveSession(); }
   function expire(why) {
     session = null; remote = null; pending = null; saveSession();
-    setNote(why || "Your session has ended. Please sign in again.");
+    setNote(why == null ? "Your session has ended. Please sign in again." : why);
     fire("forlab:account");
+  }
+  /* the owner switched signing in off: signed out for now. Progress and notes stay in this browser (and on the
+     account), and come back on the next sign-in; the reader sees the same plain error as a refused sign-in. */
+  function isPaused(r) { return r && r.status === 403 && r.json && r.json.paused; }
+  var failedMsg = null; /* shown once the settings panel exists */
+  function pauseOut(r) {
+    var msg = (r.json && r.json.error) || "Something went wrong. Please try again later.";
+    expire("");
+    if (ui && ui.failed) ui.failed(msg); else failedMsg = msg;
   }
 
   var account = {
@@ -539,6 +549,7 @@
         adopt(r.json.data);
       }
       else if (r.status === 401) expire();
+      else if (isPaused(r)) pauseOut(r);
       else if (r.status === 403 && r.json && r.json.accountBlocked) expire(blockMessage(r.json));
       else setNote("Could not reach the server. Working from this browser's copy.");
     }).catch(function () { setNote("Could not reach the server. Working from this browser's copy."); });
@@ -554,6 +565,7 @@
     request("POST", "/api/account/ping", { tab: TAB, away: !!away }, !!away).then(function (r) {
       if (away) return;
       if (r.status === 401) expire();
+      else if (isPaused(r)) pauseOut(r);
       else if (r.status === 403 && r.json && r.json.accountBlocked) expire(blockMessage(r.json));
     }).catch(function () { /* offline: the next one will tell */ });
   }
@@ -877,6 +889,10 @@
         color.value = pref.accent || (t ? t.accent : "#2878f0");
       },
       account: function () { if (view === "home" && !working) drawAccount(); else { sh.querySelector(".fab .on").hidden = !account.user(); drawEntry(); } },
+      /* signed out by the server for now: the sign-in form, with the same red error as a refused sign-in */
+      failed: function (msg) {
+        setTimeout(function () { open(true); go("login"); error = msg; drawAccount(); }, 0);
+      },
       /* open the panel, on the sign-in form when nobody is signed in; `why` is shown above the form */
       signIn: function (why) {
         /* wait for the click that asked for this to finish, or it would count as a click outside the panel and close it */
@@ -890,6 +906,7 @@
     };
     ui.sync();
     drawAccount();
+    if (failedMsg) { ui.failed(failedMsg); failedMsg = null; }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
 
