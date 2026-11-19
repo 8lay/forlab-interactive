@@ -1163,15 +1163,16 @@
         copyTip();
       }, true);
     });
-    /* Windows keeps Win+Shift+S for itself, so the page never sees the S. What it does see: Win and Shift held,
-       then the window losing focus to the snipping tool a moment later. */
     /* Screenshot shortcuts the system keeps for itself (Win+Shift+S, Cmd+Shift+3/4/5): the page never sees the last
        key, but it does see Win/Cmd and Shift go down first. From that moment the page is covered, so the capture
-       shows the cover instead of the lecture. The cover lifts when the keys are released and the page has focus.
-       Windows: the window then losing focus to the snipping tool is a strike. Mac: if the keys come up without any
-       other key reaching the page (the system took it), the cover stays a few seconds, through the crosshair. */
+       shows the cover instead of the lecture.
+       If the keys then come up without any other key reaching the page, the system took the last key: the shortcut
+       is "armed" for 8 seconds and the page stays covered. Windows' snipping tool often opens only after the keys
+       are released (and a capture can then be finished with Tab and Enter), so the page losing focus while the
+       keys are held, within 2.5 seconds of pressing them, or while armed, is one strike on Windows. Each press of
+       the keys counts once. Just switching windows, with no such keys before it, is never a strike. */
     var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
-    var held = false, heldAt = 0, otherKey = false, coverTimer = null;
+    var held = false, heldAt = 0, otherKey = false, armedUntil = 0, coverTimer = null;
     var coverStyle = document.createElement("style");
     coverStyle.textContent =
       "html.fl-cover body{visibility:hidden!important}" +
@@ -1197,15 +1198,18 @@
       if (!held || !(e.key === "Meta" || e.key === "OS" || e.key === "Shift")) return;
       held = false;
       if (!document.hasFocus()) return; /* the snipping tool has the screen: stay covered until the page is back */
-      if (isMac && !otherKey && now() - heldAt < 4000) cover(true, 5000);
+      if (!otherKey && heldAt && now() - heldAt < 4000) { armedUntil = now() + 8000; cover(true, isMac ? 5000 : 6000); }
       else cover(true, 150);
     }, true);
     window.addEventListener("blur", function () {
-      var wasHeld = held;
+      var wasHeld = held, t = now();
       held = false; /* the keys come up in another window, so the page will not hear them */
-      if (exempt || !root.classList.contains("fl-cover")) return;
+      if (exempt) return;
+      if (!(wasHeld || (heldAt && t - heldAt < 2500) || t < armedUntil)) return; /* an ordinary switch of windows */
       cover(true);
-      if (!isMac && (wasHeld || now() - heldAt < 2500)) strike("screenshot");
+      if (isMac) return;
+      heldAt = 0; armedUntil = 0; /* one press of the keys, one strike */
+      strike("screenshot");
     });
     window.addEventListener("focus", function () { if (root.classList.contains("fl-cover")) cover(true, 400); });
 
