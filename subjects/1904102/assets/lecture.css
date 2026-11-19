@@ -41,6 +41,7 @@ svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.
 @media (max-width:600px) { .bar-in:has(#findBtn) .crumb { visibility:hidden; } }
 /* small phones: a tighter toolbar, and below 380px "Contents" shows its icon only (the name stays for screen readers) */
 @media (max-width:420px) { .bar-in { gap:8px; padding:0 12px; } .bar-btn { padding:6px 9px; } }
+@media (max-width:340px) { .bar-in { gap:6px; padding:0 8px; } }
 @media (max-width:380px) {
   #menuBtn { font-size:0; gap:0; }
   /* a long "Show answer" label goes under the question instead of past the edge */
