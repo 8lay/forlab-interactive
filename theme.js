@@ -162,6 +162,9 @@
     /* the header's account entry where there is no button bar: an icon, and the name only where there is room */
     "#forlab-account.fl-plain{display:inline-flex;align-items:center;gap:6px;min-width:0;flex:none}" +
     "#forlab-account.fl-plain .fl-name{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    "#forlab-account .fl-cta{white-space:nowrap}#forlab-account .fl-short{display:none}" +
+    "@media(max-width:420px){#forlab-account.fl-out svg{display:none}#forlab-account .fl-long{display:none}#forlab-account .fl-short{display:inline}#forlab-account.bar-btn.fl-out .fl-cta{line-height:16px}}" +
+    "@media(max-width:340px){#forlab-account.bar-btn.fl-out{padding:6px 8px!important}#forlab-account.fl-plain.fl-out{padding:6px 0!important}}" +
     "@media(max-width:600px){#forlab-account.fl-plain .fl-name{display:none}#forlab-account.fl-plain{padding:8px!important}}" +
     "html[data-page=home] .nav .pill{white-space:nowrap}" +
     "#loader.loader{display:none!important}" +
@@ -768,6 +771,11 @@
     }
     function go(v) { view = v; error = ""; working = false; drawAccount(); var first = acct.querySelector("input"); if (first) first.focus(); }
 
+    /* "Create account" or "Sign in": anyone who has signed in on this browser, or a network the API knows, gets "Sign in" */
+    var SEEN = "forlab_seen", NET = "forlab_net_known", netKnown = null;
+    try { var nk = sessionStorage.getItem(NET); if (nk === "1" || nk === "0") netKnown = nk === "1"; } catch (e) { /* storage blocked */ }
+    function seenHere() { try { return localStorage.getItem(SEEN) === "1"; } catch (e) { return false; } }
+    function newcomer() { return !account.user() && !seenHere() && netKnown === false; }
     /* the header entry: "Sign in", or the user's name once signed in; it opens this panel */
     var entry = null;
     (function () {
@@ -785,17 +793,29 @@
       entry.addEventListener("click", function (e) {
         e.stopPropagation();
         open(true);
-        if (!account.user()) go("login");
+        if (!account.user()) go(newcomer() ? "register" : "login");
       });
+      /* first visit from a network where nobody has an account yet: the button offers "Create account" */
+      if (!account.user() && !seenHere()) {
+        request("GET", "/api/account/known").then(function (r) {
+          if (r.ok && r.json && typeof r.json.known === "boolean") { netKnown = r.json.known; try { sessionStorage.setItem(NET, netKnown ? "1" : "0"); } catch (e) { /* storage blocked */ } drawEntry(); }
+        }).catch(function () { /* offline: it stays "Sign in" */ });
+      }
     })();
     function drawEntry() {
       if (!entry) return;
       var user = account.user();
       var icon = "<svg class='i' viewBox='0 0 24 24' aria-hidden='true' style='width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;flex:none'><circle cx='12' cy='8' r='3.5'/><path d='M5 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5'/></svg>";
       var plain = entry.className === "fl-plain";
-      entry.innerHTML = icon + "<span class='" + (plain ? "fl-name" : "hide-s") + "'>" + (user ? text(user) : "Sign in") + "</span>";
-      entry.setAttribute("aria-label", user ? "Account: " + user : "Sign in");
-      entry.title = user ? "Signed in as " + user : "Sign in to keep your progress on every device";
+      if (user) { try { localStorage.setItem(SEEN, "1"); } catch (e) { /* storage blocked */ } }
+      var label = user ? text(user) : newcomer() ? "Create account" : "Sign in";
+      /* signed out, the words stay on every screen size: the button is the way in */
+      /* on narrow phones a new reader's button says "Sign up" (same form, fewer letters) and drops the icon, so the bar stays on one line */
+      var words = !user && label === "Create account" ? "<span class='fl-cta fl-long'>Create account</span><span class='fl-cta fl-short'>Sign up</span>" : "<span class='" + (user ? (plain ? "fl-name" : "hide-s") : "fl-cta") + "'>" + label + "</span>";
+      entry.innerHTML = icon + words;
+      entry.classList.toggle("fl-out", !user);
+      entry.setAttribute("aria-label", user ? "Account: " + user : label);
+      entry.title = user ? "Signed in as " + user : newcomer() ? "Create a free account to keep your progress on every device" : "Sign in to keep your progress on every device";
     }
     function run(promise) {
       working = true; error = ""; drawAccount();
