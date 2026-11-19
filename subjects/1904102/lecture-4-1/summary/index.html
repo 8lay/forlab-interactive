@@ -127,6 +127,15 @@
     .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); transition-delay: var(--d, 0s); }
     .reveal.in { opacity: 1; transform: none; }
     @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } .blink { animation: none; } }
+    /* ---- the start of the summary: one line, then the stops, numbered, each a link to its part */
+    .intro { max-width: 60ch; margin: 0 0 18px; font: 600 clamp(1.15rem, 2.4vw, 1.45rem)/1.45 var(--sans); letter-spacing: -.01em; }
+    .jump { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; counter-reset: j; }
+    .jump a { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: #fff; border: 1px solid #e6dfd1; color: var(--ink); font-weight: 600; font-size: .92rem; text-decoration: none; counter-increment: j; transition: border-color .2s, transform .2s; }
+    .jump a::before { content: counter(j); display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--wall); color: #fff; font: 700 .78rem var(--mono); }
+    .jump a:hover { border-color: var(--wall); transform: translateY(-1px); }
+    .jump:empty { display: none; }
+    @media (max-width: 520px) { .jump { grid-template-columns: 1fr 1fr; gap: 6px; } .jump a { padding: 8px 10px; gap: 8px; font-size: .84rem; line-height: 1.25; } .jump a::before { width: 22px; height: 22px; font-size: .7rem; } }
+    .sx { scroll-margin-top: 16px; }
     /* ---- the animated summary: one section per idea */
     .sx { padding: clamp(48px, 7vw, 84px) 0 0; }
     .sx + .sx { border-top: 1px solid #e6dfd1; margin-top: clamp(48px, 7vw, 84px); }
@@ -403,7 +412,8 @@
 
   <main class="sum" id="summary">
     <p class="kicker reveal">Lecture 4.1 · Number systems terminology</p>
-    <h2 class="reveal">The lecture, <em>in motion</em></h2>
+    <p class="intro reveal">The whole lecture in eight short stops, each one moving. Start at the top, or jump to one.</p>
+    <nav class="jump reveal" id="jump" aria-label="Parts of the summary"></nav>
     <div id="content"><p class="gatebox">Loading the summary…</p></div>
   </main>
   <footer>Forlab · English for Computing (1904102)</footer>
@@ -723,6 +733,7 @@
       (L.summaryDeck || []).forEach(function (d) {
         if (!SECTIONS[d.t]) return;
         var sec = el("section", "sx sx-" + d.t);
+        sec.id = "part-" + (box.children.length + 1);
         head(sec, d);
         SECTIONS[d.t](sec, d);
         box.appendChild(sec);
@@ -742,7 +753,14 @@
       });
       html += "<div class='actions reveal'><a class='btn pri' href='../#quiz'>Take the final quiz</a><a class='btn' href='../extra-quiz/'>Play the extra quiz</a><a class='btn' href='../'>Back to the lecture</a></div>";
       last.insertAdjacentHTML("beforeend", html);
+      last.id = "part-" + (box.children.length + 1);
       box.appendChild(last);
+      /* the stops at the top: each section's own label, linked */
+      var jump = document.getElementById("jump");
+      jump.innerHTML = [].map.call(box.querySelectorAll(".sx"), function (x) {
+        var k = x.querySelector(".kicker");
+        return "<a href='#" + x.id + "'>" + esc(k ? k.textContent : "") + "</a>";
+      }).join("");
       reveal(box);
     }
     var signedIn = ACC && ACC.user && ACC.user();
