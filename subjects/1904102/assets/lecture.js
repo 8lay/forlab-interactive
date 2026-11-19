@@ -1664,8 +1664,8 @@
 
   function build() {
     document.title = "Lecture " + L.code + ": " + L.short + " — Forlab";
-    /* replace the "Opening the lecture…" card, keeping the account button the site placed in its top bar */
-    var keep = document.getElementById("forlab-account");
+    /* replace the "Opening the lecture…" card, keeping the buttons the site placed in its top bar */
+    var keep = document.getElementById("forlab-account"), keepAdmin = document.getElementById("forlab-admin-link");
     app.innerHTML = "";
 
     var bar = h("header", "bar");
@@ -1675,6 +1675,7 @@
       "<button class='bar-btn' id='menuBtn' type='button' aria-expanded='false' aria-controls='side'>" + svg("menu") + "Contents</button>" +
       "<a class='bar-btn hide-s' href='../'>All lectures</a></div><div class='bar-progress'><span id='prog'></span></div>";
     add(app, bar);
+    if (keepAdmin) bar.querySelector(".bar-in").appendChild(keepAdmin); /* the Admin button, for admin accounts */
     if (keep) bar.querySelector(".bar-in").appendChild(keep);
 
     var shell = h("div", "shell");

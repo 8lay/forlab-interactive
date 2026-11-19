@@ -166,6 +166,23 @@
     "@media(max-width:420px){#forlab-account.fl-out svg{display:none}#forlab-account .fl-long{display:none}#forlab-account .fl-short{display:inline}#forlab-account.bar-btn.fl-out .fl-cta{line-height:16px}}" +
     "@media(max-width:340px){#forlab-account.bar-btn.fl-out{padding:6px 8px!important}#forlab-account.fl-plain.fl-out{padding:6px 0!important}}" +
     "@media(max-width:600px){#forlab-account.fl-plain .fl-name{display:none}#forlab-account.fl-plain{padding:8px!important}}" +
+    /* role badges (Admin, QA, Student): a hairline border, a faint tint, small type; they never change a row's height */
+    ".fl-role{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border:1px solid;border-radius:5px;font:600 11px/1 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:.02em;white-space:nowrap;flex:none;vertical-align:middle}" +
+    ".fl-role svg{width:10px;height:10px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}" +
+    ".fl-role-admin{color:var(--t-accent,var(--accent,var(--blue,#2457d6)));background:color-mix(in srgb,var(--t-accent,var(--accent,var(--blue,#2457d6))) 8%,transparent);border-color:color-mix(in srgb,var(--t-accent,var(--accent,var(--blue,#2457d6))) 30%,transparent)}" +
+    ".fl-role-qa{color:color-mix(in srgb,#b8730f 82%,var(--t-text,#1b2230));background:color-mix(in srgb,#d89a2b 9%,transparent);border-color:color-mix(in srgb,#d89a2b 38%,transparent)}" +
+    ".fl-role-student{color:var(--t-muted,var(--muted,#667085));background:transparent;border-color:var(--t-line,var(--line,rgba(18,32,51,.16)))}" +
+    "#forlab-account .fl-role{margin-left:2px}" +
+    /* a long username never pushes the bar off the screen */
+    "#forlab-account.bar-btn{min-width:0;flex:0 1 auto}#forlab-account.bar-btn>svg{flex:none}" +
+    "#forlab-account.bar-btn>span:not(.fl-role){min-width:0;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    "@media(max-width:900px){#forlab-account .fl-role{display:none}}" +
+    /* the Admin button, for accounts with the Admin role */
+    "#forlab-admin-link{text-decoration:none;flex:none}" +
+    "#forlab-admin-link.fl-plain{display:inline-flex;align-items:center;gap:6px;padding:6px 4px;font-size:.94rem;font-weight:600;color:inherit;opacity:.8;white-space:nowrap}" +
+    "#forlab-admin-link.fl-plain:hover{opacity:1}" +
+    /* where the bar gets tight, the Admin button keeps only its icon (its name stays in aria-label and the tooltip) */
+    "@media(max-width:900px){#forlab-admin-link .fl-al{display:none}#forlab-admin-link.bar-btn{padding:0 10px}}" +
     "html[data-page=home] .nav .pill{white-space:nowrap}" +
     "#loader.loader{display:none!important}" +
     "html[data-size] body{font-size:1rem}" +
@@ -484,7 +501,7 @@
       if (kind === "register") body.data = { prefs: collectPrefs() };
       return request("POST", "/api/account/" + kind, body).then(function (r) {
         if (!r.ok) throw new Error(blockMessage(r.json) || r.json.error || "Something went wrong. Please try again.");
-        session = { token: r.json.token, username: r.json.username, mark: r.json.mark || (session && session.mark) || null, ref: r.json.ref || (session && session.ref) || null };
+        session = { token: r.json.token, username: r.json.username, role: r.json.role || (session && session.role) || "student", mark: r.json.mark || (session && session.mark) || null, ref: r.json.ref || (session && session.ref) || null };
         saveSession();
         var wiped = reconcileOwner();
         note = "Signed in";
@@ -506,7 +523,7 @@
     changePassword: function (current, next) {
       return request("POST", "/api/account/password", { currentPassword: current, newPassword: next }).then(function (r) {
         if (!r.ok) throw new Error(r.json.error || "Could not change the password.");
-        session = { token: r.json.token, username: r.json.username, mark: r.json.mark || (session && session.mark) || null, ref: r.json.ref || (session && session.ref) || null };
+        session = { token: r.json.token, username: r.json.username, role: r.json.role || (session && session.role) || "student", mark: r.json.mark || (session && session.mark) || null, ref: r.json.ref || (session && session.ref) || null };
         saveSession();
         setNote("Password changed. Other devices have been signed out.");
       });
@@ -526,6 +543,9 @@
   /* what other scripts on the page may use */
   window.ForlabAccount = {
     user: account.user,
+    /* the signed-in user's role: "admin", "qa" or "student" (null when signed out); only shown, never trusted:
+       the API checks the role itself */
+    role: function () { return session ? (/^(admin|qa|student)$/.test(session.role) ? session.role : "student") : null; },
     /* the signed-in user's seed for the hidden marks in lecture text, or null */
     mark: function () { return session && typeof session.mark === "string" ? session.mark : null; },
     /* the signed-in user's short reference, shown on the lecture pages */
@@ -545,6 +565,7 @@
     request("GET", "/api/account").then(function (r) {
       if (r.ok) {
         session.username = r.json.username; note = "All changes saved";
+        if (r.json.role && session.role !== r.json.role) { session.role = r.json.role; saveSession(); fire("forlab:account"); if (ui) ui.account(); }
         if ((r.json.mark && session.mark !== r.json.mark) || (r.json.ref && session.ref !== r.json.ref)) { session.mark = r.json.mark || session.mark; session.ref = r.json.ref || session.ref; saveSession(); fire("forlab:mark"); }
         adopt(r.json.data);
       }
@@ -763,6 +784,17 @@
     var view = "home", error = "", working = false;
     function text(s) { var d = document.createElement("span"); d.textContent = s; return d.innerHTML; }
 
+    /* a role badge: Admin, QA or Student */
+    var ROLE_NAME = { admin: "Admin", qa: "QA", student: "Student" };
+    var ROLE_ICON = {
+      admin: "<path d='M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z'/>",
+      qa: "<path d='M5 12.5l4.5 4.5L19 7.5'/>",
+      student: "<path d='M3 9l9-4 9 4-9 4z'/><path d='M7 11v4c1.5 1.4 3.2 2 5 2s3.5-.6 5-2v-4'/>"
+    };
+    function roleBadge(role) {
+      if (!ROLE_NAME[role]) return "";
+      return "<span class='fl-role fl-role-" + role + "'><svg viewBox='0 0 24 24' aria-hidden='true'>" + ROLE_ICON[role] + "</svg>" + ROLE_NAME[role] + "</span>";
+    }
     function drawAccount() {
       var user = account.user(), html = "";
       sh.querySelector(".fab .on").hidden = !user;
@@ -774,7 +806,7 @@
       else if (view === "register") html = "<form data-form='register'>" + field("username", "Choose a username", "text", "username") + field("password", "Choose a password (8 or more characters)", "password", "new-password") + field("confirm", "Repeat the password", "password", "new-password") + actions("Create account") + "</form><p class='note'>There is no email on the account, so a forgotten password cannot be recovered.</p>";
       else if (view === "password") html = "<form data-form='password'>" + field("current", "Current password", "password", "current-password") + field("password", "New password", "password", "new-password") + actions("Change password") + "</form>";
       else if (view === "delete") html = "<form data-form='delete'><p>This permanently deletes the account <b>" + text(user) + "</b> and its saved progress.</p>" + field("password", "Password", "password", "current-password") + actions("Delete account") + "</form>";
-      else if (user) html = "<p>Signed in as <span class='who'>" + text(user) + "</span></p><div class='row'><button class='btn' type='button' data-act='signout'>Sign out</button></div><div class='links'><button class='link' type='button' data-view='password'>Change password</button><button class='link' type='button' data-view='delete'>Delete account</button></div>";
+      else if (user) html = "<p>Signed in as <span class='who'>" + text(user) + "</span> " + roleBadge(window.ForlabAccount.role()) + "</p><div class='row'><button class='btn' type='button' data-act='signout'>Sign out</button></div><div class='links'><button class='link' type='button' data-view='password'>Change password</button><button class='link' type='button' data-view='delete'>Delete account</button></div>";
       else html = "<p>Sign in to keep your theme, preferences and lecture progress on every device.</p><div class='row'><button class='btn pri' type='button' data-view='login'>Sign in</button><button class='btn' type='button' data-view='register'>Create account</button></div>";
       if (error) html += "<p class='err' role='alert'>" + text(error) + "</p>";
       else if (account.note() && view === "home") html += "<p class='note'>" + text(account.note()) + "</p>";
@@ -797,7 +829,9 @@
     }
     function newcomer() { return !account.user() && !seenHere() && netKnown === false; }
     /* the header entry: "Sign in", or the user's name once signed in; it opens this panel */
-    var entry = null;
+    var entry = null, adminLink = null;
+    /* the admin page lives on forlab.me (for a local copy of the sites, FORLAB_ADMIN can point elsewhere) */
+    var ADMIN_URL = window.FORLAB_ADMIN || "https://forlab.me/admin/";
     (function () {
       if (root.getAttribute("data-page") === "admin") return;
       var bar = document.querySelector(".bar-in"), nav = document.querySelector(".nav-inner"), plain = document.querySelector("body > .wrap > header, body > header");
@@ -810,6 +844,16 @@
       else entry.className = "fl-plain";
       if (!bar) entry.setAttribute("style", "border:0;background:none;padding:6px 4px;font:inherit;font-size:.94rem;font-weight:600;color:inherit;opacity:.8;cursor:pointer;white-space:nowrap" + (nav ? ";margin-left:auto" : ";margin-left:auto;margin-right:18px"));
       where.insertBefore(entry, nav ? nav.querySelector(".pill") : bar ? null : where.lastElementChild);
+      /* accounts with the Admin role get a way to the admin page, just before their name */
+      adminLink = document.createElement("a");
+      adminLink.id = "forlab-admin-link";
+      adminLink.href = ADMIN_URL;
+      adminLink.className = bar ? "bar-btn" : "fl-plain";
+      adminLink.title = "Open the Forlab admin page";
+      adminLink.setAttribute("aria-label", "Admin page");
+      adminLink.innerHTML = "<svg viewBox='0 0 24 24' aria-hidden='true' style='width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none'><path d='M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z'/><path d='M9 12l2 2 4-4'/></svg><span class='fl-al" + (bar ? " hide-s" : "") + "'>Admin</span>";
+      adminLink.style.display = "none"; /* a class's display would beat the hidden attribute */
+      where.insertBefore(adminLink, entry);
       entry.addEventListener("click", function (e) {
         e.stopPropagation();
         open(true);
@@ -834,7 +878,9 @@
       /* signed out, the words stay on every screen size: the button is the way in */
       /* on narrow phones a new reader's button says "Sign up" (same form, fewer letters) and drops the icon, so the bar stays on one line */
       var words = !user && label === "Create account" ? "<span class='fl-cta fl-long'>Create account</span><span class='fl-cta fl-short'>Sign up</span>" : "<span class='" + (user ? (plain ? "fl-name" : "hide-s") : "fl-cta") + "'>" + label + "</span>";
-      entry.innerHTML = icon + words;
+      var role = window.ForlabAccount.role();
+      entry.innerHTML = icon + words + (user ? roleBadge(role) : "");
+      if (adminLink) adminLink.style.display = role === "admin" ? "" : "none";
       entry.classList.toggle("fl-out", !user);
       entry.setAttribute("aria-label", user ? "Account: " + user : label);
       entry.title = user ? "Signed in as " + user : newcomer() ? "Create a free account to keep your progress on every device" : "Sign in to keep your progress on every device";
