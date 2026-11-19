@@ -1125,13 +1125,20 @@
     var nav = h("div", "ro-nav");
     var prev = button("ro-arrow", "←"), nxt = button("ro-arrow", "→");
     prev.setAttribute("aria-label", "Previous roles"); nxt.setAttribute("aria-label", "More roles");
+    /* one dot for each place the row can stop at, not for each card: with three cards in view, eight cards
+       make six stops, and the last dot lights up on the last card */
     var dots = h("div", "ro-dots");
-    b.items.forEach(function () { add(dots, h("i")); });
+    dots.setAttribute("aria-hidden", "true");
     function page(d) { var c = track.querySelector(".ro-card"); track.scrollBy({ left: d * (c ? c.offsetWidth + 14 : 240), behavior: reduce ? "auto" : "smooth" }); }
     prev.addEventListener("click", function () { page(-1); });
     nxt.addEventListener("click", function () { page(1); });
     function mark() {
-      var c = track.querySelector(".ro-card"), step = c ? c.offsetWidth + 14 : 240, at = Math.round(track.scrollLeft / step);
+      var c = track.querySelector(".ro-card"), step = c ? c.offsetWidth + 14 : 240;
+      var max = Math.max(0, track.scrollWidth - track.clientWidth), stops = max > 4 ? Math.round(max / step) + 1 : 1;
+      while (dots.children.length < stops) add(dots, h("i"));
+      while (dots.children.length > stops) dots.removeChild(dots.lastChild);
+      dots.style.display = stops < 2 ? "none" : ""; /* (its display:flex would beat the hidden attribute) */
+      var at = track.scrollLeft >= max - 4 ? stops - 1 : Math.min(stops - 1, Math.round(track.scrollLeft / step));
       each(dots.children, function (d, i) { d.classList.toggle("on", i === at); });
       prev.disabled = track.scrollLeft < 4;
       nxt.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
