@@ -774,7 +774,15 @@
     /* "Create account" or "Sign in": anyone who has signed in on this browser, or a network the API knows, gets "Sign in" */
     var SEEN = "forlab_seen", NET = "forlab_net_known", netKnown = null;
     try { var nk = sessionStorage.getItem(NET); if (nk === "1" || nk === "0") netKnown = nk === "1"; } catch (e) { /* storage blocked */ }
-    function seenHere() { try { return localStorage.getItem(SEEN) === "1"; } catch (e) { return false; } }
+    /* kept in a cookie for all of forlab.me, so forlab.me and interactive.forlab.me always agree; the copy this
+       browser kept before (in one site's storage) moves into the cookie */
+    function seenHere() {
+      if (cookieGet(SEEN) === "1") return true;
+      var old = false;
+      try { old = localStorage.getItem(SEEN) === "1"; } catch (e) { /* storage blocked */ }
+      if (old) cookieSet(SEEN, "1");
+      return old;
+    }
     function newcomer() { return !account.user() && !seenHere() && netKnown === false; }
     /* the header entry: "Sign in", or the user's name once signed in; it opens this panel */
     var entry = null;
@@ -809,7 +817,7 @@
       var user = account.user();
       var icon = "<svg class='i' viewBox='0 0 24 24' aria-hidden='true' style='width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;flex:none'><circle cx='12' cy='8' r='3.5'/><path d='M5 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5'/></svg>";
       var plain = entry.className === "fl-plain";
-      if (user) { try { localStorage.setItem(SEEN, "1"); } catch (e) { /* storage blocked */ } }
+      if (user && cookieGet(SEEN) !== "1") cookieSet(SEEN, "1");
       var label = user ? text(user) : newcomer() ? "Create account" : "Sign in";
       /* signed out, the words stay on every screen size: the button is the way in */
       /* on narrow phones a new reader's button says "Sign up" (same form, fewer letters) and drops the icon, so the bar stays on one line */
