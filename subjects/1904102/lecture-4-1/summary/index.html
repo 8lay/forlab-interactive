@@ -25,10 +25,14 @@
 
     /* ---- the top bar, over the wall */
     body > header { position: absolute; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 16px; padding: 18px clamp(16px, 3vw, 40px); color: #fff; }
-    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
-    .brand .mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--title); color: var(--wall); font: 700 1.05rem var(--sans); }
-    .brand small { font-weight: 500; opacity: .85; }
-    .brand .rd { width: 7px; height: 7px; border-radius: 50%; background: var(--dot); }
+    /* Forlab's own wordmark, as on every page, in the wall's colours */
+    .brand { display: inline-flex; align-items: baseline; gap: 12px; text-decoration: none; white-space: nowrap; }
+    .logo { font: 700 1.25rem var(--sans); letter-spacing: -.02em; color: var(--title); }
+    .logo i { font-style: normal; color: var(--pink); }
+    .brand .sep { width: 1px; height: 18px; align-self: center; background: rgba(255, 255, 255, .35); }
+    .brand .what { font-weight: 600; font-size: .95rem; color: #fff; }
+    .brand small { font-weight: 500; opacity: .8; font-size: .95rem; }
+    .brand .rd { width: 7px; height: 7px; align-self: center; border-radius: 50%; background: var(--dot); }
     .back { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; background: var(--pink); color: var(--ink); font-weight: 700; font-size: .9rem; text-decoration: none; white-space: nowrap; transition: transform .2s ease, background .2s ease; }
     .back:hover { transform: translateY(-2px); background: #fff; }
     .back .short { display: none; }
@@ -108,7 +112,7 @@
     .point { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 18px; align-items: center; padding: 22px 24px; border-radius: 18px; background: #fff; border: 1px solid #e6dfd1; font-size: clamp(1.02rem, 1.6vw, 1.22rem); line-height: 1.5; counter-increment: p; }
     .point::before { content: counter(p, decimal-leading-zero); display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--wall); color: #fff; font: 700 1rem var(--mono); }
     .point .mono, .sum .mono { font-family: var(--mono); font-size: .92em; padding: 0 .3em; border-radius: 5px; background: #eef1ff; color: var(--wall-deep); }
-    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 26px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 26px; }
     .card { padding: 24px 26px; border-radius: 18px; background: #fff; border: 1px solid #e6dfd1; }
     .card.dark { background: var(--wall); border-color: var(--wall); color: #fff; }
     .card h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font: 700 1.15rem var(--sans); }
@@ -123,6 +127,163 @@
     .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); transition-delay: var(--d, 0s); }
     .reveal.in { opacity: 1; transform: none; }
     @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } .blink { animation: none; } }
+    /* ---- the animated summary: one section per idea */
+    .sx { padding: clamp(48px, 7vw, 84px) 0 0; }
+    .sx + .sx { border-top: 1px solid #e6dfd1; margin-top: clamp(48px, 7vw, 84px); }
+    .sx h2 { margin: 0 0 14px; font: 700 clamp(1.8rem, 4.4vw, 3rem)/1.05 var(--sans); letter-spacing: -.035em; }
+    .sx h2 em { font: 400 1em var(--serif); font-style: normal; letter-spacing: -.01em; color: var(--wall); }
+    .lead { max-width: 68ch; margin: 0 0 26px; color: var(--muted); font-size: 1.05rem; }
+    .note { max-width: 72ch; margin: 18px 0 0; padding: 12px 16px; border-left: 3px solid var(--dot); background: #fff; border-radius: 0 12px 12px 0; color: var(--ink); font-size: .95rem; }
+    .panel { padding: clamp(18px, 3vw, 28px); border-radius: 20px; background: #fff; border: 1px solid #e6dfd1; }
+    .mono { font-family: var(--mono); }
+    .chipbtn { padding: 7px 14px; border-radius: 999px; border: 1px solid #d9d1c1; background: #fff; color: var(--ink); font: 600 .9rem var(--mono); cursor: pointer; transition: background .2s, color .2s, border-color .2s, transform .2s; }
+    .chipbtn:hover { transform: translateY(-1px); border-color: var(--ink); }
+    .chipbtn[aria-pressed="true"] { background: var(--wall); border-color: var(--wall); color: #fff; }
+
+    /* 1. one value in four systems */
+    .sys-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 18px; }
+    .sys-top .lbl { font: 600 .74rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+    .sys-range { flex: 1 1 200px; accent-color: var(--wall); height: 28px; }
+    .sys-rows { display: grid; gap: 10px; }
+    .sys-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 6px 20px; align-items: center; padding: 14px 18px; border-radius: 14px; background: var(--paper); }
+    .sys-name b { display: block; font-size: 1.05rem; }
+    .sys-name span { font: 500 .78rem var(--mono); color: var(--muted); }
+    .sys-num { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0; font: 700 clamp(1.5rem, 4vw, 2.4rem)/1.1 var(--mono); color: var(--wall-deep); letter-spacing: .02em; min-height: 1.2em; }
+    .sys-num i { font-style: normal; display: inline-block; }
+    .sys-num i.tick { animation: tick .35s var(--ease-out); }
+    .sys-num sub { margin-left: 4px; font: 600 .42em var(--mono); color: var(--dot); }
+    .sys-use { grid-column: 2; color: var(--muted); font-size: .9rem; }
+    @keyframes tick { from { transform: translateY(-40%); opacity: .2; } }
+
+    /* 2. place value */
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .pv { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 92px)); justify-content: center; gap: 10px; }
+    .pv-col { display: grid; justify-items: center; gap: 8px; padding: 12px 6px 14px; border-radius: 14px; background: var(--paper); position: relative; }
+    .pv-pow { font: 600 .95rem var(--mono); color: var(--muted); }
+    .pv-val { font: 600 1rem var(--mono); color: var(--ink); }
+    .pv-dig { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 14px; background: var(--wall); color: #fff; font: 700 1.7rem var(--mono); }
+    .pv-dig small { display: block; font: 600 .62rem var(--mono); opacity: .8; margin-top: -4px; }
+    .pv-prod { font: 600 .92rem var(--mono); color: var(--wall-deep); white-space: nowrap; }
+    .pv-tag { position: absolute; top: -10px; padding: 1px 7px; border-radius: 99px; background: var(--dot); color: #fff; font: 700 .64rem var(--mono); letter-spacing: .08em; }
+    .pv-sum { margin: 22px 0 0; text-align: center; font: 600 clamp(1.05rem, 2.6vw, 1.5rem)/1.4 var(--mono); }
+    .pv-sum b { color: var(--dot); font-size: 1.3em; }
+    .pv .pv-pow, .pv .pv-val, .pv .pv-dig, .pv .pv-prod, .pv .pv-tag { opacity: 0; transform: translateY(10px); transition: opacity .45s var(--ease-out), transform .45s var(--ease-out); }
+    .pv.s1 .pv-pow, .pv.s1 .pv-val { opacity: 1; transform: none; transition-delay: calc(var(--i) * 90ms); }
+    .pv.s2 .pv-dig { opacity: 1; transform: none; transition-delay: calc(var(--i) * 120ms); transition-timing-function: var(--ease-back); }
+    .pv.s3 .pv-prod, .pv.s3 .pv-tag { opacity: 1; transform: none; transition-delay: calc(var(--i) * 160ms); }
+    .pv-sum { opacity: 0; transition: opacity .5s ease; }
+    .pv-sum.on { opacity: 1; }
+
+    /* 3. groups of bits */
+    .grp-wrap { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .grp-rules { display: grid; gap: 10px; }
+    .rule { padding: 16px 18px; border-radius: 16px; background: #fff; border: 1px solid #e6dfd1; transition: border-color .3s, box-shadow .3s; }
+    .rule b { display: block; margin-bottom: 4px; font-size: 1.05rem; }
+    .rule p { margin: 0; color: var(--muted); font-size: .92rem; }
+    .rule.on { border-color: var(--wall); box-shadow: 0 0 0 3px rgba(31, 63, 214, .12); }
+    .grp { display: flex; justify-content: center; flex-wrap: nowrap; gap: 0; margin: 10px 0 0; transition: gap .5s var(--ease-out); }
+    .grp.split { gap: clamp(10px, 2.4vw, 22px); }
+    .g { display: grid; justify-items: center; gap: 10px; }
+    .g-bits { display: flex; }
+    .bit { display: grid; place-items: center; width: clamp(26px, 5.4vw, 40px); height: clamp(34px, 7vw, 50px); margin: 0 1px; border-radius: 9px; background: var(--wall); color: #fff; font: 700 clamp(1rem, 2.6vw, 1.4rem) var(--mono); }
+    .bit.pad { background: transparent; color: var(--wall); border: 2px dashed rgba(31, 63, 214, .45); opacity: 0; transform: scale(.6); transition: opacity .4s, transform .4s var(--ease-back); }
+    .grp.split .bit.pad { opacity: 1; transform: none; }
+    .g-val { display: grid; justify-items: center; gap: 2px; opacity: 0; transform: translateY(-8px); transition: opacity .4s var(--ease-out), transform .4s var(--ease-out); transition-delay: calc(.5s + var(--i) * 260ms); }
+    .grp.vals .g-val { opacity: 1; transform: none; }
+    .g-val span { font: 500 .82rem var(--mono); color: var(--muted); }
+    .g-val b { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--dot); color: #fff; font: 700 1.3rem var(--mono); }
+    .grp-out { margin: 22px 0 0; text-align: center; font: 600 clamp(1rem, 2.6vw, 1.35rem) var(--mono); opacity: 0; transition: opacity .5s ease; }
+    .grp-out.on { opacity: 1; }
+    .grp-out b { color: var(--dot); }
+    .grp-pad { display: block; margin-top: 4px; font: 500 .8rem var(--sans); color: var(--muted); }
+
+    /* 4. switches */
+    .sw-row { display: flex; justify-content: center; gap: clamp(6px, 1.6vw, 14px); flex-wrap: wrap; }
+    .sw { display: grid; justify-items: center; gap: 8px; }
+    .sw-t { position: relative; width: 30px; height: 58px; border-radius: 16px; background: #d9d1c1; transition: background .3s; }
+    .sw-t::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 4px; height: 22px; border-radius: 12px; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, .15); transition: transform .35s var(--ease-back); }
+    .sw.on .sw-t { background: var(--wall); }
+    .sw.on .sw-t::after { transform: translateY(-28px); }
+    .sw b { font: 700 1.1rem var(--mono); color: var(--muted); transition: color .3s; }
+    .sw.on b { color: var(--wall); }
+    .levels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+    .lv { padding: 16px 18px; border-radius: 16px; background: var(--paper); }
+    .lv h4 { margin: 0 0 10px; font-size: 1rem; }
+    .lv p { margin: 10px 0 0; color: var(--muted); font-size: .9rem; }
+    .gauge { position: relative; height: 140px; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid #e6dfd1; }
+    .gauge i { position: absolute; left: 0; right: 0; height: 1px; background: #e6dfd1; }
+    .gauge .band { position: absolute; left: 0; right: 0; display: grid; place-items: center start; padding-left: 10px; font: 600 .72rem var(--mono); color: var(--muted); }
+    .needle { position: absolute; left: 0; right: 0; height: 3px; background: var(--dot); border-radius: 3px; box-shadow: 0 0 0 3px rgba(255, 75, 43, .15); }
+    .lv.ten .needle { animation: wobble 2.6s ease-in-out infinite; }
+    .lv.two .needle { animation: snap 2.6s steps(1) infinite; }
+    @keyframes wobble { 0% { top: 46%; } 20% { top: 53%; } 40% { top: 41%; } 60% { top: 57%; } 80% { top: 49%; } 100% { top: 46%; } }
+    @keyframes snap { 0% { top: 18%; } 50% { top: 78%; } }
+
+    /* 5. say it aloud */
+    .say { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .card3 { position: relative; height: 150px; perspective: 900px; border: 0; padding: 0; background: none; cursor: pointer; text-align: center; font: inherit; color: inherit; }
+    .card3 .in3 { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .6s var(--ease-out); }
+    .card3[aria-pressed="true"] .in3 { transform: rotateY(180deg); }
+    .card3 .f, .card3 .bk { position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; padding: 14px; border-radius: 18px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .card3 .f { background: #fff; border: 1px solid #e6dfd1; }
+    .card3 .f b { font: 700 clamp(1.5rem, 3.6vw, 2rem) var(--mono); color: var(--wall-deep); }
+    .card3 .f span { font-size: .8rem; color: var(--muted); }
+    .card3 .bk { transform: rotateY(180deg); background: var(--wall); color: #fff; }
+    .card3 .bk b { font-size: 1.05rem; line-height: 1.35; }
+    .card3 .bk span { font-size: .82rem; opacity: .8; }
+
+    /* 6. word parts */
+    .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .part { padding: 18px; border-radius: 18px; background: #fff; border: 1px solid #e6dfd1; }
+    .part .pfx { display: inline-block; padding: 4px 12px; border-radius: 99px; background: var(--pink); font: 700 1rem var(--mono); }
+    .part .eq { margin: 12px 0 6px; font: 700 clamp(1.6rem, 3.6vw, 2.2rem) var(--mono); color: var(--wall); min-height: 1.2em; }
+    .part .eq.long { font-size: clamp(1.25rem, 2.4vw, 1.6rem); }
+    .part .eq span { display: inline-block; opacity: 0; transform: translateY(10px); transition: opacity .4s var(--ease-out), transform .4s var(--ease-out); }
+    .part.on .eq span { opacity: 1; transform: none; }
+    .part p { margin: 0; color: var(--muted); font-size: .9rem; }
+
+    /* 7. the exit question, and its animated answer */
+    .exitq { font-size: clamp(1.1rem, 2.2vw, 1.3rem); line-height: 1.55; margin: 0 0 18px; }
+    .opts { display: grid; gap: 10px; }
+    .opt { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid #d9d1c1; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
+    .opt:hover:not(:disabled) { border-color: var(--ink); transform: translateY(-1px); }
+    .opt .k { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--paper); font: 700 .85rem var(--mono); }
+    .opt .why { display: none; margin-top: 6px; font-size: .9rem; color: var(--muted); }
+    .opt.right { border-color: #1d7a46; background: #eef8f1; }
+    .opt.right .k { background: #1d7a46; color: #fff; }
+    .opt.wrong { border-color: var(--dot); background: #fff1ee; }
+    .opt.wrong .k { background: var(--dot); color: #fff; }
+    .opts.done .opt .why { display: block; }
+    .opts.done .opt:not(.right):not(.wrong) { opacity: .7; }
+    .opt:disabled { cursor: default; }
+    .race { display: none; margin-top: 22px; }
+    .race.on { display: grid; gap: 12px; }
+    .lane { padding: 16px 18px; border-radius: 16px; background: var(--paper); }
+    .lane h4 { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 1rem; }
+    .lane h4 .st { font: 700 .72rem var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; background: #e6dfd1; color: var(--muted); transition: background .3s, color .3s; }
+    .lane h4 .st.done { background: #1d7a46; color: #fff; }
+    .lane-body { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font: 600 1rem var(--mono); min-height: 44px; }
+    .lane-body .tk { padding: 6px 9px; border-radius: 9px; background: #fff; border: 1px solid #e6dfd1; opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; }
+    .lane-body .tk.on { opacity: 1; transform: none; }
+    .lane-body .tk.res { background: var(--wall); border-color: var(--wall); color: #fff; }
+    .lane-body .tk.hx { background: var(--dot); border-color: var(--dot); color: #fff; }
+    .race-note { margin: 4px 0 0; color: var(--ink); }
+    .replay { justify-self: start; }
+
+    @media (max-width: 700px) {
+      .sys-row { grid-template-columns: 1fr; }
+      .sys-use { grid-column: 1; }
+      .grp-wrap { grid-template-columns: 1fr; }
+      .levels { grid-template-columns: 1fr; }
+      .pv { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+      .pv-dig { width: 46px; height: 46px; font-size: 1.35rem; }
+      .pv-prod { font-size: .78rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pv .pv-pow, .pv .pv-val, .pv .pv-dig, .pv .pv-prod, .pv .pv-tag, .pv-sum, .g-val, .grp-out, .bit.pad, .part .eq span, .lane-body .tk { opacity: 1 !important; transform: none !important; transition: none !important; }
+      .lv .needle { animation: none !important; top: 46%; } .lv.two .needle { top: 18%; }
+      .card3 .in3, .sw-t::after, .grp { transition: none !important; }
+    }
     footer { padding: 26px 16px 40px; text-align: center; color: var(--muted); font-size: .85rem; }
 
     /* ---- phones: the title on top, the computer in the middle, the stool in front; the lamp stays at the edge */
@@ -131,6 +292,14 @@
       .word { font-size: clamp(56px, 19vw, 120px); }
       .sfx { font-size: clamp(36px, 12vw, 72px); }
       .terminal { left: 50%; margin-left: -18%; height: 46%; }
+    }
+    /* tall phones: the title a little lower and the computer bigger, so no empty band opens between them */
+    @media (max-width: 700px) and (max-aspect-ratio: 10/19) {
+      .title { top: 21%; }
+      .terminal { height: 50%; margin-left: -20%; }
+      .stool { height: 32%; }
+    }
+    @media (max-width: 700px) {
       .stool { left: -6%; height: 30%; }
       .lamp { right: -9%; height: 40%; }
       .brand small { display: none; }
@@ -139,15 +308,16 @@
       .point::before { width: 40px; height: 40px; font-size: .85rem; }
       .cards { grid-template-columns: 1fr; }
     }
-    /* the smallest phones: the badge mark alone, so the bar fits */
-    @media (max-width: 380px) {
-      .brand > span:not(.mark) { display: none; }
+    /* phones: the wordmark alone, so the bar fits beside the account and Lecture buttons */
+    @media (max-width: 440px) {
+      .brand .what, .brand .sep, .brand .rd { display: none; }
     }
   </style>
 </head>
 <body>
   <header>
-    <a class="brand" href="../"><span class="mark" aria-hidden="true">F</span><span>Lecture 4.1 <small>summary</small></span><i class="rd" aria-hidden="true"></i></a>
+    <a class="brand" href="https://forlab.me" aria-label="Forlab home"><span class="logo">For<i>Lab</i>.</span></a>
+    <span class="brand" aria-hidden="false"><i class="sep" aria-hidden="true"></i><span class="what">Lecture 4.1 <small>summary</small></span><i class="rd" aria-hidden="true"></i></span>
     <a class="back" href="../"><span class="long">Back to the lecture</span><span class="short">Lecture</span></a>
   </header>
 
@@ -233,7 +403,7 @@
 
   <main class="sum" id="summary">
     <p class="kicker reveal">Lecture 4.1 · Number systems terminology</p>
-    <h2 class="reveal">What to <em>remember</em></h2>
+    <h2 class="reveal">The lecture, <em>in motion</em></h2>
     <div id="content"><p class="gatebox">Loading the summary…</p></div>
   </main>
   <footer>Forlab · English for Computing (1904102)</footer>
@@ -295,18 +465,284 @@
       box.innerHTML = "<div class='gatebox reveal in'><p>" + text + "</p><button class='btn pri' type='button' id='sumIn'>Sign in</button></div>";
       document.getElementById("sumIn").addEventListener("click", function () { if (window.ForlabUI) window.ForlabUI.signIn("Sign in to read the Lecture 4.1 summary."); });
     }
+    /* ---- the animated summary, built from the lecture's summaryDeck; each section plays when it comes into view */
+    var SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+    function sup(n) { return String(n).split("").map(function (d) { return SUP[+d]; }).join(""); }
+    function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+    function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, still ? 0 : ms); }); }
+    /* run play() once the element is well in view */
+    function whenSeen(node, play) {
+      if (still || !("IntersectionObserver" in window)) { play(); return; }
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.disconnect(); play(); } }); }, { threshold: .35 });
+      io.observe(node);
+    }
+    function head(sec, d) {
+      sec.appendChild(el("p", "kicker reveal", esc(d.kicker)));
+      sec.appendChild(el("h2", "reveal", d.title));
+      if (d.lead) sec.appendChild(el("p", "lead reveal", d.lead));
+    }
+    function noteOf(sec, d) { if (d.note) sec.appendChild(el("p", "note reveal", d.note)); }
+
+    var SECTIONS = {
+      /* 1. one value, all four systems at once; it counts up the first time, then the reader picks */
+      systems: function (sec, d) {
+        var panel = el("div", "panel reveal");
+        var top = el("div", "sys-top");
+        top.appendChild(el("span", "lbl", "Value"));
+        var chips = d.values.map(function (v) { var b = el("button", "chipbtn", String(v)); b.type = "button"; b.setAttribute("aria-pressed", "false"); top.appendChild(b); return b; });
+        var range = el("input", "sys-range"); range.type = "range"; range.min = 0; range.max = 255; range.value = 0; range.setAttribute("aria-label", "Value from 0 to 255");
+        top.appendChild(range);
+        var rows = el("div", "sys-rows");
+        var nums = d.rows.map(function (r) {
+          var row = el("div", "sys-row");
+          row.appendChild(el("div", "sys-name", "<b>" + esc(r.name) + "</b><span>base " + r.base + " · " + esc(r.digits) + "</span>"));
+          var num = el("div", "sys-num"); num.setAttribute("aria-live", "off"); row.appendChild(num);
+          row.appendChild(el("div", "sys-use", r.use));
+          rows.appendChild(row);
+          return { num: num, base: r.base, last: "" };
+        });
+        panel.appendChild(top); panel.appendChild(rows);
+        sec.appendChild(panel);
+        var live = el("p", "", ""); live.setAttribute("aria-live", "polite"); live.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"; sec.appendChild(live);
+        function show(v, announce) {
+          nums.forEach(function (n) {
+            var s = v.toString(n.base).toUpperCase(), old = n.last;
+            /* digits that changed roll in; the rest stay still */
+            n.num.innerHTML = s.split("").map(function (ch, i) { var j = old.length - s.length + i; return "<i" + (old[j] !== ch ? " class='tick'" : "") + ">" + ch + "</i>"; }).join("") + "<sub>" + n.base + "</sub>";
+            n.last = s;
+          });
+          range.value = v;
+          chips.forEach(function (c) { c.setAttribute("aria-pressed", String(+c.textContent === v)); });
+          if (announce) live.textContent = v + " is " + nums.map(function (n) { return n.last + " in base " + n.base; }).join(", ");
+        }
+        var counting = 0;
+        function countTo(target) {
+          var from = +range.value, t0 = performance.now(), dur = still ? 0 : 1100, my = ++counting;
+          (function step(now) {
+            if (my !== counting) return;
+            var k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3);
+            show(Math.round(from + (target - from) * e), k === 1);
+            if (k < 1) requestAnimationFrame(step);
+          })(t0);
+        }
+        chips.forEach(function (c) { c.addEventListener("click", function () { countTo(+c.textContent); }); });
+        range.addEventListener("input", function () { counting++; show(+range.value, true); });
+        show(0);
+        whenSeen(panel, function () { countTo(d.values[0]); });
+        noteOf(sec, d);
+      },
+
+      /* 2. place value: the powers, the digits, each product, then the sum */
+      place: function (sec, d) {
+        var panel = el("div", "panel reveal");
+        var tabs = el("div", "tabs"), stage = el("div", ""), sum = el("p", "pv-sum");
+        sum.setAttribute("aria-live", "polite");
+        panel.appendChild(tabs); panel.appendChild(stage); panel.appendChild(sum);
+        sec.appendChild(panel);
+        var run = 0;
+        function build(it) {
+          var my = ++run, ds = it.digits.split(""), k = ds.length, b = it.base;
+          var grid = el("div", "pv"); grid.style.setProperty("--n", k);
+          var parts = [], total = 0;
+          ds.forEach(function (ch, i) {
+            var p = k - 1 - i, pv = Math.pow(b, p), v = parseInt(ch, 16), col = el("div", "pv-col"); col.style.setProperty("--i", i);
+            total += v * pv;
+            parts.push(v * pv);
+            if (b === 2 && i === 0) col.appendChild(el("span", "pv-tag", "MSB"));
+            if (b === 2 && i === k - 1) col.appendChild(el("span", "pv-tag", "LSB"));
+            col.appendChild(el("span", "pv-pow", b + sup(p)));
+            col.appendChild(el("span", "pv-val", String(pv)));
+            col.appendChild(el("span", "pv-dig", ch + (/[A-F]/.test(ch) ? "<small>= " + v + "</small>" : "")));
+            col.appendChild(el("span", "pv-prod", v + " × " + pv + "<br>= " + (v * pv)));
+            grid.appendChild(col);
+          });
+          stage.innerHTML = ""; stage.appendChild(grid);
+          sum.classList.remove("on"); sum.innerHTML = "";
+          var line = parts.join(" + ") + " = <b>" + total + "</b>" + (b !== 10 ? " in decimal" : "");
+          wait(60).then(function () { if (my === run) grid.classList.add("s1"); return wait(500); })
+            .then(function () { if (my === run) grid.classList.add("s2"); return wait(450 + k * 120); })
+            .then(function () { if (my === run) grid.classList.add("s3"); return wait(350 + k * 160); })
+            .then(function () { if (my === run) { sum.innerHTML = line; sum.classList.add("on"); } });
+        }
+        var btns = d.items.map(function (it, i) {
+          var x = el("button", "chipbtn", esc(it.label)); x.type = "button"; x.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+          x.addEventListener("click", function () { btns.forEach(function (y) { y.setAttribute("aria-pressed", String(y === x)); }); build(it); });
+          tabs.appendChild(x); return x;
+        });
+        whenSeen(panel, function () { build(d.items[0]); });
+        noteOf(sec, d);
+      },
+
+      /* 3. the same bits, grouped in fours (hex) and in threes (octal), from the right */
+      groups: function (sec, d) {
+        var wrap = el("div", "grp-wrap reveal");
+        var panel = el("div", "panel");
+        var tabs = el("div", "tabs"), row = el("div", "grp"), out = el("p", "grp-out");
+        out.setAttribute("aria-live", "polite");
+        panel.appendChild(tabs); panel.appendChild(row); panel.appendChild(out);
+        var rules = el("div", "grp-rules");
+        var ruleEls = d.rules.map(function (r) { var x = el("div", "rule", "<b>" + esc(r.title) + "</b><p>" + r.html + "</p>"); rules.appendChild(x); return x; });
+        wrap.appendChild(panel); wrap.appendChild(rules);
+        sec.appendChild(wrap);
+        var bits = d.bits, value = parseInt(bits, 2), run = 0;
+        var MODES = [{ size: 4, base: 16, name: "Hex: groups of 4" }, { size: 3, base: 8, name: "Octal: groups of 3" }];
+        function build(m, mi) {
+          var my = ++run;
+          ruleEls.forEach(function (r, i) { r.classList.toggle("on", i === mi); });
+          var pad = (m.size - bits.length % m.size) % m.size, full = new Array(pad + 1).join("0") + bits, groups = [];
+          for (var i = 0; i < full.length; i += m.size) groups.push(full.slice(i, i + m.size));
+          row.className = "grp"; row.innerHTML = "";
+          groups.forEach(function (g, gi) {
+            var col = el("div", "g"); col.style.setProperty("--i", gi);
+            var bb = el("div", "g-bits");
+            g.split("").forEach(function (c, ci) { var isPad = gi * m.size + ci < pad; bb.appendChild(el("span", "bit" + (isPad ? " pad" : ""), c)); });
+            var v = parseInt(g, 2);
+            col.appendChild(bb);
+            col.appendChild(el("div", "g-val", "<span>" + g + " = " + v + "</span><b>" + v.toString(16).toUpperCase() + "</b>"));
+            row.appendChild(col);
+          });
+          out.classList.remove("on");
+          out.innerHTML = bits + "<sub>2</sub> = <b>" + value.toString(m.base).toUpperCase() + "<sub>" + m.base + "</sub></b> = " + value + "<sub>10</sub>" + (pad ? "<small class='grp-pad'>" + pad + " zero" + (pad > 1 ? "s" : "") + " added on the left, to make full groups</small>" : "");
+          return wait(80).then(function () { if (my === run) row.classList.add("split"); return wait(450); })
+            .then(function () { if (my === run) row.classList.add("vals"); return wait(500 + groups.length * 260); })
+            .then(function () { if (my === run) out.classList.add("on"); return my; });
+        }
+        var btns = MODES.map(function (m, i) {
+          var x = el("button", "chipbtn", m.name); x.type = "button"; x.setAttribute("aria-pressed", "false");
+          x.addEventListener("click", function () { auto = false; btns.forEach(function (y) { y.setAttribute("aria-pressed", String(y === x)); }); build(m, i); });
+          tabs.appendChild(x); return x;
+        });
+        var auto = true;
+        function pick(i) { btns.forEach(function (y, j) { y.setAttribute("aria-pressed", String(i === j)); }); return build(MODES[i], i); }
+        /* the first time: hex, then octal by itself */
+        whenSeen(panel, function () { pick(0).then(function () { return wait(2600); }).then(function () { if (auto) pick(1); }); });
+      },
+
+      /* 4. transistors are switches: they flip to the bits; ten levels are hard to read, two are not */
+      switches: function (sec, d) {
+        var panel = el("div", "panel reveal");
+        var rowEl = el("div", "sw-row");
+        var sws = d.bits.split("").map(function () { var s = el("div", "sw", "<span class='sw-t' aria-hidden='true'></span><b>0</b>"); rowEl.appendChild(s); return s; });
+        panel.appendChild(rowEl);
+        var lv = el("div", "levels");
+        var ten = "", two = "";
+        for (var i = 0; i < 10; i++) ten += "<i style='top:" + (i * 10) + "%'></i>";
+        lv.innerHTML = "<div class='lv ten'><h4>Ten voltage levels</h4><div class='gauge'>" + ten + "<span class='needle'></span></div><p>Is that 4, 5 or 6? Close levels are hard to tell apart.</p></div>" +
+          "<div class='lv two'><h4>Two states</h4><div class='gauge'><i style='top:50%'></i><span class='band' style='top:0;height:50%'>ON · 1</span><span class='band' style='top:50%;height:50%'>OFF · 0</span><span class='needle'></span></div><p>On or off: easy and reliable to detect.</p></div>";
+        panel.appendChild(lv);
+        sec.appendChild(panel);
+        whenSeen(panel, function () {
+          d.bits.split("").forEach(function (c, i) {
+            setTimeout(function () { sws[i].classList.toggle("on", c === "1"); sws[i].querySelector("b").textContent = c; }, still ? 0 : 200 + i * 160);
+          });
+        });
+      },
+
+      /* 5. notation on the front, how to say it on the back */
+      say: function (sec, d) {
+        var grid = el("div", "say reveal");
+        var cards = d.items.map(function (it) {
+          var c = el("button", "card3"); c.type = "button"; c.setAttribute("aria-pressed", "false");
+          c.setAttribute("aria-label", it[0] + ": tap to see how to say it");
+          c.innerHTML = "<span class='in3'><span class='f'><b>" + esc(it[0]) + "</b><span>Say it, then tap</span></span><span class='bk'><b>" + esc(it[1]) + "</b>" + (it[2] ? "<span>" + esc(it[2]) + "</span>" : "") + "</span></span>";
+          c.addEventListener("click", function () { var on = c.getAttribute("aria-pressed") !== "true"; c.setAttribute("aria-pressed", String(on)); c.setAttribute("aria-label", on ? it[0] + ": " + it[1] : it[0] + ": tap to see how to say it"); });
+          grid.appendChild(c); return c;
+        });
+        sec.appendChild(grid);
+        /* the first card turns once by itself, so the reader sees what to do */
+        whenSeen(grid, function () { if (still) return; setTimeout(function () { cards[0].click(); setTimeout(function () { cards[0].click(); }, 1700); }, 400); });
+        noteOf(sec, d);
+      },
+
+      /* 6. word parts: the prefix, then its number, built up piece by piece */
+      parts: function (sec, d) {
+        var grid = el("div", "parts reveal");
+        var items = d.items.map(function (it) {
+          var p = el("div", "part");
+          p.innerHTML = "<span class='pfx'>" + esc(it.part) + "</span><div class='eq" + (it.value.length > 6 ? " long" : "") + "'>" + it.value.split(" ").map(function (t, i) { return "<span style='transition-delay:" + (i * 220) + "ms'>" + esc(t) + "&nbsp;</span>"; }).join("") + "</div><p>→ " + it.words + "</p>";
+          grid.appendChild(p); return p;
+        });
+        sec.appendChild(grid);
+        whenSeen(grid, function () { items.forEach(function (p, i) { setTimeout(function () { p.classList.add("on"); }, still ? 0 : i * 380); }); });
+        noteOf(sec, d);
+      },
+
+      /* 7. the exit question: choose, then watch why: decimal adds eight place values, hex reads two groups */
+      exit: function (sec, d) {
+        var panel = el("div", "panel reveal");
+        panel.appendChild(el("p", "exitq", d.q));
+        var opts = el("div", "opts");
+        var keys = "ABCD";
+        var btns = d.options.map(function (o, i) {
+          var b = el("button", "opt", "<span class='k'>" + keys[i] + "</span><span><span>" + o.text + "</span><span class='why'>" + o.why + "</span></span>"); b.type = "button";
+          opts.appendChild(b); return b;
+        });
+        var race = el("div", "race");
+        race.innerHTML = "<div class='lane'><h4>To decimal: add the place values <span class='st' data-l='dec'>working…</span></h4><div class='lane-body' data-l='dec'></div></div>" +
+          "<div class='lane'><h4>To hex: read each group of four <span class='st' data-l='hex'>working…</span></h4><div class='lane-body' data-l='hex'></div></div>" +
+          "<p class='race-note'>Same value, two ways. Hex is a short form of binary: each hex digit stands for exactly four bits, so FF comes straight from the bits.</p>";
+        var again = el("button", "btn replay", "Play it again"); again.type = "button";
+        race.appendChild(again);
+        panel.appendChild(opts); panel.appendChild(race);
+        sec.appendChild(panel);
+        var bits = d.bits, run = 0;
+        function play() {
+          var my = ++run;
+          var dec = race.querySelector(".lane-body[data-l=dec]"), hex = race.querySelector(".lane-body[data-l=hex]");
+          var sd = race.querySelector(".st[data-l=dec]"), sh = race.querySelector(".st[data-l=hex]");
+          sd.textContent = sh.textContent = "working…"; sd.classList.remove("done"); sh.classList.remove("done");
+          var n = bits.length, decT = [], hexT = [];
+          dec.innerHTML = ""; hex.innerHTML = "";
+          bits.split("").forEach(function (c, i) { var v = Math.pow(2, n - 1 - i); if (c === "1") { var t = el("span", "tk", String(v)); dec.appendChild(t); decT.push(t); if (i < n - 1) dec.appendChild(el("span", "", "+")); } });
+          var dres = el("span", "tk res", "= " + parseInt(bits, 2)); dec.appendChild(dres); decT.push(dres);
+          var g = []; for (var i = 0; i < n; i += 4) g.push(bits.slice(i, i + 4));
+          g.forEach(function (x) { var t = el("span", "tk", x + " → " + parseInt(x, 2).toString(16).toUpperCase()); hex.appendChild(t); hexT.push(t); });
+          var hres = el("span", "tk hx", "= " + parseInt(bits, 2).toString(16).toUpperCase()); hex.appendChild(hres); hexT.push(hres);
+          /* the two lanes run at the same pace per step: hex needs three, decimal nine */
+          var STEP = 420;
+          decT.forEach(function (t, i) { setTimeout(function () { if (my !== run) return; t.classList.add("on"); if (i === decT.length - 1) { sd.textContent = "done: 9 steps"; sd.classList.add("done"); } }, still ? 0 : 300 + i * STEP); });
+          hexT.forEach(function (t, i) { setTimeout(function () { if (my !== run) return; t.classList.add("on"); if (i === hexT.length - 1) { sh.textContent = "done: 3 steps"; sh.classList.add("done"); } }, still ? 0 : 300 + i * STEP); });
+        }
+        btns.forEach(function (b, i) {
+          b.addEventListener("click", function () {
+            btns.forEach(function (x, j) { x.disabled = true; if (d.options[j].right) x.classList.add("right"); });
+            if (!d.options[i].right) b.classList.add("wrong");
+            opts.classList.add("done");
+            race.classList.add("on");
+            play();
+          });
+        });
+        again.addEventListener("click", play);
+      }
+    };
+
     function render(L) {
       var scene = (L.scenes || []).filter(function (s) { return s.nav === "Summary"; })[0] || L.scenes[L.scenes.length - 1];
+      box.innerHTML = "";
+      (L.summaryDeck || []).forEach(function (d) {
+        if (!SECTIONS[d.t]) return;
+        var sec = el("section", "sx sx-" + d.t);
+        head(sec, d);
+        SECTIONS[d.t](sec, d);
+        box.appendChild(sec);
+      });
+      /* the lecture's own summary points and the after-class card */
+      var last = el("section", "sx sx-points");
+      last.appendChild(el("p", "kicker reveal", "In five lines"));
+      last.appendChild(el("h2", "reveal", "What to <em>remember</em>"));
       var html = "";
       (scene.blocks || []).forEach(function (b) {
         if (b.t === "list") html += "<ol class='points'>" + b.items.map(function (x, i) { return "<li class='point reveal' style='--d:" + (i * 0.06) + "s'><span>" + x + "</span></li>"; }).join("") + "</ol>";
-        if (b.t === "cards") html += "<div class='cards'>" + b.items.map(function (c, i) {
+        /* the exit question is asked above, with its animated answer; the after-class card stays */
+        if (b.t === "cards") html += "<div class='cards'>" + b.items.filter(function (c) { return !/exit question/i.test(c.title) || !L.summaryDeck; }).map(function (c, i) {
           return "<div class='card reveal" + (c.tone === "dark" ? " dark" : "") + "' style='--d:" + (i * 0.08) + "s'><h3>" + (c.icon ? "<span aria-hidden='true'>" + c.icon + "</span>" : "") + c.title + "</h3>" +
             (c.html ? "<p>" + c.html + "</p>" : "") + (c.list ? "<ul>" + c.list.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : "") + "</div>";
         }).join("") + "</div>";
       });
       html += "<div class='actions reveal'><a class='btn pri' href='../#quiz'>Take the final quiz</a><a class='btn' href='../extra-quiz/'>Play the extra quiz</a><a class='btn' href='../'>Back to the lecture</a></div>";
-      box.innerHTML = html;
+      last.insertAdjacentHTML("beforeend", html);
+      box.appendChild(last);
       reveal(box);
     }
     var signedIn = ACC && ACC.user && ACC.user();
