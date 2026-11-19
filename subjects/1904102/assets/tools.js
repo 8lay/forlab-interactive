@@ -311,7 +311,7 @@
   var neural = !!(acct && AC); /* until the server says it has no natural voice */
   var touch = !!(window.matchMedia && window.matchMedia("(hover: none)").matches);
   var voiceBtn = el("button", "bar-btn", I.sound + "<span class='hide-s'>Voice</span>");
-  voiceBtn.type = "button"; voiceBtn.id = "voiceBtn";
+  voiceBtn.type = "button"; voiceBtn.id = "voiceBtn"; voiceBtn.setAttribute("aria-label", "Voice");
   voiceBtn.setAttribute("aria-pressed", "false");
   voiceBtn.title = "Voice: hear the lecture read aloud";
   if (bar) bar.insertBefore(voiceBtn, menuBtn);
@@ -359,11 +359,74 @@
   function clean(node) {
     if (!node) return "";
     var c = node.cloneNode(true);
+    /* a superscript number right after a number is a power (10<sup>9</sup>): keep it as ⁹ so it is read "to the power
+       of 9"; any other superscript is a footnote mark and is left out */
+    Array.prototype.forEach.call(c.querySelectorAll("sup"), function (x) {
+      var before = x.previousSibling, num = x.textContent.trim();
+      if (/^\d{1,3}$/.test(num) && before && before.nodeType === 3 && /\d$/.test(before.nodeValue)) x.parentNode.replaceChild(document.createTextNode(num.split("").map(function (d) { return "⁰¹²³⁴⁵⁶⁷⁸⁹".charAt(+d); }).join("")), x);
+    });
     Array.prototype.forEach.call(c.querySelectorAll("svg, .tog, .n, .gn, .plus-tag, button, .ga, .who, sup, .ref-code, .k"), function (x) { x.parentNode.removeChild(x); });
     return c.textContent.replace(/[✎ ]/g, function (ch) { return ch === " " ? " " : ""; }).replace(/\s+/g, " ").replace(/\s([.,;:!?])/g, "$1").trim();
   }
+  /* each character said on its own: digits as words, hex letters by their names (a lone "A" would be read "uh") */
+  var LETTER = { A: "ay", B: "bee", C: "see", D: "dee", E: "ee", F: "eff" };
+  function spell(s) { return String(s).toUpperCase().split("").map(function (c) { return /\d/.test(c) ? ONES[+c] : LETTER[c] || c; }).join(" "); }
+  var SUP = { "⁰": 0, "¹": 1, "²": 2, "³": 3, "⁴": 4, "⁵": 5, "⁶": 6, "⁷": 7, "⁸": 8, "⁹": 9 }, SUB = { "₀": 0, "₁": 1, "₂": 2, "₃": 3, "₄": 4, "₅": 5, "₆": 6, "₇": 7, "₈": 8, "₉": 9 };
+  var BASE = { 2: "two", 8: "eight", 10: "ten", 16: "sixteen" };
+  var UNITS = { GB: "gigabyte", MB: "megabyte", KB: "kilobyte", TB: "terabyte", GiB: "gibibyte", GHz: "gigahertz", MHz: "megahertz", Hz: "hertz", kg: "kilogram", Wh: "watt-hour", mAh: "milliamp hour", mm: "millimetre", cm: "centimetre", ms: "millisecond" };
+  /* Notations a voice would get wrong, read the way the lectures teach them: 0b1011 "binary one zero one one",
+     0x2F "hex two eff", 1011₂ "one zero one one, base two", 2³ "two cubed", #FF0000 "hash eff eff zero zero zero
+     zero", chmod 755 "C H mod seven five five", 4.4 GHz "4.4 gigahertz", 1920 × 1200 "1920 by 1200", JD 520 "520
+     dinars", and stress marks such as exECutable said as the word. Phonetic spellings (/ˈbaɪnəri/) are not read. */
+  function notation(t) {
+    var binary = /\b(binary|bits?|base 2|hex|hexadecimal|octal)\b/i.test(t);
+    /* a phonetic spelling becomes a marker the natural voice pronounces (api/voice.js turns it into an SSML phoneme);
+       the device voice cannot, and leaves it out (deviceText) */
+    t = t.replace(/\/([^\/\s<>⟦⟧][^\/<>⟦⟧]{0,40}?)\//g, function (m, ph) { return /[ɪəʊæɒʃʒθðŋˈˌːɔɑɛʌɜɡ]/.test(ph) ? "⟦ipa:" + ph.trim() + "⟧" : m; });
+    /* short sounds in plain letters, between spaces or brackets: an /s/ sound, (/ef/), /ks/ */
+    t = t.replace(/(^|[\s(“"])\/([a-z]{1,3})\/(?=[\s),.;:!?”"]|$)/g, "$1⟦ipa:$2⟧");
+    /* footnote marks (SSD², settings.²) are not read; powers after a number are (below) */
+    t = t.replace(/([^\d⁰¹²³⁴⁵⁶⁷⁸⁹\s])[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, "$1");
+    t = t.replace(/\b0b\b(?![01])/g, "zero bee").replace(/\b0x\b(?![0-9A-Fa-f])/g, "zero ex");
+    t = t.replace(/\bOS X\b/g, "O S ten");
+    t = t.replace(/\b0b([01]+)\b/g, function (m, d) { return "binary " + spell(d); });
+    t = t.replace(/\b0x([0-9A-Fa-f]+)\b/g, function (m, d) { return "hex " + spell(d); });
+    t = t.replace(/([0-9A-Fa-f]+)([₀-₉]+)/g, function (m, n, b) {
+      var base = +b.split("").map(function (c) { return SUB[c]; }).join("");
+      return (base === 10 ? n : spell(n)) + ", base " + (BASE[base] || base);
+    });
+    t = t.replace(/(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, function (m, n, e) {
+      var p = +e.split("").map(function (c) { return SUP[c]; }).join("");
+      return n + (p === 2 ? " squared" : p === 3 ? " cubed" : " to the power of " + p);
+    });
+    t = t.replace(/#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\b/g, function (m, d) { return /[A-Fa-f]/.test(d) || d.length === 6 ? "hash " + spell(d) : "number " + d; });
+    t = t.replace(/\bchmod (\d{3})\b/g, function (m, d) { return "C H mod " + spell(d); });
+    t = t.replace(/\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b/g, "$1 dot $2 dot $3 dot $4");
+    t = t.replace(/\b([0-9A-F]+) \((binary|octal|hex|hexadecimal)\)/g, function (m, d, k) { return spell(d) + ", " + k; });
+    t = t.replace(/\bbinary ([01]{2,})\b/gi, function (m, d) { return m.slice(0, 7) + spell(d); });
+    var notUnit = "(?![\\d.,:%]|\\s?(?:GB|MB|KB|TB|GiB|GHz|MHz|Hz|kg|Wh|mm|cm|ms)\\b|\\s%)";
+    t = t.replace(new RegExp("(^|[^\\d.,:])([01]{5,}|0[01]+)" + notUnit, "g"), function (m, pre, d) { return pre + spell(d); });
+    if (binary) t = t.replace(new RegExp("(^|[^\\d.,:])([01]{4})" + notUnit, "g"), function (m, pre, d) { return pre + spell(d); });
+    /* "16 gigabytes", but before a noun it describes "a 512 gigabyte SSD" */
+    t = t.replace(/\b(\d[\d,]*(?:\.\d+)?)\s?(GB|MB|KB|TB|GiB|GHz|MHz|Hz|kg|Wh|mAh|mm|cm|ms)\b(?=(\s+[A-Za-z]+)?)/g, function (m, n, u, next) {
+      var before = next && /^\s+([A-Z][A-Za-z0-9-]*|drive|disk|card|chip|module|stick|laptop|phone|model|version|plan|file|upgrade|processor|battery)$/.test(next);
+      return n + " " + UNITS[u] + (n === "1" || before || /hertz$/.test(UNITS[u]) ? "" : "s");
+    });
+    t = t.replace(/(\d[\d,]*)\s?×\s?(\d[\d,]*)/g, function (m, a, b) { return a + (+a.replace(/,/g, "") >= 100 && +b.replace(/,/g, "") >= 100 ? " by " : " times ") + b; });
+    t = t.replace(/(\d)\s?×\s?(?=[A-Z])/g, "$1 ");                                   /* 2 × USB-C: two USB-C ports */
+    t = t.replace(/([a-z])\s×\s(?=[a-z])/g, "$1 by ");                                /* width × height */
+    t = t.replace(/(^|[\s(“"])×(?=\s(=|is\b))/g, "$1the multiplication sign");       /* × is times in maths */
+    t = t.replace(/\bJD\s?(\d[\d,]*)/g, function (m, n) { return n + (n === "1" ? " dinar" : " dinars"); });
+    t = t.replace(/(^|\s)#(?=\s)/g, "$1the hash sign");
+    t = t.replace(/\b([a-z]+)\/(second|sec|minute|hour|day|month|year)\b/g, "$1 per $2");
+    t = t.replace(/\b([a-z]*[A-Z]{2,}[a-z]{2,}[a-z]*)\b/g, function (w) { return w.toLowerCase(); });
+    t = t.replace(/\bNVMe\b/g, "N V M E").replace(/\bPCIe\b/g, "P C I E").replace(/\bUEFI\b/g, "U E F I").replace(/\bCLI\b/g, "C L I");
+    t = t.replace(/\b([a-z]+(?:_[a-z]+)+)(\(\))?/g, function (m, w) { return w.replace(/_/g, " "); });
+    t = t.replace(/\[(\d)\]/g, "$1").replace(/[✓✗✔✘]/g, "").replace(/≈/g, " about ");
+    return t;
+  }
   function forEar(t) {
-    t = " " + t + " ";
+    t = " " + notation(t) + " ";
     t = t.replace(/_{2,}/g, " … ");                                            /* a gap is a pause, never "underscore" */
     t = t.replace(/\b\d{5,}\b/g, function (d) { return d.split("").map(function (x) { return ONES[+x]; }).join(" "); }); /* 1904102 */
     t = t.replace(/\be\.g\.,?/gi, "for example,").replace(/\bi\.e\.,?/gi, "that is,").replace(/\betc\./gi, "and so on.").replace(/\bvs\.?(?=\s)/gi, "versus");
@@ -460,9 +523,10 @@
   }
 
   /* ---- playing */
-  var STYLE = { /* device voice: speed and pitch per kind, and the pause after it (ms) */
-    title: { r: 0.92, p: 0.96, g: 650 }, heading: { r: 0.94, p: 0.98, g: 480 }, body: { r: 1, p: 1, g: 260 },
-    question: { r: 0.96, p: 1.07, g: 420 }, options: { r: 0.93, p: 1.05, g: 700 }, aside: { r: 0.97, p: 0.95, g: 280 }, feedback: { r: 0.98, p: 1.02, g: 340 }
+  var STYLE = { /* device voice: speed per kind and the pause after it (ms); the pitch stays the voice's own, as a
+                   shifted pitch makes a device voice sound mechanical */
+    title: { r: 0.94, p: 1, g: 650 }, heading: { r: 0.96, p: 1, g: 480 }, body: { r: 1, p: 1, g: 260 },
+    question: { r: 0.97, p: 1, g: 420 }, options: { r: 0.95, p: 1, g: 700 }, aside: { r: 1, p: 1, g: 280 }, feedback: { r: 0.98, p: 1, g: 340 }
   };
   function setState() {
     var busy = !!current;
@@ -527,11 +591,14 @@
       }, function () { if (my === gen) speakDevice(item, my); });
     } else speakDevice(item, my);
   }
+  /* the device voice cannot pronounce phonetic spellings: leave them out, and tidy the brackets they leave */
+  function deviceText(t) { return t.replace(/\s*⟦ipa:[^⟧]*⟧/g, "").replace(/\(\s*[,;]\s*/g, "(").replace(/\(\s*\)/g, "").replace(/\s+([.,;:!?)])/g, "$1").replace(/[:,;]+\./g, ".").replace(/\s+/g, " ").trim(); }
   function speakDevice(item, my) {
     if (!synth) { setTimeout(function () { if (my === gen) playNext(); }, 0); return; }
     var st = STYLE[item.kind] || STYLE.body;
-    var bits = sentences(item.text.split(/\s*…\s*/).join(", "));
-    if (!bits.length) bits = [item.text];
+    var text = deviceText(item.text);
+    var bits = sentences(text.split(/\s*…\s*/).join(", "));
+    if (!bits.length) bits = [text];
     var i = 0;
     (function one() {
       if (my !== gen) return;
