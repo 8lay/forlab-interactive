@@ -251,6 +251,9 @@ body.notes-off .mn { background:none; border-bottom:0; cursor:inherit; } body.no
 .type-row input:focus, .field:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(31,95,209,.15); }
 .type-row input.correct { border-color:var(--ok); background:var(--ok-soft); }
 .type-row input.wrong { border-color:var(--bad); background:var(--bad-soft); animation:shake .35s; }
+.type-row input { text-overflow:ellipsis; }
+/* phones: the answer box gets its own line, so its hint and the answer are never cut off; Check and Show share the line below */
+@media (max-width:600px) { .type-row input { flex:1 1 100%; } .type-row .btn { flex:1 1 0; justify-content:center; } }
 .tally { margin-top:10px; font-size:.84rem; color:var(--muted); font-variant-numeric:tabular-nums; }
 .tally b { color:var(--ok); }
 
