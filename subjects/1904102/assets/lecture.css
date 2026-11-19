@@ -82,6 +82,8 @@ svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.
 .toc a.now .tn { color:var(--accent); }
 .toc li.is-extra a { font-style:italic; }
 .toc .tq a { margin-top:6px; color:var(--ink); font-weight:650; }
+.toc .tsp a { color:#1f3fd6; font-weight:650; }
+.toc .tsp .tn { color:#e8452c; }
 .side-tools { margin-top:22px; padding-top:18px; border-top:1px solid var(--line); display:grid; gap:12px; font-size:.84rem; color:var(--muted); }
 .switch { display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
 .switch input { position:absolute; opacity:0; }
@@ -1062,3 +1064,14 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 @keyframes mo-swap { 0% { transform:rotateX(0); } 50% { transform:rotateX(80deg) scale(.96); opacity:.4; } 100% { transform:none; } }
 .ro-ico svg.i { width:46px; height:46px; stroke-width:1.4; color:var(--accent); }
 .ds-ico svg.i { width:18px; height:18px; }
+
+/* the card that opens a lecture's summary page: the summary page's cobalt wall, beige floor and red dot */
+.sp-entry { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: center; margin: 14px 0 6px; padding: 26px 28px 34px; border-radius: 18px; background: #1f3fd6; color: #fff; overflow: hidden; isolation: isolate; }
+.sp-entry::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: #e3d9c6; z-index: -1; }
+.sp-entry .k { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 600 .72rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #dfe6ff; }
+.sp-entry .k .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff4b2b; }
+.sp-entry h2 { margin: 0 0 6px; font-family: var(--serif); font-size: 1.6rem; color: #fff; }
+.sp-entry p { margin: 0; color: #dfe6ff; font-size: .95rem; max-width: 52ch; }
+.sp-go { display: inline-flex; align-items: center; padding: 11px 18px; border-radius: 999px; background: #ffd6e4; color: #12151f; font-weight: 700; font-size: .92rem; white-space: nowrap; text-decoration: none; transition: transform .2s ease, background .2s ease; }
+.sp-go:hover { transform: translateY(-2px); background: #fff; }
+@media (max-width: 600px) { .sp-entry { grid-template-columns: 1fr; padding: 22px 20px 30px; } .sp-go { justify-self: start; } }

@@ -226,6 +226,8 @@
      Shown from the first moment of a page load until the page is ready. A soft blob with three smaller ones
      circling it; a "goo" filter makes them merge and separate like drops of liquid. Colours follow the theme. */
   (function loader() {
+    /* a page with its own opening (a lecture's summary page) goes without it: <html data-loader="off"> */
+    if (root.getAttribute("data-loader") === "off") return;
     var BG = "var(--t-bg,var(--paper,var(--bg,#f7f9fc)))", INK = "var(--t-text,var(--ink,var(--text,#122033)))";
     var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var el = document.createElement("div");
