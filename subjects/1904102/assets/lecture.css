@@ -846,6 +846,9 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 @keyframes sg-in { from { opacity:0; transform:translateY(-.7em) scale(.85); } }
 
 .explode { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
+/* a word to tap apart, not text to select: a selection here would catch the labels as they move, and the note
+   menu would open in the wrong place */
+.explode, .explode * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .xp-item { padding:18px 16px 14px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); text-align:center; }
 .xp-word { display:inline-flex; align-items:flex-start; justify-content:center; gap:0; border:0; background:none; padding:4px; cursor:pointer; transition:gap .45s var(--ease); max-width:100%; flex-wrap:nowrap; }
 .xp-item.open .xp-word { flex-wrap:wrap; }
