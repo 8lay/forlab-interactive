@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-loader="off">
+<html lang="en" data-loader="off" data-week="3">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,6 +16,20 @@
   </header>
 
   <section class="hero" id="hero" aria-label="Lecture 3.3 summary: Describing software functions, installation and use">
+    <!-- little windows and sparkles floating on the wall -->
+    <div class="decor" data-depth="4" aria-hidden="true">
+      <svg class="decor-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        <g class="fw" style="--k:0"><rect x="70" y="330" width="170" height="110" rx="14"/><path d="M70 356 H240"/><circle cx="86" cy="343" r="4.5"/><circle cx="101" cy="343" r="4.5"/><circle cx="116" cy="343" r="4.5"/></g>
+        <g class="fw" style="--k:1"><rect x="250" y="630" width="130" height="84" rx="14"/><path d="M250 656 H380"/><circle cx="266" cy="643" r="4.5"/><circle cx="281" cy="643" r="4.5"/><circle cx="296" cy="643" r="4.5"/></g>
+        <g class="fw" style="--k:2"><rect x="1170" y="320" width="150" height="96" rx="14"/><path d="M1170 346 H1320"/><circle cx="1186" cy="333" r="4.5"/><circle cx="1201" cy="333" r="4.5"/><circle cx="1216" cy="333" r="4.5"/></g>
+        <g class="fw" style="--k:3"><rect x="1460" y="150" width="120" height="80" rx="14"/><path d="M1460 176 H1580"/><circle cx="1476" cy="163" r="4.5"/><circle cx="1491" cy="163" r="4.5"/><circle cx="1506" cy="163" r="4.5"/></g>
+        <path class="spark" style="--k:0" transform="translate(120 240) scale(1)" d="M0 -18 L4 -4 L18 0 L4 4 L0 18 L-4 4 L-18 0 L-4 -4 Z"/>
+        <path class="spark" style="--k:1" transform="translate(1500 340) scale(0.8)" d="M0 -18 L4 -4 L18 0 L4 4 L0 18 L-4 4 L-18 0 L-4 -4 Z"/>
+        <path class="spark" style="--k:2" transform="translate(70 570) scale(0.7)" d="M0 -18 L4 -4 L18 0 L4 4 L0 18 L-4 4 L-18 0 L-4 -4 Z"/>
+        <path class="spark" style="--k:3" transform="translate(1300 480) scale(1)" d="M0 -18 L4 -4 L18 0 L4 4 L0 18 L-4 4 L-18 0 L-4 -4 Z"/>
+        <path class="spark" style="--k:4" transform="translate(700 700) scale(0.6)" d="M0 -18 L4 -4 L18 0 L4 4 L0 18 L-4 4 L-18 0 L-4 -4 Z"/>
+      </svg>
+    </div>
     <div class="floor" aria-hidden="true"></div>
 
     <h1 class="title" aria-label="Install, Lecture 3.3">
@@ -23,70 +37,61 @@
       <span class="sfx" aria-hidden="true"><i class="tdot"></i><span>3.3</span></span>
     </h1>
 
-    <!-- a stool with an abacus: counting before computers -->
+    <!-- app icons piled like toy blocks: a gear, a switch and a download arrow -->
     <div class="layer stool" data-depth="14" aria-hidden="true">
       <svg viewBox="0 0 220 300">
-        <defs>
-          <linearGradient id="wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e6b77c"/><stop offset="1" stop-color="#c98f52"/></linearGradient>
-          <linearGradient id="pinkf" x1="0" x2="1"><stop offset="0" stop-color="#ff9cc0"/><stop offset="1" stop-color="#f27aa6"/></linearGradient>
-        </defs>
-        <ellipse cx="110" cy="296" rx="96" ry="6" fill="rgba(60,40,10,.18)"/>
-        <rect x="38" y="168" width="16" height="126" rx="4" fill="#c58a4c"/>
-        <rect x="166" y="168" width="16" height="126" rx="4" fill="#c58a4c"/>
-        <rect x="102" y="168" width="16" height="122" rx="4" fill="#b67d42"/>
-        <rect x="46" y="236" width="128" height="10" rx="3" fill="#b67d42"/>
-        <rect x="18" y="150" width="184" height="22" rx="8" fill="url(#wood)"/>
-        <rect x="18" y="150" width="184" height="6" rx="3" fill="#f0c890"/>
-        <!-- the abacus -->
-        <rect x="36" y="140" width="10" height="12" rx="2" fill="#d9648e"/><rect x="174" y="140" width="10" height="12" rx="2" fill="#d9648e"/>
-        <rect x="38" y="30" width="144" height="114" rx="10" fill="none" stroke="url(#pinkf)" stroke-width="12"/>
-        <g stroke="#c9b8a6" stroke-width="3"><line x1="44" y1="58" x2="176" y2="58"/><line x1="44" y1="80" x2="176" y2="80"/><line x1="44" y1="102" x2="176" y2="102"/><line x1="44" y1="124" x2="176" y2="124"/></g>
-        <g><circle cx="58" cy="58" r="8" fill="#ff4b2b"/><circle cx="76" cy="58" r="8" fill="#ff4b2b"/><circle cx="150" cy="58" r="8" fill="#fff4dc"/><circle cx="166" cy="58" r="8" fill="#fff4dc"/>
-          <circle cx="58" cy="80" r="8" fill="#ffd166"/><circle cx="128" cy="80" r="8" fill="#ffd166"/><circle cx="146" cy="80" r="8" fill="#ffd166"/><circle cx="164" cy="80" r="8" fill="#ffd166"/>
-          <circle cx="58" cy="102" r="8" fill="#fff4dc"/><circle cx="76" cy="102" r="8" fill="#fff4dc"/><circle cx="94" cy="102" r="8" fill="#fff4dc"/><circle cx="164" cy="102" r="8" fill="#12151f"/>
-          <circle cx="58" cy="124" r="8" fill="#12151f"/><circle cx="146" cy="124" r="8" fill="#12151f"/><circle cx="164" cy="124" r="8" fill="#12151f"/></g>
+        <ellipse cx="110" cy="295" rx="102" ry="6" fill="rgba(30,10,80,.2)"/>
+        <rect x="8" y="186" width="104" height="104" rx="26" fill="#ffd23f"/>
+        <g class="gear"><path d="M55.5 215.4 L56.4 207.2 L63.6 207.2 L64.5 215.4 L72.8 218.9 L79.2 213.7 L84.3 218.8 L79.1 225.2 L82.6 233.5 L90.8 234.4 L90.8 241.6 L82.6 242.5 L79.1 250.8 L84.3 257.2 L79.2 262.3 L72.8 257.1 L64.5 260.6 L63.6 268.8 L56.4 268.8 L55.5 260.6 L47.2 257.1 L40.8 262.3 L35.7 257.2 L40.9 250.8 L37.4 242.5 L29.2 241.6 L29.2 234.4 L37.4 233.5 L40.9 225.2 L35.7 218.8 L40.8 213.7 L47.2 218.9 Z" fill="#3b2a8f"/><circle cx="60" cy="238" r="10" fill="#ffd23f"/></g>
+        <rect x="116" y="198" width="94" height="92" rx="24" fill="#2ec4a6"/>
+        <rect x="133" y="231" width="60" height="28" rx="14" fill="#e9fff9"/>
+        <circle class="knob" cx="179" cy="245" r="10" fill="#1b8f78"/>
+        <g transform="rotate(-7 110 140)">
+          <rect x="60" y="92" width="96" height="96" rx="24" fill="#ff7a59"/>
+          <path d="M108 112 V150 M93 136 L108 151 L123 136" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="88" y="162" width="40" height="8" rx="4" fill="#fff"/>
+        </g>
       </svg>
     </div>
 
-    <!-- the little computer that stands at the centre; its red light is the dot the scene grows from -->
-    <div class="layer terminal" id="terminal" data-depth="7" aria-hidden="true">
+    <!-- an app window floating over the floor, the lecture's lines in it; its red close button is the dot the scene grows from -->
+    <div class="layer terminal" id="terminal" data-depth="7" data-led="30,75" aria-hidden="true">
       <svg viewBox="0 0 200 420">
-        <defs>
-          <linearGradient id="case" x1="0" x2="1"><stop offset="0" stop-color="#f1ead8"/><stop offset=".7" stop-color="#e5dcc6"/><stop offset="1" stop-color="#d3c8ae"/></linearGradient>
-          <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#17303a"/><stop offset="1" stop-color="#0c1a20"/></linearGradient>
-        </defs>
-        <ellipse cx="100" cy="414" rx="70" ry="6" fill="rgba(40,30,10,.22)"/>
-        <!-- legs and red feet -->
-        <rect x="72" y="372" width="12" height="38" rx="5" fill="#2b2d36"/><rect x="116" y="372" width="12" height="38" rx="5" fill="#2b2d36"/>
-        <ellipse cx="74" cy="410" rx="16" ry="7" fill="#e8331c"/><ellipse cx="126" cy="410" rx="16" ry="7" fill="#e8331c"/>
-        <!-- the body -->
-        <rect x="52" y="226" width="96" height="152" rx="14" fill="url(#case)"/>
-        <rect x="52" y="226" width="96" height="10" rx="5" fill="#f7f1e3"/>
-        <g stroke="#cbbfa3" stroke-width="3" stroke-linecap="round"><line x1="66" y1="330" x2="134" y2="330"/><line x1="66" y1="340" x2="134" y2="340"/><line x1="66" y1="350" x2="134" y2="350"/></g>
-        <rect x="64" y="288" width="72" height="12" rx="3" fill="#cfc4aa"/>
-        <circle id="led" cx="100" cy="258" r="8" fill="#ff4b2b"/>
-        <circle cx="97" cy="255" r="2.5" fill="#ffb4a3"/>
-        <!-- the neck and the screen -->
-        <rect x="88" y="190" width="24" height="40" rx="4" fill="#d7cdb5"/>
-        <rect x="14" y="36" width="172" height="160" rx="22" fill="url(#case)"/>
-        <rect x="14" y="36" width="172" height="12" rx="6" fill="#f7f1e3"/>
-        <rect x="30" y="54" width="140" height="118" rx="12" fill="url(#glass)"/>
-        <text class="screen-text" x="44" y="92" fill="#8cf5a8">setup</text>
-        <text class="screen-text" x="44" y="120" fill="#8cf5a8">[####  ]</text>
-        <text class="screen-text" x="44" y="148" fill="#8cf5a8">70%<tspan class="blink">_</tspan></text>
-        <rect x="30" y="54" width="140" height="22" rx="12" fill="rgba(255,255,255,.05)"/>
-        <circle cx="166" cy="184" r="4" fill="#9a8f74"/>
+        <ellipse class="hover-shadow" cx="100" cy="410" rx="64" ry="7" fill="rgba(30,10,80,.24)"/>
+        <g class="hover">
+          <rect x="16" y="70" width="180" height="204" rx="16" fill="rgba(30,10,80,.28)"/>
+          <rect x="8" y="58" width="184" height="204" rx="16" fill="#fffdf8"/>
+          <path d="M8 74 Q8 58 24 58 H176 Q192 58 192 74 V92 H8 Z" fill="#eee7fb"/>
+          <circle id="led" cx="30" cy="75" r="7" fill="#ff5f57"/>
+          <circle cx="52" cy="75" r="7" fill="#ffbd2e"/>
+          <circle cx="74" cy="75" r="7" fill="#28c840"/>
+          <rect x="104" y="70" width="70" height="10" rx="5" fill="#ddd2f5"/>
+        <text class="screen-text" x="26" y="126" fill="#2b1f63">setup</text>
+        <text class="screen-text" x="26" y="152" fill="#2b1f63">[####  ]</text>
+        <text class="screen-text" x="26" y="178" fill="#2b1f63">70%<tspan class="blink">_</tspan></text>
+          <rect x="26" y="200" width="148" height="12" rx="6" fill="#ece6f9"/>
+          <rect class="prog" x="26" y="200" width="148" height="12" rx="6" fill="#6b4ff0"/>
+          <rect x="112" y="226" width="62" height="22" rx="11" fill="#6b4ff0"/>
+          <rect x="128" y="235" width="30" height="4" rx="2" fill="#d9d0ff"/>
+        </g>
+        <g class="pointer"><path d="M150 272 L150 314 L160 304 L168 321 L175 318 L167 301 L181 301 Z" fill="#fff" stroke="#1b1236" stroke-width="3" stroke-linejoin="round"/></g>
       </svg>
     </div>
 
-    <!-- an orange floor lamp -->
+    <!-- a phone standing on the floor, a badge popping on one of its apps -->
     <div class="layer lamp" data-depth="20" aria-hidden="true">
       <svg viewBox="0 0 160 520">
-        <ellipse cx="104" cy="512" rx="44" ry="6" fill="rgba(60,30,10,.2)"/>
-        <ellipse cx="104" cy="504" rx="38" ry="10" fill="#ff5a1f"/>
-        <rect x="66" y="494" width="76" height="10" rx="5" fill="#ff5a1f"/>
-        <path d="M104 496 V150 Q104 96 70 84" fill="none" stroke="#ff5a1f" stroke-width="7" stroke-linecap="round"/>
-        <g transform="rotate(-28 64 86)"><path d="M36 64 L92 64 L118 128 L10 128 Z" fill="#ff6a2e"/><path d="M36 64 L92 64 L96 74 L32 74 Z" fill="#ff8a55"/><ellipse cx="64" cy="128" rx="54" ry="10" fill="#ffe7a6"/></g>
+        <defs><linearGradient id="ph-wall" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffcf5a"/><stop offset="1" stop-color="#ff7a8a"/></linearGradient></defs>
+        <ellipse cx="80" cy="512" rx="60" ry="6" fill="rgba(30,10,80,.22)"/>
+        <g transform="rotate(4 80 508)">
+          <rect x="18" y="146" width="124" height="362" rx="26" fill="#1d1533"/>
+          <rect x="26" y="156" width="108" height="342" rx="19" fill="url(#ph-wall)"/>
+          <rect x="60" y="164" width="40" height="9" rx="4.5" fill="#1d1533"/>
+          <rect x="38" y="196" width="24" height="24" rx="7" fill="#6b4ff0"/><rect x="68" y="196" width="24" height="24" rx="7" fill="#2ec4a6"/><rect x="98" y="196" width="24" height="24" rx="7" fill="#ffd23f"/><rect x="38" y="232" width="24" height="24" rx="7" fill="#4f8cff"/><rect x="68" y="232" width="24" height="24" rx="7" fill="#ffffff"/><rect x="98" y="232" width="24" height="24" rx="7" fill="#ff7a59"/><rect x="38" y="268" width="24" height="24" rx="7" fill="#2ec4a6"/><rect x="68" y="268" width="24" height="24" rx="7" fill="#6b4ff0"/><rect x="98" y="268" width="24" height="24" rx="7" fill="#ffffff"/><rect x="38" y="304" width="24" height="24" rx="7" fill="#ffd23f"/><rect x="68" y="304" width="24" height="24" rx="7" fill="#4f8cff"/><rect x="98" y="304" width="24" height="24" rx="7" fill="#ff7a59"/>
+          <rect x="34" y="440" width="92" height="40" rx="14" fill="rgba(255,255,255,.4)"/>
+          <rect x="44" y="448" width="24" height="24" rx="7" fill="#6b4ff0"/><rect x="92" y="448" width="24" height="24" rx="7" fill="#2ec4a6"/>
+          <g class="badge"><circle cx="118" cy="194" r="9" fill="#ff3b30" stroke="#fff" stroke-width="2.5"/></g>
+        </g>
       </svg>
     </div>
 

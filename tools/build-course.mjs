@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import { scene } from "./summary-scenes.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SUB = path.join(root, "subjects/1904102");
@@ -89,9 +90,10 @@ for (const x of L) {
 }
 
 
-/* the animated summary page of each lecture that has one (course.json "summary": the title word and the three lines
-   on the computer's screen); its styles and code are shared (assets/summary.css, assets/summary.js), and what it
-   shows comes from the lecture's summaryDeck, behind sign-in like the lecture */
+/* the animated summary page of each lecture that has one (course.json "summary": the title word and the three short
+   lines shown in the opening scene); the scene is the week's (tools/summary-scenes.mjs), its styles and code are
+   shared (assets/summary.css, assets/summary.js), and what it shows comes from the lecture's summaryDeck, behind
+   sign-in like the lecture */
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function title(x) {
   const w = x.summary.word, cap = w[0] + w.slice(1).toLowerCase();
@@ -102,12 +104,11 @@ function title(x) {
       <span class="sfx" aria-hidden="true"><i class="tdot"></i><span>${x.code}</span></span>
     </h1>`;
 }
-function screen(x) {
-  return x.summary.screen.map((t, i) => `        <text class="screen-text" x="44" y="${92 + i * 28}" fill="#8cf5a8">${esc(t)}${i === 2 ? '<tspan class="blink">_</tspan>' : ""}</text>`).join("\n");
-}
 for (const x of L.filter((l) => l.summary)) {
+  /* each week has its own scene: its colours, the things on the floor and what drifts on the wall (summary-scenes.mjs) */
+  const sc = scene(x.week, x.summary.screen);
   out.set(path.join(SUB, slug(x.code), "summary", "index.html"), `<!doctype html>
-<html lang="en" data-loader="off">
+<html lang="en" data-loader="off" data-week="${sc.theme}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -124,74 +125,16 @@ for (const x of L.filter((l) => l.summary)) {
   </header>
 
   <section class="hero" id="hero" aria-label="Lecture ${x.code} summary: ${esc(x.short)}">
+${sc.decor}
     <div class="floor" aria-hidden="true"></div>
 
 ${title(x)}
 
-    <!-- a stool with an abacus: counting before computers -->
-    <div class="layer stool" data-depth="14" aria-hidden="true">
-      <svg viewBox="0 0 220 300">
-        <defs>
-          <linearGradient id="wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e6b77c"/><stop offset="1" stop-color="#c98f52"/></linearGradient>
-          <linearGradient id="pinkf" x1="0" x2="1"><stop offset="0" stop-color="#ff9cc0"/><stop offset="1" stop-color="#f27aa6"/></linearGradient>
-        </defs>
-        <ellipse cx="110" cy="296" rx="96" ry="6" fill="rgba(60,40,10,.18)"/>
-        <rect x="38" y="168" width="16" height="126" rx="4" fill="#c58a4c"/>
-        <rect x="166" y="168" width="16" height="126" rx="4" fill="#c58a4c"/>
-        <rect x="102" y="168" width="16" height="122" rx="4" fill="#b67d42"/>
-        <rect x="46" y="236" width="128" height="10" rx="3" fill="#b67d42"/>
-        <rect x="18" y="150" width="184" height="22" rx="8" fill="url(#wood)"/>
-        <rect x="18" y="150" width="184" height="6" rx="3" fill="#f0c890"/>
-        <!-- the abacus -->
-        <rect x="36" y="140" width="10" height="12" rx="2" fill="#d9648e"/><rect x="174" y="140" width="10" height="12" rx="2" fill="#d9648e"/>
-        <rect x="38" y="30" width="144" height="114" rx="10" fill="none" stroke="url(#pinkf)" stroke-width="12"/>
-        <g stroke="#c9b8a6" stroke-width="3"><line x1="44" y1="58" x2="176" y2="58"/><line x1="44" y1="80" x2="176" y2="80"/><line x1="44" y1="102" x2="176" y2="102"/><line x1="44" y1="124" x2="176" y2="124"/></g>
-        <g><circle cx="58" cy="58" r="8" fill="#ff4b2b"/><circle cx="76" cy="58" r="8" fill="#ff4b2b"/><circle cx="150" cy="58" r="8" fill="#fff4dc"/><circle cx="166" cy="58" r="8" fill="#fff4dc"/>
-          <circle cx="58" cy="80" r="8" fill="#ffd166"/><circle cx="128" cy="80" r="8" fill="#ffd166"/><circle cx="146" cy="80" r="8" fill="#ffd166"/><circle cx="164" cy="80" r="8" fill="#ffd166"/>
-          <circle cx="58" cy="102" r="8" fill="#fff4dc"/><circle cx="76" cy="102" r="8" fill="#fff4dc"/><circle cx="94" cy="102" r="8" fill="#fff4dc"/><circle cx="164" cy="102" r="8" fill="#12151f"/>
-          <circle cx="58" cy="124" r="8" fill="#12151f"/><circle cx="146" cy="124" r="8" fill="#12151f"/><circle cx="164" cy="124" r="8" fill="#12151f"/></g>
-      </svg>
-    </div>
+${sc.left}
 
-    <!-- the little computer that stands at the centre; its red light is the dot the scene grows from -->
-    <div class="layer terminal" id="terminal" data-depth="7" aria-hidden="true">
-      <svg viewBox="0 0 200 420">
-        <defs>
-          <linearGradient id="case" x1="0" x2="1"><stop offset="0" stop-color="#f1ead8"/><stop offset=".7" stop-color="#e5dcc6"/><stop offset="1" stop-color="#d3c8ae"/></linearGradient>
-          <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#17303a"/><stop offset="1" stop-color="#0c1a20"/></linearGradient>
-        </defs>
-        <ellipse cx="100" cy="414" rx="70" ry="6" fill="rgba(40,30,10,.22)"/>
-        <!-- legs and red feet -->
-        <rect x="72" y="372" width="12" height="38" rx="5" fill="#2b2d36"/><rect x="116" y="372" width="12" height="38" rx="5" fill="#2b2d36"/>
-        <ellipse cx="74" cy="410" rx="16" ry="7" fill="#e8331c"/><ellipse cx="126" cy="410" rx="16" ry="7" fill="#e8331c"/>
-        <!-- the body -->
-        <rect x="52" y="226" width="96" height="152" rx="14" fill="url(#case)"/>
-        <rect x="52" y="226" width="96" height="10" rx="5" fill="#f7f1e3"/>
-        <g stroke="#cbbfa3" stroke-width="3" stroke-linecap="round"><line x1="66" y1="330" x2="134" y2="330"/><line x1="66" y1="340" x2="134" y2="340"/><line x1="66" y1="350" x2="134" y2="350"/></g>
-        <rect x="64" y="288" width="72" height="12" rx="3" fill="#cfc4aa"/>
-        <circle id="led" cx="100" cy="258" r="8" fill="#ff4b2b"/>
-        <circle cx="97" cy="255" r="2.5" fill="#ffb4a3"/>
-        <!-- the neck and the screen -->
-        <rect x="88" y="190" width="24" height="40" rx="4" fill="#d7cdb5"/>
-        <rect x="14" y="36" width="172" height="160" rx="22" fill="url(#case)"/>
-        <rect x="14" y="36" width="172" height="12" rx="6" fill="#f7f1e3"/>
-        <rect x="30" y="54" width="140" height="118" rx="12" fill="url(#glass)"/>
-${screen(x)}
-        <rect x="30" y="54" width="140" height="22" rx="12" fill="rgba(255,255,255,.05)"/>
-        <circle cx="166" cy="184" r="4" fill="#9a8f74"/>
-      </svg>
-    </div>
+${sc.center}
 
-    <!-- an orange floor lamp -->
-    <div class="layer lamp" data-depth="20" aria-hidden="true">
-      <svg viewBox="0 0 160 520">
-        <ellipse cx="104" cy="512" rx="44" ry="6" fill="rgba(60,30,10,.2)"/>
-        <ellipse cx="104" cy="504" rx="38" ry="10" fill="#ff5a1f"/>
-        <rect x="66" y="494" width="76" height="10" rx="5" fill="#ff5a1f"/>
-        <path d="M104 496 V150 Q104 96 70 84" fill="none" stroke="#ff5a1f" stroke-width="7" stroke-linecap="round"/>
-        <g transform="rotate(-28 64 86)"><path d="M36 64 L92 64 L118 128 L10 128 Z" fill="#ff6a2e"/><path d="M36 64 L92 64 L96 74 L32 74 Z" fill="#ff8a55"/><ellipse cx="64" cy="128" rx="54" ry="10" fill="#ffe7a6"/></g>
-      </svg>
-    </div>
+${sc.right}
 
     <div class="seed" id="seed" aria-hidden="true"></div>
     <a class="hint" href="#summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>The summary</a>
