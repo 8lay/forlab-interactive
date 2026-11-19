@@ -404,6 +404,8 @@
     t = t.replace(/\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b/g, "$1 dot $2 dot $3 dot $4");
     t = t.replace(/\b([0-9A-F]+) \((binary|octal|hex|hexadecimal)\)/g, function (m, d, k) { return spell(d) + ", " + k; });
     t = t.replace(/\bbinary ([01]{2,})\b/gi, function (m, d) { return m.slice(0, 7) + spell(d); });
+    t = t.replace(/\b(KB|MB|GB|TB)\/s\b/g, "$1 per second");                       /* 7,000 MB/s */
+    t = t.replace(/(\d|\))\s−\s(?=\d)/g, "$1 minus ");                               /* 1,150 − 520 */
     var notUnit = "(?![\\d.,:%]|\\s?(?:GB|MB|KB|TB|GiB|GHz|MHz|Hz|kg|Wh|mm|cm|ms)\\b|\\s%)";
     t = t.replace(new RegExp("(^|[^\\d.,:])([01]{5,}|0[01]+)" + notUnit, "g"), function (m, pre, d) { return pre + spell(d); });
     if (binary) t = t.replace(new RegExp("(^|[^\\d.,:])([01]{4})" + notUnit, "g"), function (m, pre, d) { return pre + spell(d); });
@@ -416,7 +418,7 @@
     t = t.replace(/(\d)\s?×\s?(?=[A-Z])/g, "$1 ");                                   /* 2 × USB-C: two USB-C ports */
     t = t.replace(/([a-z])\s×\s(?=[a-z])/g, "$1 by ");                                /* width × height */
     t = t.replace(/(^|[\s(“"])×(?=\s(=|is\b))/g, "$1the multiplication sign");       /* × is times in maths */
-    t = t.replace(/\bJD\s?(\d[\d,]*)/g, function (m, n) { return n + (n === "1" ? " dinar" : " dinars"); });
+    t = t.replace(/\bJD\s?(\d{1,3}(?:,\d{3})+|\d+)/g, function (m, n) { return n + (n === "1" ? " dinar" : " dinars"); });
     t = t.replace(/(^|\s)#(?=\s)/g, "$1the hash sign");
     t = t.replace(/\b([a-z]+)\/(second|sec|minute|hour|day|month|year)\b/g, "$1 per $2");
     t = t.replace(/\b([a-z]*[A-Z]{2,}[a-z]{2,}[a-z]*)\b/g, function (w) { return w.toLowerCase(); });
@@ -425,8 +427,35 @@
     t = t.replace(/\[(\d)\]/g, "$1").replace(/[✓✗✔✘]/g, "").replace(/≈/g, " about ");
     return t;
   }
+  /* a whole number in words, the British way the lectures teach: 1,024 "one thousand and twenty-four" */
+  var TEENS = ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+  var TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+  function underThousand(n) {
+    var h = Math.floor(n / 100), r = n % 100, out = h ? ONES[h] + " hundred" : "";
+    if (!r) return out;
+    var rest = r < 10 ? ONES[r] : r < 20 ? TEENS[r - 10] : TENS[Math.floor(r / 10)] + (r % 10 ? "-" + ONES[r % 10] : "");
+    return out ? out + " and " + rest : rest;
+  }
+  function numberWords(n) {
+    if (!n) return "zero";
+    var big = n >= 1e6, parts = [];
+    [[1e9, "billion"], [1e6, "million"], [1e3, "thousand"]].forEach(function (s) {
+      if (n >= s[0]) { parts.push(underThousand(Math.floor(n / s[0])) + " " + s[1]); n %= s[0]; }
+    });
+    if (n) parts.push((parts.length && n < 100 ? "and " : "") + underThousand(n));
+    return parts.join(big ? ", " : " ");
+  }
+  /* written amounts a voice reads badly: 49,000+ "more than forty-nine thousand", 8+ "eight or more",
+     1,150 "one thousand one hundred and fifty" (a voice may say the digits after the comma one by one) */
+  function amounts(t) {
+    t = t.replace(/(^|[^\w.,])(\d{1,3}(?:,\d{3})+|\d{1,9})\+(?![\w+])/g, function (m, pre, n) {
+      var v = +n.replace(/,/g, "");
+      return pre + (v < 100 ? numberWords(v) + " or more" : "more than " + n);
+    });
+    return t.replace(/(^|[^\w.,])(\d{1,3}(?:,\d{3}){1,3})(?![\d,]|\.\d)/g, function (m, pre, n) { return pre + numberWords(+n.replace(/,/g, "")); });
+  }
   function forEar(t) {
-    t = " " + notation(t) + " ";
+    t = " " + amounts(notation(t)) + " ";
     t = t.replace(/_{2,}/g, " … ");                                            /* a gap is a pause, never "underscore" */
     t = t.replace(/\b\d{5,}\b/g, function (d) { return d.split("").map(function (x) { return ONES[+x]; }).join(" "); }); /* 1904102 */
     t = t.replace(/\be\.g\.,?/gi, "for example,").replace(/\bi\.e\.,?/gi, "that is,").replace(/\betc\./gi, "and so on.").replace(/\bvs\.?(?=\s)/gi, "versus");

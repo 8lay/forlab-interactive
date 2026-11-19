@@ -39,6 +39,8 @@ svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.
 .crumb .sep { margin:0 7px; color:var(--line-strong); }
 /* phones: in a lecture the toolbar leaves the breadcrumb only a letter or two; the title is just below it */
 @media (max-width:600px) { .bar-in:has(#findBtn) .crumb { visibility:hidden; } }
+/* a mid-size screen has no room for "All lectures" in the bar: the logo and the sidebar's "← All lectures" go there too */
+@media (max-width:760px) { .bar-in > a.bar-btn.hide-s { display:none; } }
 /* small phones: a tighter toolbar, and below 380px "Contents" shows its icon only (the name stays for screen readers) */
 @media (max-width:420px) { .bar-in { gap:6px; padding:0 12px; } .bar-btn { padding:0 10px; } }
 @media (max-width:340px) { .bar-in { gap:6px; padding:0 8px; } }
