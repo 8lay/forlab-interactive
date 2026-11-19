@@ -36,7 +36,7 @@
     /* the extra-quiz attempts record, centred over the page */
     .att-pop { position:fixed; inset:0; z-index:2147481000; display:grid; place-items:center; padding:20px; background:rgba(15,18,24,.48); opacity:0; transition:opacity .18s; }
     .att-pop.on { opacity:1; }
-    .att-card { width:min(480px, 100%); max-height:min(640px, calc(100vh - 40px)); display:flex; flex-direction:column; border:1px solid var(--line); border-radius:calc(var(--r) + 4px); background:var(--surface); box-shadow:0 24px 70px rgba(0,0,0,.28); transform:translateY(10px) scale(.98); transition:transform .22s var(--ease); overflow:hidden; }
+    .att-card { width:min(480px, 100%); max-height:min(640px, calc(100vh - 40px)); max-height:min(640px, calc(100dvh - 40px)); display:flex; flex-direction:column; border:1px solid var(--line); border-radius:calc(var(--r) + 4px); background:var(--surface); box-shadow:0 24px 70px rgba(0,0,0,.28); transform:translateY(10px) scale(.98); transition:transform .22s var(--ease); overflow:hidden; }
     .att-pop.on .att-card { transform:none; }
     .att-head { position:relative; padding:20px 56px 14px 22px; border-bottom:1px solid var(--line); }
     .att-head .k { margin:0 0 4px; font:600 .72rem/1.4 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--accent-ink); }
