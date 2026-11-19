@@ -310,7 +310,7 @@
   /* the message for a refused sign-in or sign-up, when the owner or the guard has blocked it */
   function blockMessage(j) {
     var when = j.permanent || !j.until ? "" : new Date(+j.until).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-    if (j.accountBlocked) return j.permanent ? "This account has been blocked permanently." : "This account is blocked until " + when + ".";
+    if (j.accountBlocked) return j.permanent ? "This account has been blocked permanently." : "This account is blocked until " + when + (j.reason === "strikes" ? ", after 3 strikes." : ".");
     if (j.banned) return j.permanent ? "Your network has been blocked from Forlab. You can't sign in or create an account from it." : "You can't sign in or create an account from this network until " + when + ".";
     return null;
   }
@@ -490,6 +490,8 @@
      account), and come back on the next sign-in; the reader sees the same plain error as a refused sign-in. */
   function isPaused(r) { return r && r.status === 403 && r.json && r.json.paused; }
   var failedMsg = null; /* shown once the settings panel exists */
+  /* the account was blocked by its third strike, caught on this page: signed out, keeping this browser's copy */
+  function accountBlockedOut(j) { expire(blockMessage(j)); }
   function pauseOut(r) {
     var msg = (r.json && r.json.error) || "Something went wrong. Please try again later.";
     expire("");
@@ -580,6 +582,59 @@
   }
   window.addEventListener("pagehide", function () { if (pending) flush(true); });
 
+  /* ---- notices: strikes from an admin, a removed strike, a lifted block... Kept in the account's inbox (Settings >
+     Notices); one that is new is also shown live at the top of the page, on the next "still here" below. */
+  var noticeUnread = 0, noticeList = null, noticeShown = {};
+  function liveNotices(list) {
+    /* each notice once per page; the API is told once it has been on screen (or dismissed), so a page that reloads
+       straight away (signing in from a lecture) shows it again on the next page instead of losing it */
+    list = (list || []).filter(function (x) { return x && x.id && !noticeShown[x.id]; });
+    if (!document.body || !list.length) return;
+    list.forEach(function (x) { noticeShown[x.id] = 1; });
+    var ids = list.map(function (x) { return x.id; }), told = false;
+    var tell = function () { if (told) return; told = true; request("POST", "/api/account/notices/shown", { ids: ids }).catch(function () { /* shown again next time */ }); };
+    setTimeout(tell, 1500);
+    var n = list[0], more = list.length - 1, bad = n.kind === "strike" || n.kind === "blocked";
+    var old = document.getElementById("forlab-live-notice");
+    if (old) old.remove();
+    var host = document.createElement("div");
+    host.id = "forlab-live-notice";
+    host.setAttribute("data-kind", n.kind || "");
+    document.body.appendChild(host);
+    var sh = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
+    var TX = "var(--t-text,#1b2230)", MU = "var(--t-muted,#667085)", LN = "var(--t-line,rgba(18,32,51,.16))", SF = "var(--t-surface,#fff)";
+    var EDGE = bad ? "var(--t-bad,#b93a48)" : "var(--t-ok,#1d7a46)", AC = "var(--t-accent,#2457d6)";
+    var lim = +n.limit || 3, has = typeof n.strikes === "number";
+    sh.innerHTML = "<style>:host{all:initial}" + NOSEL + "*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif}" +
+      ".w{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147482600;width:min(440px,calc(100vw - 32px));padding:16px 40px 14px 18px;border:1px solid " + LN + ";border-left:4px solid " + EDGE + ";border-radius:12px;background:" + SF + ";color:" + TX + ";box-shadow:0 18px 50px rgba(0,0,0,.24)}" +
+      "b{display:block;font-size:15px;margin-bottom:4px}p{margin:0;font-size:14px;line-height:1.5;color:" + MU + "}" +
+      ".dots{display:flex;gap:5px;margin-top:10px}.dots i{width:22px;height:5px;border-radius:9px;background:" + LN + "}.dots i.on{background:" + EDGE + "}" +
+      ".foot{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:12.5px;color:" + MU + "}" +
+      ".open{border:0;background:none;padding:0;color:" + AC + ";font-weight:600;font-size:12.5px;font-family:inherit;text-decoration:underline;cursor:pointer}" +
+      ".x{position:absolute;top:10px;right:10px;border:0;background:none;color:" + MU + ";font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:6px}" +
+      "button:focus-visible{outline:2px solid " + AC + "}" +
+      "@media(prefers-reduced-motion:no-preference){.w{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}}</style>" +
+      "<div class='w' role='alert'><button class='x' type='button' aria-label='Dismiss'>×</button><b></b><p></p>" +
+      (has ? "<div class='dots' aria-hidden='true'>" + Array.apply(null, Array(lim)).map(function (x, i) { return "<i" + (i < n.strikes ? " class='on'" : "") + "></i>"; }).join("") + "</div>" : "") +
+      "<div class='foot'><button class='open' type='button'>Open notices</button>" + (more > 0 ? "<span>and " + more + " more</span>" : "") + "</div></div>";
+    sh.querySelector("b").textContent = n.title || "Notice";
+    sh.querySelector("p").textContent = n.text || "";
+    var close = function () { if (host.parentNode) host.remove(); tell(); };
+    sh.querySelector(".x").addEventListener("click", close);
+    sh.querySelector(".open").addEventListener("click", function () { close(); if (ui && ui.notices) ui.notices(); });
+    setTimeout(function () { if (host.parentNode) host.remove(); }, 15000);
+  }
+  function loadNotices() {
+    return request("GET", "/api/account/notices").then(function (r) {
+      if (!r.ok) throw new Error((r.json && r.json.error) || "Could not load your notices.");
+      noticeList = r.json;
+      var hadUnread = (+r.json.unread || 0) > 0;
+      noticeUnread = 0;
+      if (hadUnread) request("POST", "/api/account/notices/read", {}).catch(function () { /* next time */ });
+      return r.json;
+    });
+  }
+
   /* "still here": while someone is signed in, each open page says so every 25 seconds, and says goodbye when it
      closes, so the owner's admin page can show who is online (api/accounts.js). A session that has been ended
      (signed out elsewhere, or blocked) is noticed here too. */
@@ -588,6 +643,13 @@
     if (!session || window.FORLAB_PING === false) return;
     request("POST", "/api/account/ping", { tab: TAB, away: !!away }, !!away).then(function (r) {
       if (away) return;
+      if (r.ok && r.json && typeof r.json.unread === "number") {
+        var changed = r.json.unread !== noticeUnread;
+        noticeUnread = r.json.unread;
+        if (r.json.notices && r.json.notices.length) liveNotices(r.json.notices);
+        if (changed && ui) ui.account();
+        return;
+      }
       if (r.status === 401) expire();
       else if (isPaused(r)) pauseOut(r);
       else if (r.status === 403 && r.json && r.json.accountBlocked) expire(blockMessage(r.json));
@@ -762,6 +824,18 @@
       ".fl-role-admin{color:var(--t-accent,#2457d6);background:color-mix(in srgb,var(--t-accent,#2457d6) 8%,transparent);border-color:color-mix(in srgb,var(--t-accent,#2457d6) 30%,transparent)}" +
       ".fl-role-qa{color:color-mix(in srgb,#b8730f 82%,var(--t-text,#1b2230));background:color-mix(in srgb,#d89a2b 9%,transparent);border-color:color-mix(in srgb,#d89a2b 38%,transparent)}" +
       ".fl-role-student{color:var(--t-muted,#667085);background:transparent;border-color:var(--t-line,rgba(18,32,51,.16))}" +
+      /* the Notices row and the inbox */
+      ".inbox{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 10px;padding:8px 10px;border:1px solid var(--t-line,rgba(18,32,51,.14));border-radius:8px;background:var(--t-surface,#fff);color:inherit;font-weight:600;font-size:12.5px;font-family:inherit;cursor:pointer;text-align:left}" +
+      ".inbox:hover{border-color:var(--t-muted,#64748b)}.inbox .chev{margin-left:auto;color:var(--t-muted,#64748b);font-size:15px;line-height:1}" +
+      ".inbox .nb{padding:1px 7px;border-radius:99px;background:var(--t-bad,#b93a48);color:#fff;font-size:11px;font-weight:700}" +
+      ".nhead{display:flex;align-items:center;gap:12px;margin:0 0 10px}.nhead b{font-size:13.5px}" +
+      ".ncount{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:8px 10px;border:1px solid var(--t-line,rgba(18,32,51,.14));border-radius:8px;background:var(--t-surface,#fff);font-size:12.5px}" +
+      ".ndots{display:flex;gap:4px}.ndots i{width:18px;height:4px;border-radius:9px;background:var(--t-line,rgba(18,32,51,.16))}.ndots i.on{background:var(--t-bad,#b93a48)}" +
+      ".nl{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;display:grid;gap:6px}" +
+      ".ni{position:relative;padding:9px 10px 9px 14px;border:1px solid var(--t-line,rgba(18,32,51,.12));border-radius:8px;background:var(--t-surface,#fff)}" +
+      ".ni::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--t-ok,#1d7a46)}.ni.bad::before{background:var(--t-bad,#b93a48)}" +
+      ".ni b{display:block;font-size:12.5px}.ni p{margin:2px 0 4px;font-size:12px;line-height:1.45;color:var(--t-muted,#64748b)}.ni time{font-size:11px;color:var(--t-muted,#64748b)}" +
+      ".ni.new b::after{content:'New';margin-left:6px;padding:0 6px;border-radius:99px;background:var(--t-accent,#2457d6);color:var(--t-on-accent,#fff);font-size:10px;vertical-align:1px}" +
       ".acct .note{margin:8px 0 0;font-size:12px;color:var(--t-muted,#64748b)}.acct .err{margin:8px 0 0;font-size:12px;color:var(--t-bad,#b93a48);font-weight:600}" +
       ".row{display:flex;flex-wrap:wrap;gap:6px}" +
       ".btn{border:1px solid var(--t-line,rgba(18,32,51,.2));background:var(--t-surface,#fff);color:inherit;border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:650;cursor:pointer}" +
@@ -807,7 +881,7 @@
     function drawAccount() {
       var user = account.user(), html = "";
       sh.querySelector(".fab .on").hidden = !user;
-      if (!user && (view === "password" || view === "delete")) view = "home";
+      if (!user && (view === "password" || view === "delete" || view === "notices")) view = "home";
       if (user && (view === "login" || view === "register")) view = "home";
       var field = function (name, labelText, type, auto) { return "<label>" + labelText + "<input name='" + name + "' type='" + type + "' autocomplete='" + auto + "' required" + (type === "password" ? " minlength='8' maxlength='128'" : " minlength='3' maxlength='24' autocapitalize='none' spellcheck='false'") + "></label>"; };
       var actions = function (go) { return "<div class='row'><button class='btn pri' type='submit'" + (working ? " disabled" : "") + ">" + (working ? "Please wait…" : go) + "</button><button class='btn' type='button' data-view='home'>Cancel</button></div>"; };
@@ -815,14 +889,40 @@
       else if (view === "register") html = "<form data-form='register'>" + field("username", "Choose a username", "text", "username") + field("password", "Choose a password (8 or more characters)", "password", "new-password") + field("confirm", "Repeat the password", "password", "new-password") + actions("Create account") + "</form><p class='note'>There is no email on the account, so a forgotten password cannot be recovered.</p>";
       else if (view === "password") html = "<form data-form='password'>" + field("current", "Current password", "password", "current-password") + field("password", "New password", "password", "new-password") + actions("Change password") + "</form>";
       else if (view === "delete") html = "<form data-form='delete'><p>This permanently deletes the account <b>" + text(user) + "</b> and its saved progress.</p>" + field("password", "Password", "password", "current-password") + actions("Delete account") + "</form>";
-      else if (user) html = "<p class='signed'><span>Signed in as <span class='who'>" + text(user) + "</span></span>" + roleBadge(window.ForlabAccount.role()) + "</p><div class='row'><button class='btn' type='button' data-act='signout'>Sign out</button></div><div class='links'><button class='link' type='button' data-view='password'>Change password</button><button class='link' type='button' data-view='delete'>Delete account</button></div>";
+      else if (view === "notices" && user) html = drawNotices();
+      else if (user) html = "<p class='signed'><span>Signed in as <span class='who'>" + text(user) + "</span></span>" + roleBadge(window.ForlabAccount.role()) + "</p>" +
+        "<button class='inbox' type='button' data-view='notices'><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='width:15px;height:15px;flex:none'><path d='M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z'/><path d='M10 19a2 2 0 0 0 4 0'/></svg><span>Notices</span>" +
+        (noticeUnread ? "<span class='nb'>" + noticeUnread + " new</span>" : "") + "<span class='chev' aria-hidden='true'>›</span></button>" +
+        "<div class='row'><button class='btn' type='button' data-act='signout'>Sign out</button></div><div class='links'><button class='link' type='button' data-view='password'>Change password</button><button class='link' type='button' data-view='delete'>Delete account</button></div>";
       else html = "<p>Sign in to keep your theme, preferences and lecture progress on every device.</p><div class='row'><button class='btn pri' type='button' data-view='login'>Sign in</button><button class='btn' type='button' data-view='register'>Create account</button></div>";
       if (error) html += "<p class='err' role='alert'>" + text(error) + "</p>";
       else if (account.note() && view === "home") html += "<p class='note'>" + text(account.note()) + "</p>";
       acct.innerHTML = html;
       drawEntry();
     }
-    function go(v) { view = v; error = ""; working = false; drawAccount(); var first = acct.querySelector("input"); if (first) first.focus(); }
+    function go(v) {
+      view = v; error = ""; working = false;
+      if (v === "notices") {
+        noticeList = null;
+        loadNotices().then(function () { if (view === "notices") drawAccount(); }).catch(function (e) { if (view === "notices") { error = e.message; drawAccount(); } });
+      }
+      drawAccount();
+      var first = acct.querySelector("input"); if (first) first.focus();
+      else if (v === "notices") { var back = acct.querySelector("[data-view=home]"); if (back) back.focus(); }
+    }
+    /* the inbox: the strike count, then every notice, newest first; new ones are marked */
+    function drawNotices() {
+      var head = "<div class='nhead'><button class='link' type='button' data-view='home'>‹ Back</button><b>Notices</b></div>";
+      if (!noticeList) return head + "<p class='note'>Loading…</p>";
+      var lim = +noticeList.limit || 3, n = +noticeList.strikes || 0;
+      var count = "<div class='ncount'><span>Strikes: <b>" + n + " of " + lim + "</b></span><span class='ndots' aria-hidden='true'>" + Array.apply(null, Array(lim)).map(function (x, i) { return "<i" + (i < n ? " class='on'" : "") + "></i>"; }).join("") + "</span></div>";
+      var items = (noticeList.notices || []).map(function (x) {
+        var when = new Date(+x.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+        var bad = x.kind === "strike" || x.kind === "blocked";
+        return "<li class='ni" + (x.read ? "" : " new") + (bad ? " bad" : "") + "'><b>" + text(x.title || "Notice") + "</b><p>" + text(x.text || "") + "</p><time>" + text(when) + "</time></li>";
+      }).join("");
+      return head + count + (items ? "<ul class='nl'>" + items + "</ul>" : "<p class='note'>No notices yet.</p>");
+    }
 
     /* "Create account" or "Sign in": anyone who has signed in on this browser, or a network the API knows, gets "Sign in" */
     var SEEN = "forlab_seen", NET = "forlab_net_known", netKnown = null;
@@ -951,6 +1051,8 @@
         color.value = pref.accent || (t ? t.accent : "#2878f0");
       },
       account: function () { if (view === "home" && !working) drawAccount(); else { sh.querySelector(".fab .on").hidden = !account.user(); drawEntry(); } },
+      /* "Open notices" on a live notice */
+      notices: function () { if (!account.user()) return; open(true); go("notices"); },
       /* signed out by the server for now: the sign-in form, with the same red error as a refused sign-in */
       failed: function (msg) {
         setTimeout(function () { open(true); go("login"); error = msg; drawAccount(); }, 0);
@@ -984,6 +1086,7 @@
     var BAN = "forlab_ban", LOCAL = "forlab_strikes", LIMIT = 3;
     var LADDER = [15, 60, 360, 1440, 10080]; /* minutes, for when the API cannot be reached */
     var exempt = false, lastStrike = 0, banUntil = 0, warnHost = null, banEl = null, tick = null;
+    var ACCT_BAN = "forlab_acct_ban", acctBan = false;
     var SURFACE = "var(--t-surface,var(--surface-strong,var(--surface,#fff)))", TEXT = "var(--t-text,var(--ink,var(--text,#122033)))";
     var MUTED = "var(--t-muted,var(--muted,#64748b))", LINE = "var(--t-line,var(--line,var(--border,rgba(18,32,51,.16))))";
     var ACC = "var(--t-accent,var(--accent,var(--blue,#2878f0)))", BG = "var(--t-bg,var(--paper,var(--bg,#f7f9fc)))", BAD = "var(--t-bad,var(--bad,var(--danger,#b93a48)))";
@@ -1017,9 +1120,12 @@
     /* info: { permanent, reason } where reason is "strikes" (shortcut attempts) or "admin" (blocked by the owner) */
     function showBan(until, info) {
       info = info || {};
-      var permanent = !!info.permanent, byOwner = permanent || info.reason === "admin";
+      var permanent = !!info.permanent, byOwner = permanent || info.reason === "admin", acct = !!info.account;
       banUntil = permanent ? Infinity : until;
-      sharedSet(BAN, JSON.stringify({ u: permanent ? 0 : until, p: permanent, a: byOwner }));
+      /* a network block is kept for this device; an account block belongs to the account (signing in is refused) */
+      if (!acct) sharedSet(BAN, JSON.stringify({ u: permanent ? 0 : until, p: permanent, a: byOwner }));
+      /* an account block stays on this tab through the reload that signing out causes; only its timer lifts it */
+      else { acctBan = true; try { sessionStorage.setItem(ACCT_BAN, JSON.stringify({ u: until })); } catch (e) { /* storage blocked */ } }
       hideWarning();
       root.classList.add("fl-banned");
       if (!banEl) {
@@ -1030,10 +1136,12 @@
         root.appendChild(banEl);
       }
       banEl.innerHTML = "<div class='b'><div class='ic' aria-hidden='true'><svg viewBox='0 0 24 24' width='26' height='26' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round'><circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/></svg></div>" +
-        (byOwner
+        (acct
+          ? "<h1 id='fl-ban-t'>Your account is blocked</h1><p>That was strike " + LIMIT + " of " + LIMIT + " on your account, so you have been signed out. Your strikes start again at 0 when the block ends.</p>"
+          : byOwner
           ? "<h1 id='fl-ban-t'>Access blocked</h1><p>Access to Forlab from your network has been blocked" + (permanent ? " permanently" : "") + " by the site owner.</p>"
           : "<h1 id='fl-ban-t'>Access paused</h1><p>Developer tools, saving, printing and screenshots are not allowed on Forlab, and too many attempts came from your network.</p>") +
-        (permanent ? "" : "<div class='t' aria-live='off'></div><p>The page opens again when the timer ends." + (byOwner ? "" : " Each further block lasts longer.") + "</p>") + "</div>";
+        (permanent ? "" : "<div class='t' aria-live='off'></div><p>" + (acct ? "You can sign in again when the timer ends." : "The page opens again when the timer ends.") + (byOwner ? "" : " Each further block lasts longer.") + "</p>") + "</div>";
       clearInterval(tick);
       if (permanent) return;
       var t = banEl.querySelector(".t");
@@ -1047,6 +1155,7 @@
     }
     function liftBan() {
       banUntil = 0;
+      if (acctBan) { acctBan = false; try { sessionStorage.removeItem(ACCT_BAN); } catch (e) { /* storage blocked */ } }
       sharedSet(BAN, null);
       clearInterval(tick);
       root.classList.remove("fl-banned");
@@ -1075,7 +1184,9 @@
       sh.querySelector("button").addEventListener("click", hideWarning);
       setTimeout(function () { if (warnHost === me) hideWarning(); }, 6000);
     }
-    function warn(strikes, next) {
+    /* scope "account": a signed-in reader's strikes (the count the admin page shows, admin strikes included);
+       otherwise the network's */
+    function warn(strikes, next, scope) {
       if (!document.body) return;
       hideWarning();
       warnHost = document.createElement("div");
@@ -1091,7 +1202,7 @@
         "@media(prefers-reduced-motion:no-preference){.w{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}}</style>" +
         "<div class='w' role='alert'><button type='button' aria-label='Dismiss'>×</button><b>That isn't allowed here</b>" +
         "<p>Developer tools, saving, printing and screenshots are turned off. Warning " + strikes + " of " + LIMIT + ": " +
-        (left === 1 ? "one more and" : "after " + left + " more,") + " your network is blocked for " + mins(next) + ".</p>" +
+        (left === 1 ? "one more and" : "after " + left + " more,") + " your " + (scope === "account" ? "account" : "network") + " is blocked for " + mins(next) + ".</p>" +
         "<div class='dots' aria-hidden='true'>" + [1, 2, 3].map(function (n) { return "<i" + (n <= strikes ? " class='on'" : "") + "></i>"; }).join("") + "</div></div>";
       var me = warnHost;
       sh.querySelector("button").addEventListener("click", hideWarning);
@@ -1104,7 +1215,7 @@
       if (exempt !== !!j.exempt) { exempt = !!j.exempt; drawMark(); }
       if (j.available === false) return false;
       if (j.banned && (j.permanent || +j.until > now())) showBan(+j.until, j);
-      else if (banUntil) liftBan();
+      else if (banUntil && !acctBan) liftBan(); /* the network is fine; an account block keeps its own timer */
       return true;
     }
     function localStrike(kind) {
@@ -1125,6 +1236,11 @@
       if (t - lastStrike < 1200) return; /* one key press can fire several events */
       lastStrike = t;
       request("POST", "/api/guard/strike", { kind: kind }).then(function (r) {
+        if (r.ok && r.json && r.json.scope === "account") {
+          if (r.json.accountBlocked) { showBan(+r.json.until, { permanent: !!r.json.permanent, reason: "strikes", account: true }); accountBlockedOut(r.json); }
+          else warn(+r.json.strikes || 1, +r.json.next || 9e5, "account");
+          return;
+        }
         if (r.ok && apply(r.json)) { if (!r.json.banned && !r.json.exempt) warn(+r.json.strikes || 1, +r.json.next || 9e5); return; }
         if (r.status === 403 && r.json && r.json.banned) { showBan(+r.json.until, r.json); return; }
         throw new Error("unavailable");
@@ -1523,6 +1639,13 @@
     if (typeof cached === "number") cached = { u: cached };
     if (cached && (cached.p || +cached.u > now())) showBan(+cached.u, { permanent: !!cached.p, reason: cached.a ? "admin" : "strikes" });
     else if (cached) sharedSet(BAN, null);
+    /* this tab's account block (its own third strike), through the reload that signed it out */
+    if (!banUntil) {
+      var acctCached = null;
+      try { acctCached = JSON.parse(sessionStorage.getItem(ACCT_BAN) || "null"); } catch (e) { acctCached = null; }
+      if (acctCached && +acctCached.u > now()) showBan(+acctCached.u, { reason: "strikes", account: true });
+      else { try { sessionStorage.removeItem(ACCT_BAN); } catch (e) { /* storage blocked */ } }
+    }
     drawMark();
     check();
   })();
