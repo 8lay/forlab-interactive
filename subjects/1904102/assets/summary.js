@@ -267,7 +267,9 @@
   
     /* an order: each step lights up in turn, joined by a line that fills */
     steps: function (sec, d) {
-      var box = el("ol", "steps reveal");
+      /* up: true draws a stack from the bottom up (the first item at the bottom, the last on top), and it lights up
+         in that order */
+      var box = el("ol", "steps reveal" + (d.up ? " up" : ""));
       var items = d.items.map(function (t, i) { var li = el("li", "", "<span class='sn'>" + (i + 1) + "</span><span class='st'>" + t + "</span>"); box.appendChild(li); return li; });
       sec.appendChild(box);
       whenSeen(box, function () { items.forEach(function (li, i) { setTimeout(function () { li.classList.add("on"); }, still ? 0 : 200 + i * 360); }); });
