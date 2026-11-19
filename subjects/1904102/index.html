@@ -32,6 +32,8 @@
     .tiny.att { display:inline-flex; align-items:center; gap:6px; }
     .tiny.att:hover { color:var(--accent-ink); border-color:var(--accent); }
     .tiny.att + .tiny { margin-left:0; }
+    .row-acts { display:inline-flex; align-items:center; gap:8px; flex:none; margin-left:auto; }
+    .row-acts .tiny { margin-left:0; }
     .tiny.att .n { min-width:1.5em; padding:0 5px; border-radius:99px; background:var(--sunk); font:650 .7rem/1.5 var(--mono); text-align:center; }
     /* the extra-quiz attempts record, centred over the page */
     .att-pop { position:fixed; inset:0; z-index:2147481000; display:grid; place-items:center; padding:20px; background:rgba(15,18,24,.48); opacity:0; transition:opacity .18s; }
@@ -158,11 +160,12 @@
             parts.push("<span>" + i.seen + " / " + i.req + " sections</span>");
             if (i.st.pTotal) parts.push("<span>practice " + i.pOk + " / " + i.st.pTotal + "</span>");
             parts.push("<span>" + (i.quiz ? "quiz best " + i.quiz.best + " / " + i.quiz.total : "quiz not taken") + "</span>");
-            parts.push("<button type='button' class='tiny' data-reset='" + row.dataset.code + "' aria-label='Reset progress for Lecture " + row.dataset.code + "'>Reset</button>");
           }
+          /* the buttons stay together at the right, and move to the next line together when there is no room */
           var tries = attempts(row.dataset.code);
-          parts.push("<button type='button' class='tiny att' data-attempts='" + row.dataset.code + "' aria-label='Extra quiz attempts for Lecture " + row.dataset.code + "'>Extra quiz attempts <span class='n'>" + tries.length + "</span></button>");
-          if (i.started) parts.push(parts.splice(parts.length - 2, 1)[0]);
+          var acts = ["<button type='button' class='tiny att' data-attempts='" + row.dataset.code + "' aria-label='Extra quiz attempts for Lecture " + row.dataset.code + "'>Extra quiz attempts <span class='n'>" + tries.length + "</span></button>"];
+          if (i.started) acts.push("<button type='button' class='tiny' data-reset='" + row.dataset.code + "' aria-label='Reset progress for Lecture " + row.dataset.code + "'>Reset</button>");
+          parts.push("<span class='row-acts'>" + acts.join("") + "</span>");
           row.parentNode.querySelector(".row-bar").innerHTML = parts.join("");
         });
 
