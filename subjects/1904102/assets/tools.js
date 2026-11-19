@@ -365,6 +365,12 @@
       var before = x.previousSibling, num = x.textContent.trim();
       if (/^\d{1,3}$/.test(num) && before && before.nodeType === 3 && /\d$/.test(before.nodeValue)) x.parentNode.replaceChild(document.createTextNode(num.split("").map(function (d) { return "⁰¹²³⁴⁵⁶⁷⁸⁹".charAt(+d); }).join("")), x);
     });
+    /* a reading text's paragraph number (the small 3 before a paragraph) is said as its own sentence, with a pause,
+       not run into the first words ("three binary numbers…") */
+    Array.prototype.forEach.call(c.querySelectorAll("span.pn"), function (x) {
+      var n = x.textContent.trim();
+      x.parentNode.replaceChild(document.createTextNode(/^\d{1,2}$/.test(n) ? "Paragraph " + n + ". " : ""), x);
+    });
     Array.prototype.forEach.call(c.querySelectorAll("svg, .tog, .n, .gn, .plus-tag, button, .ga, .who, sup, .ref-code, .k"), function (x) { x.parentNode.removeChild(x); });
     return c.textContent.replace(/[✎ ]/g, function (ch) { return ch === " " ? " " : ""; }).replace(/\s+/g, " ").replace(/\s([.,;:!?])/g, "$1").trim();
   }
