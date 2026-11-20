@@ -318,7 +318,7 @@
 
   /* what can be read: whole practice questions and quiz cards are one piece each */
   var UNIT = ".pick-item, .qcard, .stat, .scene-kicker, h1, h2, h3, h4, p, li, td, th, dd, figcaption, .bubble, .chip, .qt, .ans, .toast, .layer, .gcard";
-  var VSKIP = "svg, script, style, .sec-end, .pager, .refs, .tally, .plus-tag, input, textarea, [hidden], .gloss-tools, .chat-ctl, .calc, .bits, .eyebrow, .qintro, .pips";
+  var VSKIP = "svg, script, style, .op, .sec-end, .pager, .refs, .tally, .plus-tag, input, textarea, [hidden], .gloss-tools, .chat-ctl, .calc, .bits, .eyebrow, .qintro, .pips";
   var TAPPABLE = "a, button, input, select, textarea, label, summary, [role=button], .mn, span.un, .opt, .qopt, .ntool, .find";
   var on = false, target = null, queue = [], flow = null, current = null, paused = false, rate = 1, voice = null;
   var ctx = null, source = null, gen = 0, audioCache = new Map(), quietUntil = 0;
