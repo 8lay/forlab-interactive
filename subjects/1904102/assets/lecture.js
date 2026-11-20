@@ -2696,7 +2696,8 @@
   /* Where to put the reader once the sections exist (they are built after the page has loaded, so the browser's
      own jump to "#sN", or its own scroll restore on a refresh, finds an empty page):
      - a refresh, or Back / Forward: exactly where they were, measured from the section they were reading
-     - otherwise a "#sN" address (the Continue link on the lecture list): that section, or the nearest shown one */
+     - otherwise a "#sN" address (the Continue link on the lecture list): that section, or the nearest shown one
+     - or "#quiz" (Take the final quiz, on the summary page): the final quiz */
   var POS_KEY = "forlab:pos:" + location.pathname;
   function readPos() { try { return JSON.parse(sessionStorage.getItem(POS_KEY) || "null"); } catch (err) { return null; } }
   function sectionAtTop() {
@@ -2725,6 +2726,7 @@
   var arrived = location.hash.match(/^#s(\d+)$/), landing = null, extra = 0;
   if (was && (!was.id || (wasEl && wasEl.offsetParent !== null))) { landing = wasEl; extra = was.id ? was.dy : was.y; }
   else if (arrived) { landing = shownFrom(+arrived[1]); extra = -76; }
+  else if (location.hash === "#quiz") { landing = document.getElementById("quiz"); extra = -76; }
   if ((landing || (was && !was.id)) && L.scenes && L.scenes.length) {
     if (history.scrollRestoration) history.scrollRestoration = "manual";
     var moved = false;
