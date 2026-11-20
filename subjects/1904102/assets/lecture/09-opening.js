@@ -526,10 +526,7 @@
       "<div class='op-fg'><svg class='op-art' viewBox='0 0 800 320' aria-hidden='true' focusable='false'>" + sc.art + "</svg>" +
       (sc.spark === false ? "" : "<span class='op-spark" + (sc.spark ? " op-" + sc.spark : "") + "' style='" + at(sc.focus[0], sc.focus[1]) + "'></span>") +
       "<div class='op-words'>" + sc.html + "</div></div></div><div class='op-flash'></div>";
-    var again = button("op-replay", svg("repeat"));
-    again.setAttribute("aria-label", "Play the opening again");
-    again.title = "Play the opening again";
-    add(box, stage, again);
+    add(box, stage);
     hero.insertBefore(box, hero.firstChild);
     hero.classList.add("has-op");
 
@@ -575,7 +572,6 @@
     try {
       stage.classList.add("op-wait");
       hero.classList.add("op-wait");
-      again.addEventListener("click", function () { if (ended) play(false); });
       /* it starts once the fonts are in, the site's loading screen (theme.js) is fading away, and the stage is on
          screen (not while the reader is further down the page) */
       var fontsIn = !(document.fonts && document.fonts.ready) ? Promise.resolve() : Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 900); })]);
