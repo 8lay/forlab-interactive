@@ -46,11 +46,52 @@ The parts are slices of one function, joined in file-name order, so they share t
 | `08-blocks-animations.js` | animated and interactive blocks: `surgery explode sort steps roles describe licence desktop installer`, and the `flip` and `stepper` helpers |
 | `08-blocks-simulations.js` | simulations: `ramsim bars convert morph glossary` (`morph` also has `skin: "screens"`) |
 | `09-build.js` | the page: hero, contents, sections, trace tool |
+| `09-opening.js` | the lecture's opening: its title sequence on a stage above the title (below) |
 | `10-quiz.js` | the final quiz: draws each attempt from the bank |
 | `11-note-popover.js` | the `[[words::note]]` popovers |
 | `12-find.js` | Find on the page and across lectures |
 | `13-progress.js` | progress bar, contents, scroll reveal, start-up |
 | `14-landing.js` | landing on `#sN` and keeping the place on refresh |
+
+## The opening
+
+Every lecture opens with a title sequence of its own, about three seconds long, on a stage above its title, in its
+week's colours (the summary pages' colours). It starts from a point of light in the dark; an iris opens from it while
+the camera pulls back, the scene builds itself out of the lecture's own `words` (up to 8, from its content file), and
+the lecture's number arrives last. The title then rises in word by word, and the introduction, the facts and the
+buttons follow.
+
+| Lecture | Scene | What happens |
+|---|---|---|
+| 1.1 | `screen` | a laptop's cursor; the interface bursts out of the screen; the number is typed on it |
+| 1.2 | `keys` | keycaps rain onto a keyboard; a prefix and its root (`re + boot`) slide together into one word |
+| 1.3 | `badges` | name badges swing in on lanyards; speech bubbles type; skills are stuck on as stickers |
+| 2.1 | `board` | a motherboard powers up; the parts drop into their sockets; the debug display shows the number |
+| 2.2 | `blueprint` | a blueprint draws itself; lines run to what each part does; it is stamped with the number |
+| 2.3 | `flaps` | a split-flap board flips through letters to the lecture's words |
+| 3.1 | `stack` | the layers of software stack up; a crack is patched; up to date |
+| 3.2 | `gui` | a Settings window opens; a pointer ticks a checkbox and turns on Dark mode; a dialog box |
+| 3.3 | `install` | a box opens; its files fly to a laptop; 0 to 100%; installed, with confetti |
+| 4.1 | `binary` | ones and zeros rain; bits roll and lock into a binary number under its place values |
+
+- **Choosing a scene:** `OPENINGS` in `09-opening.js` names each lecture's scene. A lecture that is not there gets its
+  week's (`WEEK_OPENING`: `screen`, `flaps`, `install`, `binary`), so a new lecture always has an opening.
+- **Words:** a scene gives a word its special look or place only when the word fits one of its patterns (in `badges` a
+  job title becomes a badge; in `keys` `re + boot` becomes one key; in `binary` `1011₂` becomes bits and `#FF0000` a
+  colour swatch). Any other word gets the scene's plain look, so a scene works with any lecture's words. Only the
+  lecture's own words, its code and "Lecture" are written on the stage.
+- **Canvas:** a scene is drawn on 800 × 320 units that scale with the stage (1em = 10 units). On a phone the stage is
+  taller than that shape, so the sides are cut: keep what matters between x = 120 and x = 680.
+- **Motion:** base styles are the finished scene; the animations (`lecture.css`, "the opening") bring it in under
+  `.op.play`. With less motion the finished scene is simply there, still.
+- **When it plays:** once the fonts are in, the loading screen has gone and the stage is on screen. It pauses while
+  scrolled away; the button on the stage plays it again.
+- **Hidden from:** screen readers (the title below says the same), Find and the voice.
+- **Test:** `docs/session/dev/opening-test.js` in forlab.
+
+To give a lecture a scene of its own, write a function `SC.name = function (W, code) { … }` beside the others
+(`W.take(/pattern/)` takes a word that fits, `W.rest()` gives the others), add its styles to the opening's section of
+`lecture.css`, and name it in `OPENINGS`.
 
 ## Adding a new kind of animation or graphic
 

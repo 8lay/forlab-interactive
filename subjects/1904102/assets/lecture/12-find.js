@@ -116,7 +116,7 @@
     function skip(el) {
       /* the page's own drawings and their captions (the computer case, the word-processor window) are pictures,
          not lecture text, and the search across lectures does not have them either */
-      if (el.closest("svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, [hidden], .gui .win, p.cap, .bits, .cv-sum")) return true;
+      if (el.closest("svg, script, style, .op, .quiz-sec, .sec-end, .pager, .refs, .tally, [hidden], .gui .win, p.cap, .bits, .cv-sum")) return true;
       /* the animated blocks: only what they show before the reader does anything (the search across lectures has
          the same), not their hints, their answers or the screens that change as they play */
       if (el.closest(".sg-n, .sg-fix, .sg-gap, .sg-hint, .so-hint, .so-fb, .xp-mean, .xp-part small, .xp-part em, .xp-tip, .st-stage, .st-rail, .st-nav, .ro-back, .ro-front small, .ro-nav, .ds-out, .ds-key, .li-card, .li-ends, .dk-hint, .dk-win, .dk-say, .in-win, .in-say, .mo-fbar, .mo-fbtn")) return true;
