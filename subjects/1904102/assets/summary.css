@@ -65,7 +65,8 @@ body > header { position: absolute; top: 0; left: 0; right: 0; z-index: 20; disp
 .brand .what { font-weight: 600; font-size: .95rem; color: #fff; }
 .brand small { font-weight: 500; opacity: .8; font-size: .95rem; }
 .brand .rd { width: 7px; height: 7px; align-self: center; border-radius: 50%; background: var(--dot); }
-.back { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; background: var(--pill); color: var(--ink); font-weight: 700; font-size: .9rem; text-decoration: none; white-space: nowrap; transition: transform .2s ease, background .2s ease; }
+/* the pill is always a light colour, so its text stays dark in every site theme (a dark theme makes --ink light) */
+.back { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; background: var(--pill); color: #12151f; font-weight: 700; font-size: .9rem; text-decoration: none; white-space: nowrap; transition: transform .2s ease, background .2s ease; }
 .back:hover { transform: translateY(-2px); background: #fff; }
 .back .short { display: none; }
 body > header #forlab-account { color: #fff; opacity: .92; }

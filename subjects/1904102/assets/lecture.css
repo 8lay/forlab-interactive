@@ -1610,7 +1610,7 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .cl-check { margin:0; color:var(--ok); font-weight:650; font-size:.92rem; }
 /* decimal → binary: the ladder */
 .cl-ladder { position:relative; display:grid; gap:4px; min-width:300px; padding-right:34px; }
-.cl-lad { display:grid; grid-template-columns:110px 80px 90px; align-items:center; padding:5px 10px; border-radius:8px; font:600 1rem var(--mono); color:var(--ink); transition:background .3s; }
+.cl-lad { display:grid; grid-template-columns:110px 90px 100px; column-gap:16px; align-items:center; padding:5px 10px; border-radius:8px; font:600 1rem var(--mono); color:var(--ink); transition:background .3s; }
 .cl-lad.now { background:var(--accent-soft); }
 .cl-lad.cl-head { font:700 .7rem var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 .cl-r { justify-self:center; display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:var(--surface); border:1.5px solid var(--accent); color:var(--accent-ink); font-weight:700; }
@@ -1642,12 +1642,29 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .cl-h2b .cl-nibbits.in .cl-bit { animation:cl-rise .45s var(--ease) both; animation-delay:calc(var(--i) * 80ms); }
 @media (max-width:600px) {
   .cl { padding:14px 12px; }
+  .cl-stage { padding:16px 8px 14px; }
   .cl-bit { width:34px; height:44px; font-size:1.2rem; }
   .cl-nib .cl-bit { width:28px; height:38px; font-size:1.05rem; }
   .cl-nibs.split, .cl-h2b .cl-nibs { gap:10px; }
-  .cl-row { gap:5px; }
-  .cl-lad { grid-template-columns:90px 66px 70px; font-size:.92rem; }
-  .cl-ladder { min-width:0; }
+  /* eight bits always fit: the boxes share the width, up to 38px each */
+  .cl-row { gap:4px; width:100%; }
+  .cl-col { flex:0 1 38px; min-width:0; }
+  .cl-col .cl-bit { width:100%; }
+  .cl-out .cl-bit { flex:0 1 38px; width:auto; min-width:0; }
+  /* the ladder fills the stage; its headings fit their columns */
+  .cl-ladder { width:100%; min-width:0; padding-right:26px; }
+  .cl-lad { grid-template-columns:minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); column-gap:6px; padding:5px 8px; font-size:.92rem; }
+  .cl-lad.cl-head { font-size:.6rem; letter-spacing:.03em; }
+  .cl-lad.cl-head span:last-child { justify-self:center; }
+  /* the step rail: small dots, the current one numbered (the sentence below has the number too) */
+  .cl .st-rail { margin:6px 12px 16px; }
+  .cl .st-rail::before, .cl .st-fill { left:5px; right:5px; }
+  .cl .st-fill { max-width:calc(100% - 10px); }
+  .cl .st-dot { width:12px; height:12px; }
+  .cl .st-dot::after { content:""; position:absolute; inset:-10px -8px; }
+  .cl .st-dot span { display:none; }
+  .cl .st-dot.on { width:26px; height:26px; margin:-7px; transform:none; }
+  .cl .st-dot.on span { display:inline; }
 }
 
 /* the opening of 4.2 (09-opening.js, SC.byte): the equals signs, the character the byte stands for, a code point,
