@@ -1489,6 +1489,33 @@
       root.appendChild(selStyle);
     }
     var handles = null, dragging = null, scope = null, byTouch = false;
+    /* The drawn selection leaves out text that cannot be selected (user-select: none, as on a block that is
+       tapped rather than read): a Highlight would paint it anyway, so the range is drawn as the runs of
+       selectable text inside it. */
+    function noSel(el) { var s = el && getComputedStyle(el); return !!s && (s.userSelect || s.webkitUserSelect) === "none"; }
+    function selectableRanges(r) {
+      var c = r.commonAncestorContainer;
+      if (c.nodeType === 3) return noSel(c.parentElement) ? [] : [r];
+      var out = [], w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT, null), n, last = null, lastNo = false, run = null;
+      while ((n = w.nextNode())) {
+        if (!r.intersectsNode(n)) continue;
+        if (n.parentElement !== last) { last = n.parentElement; lastNo = noSel(last); }
+        if (lastNo) { run = null; continue; }
+        var s = n === r.startContainer ? r.startOffset : 0, e = n === r.endContainer ? r.endOffset : n.nodeValue.length;
+        if (e <= s) continue;
+        if (run) run.setEnd(n, e);
+        else { run = document.createRange(); run.setStart(n, s); run.setEnd(n, e); out.push(run); }
+      }
+      return out;
+    }
+    function draw(r) {
+      var rs = selectableRanges(r);
+      if (!rs.length) { CSS.highlights.delete("forlab-sel"); return false; }
+      var hl = new Highlight();
+      rs.forEach(function (x) { hl.add(x); });
+      CSS.highlights.set("forlab-sel", hl);
+      return true;
+    }
     function dropKept() { if (kept) { kept = null; CSS.highlights.delete("forlab-sel"); showHandles(false); fire("forlab:selection"); } }
     /* keep the browser's selection as the page's own; false when there is nothing to keep */
     function keep(touch) {
@@ -1496,9 +1523,11 @@
       if (exempt || !paint || !sel || sel.isCollapsed || !sel.rangeCount || !sel.toString().trim()) return false;
       var r = sel.getRangeAt(0), n = r.commonAncestorContainer, el = n.nodeType === 1 ? n : n.parentElement;
       if (!el || editable(el)) return false;
+      /* nothing selectable in it (only a tapped block): no selection, no menu */
+      if (!selectableRanges(r).length) { sel.removeAllRanges(); CSS.highlights.delete("forlab-sel"); return false; }
       kept = r.cloneRange();
       scope = (el.closest && el.closest(".scene")) || document.body;
-      CSS.highlights.set("forlab-sel", new Highlight(kept));
+      draw(kept);
       sel.removeAllRanges();
       showHandles(touch);
       fire("forlab:selection");
@@ -1525,7 +1554,7 @@
       if (sel && !sel.isCollapsed && sel.rangeCount) {
         var r = sel.getRangeAt(0), n = r.commonAncestorContainer, el = n.nodeType === 1 ? n : n.parentElement;
         if (!el || editable(el)) return;
-        CSS.highlights.set("forlab-sel", new Highlight(r.cloneRange()));
+        draw(r.cloneRange());
       } else if (!kept) CSS.highlights.delete("forlab-sel");
     }
     document.addEventListener("pointerdown", function (e) {
@@ -1587,7 +1616,7 @@
         if (edge.comparePoint(c.node, c.offset) <= 0) return;
         kept.setEnd(c.node, c.offset);
       }
-      CSS.highlights.set("forlab-sel", new Highlight(kept));
+      draw(kept);
       placeHandles();
     }
     window.addEventListener("resize", placeHandles);

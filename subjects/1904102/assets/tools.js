@@ -31,7 +31,7 @@
   }
 
   /* text the tools leave alone: controls, answers not yet shown, the quiz */
-  var SKIP = "svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, .plus-tag, .why, input, textarea, [hidden], .type-row, .gloss-tools, .chat-ctl, .calc, .bits";
+  var SKIP = "svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, .plus-tag, .why, input, textarea, [hidden], .type-row, .gloss-tools, .chat-ctl, .calc, .bits, .bx, .bxu, .cl";
   function textNodes(scope) {
     var w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null), out = [], n;
     while ((n = w.nextNode())) if (n.nodeValue && n.parentNode && !n.parentNode.closest(SKIP)) out.push(n);
@@ -318,7 +318,7 @@
 
   /* what can be read: whole practice questions and quiz cards are one piece each */
   var UNIT = ".pick-item, .qcard, .stat, .scene-kicker, h1, h2, h3, h4, p, li, td, th, dd, figcaption, .bubble, .chip, .qt, .ans, .toast, .layer, .gcard";
-  var VSKIP = "svg, script, style, .op, .sec-end, .pager, .refs, .tally, .plus-tag, input, textarea, [hidden], .gloss-tools, .chat-ctl, .calc, .bits, .eyebrow, .qintro, .pips";
+  var VSKIP = "svg, script, style, .op, .sec-end, .pager, .refs, .tally, .plus-tag, input, textarea, [hidden], .gloss-tools, .chat-ctl, .calc, .bits, .bx, .bxu, .eyebrow, .qintro, .pips";
   var TAPPABLE = "a, button, input, select, textarea, label, summary, [role=button], .mn, span.un, .opt, .qopt, .ntool, .find";
   var on = false, target = null, queue = [], flow = null, current = null, paused = false, rate = 1, voice = null;
   var ctx = null, source = null, gen = 0, audioCache = new Map(), quietUntil = 0;
