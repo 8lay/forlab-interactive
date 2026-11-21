@@ -39,7 +39,7 @@
           cols += "<div class='cl-col" + (bit === "1" ? " one" : "") + "'><span class='cl-pv' data-at='1' style='--i:" + (n - 1 - i) + "'>" + pv + "</span>" +
             "<span class='cl-bit' data-hi='2'" + (bit === "1" ? " data-on='2'" : "") + ">" + bit + "</span>" + (bit === "1" ? "<span class='cl-drop' data-at='3'>+" + pv + "</span>" : "<span class='cl-drop cl-nil'></span>") + "</div>";
         });
-        var next = Math.pow(2, n), sum = ones.length ? ones.join(" + ") + " = " : "";
+        var next = Math.pow(2, n), sum = ones.length > 1 ? ones.join(" + ") + " = " : "";
         return {
           html: "<div class='cl-row'>" + cols + "</div><p class='cl-eq' data-at='3'>" + sum + "<b>" + val + "</b></p>" +
             "<p class='cl-check' data-at='4'>Check: " + val + " is smaller than the next place value, " + next + ". ✓</p>",
@@ -47,7 +47,8 @@
             "Here is the binary number <b>" + bits + "₂</b>.",
             "First, write the place values above the bits, from right to left: " + clList(bits.split("").map(function (_, i) { return Math.pow(2, i); }), "and") + ".",
             ones.length ? "Next, find the positions with a 1: the " + placeNames(ones) + "." : "There are no positions with a 1.",
-            ones.length ? "Then add their place values: " + ones.join(" plus ") + " equals <b>" + val + "</b>." : "So the value is <b>0</b>.",
+            ones.length > 1 ? "Then add their place values: " + ones.join(" plus ") + " equals <b>" + val + "</b>." :
+              ones.length ? "There is only one, so the value is its place value: <b>" + val + "</b>." : "So the value is <b>0</b>.",
             "Finally, check: " + val + " is smaller than the next place value, " + next + ". " +
               (ones.length ? "<i>Say:</i> There " + (ones.length > 1 ? "are ones" : "is a one") + " in the " + placeNames(ones) + " position" + (ones.length > 1 ? "s" : "") +
               ", so the value is " + ones.map(inWords).join(" plus ") + (ones.length > 1 ? ", which equals " + inWords(val) : "") + "." : "")
@@ -158,7 +159,7 @@
       stage.innerHTML = current.html;
       if (player) player.stop();
       ctl.innerHTML = "";
-      player = stepper(current.steps.length, show, 2400);
+      player = stepper(current.steps.length, show, 2400, function (i) { return current.steps[i]; });
       add(ctl, player.rail, player.nav);
       k = -1;
       player.go(0);
@@ -183,13 +184,13 @@
       if (v === null) { err.textContent = "That is not " + CL_ASK[mode].charAt(0).toLowerCase() + CL_ASK[mode].slice(1) + "."; return; }
       err.textContent = "";
       load(v);
-      if (!reduce && player) player.nav.children[1].click(); /* play it through */
+      if (!reduce && player) player.play(true); /* play it through, said aloud: the reader asked for it */
     }
     form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
     choose(mode);
     /* the first time it comes into view, the first example plays through */
     w.dataset.inview = "play";
-    w._play = function () { if (!reduce && player) player.nav.children[1].click(); };
+    w._play = function () { if (!reduce && player) player.play(false); };
     return w;
   };
 

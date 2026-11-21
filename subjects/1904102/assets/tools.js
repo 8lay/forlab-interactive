@@ -321,6 +321,10 @@
   var VSKIP = "svg, script, style, .op, .sec-end, .pager, .refs, .tally, .plus-tag, input, textarea, [hidden], .gloss-tools, .chat-ctl, .calc, .bits, .bx, .bxu, .eyebrow, .qintro, .pips";
   var TAPPABLE = "a, button, input, select, textarea, label, summary, [role=button], .mn, span.un, .opt, .qopt, .ntool, .find";
   var on = false, target = null, queue = [], flow = null, current = null, paused = false, rate = 1, voice = null;
+  /* the voice: male (the default) or female, kept on this device and shared with the tutorials (stepper in lecture.js) */
+  var VG_KEY = "forlab:voice";
+  function readGender() { try { return localStorage.getItem(VG_KEY) === "female" ? "female" : "male"; } catch (e) { return "male"; } }
+  var gender = readGender(), whenDone = null;
   var ctx = null, source = null, gen = 0, audioCache = new Map(), quietUntil = 0;
   var ctl = el("div", "voice-ctl");
   ctl.hidden = true;
@@ -331,6 +335,7 @@
     "<button type='button' data-v='pause' title='Pause or resume' disabled>" + I.pause + "</button>" +
     "<button type='button' data-v='stop' title='Stop' disabled>" + I.stop + "</button>" +
     "<button type='button' data-v='rate' title='Reading speed'>1×</button>" +
+    "<button type='button' data-v='who' title='Male or female voice'></button>" +
     "<button type='button' data-v='off' title='Turn voice off'>" + I.close + "</button>";
   document.body.appendChild(ctl);
 
@@ -344,6 +349,10 @@
       if (/natural|neural|online|premium|enhanced|siri/i.test(n)) s += 60;
       if (/google/i.test(n)) s += 35;
       if (/(ava|aria|jenny|emma|sonia|libby|ryan|guy|andrew|brian|samantha|daniel|karen|serena|moira|tessa)/i.test(n)) s += 20;
+      /* the reader's choice of a male or a female voice counts for more than anything but a robotic sound */
+      var male = /\b(male|man)\b|guy|andrew|brian|ryan|daniel|christopher|eric|davis|tony|jason|roger|steffan|thomas|oliver|aaron|alex\b|rishi|arthur|george|david|mark/i.test(n);
+      var female = /female|woman|ava|aria|jenny|emma|sonia|libby|samantha|karen|serena|moira|tessa|zira|susan|hazel|michelle|natasha|sara\b|victoria|allison|catherine/i.test(n);
+      if (gender === "male" ? male && !female : female && !/\bmale\b/i.test(n.replace(/female/ig, ""))) s += 70;
       if (/en[-_]US/i.test(v.lang)) s += 6; else if (/en[-_]GB/i.test(v.lang)) s += 5;
       if (v.localService === false) s += 4;
       if (/microsoft (david|zira|mark|hazel|george)\b/i.test(n) && !/online|natural/i.test(n)) s -= 25; /* the old robotic Windows voices */
@@ -410,6 +419,21 @@
     t = t.replace(/\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b/g, "$1 dot $2 dot $3 dot $4");
     t = t.replace(/\b([0-9A-F]+) \((binary|octal|hex|hexadecimal)\)/g, function (m, d, k) { return spell(d) + ", " + k; });
     t = t.replace(/\bbinary ([01]{2,})\b/gi, function (m, d) { return m.slice(0, 7) + spell(d); });
+    /* Groups of four bits wherever they are plainly bits, said digit by digit (never "one thousand and ten"): two side
+       by side (0011 1010), one being converted (1101 = D, 1010 (8 + 2)), one a conversion gives (A = 1010), and the
+       next one after a group already said. A number followed by a word (1000 bytes) is left alone. */
+    var g4 = function (m, d) { return spell(d); };
+    for (var r4 = 0; r4 < 3; r4++) {
+      t = t.replace(/\b([01]{4})\b(?=\s+(?:[01]{4}\b|=\s|\())/g, g4);
+      t = t.replace(/(=\s+|\b(?:zero|one) )([01]{4})\b(?!\s*[A-Za-z])/g, function (m, pre, d) { return pre + spell(d); });
+    }
+    /* "(= 45)" after a result: "which is 45" */
+    t = t.replace(/\s?\(\s?=\s?([^()]{1,24})\)/g, ", which is $1");
+    /* a hex digit on its own is said by its name, not read as the word "a": "A is 10", "1101 = D", "Answer: 2D" */
+    t = t.replace(/(^|[.:;]\s+)([A-F]) is (?=\d)/g, function (m, pre, c) { return pre + LETTER[c] + " is "; });
+    t = t.replace(/(=|\bequals) ([A-F])(?![\w'’-])/g, function (m, op, c) { return op + " " + LETTER[c]; });
+    t = t.replace(/\b([A-F]) (?==\s?\d)/g, function (m, c) { return LETTER[c] + " "; });
+    t = t.replace(/\bAnswer: (?=[0-9A-F]*[A-F])([0-9A-F]{1,3})\b/g, function (m, d) { return "Answer: " + spell(d); });
     t = t.replace(/\b(KB|MB|GB|TB)\/s\b/g, "$1 per second");                       /* 7,000 MB/s */
     t = t.replace(/(\d|\))\s−\s(?=\d)/g, "$1 minus ");                               /* 1,150 − 520 */
     var notUnit = "(?![\\d.,:%]|\\s?(?:GB|MB|KB|TB|GiB|GHz|MHz|Hz|kg|Wh|mm|cm|ms)\\b|\\s%)";
@@ -473,6 +497,7 @@
     t = t.replace(/\b([A-F])\s?[–-]\s?([A-F])\b/g, "$1 to $2");                     /* A–F */
     /* arithmetic said in words: 12 × 16 + 8 = 200 */
     t = t.replace(/(\w|\))\s=\s(?=[\w(#])/g, "$1 equals ").replace(/(\d)\s?\+\s?(?=\d)/g, "$1 plus ");
+    t = t.replace(/\bis (\d+) equals\b/g, "is $1, which is");                    /* A is 10 = 1010 */
     /* letters a voice would read as a word, or not at all */
     t = t.replace(/\bIoT\b/g, "I O T").replace(/\bQ&A\b/g, "Q and A").replace(/\bICT\b/g, "I C T").replace(/\bPEU\b/g, "P E U").replace(/\bLSB\b/g, "L S B").replace(/\bMSB\b/g, "M S B");
     t = t.replace(/\be\.g\.,?/gi, "for example,").replace(/\bi\.e\.,?/gi, "that is,").replace(/\betc\./gi, "and so on.").replace(/\bvs\.?(?=\s)/gi, "versus");
@@ -580,6 +605,7 @@
     ctl.querySelector("[data-v=stop]").disabled = !busy;
     ctl.querySelector("[data-v=pause]").innerHTML = paused ? I.play : I.pause;
     ctl.querySelector("[data-v=rate]").textContent = rate + "×";
+    ctl.querySelector("[data-v=who]").textContent = gender === "female" ? "Female" : "Male";
     ctl.classList.toggle("busy", busy);
   }
   function unmarkNow() { Array.prototype.forEach.call(main.querySelectorAll(".voice-now"), function (x) { x.classList.remove("voice-now"); }); }
@@ -597,9 +623,9 @@
   var fellBack = false;
   function fallbackNote(msg) { if (fellBack) return; fellBack = true; toast(msg); }
   function audioFor(item) {
-    var key = rate + "|" + item.kind + "|" + item.text;
+    var key = gender + "|" + rate + "|" + item.kind + "|" + item.text;
     if (audioCache.has(key)) return audioCache.get(key);
-    var p = acct.call("POST", "/api/voice", { text: item.text, kind: item.kind, speed: rate }).then(function (r) {
+    var p = acct.call("POST", "/api/voice", { text: item.text, kind: item.kind, speed: rate, voice: gender }).then(function (r) {
       if (r.status === 501 || r.status === 404) { neural = false; fallbackNote("The natural voice isn't set up yet, so your device's own voice is reading."); throw new Error("no natural voice"); }
       if (r.status === 429 && r.json && r.json.quota) { neural = false; toast(r.json.error); throw new Error("quota"); }
       if (!r.ok || !r.json || !r.json.audio) { fallbackNote("The natural voice isn't answering right now, so your device's own voice is reading."); throw new Error("voice failed"); }
@@ -622,12 +648,13 @@
   }
   function playNext() {
     var my = gen;
-    if (!queue.length && !refill()) { current = null; unmarkNow(); setState(); return; }
+    if (!queue.length && !refill()) { current = null; unmarkNow(); setState(); finish(true); return; }
     var item = queue.shift();
     current = item;
     showing(item.el);
     setState();
-    if (neural && ctx) {
+    /* the natural voice is for signed-in readers; anyone else hears the device voice without asking the server */
+    if (neural && ctx && acct.user && acct.user()) {
       audioFor(item).then(function (buffer) {
         if (my !== gen) return;
         var src = ctx.createBufferSource();
@@ -660,8 +687,11 @@
       synth.speak(u);
     })();
   }
+  /* a tutorial waiting for its sentence (ForlabVoice.say) hears whether it was said to the end */
+  function finish(done) { var f = whenDone; whenDone = null; if (f) f(done); }
   function stop() {
     gen++;
+    finish(false);
     queue = []; flow = null; current = null; paused = false;
     if (source) { try { source.onended = null; source.stop(); } catch (e) { /* already stopped */ } source = null; }
     if (synth) synth.cancel();
@@ -781,6 +811,13 @@
       setState();
     }
     else if (v === "rate") { rate = rate === 1 ? 1.25 : rate === 1.25 ? 0.8 : 1; setState(); }
+    else if (v === "who") {
+      gender = gender === "male" ? "female" : "male";
+      try { localStorage.setItem(VG_KEY, gender); } catch (err) { /* not kept */ }
+      pickVoice();
+      setState();
+      window.dispatchEvent(new CustomEvent("forlab:voicepref"));
+    }
     else if (v === "section") {
       /* the section in the middle of the screen, from its top */
       var scenes = main.querySelectorAll(".scene"), mid = window.innerHeight / 2, cur = null;
@@ -790,6 +827,43 @@
       if (first) readFrom(first);
     }
   });
+  /* a choice made in a tutorial (or another tab) */
+  window.addEventListener("forlab:voicepref", function () { var g = readGender(); if (g !== gender) { gender = g; pickVoice(); } setState(); });
+  window.addEventListener("storage", function (e) { if (e.key === VG_KEY) { gender = readGender(); pickVoice(); setState(); } });
+  /* For the tutorials (the stepper in lecture.js): say one step, in the reader's voice, whether or not voice mode is
+     on. say(html) resolves true once it has been said to the end, false if something else cut it short (Pause, another
+     step, the reader's own reading) and null if nothing could speak. */
+  window.ForlabVoice = {
+    say: function (html) {
+      var holder = document.createElement("div");
+      holder.innerHTML = String(html);
+      var text = forEar(clean(holder));
+      if (!text || (!synth && !(neural && AC))) return Promise.resolve(null);
+      stop();
+      unlock();
+      return new Promise(function (resolve) {
+        /* a device voice that never says it has finished (some browsers without voices) must not hold the
+           tutorial for ever: after far longer than the sentence could take, it is stopped */
+        var limit = setTimeout(function () { if (whenDone === done) { whenDone = null; stop(); resolve(null); } }, 6000 + text.length * 120);
+        var done = function (r) { clearTimeout(limit); resolve(r); };
+        whenDone = done;
+        /* in pieces of whole sentences, each short enough for one request */
+        queue = [];
+        var buf = "";
+        sentences(text).forEach(function (x) {
+          if ((buf + " " + x).length > 600 && buf) { queue.push({ text: buf.trim(), kind: "body", el: null }); buf = ""; }
+          buf += " " + x;
+        });
+        if (buf.trim()) queue.push({ text: buf.trim(), kind: "body", el: null });
+        playNext();
+      });
+    },
+    stop: stop,
+    gender: function () { return gender; },
+    /* the words as they are said, for checking */
+    ear: function (html) { var d = document.createElement("div"); d.innerHTML = String(html); return forEar(clean(d)); }
+  };
+  setState();
   window.addEventListener("pagehide", function () { stop(); });
   window.addEventListener("forlab:account", function () { if (on && window.ForlabAccount && !window.ForlabAccount.user()) turn(false); });
 })();

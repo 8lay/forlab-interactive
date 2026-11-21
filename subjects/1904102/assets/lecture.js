@@ -1014,40 +1014,105 @@
     return wrap;
   };
 
-  /* ---- a stepper: a rail of dots, Back / Play / Next, one step at a time (steps, installer) */
-  function stepper(n, show, ms) {
-    var k = -1, timer = null;
+  /* ---- a stepper: a rail of dots, Back / Play / Next, one step at a time (steps, installer, the conversion lab)
+     With narr(k) (the words of step k, as HTML), the tutorial speaks: each step the reader moves to with Play, Next,
+     Back or a dot is read aloud by the page's voice (tools.js, window.ForlabVoice), and Play waits for the sentence
+     to end before it moves on. A tutorial that plays by itself when it comes into view stays silent until the
+     reader uses it. The voice button picks the male voice, the female voice or no voice, for every tutorial. */
+  var TV_KEY = "forlab:tutor-voice", VG_KEY = "forlab:voice"; /* VG_KEY: "female", or the male voice (the default) */
+  function tvOn() { try { return localStorage.getItem(TV_KEY) !== "off"; } catch (e) { return true; } }
+  function tvGender() { try { return localStorage.getItem(VG_KEY) === "female" ? "female" : "male"; } catch (e) { return "male"; } }
+  function tvSet(on, gender) {
+    try {
+      if (on) localStorage.removeItem(TV_KEY); else localStorage.setItem(TV_KEY, "off");
+      localStorage.setItem(VG_KEY, gender);
+    } catch (e) { /* not kept on this device */ }
+    window.dispatchEvent(new CustomEvent("forlab:voicepref"));
+  }
+  function tvLabel(b) {
+    var on = tvOn(), g = tvGender();
+    b.innerHTML = svg("sound") + "<span>" + (on ? (g === "female" ? "Female voice" : "Male voice") : "Voice off") + "</span>";
+    b.classList.toggle("off", !on);
+    b.setAttribute("aria-label", on ? "Voice: " + g + ". Change the voice" : "Voice: off. Turn the voice on");
+    b.title = "Voice: male, female or off";
+  }
+  function stepper(n, show, ms, narr) {
+    var k = -1, run = 0, playing = false, used = false, speaking = false;
     var rail = h("div", "st-rail"), fill = h("span", "st-fill");
     add(rail, fill);
     var dots = [];
     for (var i = 0; i < n; i++) (function (i) {
       var d = button("st-dot", "<span>" + (i + 1) + "</span>");
       d.setAttribute("aria-label", "Step " + (i + 1));
-      d.addEventListener("click", function () { stop(); go(i); });
+      d.addEventListener("click", function () { stop(); used = true; go(i, true); });
       dots.push(d); add(rail, d);
     })(i);
     var nav = h("div", "st-nav");
     var back = button("btn sm ghost", "← Back"), play = button("btn sm", "▶ Play"), next = button("btn sm ghost", "Next →");
-    back.addEventListener("click", function () { stop(); go(k - 1); });
-    next.addEventListener("click", function () { stop(); go(k + 1); });
+    back.addEventListener("click", function () { stop(); used = true; go(k - 1, true); });
+    next.addEventListener("click", function () { stop(); used = true; go(k + 1, true); });
     play.addEventListener("click", function () {
-      if (timer) { stop(); return; }
-      if (k >= n - 1) go(0);
-      play.textContent = "❚❚ Pause";
-      timer = setInterval(function () { if (k >= n - 1) stop(); else go(k + 1); }, ms || 2800);
+      if (playing) { stop(); return; }
+      used = true;
+      start(true);
     });
-    function stop() { if (timer) clearInterval(timer); timer = null; play.textContent = "▶ Play"; }
-    function go(i) {
-      if (i < 0 || i >= n || i === k) return;
+    var vb = null;
+    if (narr) {
+      vb = button("btn sm ghost st-voice", "");
+      tvLabel(vb);
+      vb.addEventListener("click", function () {
+        /* male → female → off → male */
+        var on = tvOn(), g = tvGender();
+        if (on && g === "male") tvSet(true, "female");
+        else if (on) { tvSet(false, g); if (speaking && window.ForlabVoice) window.ForlabVoice.stop(); }
+        else tvSet(true, "male");
+      });
+      window.addEventListener("forlab:voicepref", function () { tvLabel(vb); });
+    }
+    /* say step i; resolves true once said, false if cut short (another voice started, or Pause), null if not said */
+    function say(i, voice) {
+      if (!voice || !used || !narr || !window.ForlabVoice || !tvOn()) return Promise.resolve(null);
+      speaking = true;
+      return window.ForlabVoice.say(narr(i)).then(function (r) { speaking = false; return r; }, function () { speaking = false; return null; });
+    }
+    function stop() {
+      run++;
+      playing = false;
+      play.textContent = "▶ Play";
+      if (speaking && window.ForlabVoice) window.ForlabVoice.stop();
+    }
+    /* play from the step shown (from the first if at the end): each step stays until it has been said, or for ms */
+    function start(voice) {
+      var my = ++run;
+      playing = true;
+      play.textContent = "❚❚ Pause";
+      var said = k >= n - 1 || k < 0 ? go(0, voice) : say(k, voice);
+      (function hold(p) {
+        var t0 = Date.now();
+        p.then(function (r) {
+          if (my !== run) return;
+          if (r === false) { stop(); return; }
+          setTimeout(function () {
+            if (my !== run) return;
+            if (k >= n - 1) { stop(); return; }
+            hold(go(k + 1, voice));
+          }, r === true ? 550 : Math.max(0, (ms || 2800) - (Date.now() - t0)));
+        });
+      })(said);
+    }
+    function go(i, voice) {
+      if (i < 0 || i >= n || i === k) return Promise.resolve(null);
       var dir = i > k ? 1 : -1;
       k = i;
       dots.forEach(function (d, j) { d.classList.toggle("on", j === k); d.classList.toggle("past", j < k); if (j === k) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current"); });
       fill.style.width = (n > 1 ? k / (n - 1) * 100 : 100) + "%";
       back.disabled = k === 0; next.disabled = k === n - 1;
       show(k, dir);
+      return say(k, voice);
     }
-    add(nav, back, play, next);
-    return { rail: rail, nav: nav, go: go, stop: stop };
+    add(nav, back, play, next, vb);
+    /* play(true): as if the reader pressed Play (spoken); play(false): plays by itself, silently */
+    return { rail: rail, nav: nav, go: function (i) { return go(i, false); }, stop: stop, play: function (voice) { if (voice) used = true; if (!playing) start(!!voice); } };
   }
 
   /* ---- a process, step by step (3.3 automatic update) */
@@ -1063,7 +1128,7 @@
         "<h5>" + it.title + "</h5>" + (it.html ? "<p>" + wordsIn(it.html, "st-w") + "</p>" : ""));
       stage.innerHTML = "";
       add(stage, card);
-    }, b.ms);
+    }, b.ms, function (k) { var it = b.steps[k]; return "Step " + (k + 1) + ". " + it.title + ". " + (it.html || ""); });
     add(w, s.rail, stage, s.nav);
     s.go(0);
     return w;
@@ -1365,7 +1430,7 @@
       add(body, page);
       say.innerHTML = wordsIn(st.say, "in-w");
       say.classList.remove("in"); void say.offsetWidth; say.classList.add("in");
-    }, b.ms || 3200);
+    }, b.ms || 3200, function (k) { var st = b.steps[k]; return "Step " + (k + 1) + ". " + st.title + ". " + (st.say || ""); });
     add(w, s.rail, win, say, s.nav);
     s.go(0);
     return w;
@@ -1635,7 +1700,7 @@
           cols += "<div class='cl-col" + (bit === "1" ? " one" : "") + "'><span class='cl-pv' data-at='1' style='--i:" + (n - 1 - i) + "'>" + pv + "</span>" +
             "<span class='cl-bit' data-hi='2'" + (bit === "1" ? " data-on='2'" : "") + ">" + bit + "</span>" + (bit === "1" ? "<span class='cl-drop' data-at='3'>+" + pv + "</span>" : "<span class='cl-drop cl-nil'></span>") + "</div>";
         });
-        var next = Math.pow(2, n), sum = ones.length ? ones.join(" + ") + " = " : "";
+        var next = Math.pow(2, n), sum = ones.length > 1 ? ones.join(" + ") + " = " : "";
         return {
           html: "<div class='cl-row'>" + cols + "</div><p class='cl-eq' data-at='3'>" + sum + "<b>" + val + "</b></p>" +
             "<p class='cl-check' data-at='4'>Check: " + val + " is smaller than the next place value, " + next + ". ✓</p>",
@@ -1643,7 +1708,8 @@
             "Here is the binary number <b>" + bits + "₂</b>.",
             "First, write the place values above the bits, from right to left: " + clList(bits.split("").map(function (_, i) { return Math.pow(2, i); }), "and") + ".",
             ones.length ? "Next, find the positions with a 1: the " + placeNames(ones) + "." : "There are no positions with a 1.",
-            ones.length ? "Then add their place values: " + ones.join(" plus ") + " equals <b>" + val + "</b>." : "So the value is <b>0</b>.",
+            ones.length > 1 ? "Then add their place values: " + ones.join(" plus ") + " equals <b>" + val + "</b>." :
+              ones.length ? "There is only one, so the value is its place value: <b>" + val + "</b>." : "So the value is <b>0</b>.",
             "Finally, check: " + val + " is smaller than the next place value, " + next + ". " +
               (ones.length ? "<i>Say:</i> There " + (ones.length > 1 ? "are ones" : "is a one") + " in the " + placeNames(ones) + " position" + (ones.length > 1 ? "s" : "") +
               ", so the value is " + ones.map(inWords).join(" plus ") + (ones.length > 1 ? ", which equals " + inWords(val) : "") + "." : "")
@@ -1754,7 +1820,7 @@
       stage.innerHTML = current.html;
       if (player) player.stop();
       ctl.innerHTML = "";
-      player = stepper(current.steps.length, show, 2400);
+      player = stepper(current.steps.length, show, 2400, function (i) { return current.steps[i]; });
       add(ctl, player.rail, player.nav);
       k = -1;
       player.go(0);
@@ -1779,13 +1845,13 @@
       if (v === null) { err.textContent = "That is not " + CL_ASK[mode].charAt(0).toLowerCase() + CL_ASK[mode].slice(1) + "."; return; }
       err.textContent = "";
       load(v);
-      if (!reduce && player) player.nav.children[1].click(); /* play it through */
+      if (!reduce && player) player.play(true); /* play it through, said aloud: the reader asked for it */
     }
     form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
     choose(mode);
     /* the first time it comes into view, the first example plays through */
     w.dataset.inview = "play";
-    w._play = function () { if (!reduce && player) player.nav.children[1].click(); };
+    w._play = function () { if (!reduce && player) player.play(false); };
     return w;
   };
 
