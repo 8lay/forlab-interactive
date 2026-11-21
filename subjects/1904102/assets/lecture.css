@@ -908,6 +908,11 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .st-card p { margin:0; font-size:1rem; }
 .st-nav { display:flex; justify-content:center; gap:8px; margin-top:12px; flex-wrap:wrap; }
 .st-nav .btn:disabled { opacity:.4; cursor:default; }
+/* the tutorial's voice: male, female or off (the stepper in 08-blocks-animations.js) */
+.st-nav .st-voice { display:inline-flex; align-items:center; gap:6px; }
+.st-nav .st-voice svg.i { width:16px; height:16px; }
+.st-nav .st-voice.off { color:var(--muted); }
+.st-nav .st-voice.off svg.i { opacity:.55; }
 @media (prefers-reduced-motion:no-preference) {
   .st-card.from-r, .in-page.from-r { animation:st-r .45s var(--ease) both; }
   .st-card.from-l, .in-page.from-l { animation:st-l .45s var(--ease) both; }

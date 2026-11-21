@@ -45,7 +45,7 @@ The parts are slices of one function, joined in file-name order, so they share t
 | `07-blocks-diagrams.js` | diagrams: `flow pipe builder chat reading layers unit gui clock gib` |
 | `08-blocks-bytes.js` | one byte, lit up: `bits` (switches, lamps and a bus; binary, decimal, hex and octal), `bytelens` (one byte as a number, a character, a colour value and part of an address) and `units` (a staircase of units from a bit to a terabyte) |
 | `08-blocks-conversions.js` | the conversion lab: `convlab` (binary ↔ decimal ↔ hex, explained one step at a time in the lecture's words) |
-| `08-blocks-animations.js` | animated and interactive blocks: `surgery explode sort steps roles describe licence desktop installer`, and the `flip` and `stepper` helpers |
+| `08-blocks-animations.js` | animated and interactive blocks: `surgery explode sort steps roles describe licence desktop installer`, and the `flip` and `stepper` helpers (a stepper given `narr(k)` speaks each step through `window.ForlabVoice` from `tools.js`) |
 | `08-blocks-simulations.js` | simulations: `ramsim bars convert morph glossary` (`morph` also has `skin: "screens"`) |
 | `09-build.js` | the page: hero, contents, sections, trace tool |
 | `09-opening.js` | the lecture's opening: its title sequence on a stage above the title (below) |
