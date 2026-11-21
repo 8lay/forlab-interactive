@@ -827,6 +827,18 @@
       if (first) readFrom(first);
     }
   });
+  /* Sound is allowed once the reader has tapped, clicked or pressed a key on the page (a scroll does not count). The
+     first such gesture opens the audio and tells any tutorial that is playing silently that it may now speak. */
+  var gestured = false;
+  function allowed() { return navigator.userActivation ? navigator.userActivation.hasBeenActive : gestured; }
+  function firstGesture() {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; /* e.g. the end of a scroll */
+    gestured = true;
+    ["pointerdown", "keydown", "touchend"].forEach(function (t) { document.removeEventListener(t, firstGesture, true); });
+    unlock();
+    window.dispatchEvent(new CustomEvent("forlab:audio-ready"));
+  }
+  ["pointerdown", "keydown", "touchend"].forEach(function (t) { document.addEventListener(t, firstGesture, true); });
   /* a choice made in a tutorial (or another tab) */
   window.addEventListener("forlab:voicepref", function () { var g = readGender(); if (g !== gender) { gender = g; pickVoice(); } setState(); });
   window.addEventListener("storage", function (e) { if (e.key === VG_KEY) { gender = readGender(); pickVoice(); setState(); } });
@@ -860,6 +872,9 @@
     },
     stop: stop,
     gender: function () { return gender; },
+    /* whether the page may make sound now, and whether something is being said */
+    ready: allowed,
+    busy: function () { return !!current; },
     /* the words as they are said, for checking */
     ear: function (html) { var d = document.createElement("div"); d.innerHTML = String(html); return forEar(clean(d)); }
   };
