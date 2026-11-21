@@ -172,39 +172,7 @@
     return linked(w, pic, b.items);
   };
 
-  /* eight toggleable bits with live decimal / hex / octal values */
-  B.bits = function (b) {
-    var w = h("div", "bits rv");
-    var row = h("div", "bit-row");
-    var out = h("div", "bit-out");
-    out.setAttribute("aria-live", "polite");
-    var st = (b.start || "00000000").split("").map(Number);
-    function render() {
-      var val = 0, parts = [];
-      st.forEach(function (s, i) { var pv = Math.pow(2, 7 - i); if (s) { val += pv; parts.push(pv); } });
-      each(row.children, function (c, i) {
-        c.classList.toggle("on", !!st[i]);
-        c.querySelector(".bv").textContent = st[i];
-        c.setAttribute("aria-pressed", st[i] ? "true" : "false");
-      });
-      var hex = val.toString(16).toUpperCase(); if (hex.length < 2) hex = "0" + hex;
-      out.innerHTML =
-        "<div><small>Binary</small><b>" + st.join("").replace(/(....)(....)/, "$1 $2") + "<sub>2</sub></b></div>" +
-        "<div><small>Decimal</small><b>" + val + "</b></div>" +
-        "<div><small>Hexadecimal</small><b>0x" + hex + "</b></div>" +
-        "<div><small>Octal</small><b>" + val.toString(8) + "<sub>8</sub></b></div>" +
-        "<p>" + (parts.length ? parts.join(" + ") + " = " + val : "All bits are 0, so the value is 0") + "</p>";
-    }
-    st.forEach(function (_, i) {
-      var c = button("bit", "<small>2<sup>" + (7 - i) + "</sup> = " + Math.pow(2, 7 - i) + "</small><span class='bv'>0</span>" + (i === 0 ? "<em>MSB</em>" : i === 7 ? "<em>LSB</em>" : "<em>&nbsp;</em>"));
-      c.setAttribute("aria-label", "Bit with place value " + Math.pow(2, 7 - i));
-      c.addEventListener("click", function () { st[i] = st[i] ? 0 : 1; render(); });
-      add(row, c);
-    });
-    add(w, row, out);
-    render();
-    return w;
-  };
+  /* B.bits (eight bits to switch on and off) is in 08-blocks-bytes.js */
 
   function trim1(x) { return (Math.round(x * 10) / 10).toString(); }
 

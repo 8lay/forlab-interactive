@@ -42,7 +42,8 @@ The parts are slices of one function, joined in file-name order, so they share t
 | `04-icons.js` | the SVG icons (`svg("name")`) and emoji |
 | `05-helpers.js` | `h(tag, class, html)`, `add(parent, …children)`, `each`, `stagger`, `button`, `bullets`, `esc` |
 | `06-blocks-text.js` | text and practice blocks: `p sub list chips cards stats table callout toasts code reveal pick type` |
-| `07-blocks-diagrams.js` | diagrams: `flow pipe builder chat reading layers unit gui bits clock gib` |
+| `07-blocks-diagrams.js` | diagrams: `flow pipe builder chat reading layers unit gui clock gib` |
+| `08-blocks-bytes.js` | one byte, lit up: `bits` (switches, lamps and a bus; binary, decimal, hex and octal), `bytelens` (one byte as a number, a character, a colour value and part of an address) and `units` (a staircase of units from a bit to a terabyte) |
 | `08-blocks-conversions.js` | the conversion lab: `convlab` (binary ↔ decimal ↔ hex, explained one step at a time in the lecture's words) |
 | `08-blocks-animations.js` | animated and interactive blocks: `surgery explode sort steps roles describe licence desktop installer`, and the `flip` and `stepper` helpers |
 | `08-blocks-simulations.js` | simulations: `ramsim bars convert morph glossary` (`morph` also has `skin: "screens"`) |
