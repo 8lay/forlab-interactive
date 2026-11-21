@@ -1823,3 +1823,6 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
   .bxu-card { gap:12px; padding:12px; } .bxu-card > .bxu-ic { width:42px; height:42px; }
 }
 @media (max-width:480px) { .bxl-grid { grid-template-columns:1fr; } }
+/* the byte blocks and the conversion lab are tapped, not read: no text selection (the number box still takes typing) */
+.bx, .bx *, .bxu, .bxu *, .cl, .cl * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+.cl input { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
