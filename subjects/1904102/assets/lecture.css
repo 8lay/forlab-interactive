@@ -1610,7 +1610,7 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .cl-check { margin:0; color:var(--ok); font-weight:650; font-size:.92rem; }
 /* decimal → binary: the ladder */
 .cl-ladder { position:relative; display:grid; gap:4px; min-width:300px; padding-right:34px; }
-.cl-lad { display:grid; grid-template-columns:110px 80px 90px; align-items:center; padding:5px 10px; border-radius:8px; font:600 1rem var(--mono); color:var(--ink); transition:background .3s; }
+.cl-lad { display:grid; grid-template-columns:110px 90px 100px; column-gap:16px; align-items:center; padding:5px 10px; border-radius:8px; font:600 1rem var(--mono); color:var(--ink); transition:background .3s; }
 .cl-lad.now { background:var(--accent-soft); }
 .cl-lad.cl-head { font:700 .7rem var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 .cl-r { justify-self:center; display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:var(--surface); border:1.5px solid var(--accent); color:var(--accent-ink); font-weight:700; }
