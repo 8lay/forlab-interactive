@@ -13,7 +13,7 @@
      - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
        taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
      - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
-  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary" };
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte" };
   var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
   var SC = {};
 
@@ -508,6 +508,51 @@
     var cy = wBin ? 246 : 160;
     html += slot("op-code op-c-big", 400, cy, 1.95, "<span class='op-w'>" + num(code) + "</span>") + ring(400, cy + 6);
     return { art: art, html: html, focus: [400, 134], zoom: 2.5, tc: 1.95, bg: "rain" };
+  };
+
+  /* ---- 4.2 bits and bytes: eight tiles roll into the bits of a byte (from the lecture's hex word, such as 0x41); one
+     tile is a bit, four are a nibble, eight are a byte; the byte becomes its decimal value and its ASCII character,
+     while the units, the speeds and the Unicode code point arrive around it; the number lands last */
+  SC.byte = function (W, code) {
+    var rnd = seeded(8191 + String(code).charCodeAt(2));
+    var wBit = W.take(/^bits?$/i), wNib = W.take(/^nibbles?$/i), wByte = W.take(/^bytes?$/i), wHex = W.take(/^0x[0-9a-f]{2}$/i);
+    var val = wHex ? parseInt(wHex.slice(2), 16) : 255, bits = ("00000000" + val.toString(2)).slice(-8);
+    var tw = 44, gap = 8, x0 = 400 - (8 * tw + 7 * gap) / 2, cx = function (i) { return x0 + i * (tw + gap) + tw / 2; };
+    var art = "", html = "";
+    bits.split("").forEach(function (dg, i) {
+      var strip = "";
+      for (var k = 0; k < 5; k++) strip += "<span>" + (rnd() < .5 ? "0" : "1") + "</span>";
+      html += slot("op-bit" + (dg === "1" ? " on" : ""), cx(i), 118, .55 + i * .07, "<span class='op-w'><i>" + strip + "<span>" + dg + "</span></i></span>");
+    });
+    /* one tile: a bit; the right four: a nibble; all eight: a byte */
+    if (wBit) { art += lead(cx(0), 78, cx(0), 86, 1.2); html += slot("op-pvl", cx(0), 64, 1.25, "<span class='op-w'>" + tx(wBit) + "</span>"); }
+    if (wNib) {
+      art += "<path class='op-lead' pathLength='1' style='--d:1.45s' d='M" + n2(cx(4) - 22) + " 86 V78 H" + n2(cx(7) + 22) + " V86'/>";
+      html += slot("op-pvl", n2((cx(4) + cx(7)) / 2), 64, 1.5, "<span class='op-w'>" + tx(wNib) + "</span>");
+    }
+    if (wByte) {
+      art += "<path class='op-lead' pathLength='1' style='--d:1.7s' d='M" + n2(cx(0) - 22) + " 152 V160 H" + n2(cx(7) + 22) + " V152'/>";
+      html += slot("op-pvl", 400, 174, 1.75, "<span class='op-w'>" + tx(wByte) + "</span>");
+    }
+    /* the byte as a number and, when it is a printable ASCII code, as a character */
+    if (wHex) {
+      var ch = val >= 33 && val <= 126 ? String.fromCharCode(val) : null;
+      html += slot("op-num op-burst", ch ? 300 : 360, 212, 1.85, "<span class='op-w'><i>" + tx(wHex.slice(0, 2)) + "</i><b>" + tx(wHex.slice(2).toUpperCase()) + "</b></span>", from(ch ? 300 : 360, 212, 400, 118)) +
+        slot("op-eqs", ch ? 352 : 412, 212, 1.95, "<span class='op-w'>=</span>") +
+        slot("op-num op-burst", ch ? 400 : 455, 212, 2.0, "<span class='op-w'><b>" + val + "</b></span>", from(ch ? 400 : 455, 212, 400, 118));
+      if (ch) html += slot("op-eqs", 448, 212, 2.1, "<span class='op-w'>=</span>") + slot("op-glyph", 500, 212, 2.15, "<span class='op-w'>" + tx(ch) + "</span>");
+    }
+    var free = [[262, 24], [538, 24], [206, 256], [592, 256], [400, 24], [168, 300], [632, 300], [120, 160]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i], inner = "<b>" + tx(w) + "</b>", k = "op-num op-burst", m = /^U\+([0-9A-F]{4,5})$/i.exec(w);
+      if (m) {
+        var cp = parseInt(m[1], 16);
+        if (cp > 31 && cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF)) { k += " op-cp"; inner = "<i dir='auto'>" + tx(String.fromCodePoint(cp)) + "</i><b>" + tx(w.toUpperCase()) + "</b>"; }
+      } else if (/[MGK]bps$/i.test(w)) { k += " op-speed"; inner = "<i class='op-gauge'></i><b>" + tx(w) + "</b>"; }
+      html += slot(k + lk(w), p[0], p[1], 1.0 + i * .12, "<span class='op-w'>" + inner + "</span>", from(p[0], p[1], 400, 118));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 284, 2.3, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 288);
+    return { art: art, html: html, focus: [cx(0), 118], zoom: 2.5, tc: 2.3, bg: "rain" };
   };
 
   /* ================================================================ the stage */

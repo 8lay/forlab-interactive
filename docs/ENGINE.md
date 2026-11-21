@@ -43,6 +43,7 @@ The parts are slices of one function, joined in file-name order, so they share t
 | `05-helpers.js` | `h(tag, class, html)`, `add(parent, …children)`, `each`, `stagger`, `button`, `bullets`, `esc` |
 | `06-blocks-text.js` | text and practice blocks: `p sub list chips cards stats table callout toasts code reveal pick type` |
 | `07-blocks-diagrams.js` | diagrams: `flow pipe builder chat reading layers unit gui bits clock gib` |
+| `08-blocks-conversions.js` | the conversion lab: `convlab` (binary ↔ decimal ↔ hex, explained one step at a time in the lecture's words) |
 | `08-blocks-animations.js` | animated and interactive blocks: `surgery explode sort steps roles describe licence desktop installer`, and the `flip` and `stepper` helpers |
 | `08-blocks-simulations.js` | simulations: `ramsim bars convert morph glossary` (`morph` also has `skin: "screens"`) |
 | `09-build.js` | the page: hero, contents, sections, trace tool |
@@ -73,6 +74,7 @@ buttons follow.
 | 3.2 | `gui` | a Settings window opens; a pointer ticks a checkbox and turns on Dark mode; a dialog box |
 | 3.3 | `install` | a box opens; its files fly to a laptop; 0 to 100%; installed, with confetti |
 | 4.1 | `binary` | ones and zeros rain; bits roll and lock into a binary number under its place values |
+| 4.2 | `byte` | eight bit tiles roll to one byte; bit, nibble and byte brackets; `0x41 = 65 = A`; a speed gauge and a Unicode code point with its character |
 
 - **Choosing a scene:** `OPENINGS` in `09-opening.js` names each lecture's scene. A lecture that is not there gets its
   week's (`WEEK_OPENING`: `screen`, `flaps`, `install`, `binary`), so a new lecture always has an opening.

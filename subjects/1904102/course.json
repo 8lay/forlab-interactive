@@ -181,6 +181,24 @@
           "0x2F"
         ]
       }
+    },
+    {
+      "code": "4.2",
+      "week": 4,
+      "short": "Bits, bytes and simple conversions",
+      "title": "Reading and explaining number representations, bits, bytes, and simple conversions",
+      "blurb": "Bits, nibbles, bytes and bigger units, what one byte can hold, and conversions between binary, decimal and hex, explained step by step in clear English.",
+      "requiredSections": 9,
+      "summarySection": 11,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "BYTES",
+        "screen": [
+          "0x41",
+          "= 65",
+          "= A"
+        ]
+      }
     }
   ]
 }
