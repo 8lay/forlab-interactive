@@ -188,9 +188,9 @@
     }
     form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
     choose(mode);
-    /* the first time it comes into view, the first example plays through */
+    /* the first time it comes into view, the first example plays through, said aloud once the page may make sound */
     w.dataset.inview = "play";
-    w._play = function () { if (!reduce && player) player.play(false); };
+    w._play = function () { if (!reduce && player) player.play("auto"); };
     return w;
   };
 

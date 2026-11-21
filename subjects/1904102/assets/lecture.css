@@ -913,6 +913,10 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .st-nav .st-voice svg.i { width:16px; height:16px; }
 .st-nav .st-voice.off { color:var(--muted); }
 .st-nav .st-voice.off svg.i { opacity:.55; }
+/* playing by itself before the page may make sound: the button asks for the tap that lets it speak */
+.st-nav .st-voice.tap { border-color:var(--accent); color:var(--accent-ink); background:var(--accent-soft); }
+@media (prefers-reduced-motion:no-preference) { .st-nav .st-voice.tap svg.i { animation:st-tap 1.2s ease-in-out infinite; } }
+@keyframes st-tap { 50% { transform:scale(1.25); } }
 @media (prefers-reduced-motion:no-preference) {
   .st-card.from-r, .in-page.from-r { animation:st-r .45s var(--ease) both; }
   .st-card.from-l, .in-page.from-l { animation:st-l .45s var(--ease) both; }

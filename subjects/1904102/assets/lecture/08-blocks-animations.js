@@ -206,7 +206,7 @@
     b.title = "Voice: male, female or off";
   }
   function stepper(n, show, ms, narr) {
-    var k = -1, run = 0, playing = false, used = false, speaking = false;
+    var k = -1, run = 0, playing = false, used = false, speaking = false, voiced = false, waitTap = null, io = null;
     var rail = h("div", "st-rail"), fill = h("span", "st-fill");
     add(rail, fill);
     var dots = [];
@@ -238,6 +238,43 @@
       });
       window.addEventListener("forlab:voicepref", function () { tvLabel(vb); });
     }
+    /* Playing by itself as it comes into view (play("auto")). Browsers let a page make sound only after the reader
+       has tapped, clicked or pressed a key on it. Once they have, the tutorial speaks at once; before that it plays
+       silently, its voice button says "Tap to hear", and the reader's first tap anywhere starts the voice from the
+       step it has reached. It never talks over another voice that is already speaking. */
+    function canSpeak() { var v = window.ForlabVoice; return !!(narr && v && tvOn() && v.ready && v.ready() && !(v.busy && v.busy())); }
+    function hint(on) {
+      if (!vb) return;
+      vb.classList.toggle("tap", on);
+      if (on) vb.innerHTML = svg("sound") + "<span>Tap to hear</span>"; else tvLabel(vb);
+    }
+    function drop() { if (waitTap) { window.removeEventListener("forlab:audio-ready", waitTap); waitTap = null; hint(false); } }
+    function auto() {
+      if (playing) return;
+      if (canSpeak()) { used = true; start(true); return; }
+      start(false);
+      var v0 = window.ForlabVoice;
+      /* no voice wanted, or sound is allowed but another voice is speaking: it just plays, silently */
+      if (!narr || !tvOn() || (v0 && v0.ready && v0.ready())) return;
+      var my = run;
+      hint(true);
+      waitTap = function () {
+        drop();
+        var v = window.ForlabVoice;
+        if (my !== run || !playing || !tvOn() || (v && v.busy && v.busy())) return;
+        used = true;
+        start(true);
+      };
+      window.addEventListener("forlab:audio-ready", waitTap);
+    }
+    /* a tutorial that is speaking stops when it is scrolled out of view */
+    function watch() {
+      if (io || !window.IntersectionObserver) return;
+      var box = nav.closest ? nav.closest(".cl, .steps, .installer") || nav.parentNode : nav.parentNode;
+      if (!box) return;
+      io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting && playing && voiced) stop(); }); });
+      io.observe(box);
+    }
     /* say step i; resolves true once said, false if cut short (another voice started, or Pause), null if not said */
     function say(i, voice) {
       if (!voice || !used || !narr || !window.ForlabVoice || !tvOn()) return Promise.resolve(null);
@@ -246,6 +283,7 @@
     }
     function stop() {
       run++;
+      drop();
       playing = false;
       play.textContent = "▶ Play";
       if (speaking && window.ForlabVoice) window.ForlabVoice.stop();
@@ -254,6 +292,8 @@
     function start(voice) {
       var my = ++run;
       playing = true;
+      voiced = !!voice;
+      if (voice) watch();
       play.textContent = "❚❚ Pause";
       var said = k >= n - 1 || k < 0 ? go(0, voice) : say(k, voice);
       (function hold(p) {
@@ -280,8 +320,10 @@
       return say(k, voice);
     }
     add(nav, back, play, next, vb);
-    /* play(true): as if the reader pressed Play (spoken); play(false): plays by itself, silently */
-    return { rail: rail, nav: nav, go: function (i) { return go(i, false); }, stop: stop, play: function (voice) { if (voice) used = true; if (!playing) start(!!voice); } };
+    /* play(true): as if the reader pressed Play (spoken); play("auto"): plays by itself as it comes into view (spoken
+       once the page may make sound); play(false): plays silently */
+    return { rail: rail, nav: nav, go: function (i) { return go(i, false); }, stop: stop,
+      play: function (mode) { if (mode === "auto") { auto(); return; } if (mode) used = true; if (!playing) start(!!mode); } };
   }
 
   /* ---- a process, step by step (3.3 automatic update) */
