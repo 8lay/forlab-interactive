@@ -740,7 +740,7 @@
       </nav>
 
       <div class="sidebar-bottom">
-        <div class="weekly-card">
+        <div class="weekly-card" id="weeklyCard" hidden>
           <div class="weekly-top">
             <span>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-3 7-7 0-3-1.5-5.5-4.5-8 .2 2-1 3.5-2 4.2.2-3.7-2-7.2-4.5-9.2.2 4-3 6.2-3 10.5C5 18 8 22 12 22Z"/></svg>
@@ -760,7 +760,7 @@
           <div class="avatar" id="profAvatar">FL</div>
           <div>
             <strong id="profName">Guest learner</strong>
-            <span id="profMeta">Level 1 · Curious Spark</span>
+            <span id="profMeta">Not signed in</span>
           </div>
           <button type="button" class="profile-act" id="profAct">Sign in</button>
         </div>
@@ -802,7 +802,7 @@
               <h1 id="welcomeTitle">Ready to learn?</h1>
               <p class="welcome-sub">Pick up where you left off, test yourself with exam scenarios, or explore a course.</p>
             </div>
-            <div class="level-progress">
+            <div class="level-progress" id="xpProgressBox" hidden>
               <div class="level-copy">
                 <span id="xpLevelLabel">Level 1</span>
                 <strong><span id="xpCur">0</span> <small>/ <span id="xpNeed">100</span> XP</small></strong>
@@ -1159,7 +1159,7 @@
         });
       }
 
-      /* ---- Daily Scenario Challenge (+50 XP real!) ---- */
+      /* ---- Daily Scenario Challenge (+50 XP when signed in) ---- */
       var dayKey = new Date().toISOString().slice(0, 10);
       var dayNum = parseInt(dayKey.replace(/-/g, ""), 10) || 1;
       var daily = DAILY_BANK[dayNum % DAILY_BANK.length];
@@ -1167,7 +1167,16 @@
       var dailyAnswered = null;
       try { dailyAnswered = localStorage.getItem(dailyDoneKey); } catch (_) {}
 
+      function isSignedIn() {
+        var acct = window.ForlabAccount && window.ForlabAccount.user ? window.ForlabAccount.user() : null;
+        return typeof acct === "string" && acct.length > 0;
+      }
+
       function paintDaily() {
+        var signed = isSignedIn();
+        if (!signed) {
+          try { if (localStorage.getItem(dailyDoneKey) !== null) localStorage.removeItem(dailyDoneKey); } catch (_) {}
+        }
         $("dailyPrompt").textContent = daily.prompt;
         var host = $("dailyOpts"), fb = $("dailyFb");
         host.innerHTML = "";
@@ -1183,9 +1192,11 @@
           b.addEventListener("click", function () {
             if (dailyAnswered !== null) return;
             dailyAnswered = String(i);
-            try { localStorage.setItem(dailyDoneKey, dailyAnswered); } catch (_) {}
+            if (isSignedIn()) {
+              try { localStorage.setItem(dailyDoneKey, dailyAnswered); } catch (_) {}
+            }
             var ok = i === daily.answer;
-            if (ok && window.ForlabXP) window.ForlabXP.earn("daily:" + dayKey, 50, "Daily scenario solved!");
+            if (ok && isSignedIn() && window.ForlabXP) window.ForlabXP.earn("daily:" + dayKey, 50, "Daily scenario solved!");
             paintDaily();
             paintAll();
           });
@@ -1193,15 +1204,21 @@
         });
         if (dailyAnswered !== null) {
           var ok = Number(dailyAnswered) === daily.answer;
-          fb.innerHTML = "<b>" + (ok ? "Spot on (+50 XP)." : "Good try.") + "</b> " + daily.why;
+          fb.innerHTML = "<b>" + (ok ? (signed ? "Spot on (+50 XP)." : "Spot on!") : "Good try.") + "</b> " + daily.why;
           fb.hidden = false;
-          $("dailyRewardNote").textContent = ok ? "Today's +50 XP claimed!" : "Come back tomorrow for a new scenario";
+          $("dailyRewardNote").textContent = ok
+            ? (signed ? "Today's +50 XP claimed!" : "Sign in to save your +50 XP")
+            : "Come back tomorrow for a new scenario";
+        } else {
+          fb.hidden = true;
+          $("dailyRewardNote").textContent = signed ? "Solve today's scenario question" : "Sign in to earn +50 XP";
         }
       }
       paintDaily();
 
       /* ---- Read real per-lecture progress & XP / Account state ---- */
       function readLectureState(code) {
+        if (!isSignedIn()) return null;
         try {
           var raw = localStorage.getItem("forlab:efc:" + code + ":state");
           if (!raw) return null;
@@ -1210,23 +1227,32 @@
       }
 
       function paintAll() {
-        var xp = window.ForlabXP ? window.ForlabXP.get() : { xp: 0, level: 1, rank: "Curious Spark", current: 0, need: 100, streak: 0 };
         var acct = window.ForlabAccount && window.ForlabAccount.user ? window.ForlabAccount.user() : null;
         var uname = typeof acct === "string" ? acct : "";
+        var xp = (uname && window.ForlabXP) ? window.ForlabXP.get() : { xp: 0, level: 1, rank: "Curious Spark", current: 0, need: 100, streak: 0 };
+        if (!uname) dailyAnswered = null;
+        paintDaily();
 
         $("welcomeTitle").textContent = uname ? ("Ready to learn, " + uname + "?") : "Ready to learn?";
-        $("xpLevelLabel").textContent = "Level " + xp.level + " · " + xp.rank;
-        $("xpCur").textContent = xp.current.toLocaleString();
-        $("xpNeed").textContent = xp.need.toLocaleString();
-        var pctXp = Math.min(100, Math.round((xp.current / Math.max(1, xp.need)) * 100));
-        $("xpBarFill").style.width = pctXp + "%";
-        $("xpRemain").textContent = Math.max(0, xp.need - xp.current) + " XP to Level " + (xp.level + 1);
+        var xpBox = $("xpProgressBox");
+        if (xpBox) xpBox.hidden = !uname;
+        var wkCard = $("weeklyCard");
+        if (wkCard) wkCard.hidden = !uname;
+
+        if (uname) {
+          $("xpLevelLabel").textContent = "Level " + xp.level + " · " + xp.rank;
+          $("xpCur").textContent = xp.current.toLocaleString();
+          $("xpNeed").textContent = xp.need.toLocaleString();
+          var pctXp = Math.min(100, Math.round((xp.current / Math.max(1, xp.need)) * 100));
+          $("xpBarFill").style.width = pctXp + "%";
+          $("xpRemain").textContent = Math.max(0, xp.need - xp.current) + " XP to Level " + (xp.level + 1);
+        }
 
         /* Sidebar streak & profile */
-        var st = xp.streak || 0;
+        var st = uname ? (xp.streak || 0) : 0;
         $("sideStreakTitle").textContent = st + " day streak";
         $("sideStreakNote").textContent = st > 0 ? "Keep the momentum going today." : "Complete a section or daily challenge to begin.";
-        $("goalStreak").textContent = st + " day streak";
+        $("goalStreak").textContent = uname ? (st + " day streak") : "Sign in to sync progress";
         var days = ["M", "T", "W", "T", "F", "S", "S"];
         var filled = Math.min(7, st);
         $("weekRow").innerHTML = days.map(function (d, i) {
@@ -1234,7 +1260,7 @@
         }).join("");
 
         $("profName").textContent = uname || "Guest learner";
-        $("profMeta").textContent = "Level " + xp.level + " · " + xp.rank;
+        $("profMeta").textContent = uname ? ("Level " + xp.level + " · " + xp.rank) : "Not signed in";
         $("profAvatar").textContent = uname ? uname.slice(0, 2).toUpperCase() : "FL";
         var pAct = $("profAct");
         pAct.textContent = uname ? "Account" : "Sign in";
