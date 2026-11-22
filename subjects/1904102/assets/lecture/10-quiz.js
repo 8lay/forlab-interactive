@@ -69,6 +69,7 @@
             if (order[xi] === q.answer) x.classList.add("correct"); else if (x !== btn) x.classList.add("dim");
           });
           if (ok) score++; else { btn.classList.add("wrong"); missed.push({ q: q }); }
+          if (typeof hitStreak === "function") hitStreak(ok);
           pips[idx].classList.remove("now");
           pips[idx].classList.add(ok ? "ok" : "no");
           var fb = h("div", "qfb" + (ok ? "" : " no"), "<b>" + (ok ? "Correct." : "Not quite.") + "</b> " + q.why);
@@ -91,6 +92,7 @@
       var slot = box.querySelector("#qslot");
       slot.innerHTML = "";
       var pct = score / Q.length;
+      if (pct >= PASS && typeof burstConfetti === "function") burstConfetti();
       var C = 2 * Math.PI * 56;
       var msg = pct === 1 ? ["Full marks.", "Every answer was correct."]
         : pct >= 0.8 ? ["Well done.", "You know this lecture well. Check the points below before you move on."]

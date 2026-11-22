@@ -59,6 +59,7 @@
         why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Not quite:</b> the mistake is <i>" + esc(it.wrong) + "</i>. ") + (it.why || ""));
         why.classList.add("show");
         count(ok);
+        if (typeof hitStreak === "function") hitStreak(ok);
         record(ctx + "." + i, ok);
       });
       add(card, line, why);
@@ -136,6 +137,7 @@
       fb.innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Not quite:</b> <i>" + it.t + "</i> belongs in <b>" + esc(b.groups[it.g]) + "</b>. ") + (it.why || ""));
       fb.classList.remove("pop"); void fb.offsetWidth; fb.classList.add("pop");
       count(ok);
+      if (typeof hitStreak === "function") hitStreak(ok);
       record(ctx + "." + i, ok);
       if (--left === 0) tray.classList.add("empty");
     }
@@ -183,27 +185,45 @@
     return wrap;
   };
 
-  /* ---- a stepper: a rail of dots, Back / Play / Next, one step at a time (steps, installer, the conversion lab)
-     With narr(k) (the words of step k, as HTML), the tutorial speaks: each step the reader moves to with Play, Next,
-     Back or a dot is read aloud by the page's voice (tools.js, window.ForlabVoice), and Play waits for the sentence
-     to end before it moves on. A tutorial that plays by itself when it comes into view stays silent until the
-     reader uses it. The voice button picks the male voice, the female voice or no voice, for every tutorial. */
-  var TV_KEY = "forlab:tutor-voice", VG_KEY = "forlab:voice"; /* VG_KEY: "female", or the male voice (the default) */
-  function tvOn() { try { return localStorage.getItem(TV_KEY) !== "off"; } catch (e) { return true; } }
-  function tvGender() { try { return localStorage.getItem(VG_KEY) === "female" ? "female" : "male"; } catch (e) { return "male"; } }
+  /* ---- a stepper: a rail of dots, Back / Play / Next, one step at a time (steps, installer, conversion & flowchart labs)
+     Default voice is Male, auto-playing cleanly as it enters view (with early prefetch for zero Step-1 delay and a crisp
+     520ms breath between steps). Clicking the voice button switches Male ↔ Female directly; a separate small icon-only
+     button mutes / unmutes the voice. Preferences travel across .forlab.me via forlab_voice cookie. */
+  var TV_KEY = "forlab:tutor-voice", VG_KEY = "forlab:voice";
+  function tvOn() {
+    if (window.ForlabCookies && window.ForlabCookies.getVoice) return !window.ForlabCookies.getVoice().muted;
+    try { return localStorage.getItem(TV_KEY) !== "off"; } catch (e) { return true; }
+  }
+  function tvGender() {
+    if (window.ForlabCookies && window.ForlabCookies.getVoice) return window.ForlabCookies.getVoice().gender;
+    try { return localStorage.getItem(VG_KEY) === "female" ? "female" : "male"; } catch (e) { return "male"; }
+  }
   function tvSet(on, gender) {
-    try {
-      if (on) localStorage.removeItem(TV_KEY); else localStorage.setItem(TV_KEY, "off");
-      localStorage.setItem(VG_KEY, gender);
-    } catch (e) { /* not kept on this device */ }
+    if (window.ForlabCookies && window.ForlabCookies.setVoice) {
+      window.ForlabCookies.setVoice({ muted: !on, gender: gender });
+    } else {
+      try {
+        if (on) localStorage.removeItem(TV_KEY); else localStorage.setItem(TV_KEY, "off");
+        localStorage.setItem(VG_KEY, gender);
+      } catch (e) { /* not kept on this device */ }
+    }
     window.dispatchEvent(new CustomEvent("forlab:voicepref"));
   }
-  function tvLabel(b) {
+  function tvLabel(vb, mb) {
     var on = tvOn(), g = tvGender();
-    b.innerHTML = svg("sound") + "<span>" + (on ? (g === "female" ? "Female voice" : "Male voice") : "Voice off") + "</span>";
-    b.classList.toggle("off", !on);
-    b.setAttribute("aria-label", on ? "Voice: " + g + ". Change the voice" : "Voice: off. Turn the voice on");
-    b.title = "Voice: male, female or off";
+    if (vb) {
+      vb.innerHTML = svg("sound") + "<span>" + (g === "female" ? "Female voice" : "Male voice") + "</span>";
+      vb.classList.toggle("off", !on);
+      vb.setAttribute("aria-label", "Voice: " + g + ". Switch to " + (g === "female" ? "male" : "female") + " voice");
+      vb.title = "Switch to " + (g === "female" ? "male" : "female") + " voice";
+    }
+    if (mb) {
+      mb.innerHTML = svg(on ? "sound" : "mute");
+      mb.classList.toggle("muted", !on);
+      mb.setAttribute("aria-pressed", String(!on));
+      mb.setAttribute("aria-label", on ? "Mute voice" : "Unmute voice");
+      mb.title = on ? "Mute voice" : "Unmute voice";
+    }
   }
   function stepper(n, show, ms, narr) {
     var k = -1, run = 0, playing = false, used = false, speaking = false, voiced = false, waitTap = null, io = null;
@@ -225,36 +245,52 @@
       used = true;
       start(true);
     });
-    var vb = null;
+    var vb = null, mb = null;
     if (narr) {
       vb = button("btn sm ghost st-voice", "");
-      tvLabel(vb);
+      mb = button("btn sm ghost st-mute", "");
+      tvLabel(vb, mb);
       vb.addEventListener("click", function () {
-        /* male → female → off → male */
-        var on = tvOn(), g = tvGender();
-        if (on && g === "male") tvSet(true, "female");
-        else if (on) { tvSet(false, g); if (speaking && window.ForlabVoice) window.ForlabVoice.stop(); }
-        else tvSet(true, "male");
+        /* Direct Male ↔ Female switch; if currently speaking/playing unmuted, switch immediately on this step */
+        var on = tvOn(), nextG = tvGender() === "male" ? "female" : "male";
+        tvSet(on, nextG);
+        if (on && window.ForlabVoice && window.ForlabVoice.warm && k >= 0) {
+          if (k + 1 < n) window.ForlabVoice.warm(narr(k + 1));
+        }
+        if (on && playing && voiced && k >= 0) {
+          used = true;
+          start(true);
+        }
       });
-      window.addEventListener("forlab:voicepref", function () { tvLabel(vb); });
+      mb.addEventListener("click", function () {
+        var nextOn = !tvOn();
+        tvSet(nextOn, tvGender());
+        if (!nextOn) {
+          if (speaking && window.ForlabVoice) window.ForlabVoice.stop();
+          drop();
+        } else if (playing && k >= 0) {
+          used = true;
+          start(true);
+        }
+      });
+      window.addEventListener("forlab:voicepref", function () { tvLabel(vb, mb); });
     }
     /* Playing by itself as it comes into view (play("auto")). Browsers let a page make sound only after the reader
-       has tapped, clicked or pressed a key on it. Once they have, the tutorial speaks at once; before that it plays
-       silently, its voice button says "Tap to hear", and the reader's first tap anywhere starts the voice from the
-       step it has reached. It never talks over another voice that is already speaking. */
+       has tapped, clicked or pressed a key on it. Once they have, the tutorial speaks at once with zero lag; before
+       that it plays silently and starts speaking immediately on the first interaction. */
     function canSpeak() { var v = window.ForlabVoice; return !!(narr && v && tvOn() && v.ready && v.ready() && !(v.busy && v.busy())); }
     function hint(on) {
       if (!vb) return;
       vb.classList.toggle("tap", on);
-      if (on) vb.innerHTML = svg("sound") + "<span>Tap to hear</span>"; else tvLabel(vb);
+      if (on) vb.innerHTML = svg("sound") + "<span>Tap to hear</span>"; else tvLabel(vb, mb);
     }
     function drop() { if (waitTap) { window.removeEventListener("forlab:audio-ready", waitTap); waitTap = null; hint(false); } }
     function auto() {
       if (playing) return;
+      warmFirst();
       if (canSpeak()) { used = true; start(true); return; }
       start(false);
       var v0 = window.ForlabVoice;
-      /* no voice wanted, or sound is allowed but another voice is speaking: it just plays, silently */
       if (!narr || !tvOn() || (v0 && v0.ready && v0.ready())) return;
       var my = run;
       hint(true);
@@ -267,15 +303,15 @@
       };
       window.addEventListener("forlab:audio-ready", waitTap);
     }
-    /* a tutorial that is speaking stops when it is scrolled out of view */
+    /* a tutorial that is speaking stops cleanly when scrolled out of view */
     function watch() {
       if (io || !window.IntersectionObserver) return;
-      var box = nav.closest ? nav.closest(".cl, .steps, .installer") || nav.parentNode : nav.parentNode;
+      var box = nav.closest ? nav.closest(".cl, .steps, .installer, .fc-sim, .ps-lab") || nav.parentNode : nav.parentNode;
       if (!box) return;
       io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting && playing && voiced) stop(); }); });
       io.observe(box);
     }
-    /* prefetch Step 0 (and Step 1) as soon as the tutorial nears view or the reader hovers Play, eliminating delay before step 1 */
+    /* prefetch Step 0 & Step 1 well before the block enters view so Step 1 starts instantly with zero delay */
     var warmed0 = false;
     function warmFirst() {
       if (warmed0 || !narr || !tvOn() || !window.ForlabVoice || !window.ForlabVoice.warm) return;
@@ -288,7 +324,7 @@
     if ("IntersectionObserver" in window) {
       var preIo = new IntersectionObserver(function (es) {
         es.forEach(function (e) { if (e.isIntersecting) { preIo.disconnect(); warmFirst(); } });
-      }, { rootMargin: "200px 0px" });
+      }, { rootMargin: "350px 0px" });
       preIo.observe(nav);
     }
     /* say step i; resolves true once said, false if cut short (another voice started, or Pause), null if not said */
@@ -296,7 +332,6 @@
       if (!voice || !used || !narr || !window.ForlabVoice || !tvOn()) return Promise.resolve(null);
       speaking = true;
       var p = window.ForlabVoice.say(narr(i)).then(function (r) { speaking = false; return r; }, function () { speaking = false; return null; });
-      /* prefetch the next two steps in the background after AudioContext is unlocked so transitions have zero lag */
       if (window.ForlabVoice.warm) {
         if (i + 1 < n) window.ForlabVoice.warm(narr(i + 1));
         if (i + 2 < n) window.ForlabVoice.warm(narr(i + 2));
@@ -310,7 +345,7 @@
       play.textContent = "▶ Play";
       if (speaking && window.ForlabVoice) window.ForlabVoice.stop();
     }
-    /* play from the step shown (from the first if at the end): each step stays until it has been said, or for ms */
+    /* play from the step shown (from the first if at the end): crisp 520ms beat between spoken instructions */
     function start(voice) {
       var my = ++run;
       playing = true;
@@ -327,7 +362,7 @@
             if (my !== run) return;
             if (k >= n - 1) { stop(); return; }
             hold(go(k + 1, voice));
-          }, r === true ? 500 : Math.max(0, (ms || 2800) - (Date.now() - t0)));
+          }, r === true ? 520 : Math.max(0, (ms || 2600) - (Date.now() - t0)));
         });
       })(said);
     }
@@ -341,7 +376,7 @@
       show(k, dir);
       return say(k, voice);
     }
-    add(nav, back, play, next, vb);
+    add(nav, back, play, next, vb, mb);
     /* play(true): as if the reader pressed Play (spoken); play("auto"): plays by itself as it comes into view (spoken
        once the page may make sound); play(false): plays silently */
     return { rail: rail, nav: nav, go: function (i) { return go(i, false); }, stop: stop,
@@ -364,6 +399,8 @@
     }, b.ms, function (k) { var it = b.steps[k]; return "Step " + (k + 1) + ". " + it.title + ". " + (it.html || ""); });
     add(w, s.rail, stage, s.nav);
     s.go(0);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce) s.play("auto"); };
     return w;
   };
 
@@ -666,5 +703,7 @@
     }, b.ms || 3200, function (k) { var st = b.steps[k]; return "Step " + (k + 1) + ". " + st.title + ". " + (st.say || ""); });
     add(w, s.rail, win, say, s.nav);
     s.go(0);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce) s.play("auto"); };
     return w;
   };

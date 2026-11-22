@@ -49,7 +49,7 @@
     midnight: { label: "Midnight", dark: true,  bg: "#0a0e1c", surface: "#131a30", sunk: "#1a2340", text: "#f1f4ff", body: "#cdd5ee", muted: "#97a3c7", line: "#232c4a", strong: "#35406a", panel: "#060914", accent: "#8b7cff" },
     sepia:    { label: "Sepia",    dark: false, bg: "#f4ecd8", surface: "#fbf5e6", sunk: "#eadfc6", text: "#3b2f20", body: "#4d4030", muted: "#6c5d48", line: "#dccfb2", strong: "#c4b491", panel: "#3b2f20", accent: "#a0522d" }
   };
-  var ACCENTS = [["Blue", "#2878f0"], ["Violet", "#7a5cf0"], ["Teal", "#0f9d8a"], ["Green", "#2e9d4f"], ["Orange", "#e07a1f"], ["Rose", "#e0457b"]];
+  var ACCENTS = [["Blue", "#2878f0"], ["Violet", "#7a5cf0"], ["Teal", "#0f9d8a"], ["Green", "#2e9d4f"], ["Lime", "#aec40e"], ["Orange", "#e07a1f"], ["Rose", "#e0457b"]];
   var SIZES = { small: "93.75%", normal: "", large: "112.5%" };
   var DEFAULTS = { theme: "original", accent: "", size: "normal" };
 
@@ -93,13 +93,16 @@
     if (p.size === "normal") root.removeAttribute("data-size"); else root.setAttribute("data-size", p.size);
 
     if (!t) {
-      /* original design: leave every page as it was built; only a chosen accent is carried over */
+      /* original design: leave every page as it was built; carry the chosen accent everywhere with readable contrast */
       root.removeAttribute("data-themed");
       root.style.removeProperty("color-scheme");
       if (p.accent) {
-        v["--blue"] = v["--accent"] = p.accent;
-        v["--accent-ink"] = p.accent;
-        v["--on-accent"] = onColor(p.accent);
+        var origText = readable(p.accent, "#f7f9fc", 4.5);
+        var origOn = onColor(p.accent);
+        v["--blue"] = v["--accent"] = v["--t-accent"] = p.accent;
+        v["--accent-ink"] = v["--t-accent-text"] = origText;
+        v["--accent-soft"] = mix("#ffffff", p.accent, 0.14);
+        v["--on-accent"] = v["--t-on-accent"] = origOn;
       }
       setVars(v);
       return;
@@ -194,7 +197,7 @@
     "html[data-themed][data-page] .loader-track{background:var(--t-line)}" +
     /* home */
     "html[data-themed][data-page=home] .nav{background:var(--t-bar)}" +
-    "html[data-themed][data-page=home] .pill{background:var(--t-accent);color:var(--t-on-accent);border-color:transparent;box-shadow:none}" +
+    "html[data-themed][data-page=home] .pill:not(.on-stage):not(.stage-ghost){background:var(--t-accent);color:var(--t-on-accent);border-color:transparent;box-shadow:none}" +
     "html[data-themed][data-page=home] .pill.light{background:var(--t-surface);color:var(--t-text);border-color:var(--t-line)}" +
     "html[data-themed][data-page=home] .orbit-card{background:var(--t-surface);border-color:var(--t-line)}" +
     "html[data-themed][data-page=home] .feature-icon{color:#122033}" +
@@ -204,7 +207,7 @@
     /* subjects and the older lecture list */
     "html[data-themed][data-page=subjects] .subject:not(.active),html[data-themed][data-page=subjects] .lecture{background:var(--t-surface)}" +
     "html[data-themed][data-page=subjects] .subject.active{background:var(--t-accent);color:var(--t-on-accent)}" +
-    "html[data-themed][data-page=subjects] .subject.active p{color:inherit;opacity:.85}" +
+    "html[data-themed][data-page=subjects] .subject.active p{color:inherit;opacity:.88}" +
     "html[data-themed][data-page=subjects] .note{background:var(--t-ok-soft);color:var(--t-ok)}" +
     /* the older single lecture page */
     "html[data-themed][data-page=lesson] .lesson{background:var(--t-surface)}" +
@@ -295,9 +298,101 @@
   var pagePrefs = {};
   var cookiesWork = navigator.cookieEnabled !== false;
   function cookieGet(name) { var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)")); try { return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } }
-  function cookieSet(name, value) { try { document.cookie = name + "=" + (value === null ? "" : encodeURIComponent(value)) + cookieTail(value === null ? 0 : 31536000); } catch (e) { /* cookies blocked */ } }
+  function cookieSet(name, value, maxAge) { try { document.cookie = name + "=" + (value === null ? "" : encodeURIComponent(value)) + cookieTail(value === null ? 0 : (maxAge || 31536000)); } catch (e) { /* cookies blocked */ } }
   function sharedGet(name) { return cookiesWork ? cookieGet(name) : lsGet(name); }
-  function sharedSet(name, value) { if (cookiesWork) cookieSet(name, value); else lsSet(name, value); }
+  function sharedSet(name, value, maxAge) { if (cookiesWork) cookieSet(name, value, maxAge); else lsSet(name, value); }
+
+  /* ---------------------------------------------------------------- cross-subdomain utility cookies (.forlab.me)
+     1. forlab_last       Continue where you left off across forlab.me and interactive.forlab.me (90 days)
+     2. forlab_voice      Voice gender, tutorial mute, and reading rate synced across subdomains (1 year)
+     3. forlab_ref        Referral source (?ref= / ?utm_source= / external referrer) attached on sign-up (30 days)
+     4. forlab_dismissed  One-time dismissed announcement banner IDs so banners do not nag on reload (90 days) */
+  var CK_LAST = "forlab_last", CK_VOICE = "forlab_voice", CK_REF = "forlab_ref", CK_DISM = "forlab_dismissed";
+  function ckJsonGet(name) {
+    var raw = sharedGet(name) || lsGet(name);
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+  function ckJsonSet(name, obj, maxAge) {
+    var str = obj == null ? null : JSON.stringify(obj);
+    sharedSet(name, str, maxAge);
+    lsSet(name, str);
+  }
+  function captureReferral() {
+    var src = null;
+    try {
+      var sp = new URLSearchParams(location.search);
+      var q = sp.get("ref") || sp.get("utm_source") || sp.get("from") || "";
+      q = q.trim().slice(0, 64);
+      if (q && /^[A-Za-z0-9._:@/-]{1,64}$/.test(q)) src = q;
+      else if (!ckJsonGet(CK_REF) && document.referrer) {
+        var host = new URL(document.referrer).hostname.replace(/^www\./, "").toLowerCase();
+        if (host && !/(^|\.)forlab\.me$/.test(host) && host !== location.hostname && /^[a-z0-9.-]{1,64}$/.test(host)) src = "ref:" + host.slice(0, 56);
+      }
+    } catch (e) { /* ignore malformed URL */ }
+    if (src) ckJsonSet(CK_REF, { src: src, at: Date.now() }, 30 * 86400);
+  }
+  captureReferral();
+
+  var ForlabCookies = {
+    get: sharedGet,
+    set: sharedSet,
+    getJSON: ckJsonGet,
+    setJSON: ckJsonSet,
+    getLast: function () {
+      var d = ckJsonGet(CK_LAST);
+      return d && typeof d.url === "string" && typeof d.code === "string" ? d : null;
+    },
+    saveLast: function (info) {
+      if (!info || !info.code || !info.url) return;
+      ckJsonSet(CK_LAST, {
+        subject: String(info.subject || "1904102").slice(0, 20),
+        code: String(info.code).slice(0, 12),
+        short: String(info.short || "").slice(0, 80),
+        section: Math.max(0, Number(info.section) || 0),
+        total: Math.max(1, Number(info.total) || 1),
+        url: String(info.url).slice(0, 220),
+        at: Date.now()
+      }, 90 * 86400);
+    },
+    getVoice: function () {
+      var v = ckJsonGet(CK_VOICE) || {};
+      var g = v.gender === "female" ? "female" : v.gender === "male" ? "male" : (lsGet("forlab:voice") === "female" ? "female" : "male");
+      var muted = typeof v.muted === "boolean" ? v.muted : (lsGet("forlab:tutor-voice") === "off");
+      var rRaw = Number(v.rate != null ? v.rate : lsGet("forlab:voice-rate"));
+      var rate = [0.85, 1, 1.25, 1.5].indexOf(rRaw) !== -1 ? rRaw : 1;
+      return { gender: g, muted: muted, rate: rate };
+    },
+    setVoice: function (patch) {
+      var cur = ForlabCookies.getVoice();
+      if (patch && (patch.gender === "male" || patch.gender === "female")) cur.gender = patch.gender;
+      if (patch && typeof patch.muted === "boolean") cur.muted = patch.muted;
+      if (patch && [0.85, 1, 1.25, 1.5].indexOf(Number(patch.rate)) !== -1) cur.rate = Number(patch.rate);
+      ckJsonSet(CK_VOICE, cur, 365 * 86400);
+      lsSet("forlab:voice", cur.gender);
+      lsSet("forlab:tutor-voice", cur.muted ? "off" : null);
+      lsSet("forlab:voice-rate", String(cur.rate));
+      return cur;
+    },
+    getReferral: function () {
+      var r = ckJsonGet(CK_REF);
+      return r && typeof r.src === "string" ? r.src : null;
+    },
+    isDismissed: function (id) {
+      if (!id) return false;
+      var list = ckJsonGet(CK_DISM);
+      return Array.isArray(list) && list.indexOf(String(id)) !== -1;
+    },
+    dismiss: function (id) {
+      if (!id) return;
+      var list = ckJsonGet(CK_DISM);
+      if (!Array.isArray(list)) list = [];
+      if (list.indexOf(String(id)) === -1) list.push(String(id));
+      ckJsonSet(CK_DISM, list.slice(-20), 90 * 86400);
+    }
+  };
+  window.ForlabCookies = ForlabCookies;
+
   try { session = JSON.parse(sharedGet(SESSION) || "null"); } catch (e) { session = null; }
   if (!session || typeof session.token !== "string" || typeof session.username !== "string") session = null;
   try { pagePrefs = JSON.parse(lsGet(PAGES) || "{}") || {}; } catch (e) { pagePrefs = {}; }
@@ -305,7 +400,7 @@
   function request(method, path, body, keepalive) {
     var headers = { "Content-Type": "application/json" };
     if (session) headers.Authorization = "Bearer " + session.token;
-    return fetch(API + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body), keepalive: !!keepalive })
+    return fetch(API + path, { method: method, headers: headers, credentials: "include", body: body === undefined ? undefined : JSON.stringify(body), keepalive: !!keepalive })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, json: j || {} }; }); });
   }
   function setNote(text) { note = text; if (ui) ui.account(); }
@@ -505,7 +600,11 @@
     note: function () { return note; },
     start: function (kind, username, password) {
       var body = { username: username, password: password };
-      if (kind === "register") body.data = { prefs: collectPrefs() };
+      if (kind === "register") {
+        body.data = { prefs: collectPrefs() };
+        var refSrc = ForlabCookies.getReferral();
+        if (refSrc) body.referral = refSrc;
+      }
       return request("POST", "/api/account/" + kind, body).then(function (r) {
         if (!r.ok) throw new Error(blockMessage(r.json) || r.json.error || "Something went wrong. Please try again.");
         session = { token: r.json.token, username: r.json.username, role: r.json.role || (session && session.role) || "student", mark: r.json.mark || (session && session.mark) || null, ref: r.json.ref || (session && session.ref) || null };
@@ -519,6 +618,7 @@
     },
     signOut: function () {
       return flush().catch(function () {}).then(function () {
+        request("POST", "/api/account/logout").catch(function () {});
         leave();
         var wiped = reconcileOwner();
         note = "";
@@ -727,6 +827,7 @@
      link: { href, label } } */
   function notice(o) {
     if (!o || !o.into || !document.body || !document.body.attachShadow) return null;
+    if (o.id && ForlabCookies.isDismissed(o.id)) return null;
     var host = document.createElement("div");
     host.className = "forlab-notice";
     host.style.display = "block";
@@ -753,6 +854,7 @@
     sh.querySelector("p").textContent = o.text || "";
     if (o.link) { var a = document.createElement("a"); a.href = o.link.href; a.textContent = o.link.label; sh.querySelector("p").parentNode.appendChild(a); }
     sh.querySelector(".x").addEventListener("click", function () {
+      if (o.id) ForlabCookies.dismiss(o.id);
       var n = sh.querySelector(".n");
       n.classList.add("out");
       setTimeout(function () { host.remove(); }, window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260);

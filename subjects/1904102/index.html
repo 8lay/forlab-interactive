@@ -89,7 +89,6 @@
       <p class="intro">Each lecture turns the course slides into short interactive sections, with practice as you go and a quiz at the end. Lectures 1.1 to 2.3 also carry the notes from the Quiz 1 study guide.</p>
     </section>
 
-    <div id="notices"></div>
     <section class="overall" aria-label="Your progress">
       <div class="o-top"><p><b id="oCount">0 of 12</b> lectures completed</p><a class="btn" id="oGo" href="lecture-1-1/">Start with Lecture 1.1</a></div>
       <div class="pbar" aria-hidden="true"><span id="oBar"></span></div>
@@ -363,16 +362,6 @@
       window.addEventListener("forlab:account", refreshAccess);
       window.addEventListener("pageshow", refreshAccess);
       refreshAccess();
-    })();
-  </script>
-  <script>
-    /* the extra-quiz notice: dismissed with ×, back on the next visit */
-    (function () {
-      var slot = document.getElementById("notices");
-      if (slot && window.ForlabUI && window.ForlabUI.notice) window.ForlabUI.notice({
-        into: slot, icon: "game", title: "New: an extra quiz you can play",
-        text: "At the very bottom of every lecture there is an Extra quiz button. It opens a game for that lecture: rounds from easy to extreme, a crossword and more, with your mark at the end."
-      });
     })();
   </script>
 </body>

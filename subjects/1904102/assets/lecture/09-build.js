@@ -94,6 +94,7 @@
     var bar = h("header", "bar");
     bar.innerHTML = "<div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
       "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>English for Computing</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<button class='bar-btn' id='recallBtn' type='button' aria-label='Active recall mode' aria-pressed='false' title='Active recall: blur key terms and tap to reveal'>" + svg("eye") + "<span class='hide-s'>Recall</span></button>" +
       "<button class='bar-btn' id='findBtn' type='button' aria-label='Find' aria-expanded='false' aria-controls='findBox' title='Find in this lecture ( / )'>" + svg("search") + "<span class='hide-s'>Find</span></button>" +
       "<button class='bar-btn' id='menuBtn' type='button' aria-expanded='false' aria-controls='side'>" + svg("menu") + "Contents</button>" +
       "<a class='bar-btn hide-s' href='../'>All lectures</a></div><div class='bar-progress'><span id='prog'></span></div>";
@@ -126,6 +127,8 @@
     add(tools, sw);
     var sw2 = h("label", "switch", "<input type='checkbox' id='notesSw' checked><span class='tr'></span><span><b>Study notes</b>Highlight words that carry a note.</span>");
     add(tools, sw2);
+    var sw3 = h("label", "switch", "<input type='checkbox' id='recallSw'><span class='tr'></span><span><b>Active recall mode</b>Blur key terms across the lecture; tap any blurred pill to test your memory.</span>");
+    add(tools, sw3);
     add(side, tools);
     var panel = h("div", "prog-panel",
       "<h2>Your progress</h2><div class='pbar' aria-hidden='true'><span id='pBar'></span></div>" +
@@ -144,8 +147,9 @@
     add(hero, facts);
     var cta = h("div", "cta");
     var start = h("a", "btn", "Start the lecture"); start.href = "#s1"; start.id = "startBtn";
+    var deckBtn = button("btn ghost", svg("deck") + "Flashcards"); deckBtn.id = "deckBtn";
     var toQuiz = h("a", "btn ghost", "Go to the quiz"); toQuiz.href = "#quiz";
-    add(cta, start, toQuiz);
+    add(cta, start, deckBtn, toQuiz);
     add(hero, cta);
 
     var out = h("div", "outcomes rv");

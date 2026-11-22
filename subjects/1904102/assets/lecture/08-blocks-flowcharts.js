@@ -253,12 +253,12 @@
     bExp.setAttribute("aria-pressed", "true"); bQuiz.setAttribute("aria-pressed", "false");
     add(bar, bExp, bQuiz);
 
-    var btns = [], quizOn = false, order = [], qPos = 0, score = 0;
+    var btns = [], quizOn = false, order = [], qPos = 0, score = 0, streak = 0, locked = false;
 
     function pick(idx) {
       var it = items[idx]; if (!it) return;
       btns.forEach(function (bt, j) {
-        bt.classList.remove("q-ok", "q-bad");
+        bt.classList.remove("q-ok", "q-bad", "q-revealed");
         bt.classList.toggle("on", j === idx);
         bt.setAttribute("aria-pressed", String(j === idx));
       });
@@ -273,41 +273,51 @@
     }
 
     function showQuestion() {
+      locked = false;
       bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
       btns.forEach(function (bt) { bt.classList.remove("on", "q-bad"); bt.setAttribute("aria-pressed", "false"); });
       if (qPos >= order.length) {
         spot.innerHTML =
+          "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'><circle class='fs-sh fs-anim-pulse' cx='60' cy='34' r='22'/><path class='fs-sh fs-ln' d='M50 34l7 7 14-15'/></svg></div>" +
           "<div class='fc-spot-body'>" +
-            "<div class='fc-spot-top'><h5>🎉 All " + items.length + " symbols matched!</h5><span class='fc-shape-pill'>" + score + " / " + items.length + "</span></div>" +
-            "<p class='fc-spot-def'>You matched every standard ISO 5807 symbol. Switch back to <b>Explore symbols</b> or play another round.</p>" +
+            "<div class='fc-spot-top'><h5>All " + items.length + " symbols matched!</h5><span class='fc-shape-pill'>" + score + " / " + items.length + "</span></div>" +
+            "<p class='fc-spot-def'>You recognized every ISO 5807 symbol by shape alone. Switch back to <b>Explore symbols</b> or play another shuffled round.</p>" +
             "<p class='fc-spot-ex'><button class='btn sm' type='button' id='fcAgain'>Play again</button></p>" +
           "</div>";
         var ag = spot.querySelector("#fcAgain");
         if (ag) ag.addEventListener("click", startQuiz);
+        if (window.ForlabCelebrate) window.ForlabCelebrate();
         return;
       }
       var it = items[order[qPos]];
       spot.innerHTML =
-        "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg></div>" +
+        "<div class='fc-spot-art fc-mystery' aria-hidden='true'><span>?</span></div>" +
         "<div class='fc-spot-body'>" +
-          "<div class='fc-spot-top'><h5>Symbol " + (qPos + 1) + " of " + items.length + "</h5><span class='fc-shape-pill'>Tap its tile above</span></div>" +
+          "<div class='fc-spot-top'><h5>Which shape does this job?</h5><span class='fc-shape-pill'>" + (qPos + 1) + " of " + items.length + "</span>" +
+            (streak >= 2 ? "<span class='fc-streak-pill'>🔥 " + streak + " streak</span>" : "") + "</div>" +
           "<p class='fc-spot-def'>" + notes(it.def || "") + "</p>" +
-          "<p class='fc-spot-ex' id='fcQHint'><small>Clue</small> Shape: <i>" + esc(it.shape || "") + "</i></p>" +
+          (it.ex ? "<p class='fc-spot-ex'><small>Example</small> " + notes(it.ex) + "</p>" : "") +
+          "<p class='fc-spot-ex' id='fcQHint'><button type='button' class='fc-hint-btn' id='fcHintBtn'>Need a hint?</button></p>" +
         "</div>";
+      var hb = spot.querySelector("#fcHintBtn");
+      if (hb) hb.addEventListener("click", function () {
+        var hEl = spot.querySelector("#fcQHint");
+        if (hEl) hEl.innerHTML = "<small>Hint</small> Symbol name: <b>" + esc(it.name) + "</b>";
+      });
       spot.classList.remove("fc-pop"); void spot.offsetWidth; spot.classList.add("fc-pop");
     }
 
     function startQuiz() {
-      quizOn = true; score = 0; qPos = 0;
+      quizOn = true; score = 0; qPos = 0; streak = 0; locked = false;
       order = items.map(function (_, i) { return i; }).sort(function () { return Math.random() - .5; });
       bExp.setAttribute("aria-pressed", "false"); bQuiz.setAttribute("aria-pressed", "true");
       grid.classList.add("quiz-mode");
-      btns.forEach(function (bt) { bt.classList.remove("q-ok", "q-bad", "on"); });
+      btns.forEach(function (bt) { bt.classList.remove("q-ok", "q-bad", "q-revealed", "on"); });
       showQuestion();
     }
 
     function stopQuiz() {
-      quizOn = false;
+      quizOn = false; locked = false;
       bExp.setAttribute("aria-pressed", "true"); bQuiz.setAttribute("aria-pressed", "false");
       bQuiz.textContent = "⚡ Flash quiz (0 / " + items.length + ")";
       grid.classList.remove("quiz-mode");
@@ -321,19 +331,34 @@
       var btn = button("fc-stile", "<svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg><b>" + esc(it.name) + "</b>" + (it.short ? "<span>" + esc(it.short) + "</span>" : ""));
       btn.style.setProperty("--i", i);
       btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", it.name);
       btn.addEventListener("click", function () {
         if (!quizOn) { pick(i); return; }
-        if (qPos >= order.length) return;
+        if (locked || qPos >= order.length || btn.classList.contains("q-ok")) return;
         if (i === order[qPos]) {
-          score++;
-          btn.classList.add("q-ok");
-          qPos++;
+          locked = true;
+          score++; streak++;
+          btn.classList.add("q-ok", "q-revealed");
           bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
-          setTimeout(showQuestion, reduce ? 80 : 420);
+          /* briefly reveal the matched symbol animation and shape name before moving on */
+          spot.innerHTML =
+            "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg></div>" +
+            "<div class='fc-spot-body'>" +
+              "<div class='fc-spot-top'><h5>✓ " + esc(it.name) + "</h5>" + (it.shape ? "<span class='fc-shape-pill'>" + esc(it.shape) + "</span>" : "") + "</div>" +
+              "<p class='fc-spot-def'>" + notes(it.def || "") + "</p>" +
+            "</div>";
+          qPos++;
+          setTimeout(showQuestion, reduce ? 120 : 760);
         } else {
+          streak = 0;
           btn.classList.remove("q-bad"); void btn.offsetWidth; btn.classList.add("q-bad");
           var hint = spot.querySelector("#fcQHint");
-          if (hint) hint.innerHTML = "<small>Try again</small> That tile is <b>" + esc(it.name) + "</b> (" + esc(it.shape) + "). Look for <i>" + esc(items[order[qPos]].shape) + "</i>.";
+          if (hint) hint.innerHTML = "<small>Not quite</small> Look closely at the job above and pick a different shape, or <button type='button' class='fc-hint-btn' id='fcHintBtn2'>reveal symbol name</button>.";
+          var hb2 = spot.querySelector("#fcHintBtn2");
+          if (hb2) hb2.addEventListener("click", function () {
+            var cur = items[order[qPos]];
+            if (hint && cur) hint.innerHTML = "<small>Hint</small> Symbol name: <b>" + esc(cur.name) + "</b>";
+          });
         }
       });
       btns.push(btn); add(grid, btn);
@@ -691,7 +716,8 @@
     w.setAttribute("role", "group"); w.setAttribute("aria-label", "Pseudocode execution tracer");
     say.setAttribute("aria-live", "polite");
 
-    var pBtns = [], player = null, steps = [], curMarks = presets[0].marks.slice();
+    var pBtns = [], player = null, steps = [], curMarks = presets[0].marks.slice(), predictOn = false, predBox = h("div", "ps-pred");
+    predBox.hidden = true;
     function buildSteps(marks) {
       var list = [
         { lines: [0], mark: "—", total: "—", count: "—", avg: "—", read: 0, hi: "",
@@ -713,6 +739,7 @@
               text: "<b>Pass 1 — INPUT mark:</b> reads the first mark, <b>" + m + "</b>.",
               say: "Pass 1, input mark: reads the first mark, " + m + "." },
             { lines: [5], mark: m, total: nextTot, count: 0, avg: "—", read: 1, hi: "total",
+              pred: { label: "total", prev: tot, add: m, ans: nextTot },
               text: "<b>total ← total + mark:</b> total becomes 0 plus " + m + " = <b>" + nextTot + "</b>.",
               say: "Total becomes total plus mark: total becomes zero plus " + m + ", which is " + nextTot + "." },
             { lines: [6], mark: m, total: nextTot, count: 1, avg: "—", read: 1, hi: "count",
@@ -725,12 +752,14 @@
         } else if (c < 5) {
           list.push(
             { lines: [4, 5, 6, 7], mark: m, total: nextTot, count: c, avg: "—", read: c, hi: "total",
+              pred: { label: "total", prev: tot, add: m, ans: nextTot },
               text: "<b>Pass " + c + " of 5:</b> reads mark <b>" + m + "</b>; total becomes " + tot + " + " + m + " = <b>" + nextTot + "</b>; count becomes <b>" + c + "</b> (not 5 → repeat).",
               say: "Pass " + c + " of 5: reads mark " + m + "; total becomes " + tot + " plus " + m + ", which is " + nextTot + "; count becomes " + c + ", not five yet, so repeat." }
           );
         } else {
           list.push(
             { lines: [4, 5, 6, 7], mark: m, total: nextTot, count: 5, avg: "—", read: 5, hi: "count",
+              pred: { label: "total", prev: tot, add: m, ans: nextTot },
               text: "<b>Pass 5 of 5:</b> reads mark <b>" + m + "</b>; total becomes " + tot + " + " + m + " = <b>" + nextTot + "</b>; count becomes <b>5</b> → <i>UNTIL count = 5</i> ends the loop.",
               say: "Pass 5 of 5: reads mark " + m + "; total becomes " + tot + " plus " + m + ", which is " + nextTot + "; count becomes five, so until count equals five ends the loop." }
           );
@@ -740,6 +769,7 @@
       var avg = Math.round((tot / 5) * 100) / 100;
       list.push(
         { lines: [8], mark: marks[4], total: tot, count: 5, avg: avg, read: 5, hi: "avg",
+          pred: { label: "average", div: tot, ans: avg },
           text: "<b>average ← total / 5:</b> average becomes " + tot + " divided by 5 = <b>" + avg + "</b>.",
           say: "Average becomes total divided by five: average becomes " + tot + " divided by five, which is " + avg + "." },
         { lines: [9], mark: marks[4], total: tot, count: 5, avg: avg, read: 5, hi: "out",
@@ -786,7 +816,8 @@
       var st = steps[i];
       each(codeEl.querySelectorAll(".ps-ln"), function (el) { el.classList.toggle("now", st.lines.indexOf(+el.dataset.ln) !== -1); });
       renderInputs(st);
-      var showAvg = st.avg !== "—";
+      var needPred = predictOn && st.pred && !st._solved;
+      var showAvg = st.avg !== "—" && !(needPred && st.pred.label === "average");
       var avgPct = showAvg ? Math.max(4, Math.min(96, st.avg)) : 0;
       barsWrap.innerHTML =
         "<div class='ps-bars-area'>" +
@@ -803,10 +834,44 @@
       var cell = function (k, name, val) {
         return "<div class='ps-v" + (st.hi === k ? " hit" : "") + "'><span>" + name + "</span><b>" + val + "</b></div>";
       };
-      varsWrap.innerHTML = cell("mark", "mark", st.mark) + cell("total", "total", st.total) + cell("count", "count", st.count) + cell("avg", "average", st.avg);
+      var dispTotal = needPred && st.pred.label === "total" ? "?" : st.total;
+      var dispAvg = needPred && st.pred.label === "average" ? "?" : st.avg;
+      varsWrap.innerHTML = cell("mark", "mark", st.mark) + cell("total", "total", dispTotal) + cell("count", "count", st.count) + cell("avg", "average", dispAvg);
       outWrap.className = "ps-out" + (st.hi === "out" ? " on" : "");
       outWrap.innerHTML = "<span>Output</span><b>" + (st.hi === "out" ? st.avg : "—") + "</b>";
-      say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+      say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + (needPred ? "<b>Predict the value!</b> Choose the right result above to unlock this step." : st.text) + "</span>";
+
+      if (needPred) {
+        if (player) player.stop();
+        var pr = st.pred, ans = pr.ans;
+        var choices = [ans, ans + (pr.label === "average" ? 4 : 10), Math.max(0, ans - (pr.label === "average" ? 5 : 15))];
+        choices = choices.filter(function (v, idx, a) { return a.indexOf(v) === idx; });
+        while (choices.length < 3) choices.push(ans + choices.length * 7);
+        choices = shuffle(choices);
+        var qTxt = pr.label === "average"
+          ? "<b>average ← " + pr.div + " / 5</b> — what is <i>average</i>?"
+          : "<b>total ← " + pr.prev + " + " + pr.add + "</b> — what is the new <i>total</i>?";
+        predBox.innerHTML = "<span class='ps-pq'>" + qTxt + "</span><div class='ps-popts'>" +
+          choices.map(function (v) { return "<button type='button' class='fc-pchip' data-val='" + v + "'>" + v + "</button>"; }).join("") + "</div>";
+        predBox.hidden = false;
+        each(predBox.querySelectorAll("button"), function (bt) {
+          bt.addEventListener("click", function () {
+            var ok = Number(bt.dataset.val) === ans;
+            if (ok) {
+              st._solved = true;
+              if (typeof hitStreak === "function") hitStreak(true);
+              predBox.hidden = true;
+              show(i);
+            } else {
+              bt.disabled = true;
+              bt.classList.add("nope");
+              if (typeof hitStreak === "function") hitStreak(false);
+            }
+          });
+        });
+      } else {
+        predBox.hidden = true;
+      }
     }
 
     function runMarks(marks, autoPlay) {
@@ -839,10 +904,20 @@
       for (var k = 0; k < 5; k++) arr.push(45 + Math.floor(Math.random() * 11) * 5);
       runMarks(arr, true);
     });
-    add(top, rnd);
+    var predBtn = button("fc-pchip ps-pred-tog", "🧠 Predict mode");
+    predBtn.setAttribute("aria-pressed", "false");
+    predBtn.addEventListener("click", function () {
+      predictOn = !predictOn;
+      predBtn.setAttribute("aria-pressed", String(predictOn));
+      steps.forEach(function (s) { s._solved = false; });
+      if (player) player.stop();
+      predBox.hidden = true;
+      runMarks(curMarks, false);
+    });
+    add(top, rnd, predBtn);
 
     add(grid, codeEl, side);
-    add(w, top, grid, say, ctl);
+    add(w, top, grid, predBox, say, ctl);
     loadPreset(0, false);
     w.dataset.inview = "play";
     w._play = function () { if (!reduce && player) player.play("auto"); };

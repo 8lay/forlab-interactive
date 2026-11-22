@@ -321,11 +321,17 @@
   var VSKIP = "svg, script, style, .op, .sec-end, .pager, .refs, .tally, .plus-tag, input, textarea, [hidden], .gloss-tools, .chat-ctl, .calc, .bits, .bx, .bxu, .eyebrow, .qintro, .pips";
   var TAPPABLE = "a, button, input, select, textarea, label, summary, [role=button], .mn, span.un, .opt, .qopt, .ntool, .find";
   var VR_KEY = "forlab:voice-rate";
-  function readRate() { try { var r = Number(localStorage.getItem(VR_KEY)); return [0.85, 1, 1.25, 1.5].indexOf(r) !== -1 ? r : 1; } catch (e) { return 1; } }
+  function readRate() {
+    if (window.ForlabCookies && window.ForlabCookies.getVoice) return window.ForlabCookies.getVoice().rate;
+    try { var r = Number(localStorage.getItem(VR_KEY)); return [0.85, 1, 1.25, 1.5].indexOf(r) !== -1 ? r : 1; } catch (e) { return 1; }
+  }
   var on = false, target = null, queue = [], flow = null, current = null, paused = false, rate = readRate(), voice = null;
-  /* the voice: male (the default) or female, kept on this device and shared with the tutorials (stepper in lecture.js) */
+  /* the voice: male (the default) or female, kept across .forlab.me via cookie and shared with tutorials */
   var VG_KEY = "forlab:voice";
-  function readGender() { try { return localStorage.getItem(VG_KEY) === "female" ? "female" : "male"; } catch (e) { return "male"; } }
+  function readGender() {
+    if (window.ForlabCookies && window.ForlabCookies.getVoice) return window.ForlabCookies.getVoice().gender;
+    try { return localStorage.getItem(VG_KEY) === "female" ? "female" : "male"; } catch (e) { return "male"; }
+  }
   var gender = readGender(), whenDone = null;
   var ctx = null, source = null, gen = 0, audioCache = new Map(), quietUntil = 0;
   var ctl = el("div", "voice-ctl");
@@ -869,12 +875,14 @@
     }
     else if (v === "rate") {
       rate = rate === 1 ? 1.25 : rate === 1.25 ? 1.5 : rate === 1.5 ? 0.85 : 1;
-      try { localStorage.setItem(VR_KEY, String(rate)); } catch (err) { /* not kept */ }
+      if (window.ForlabCookies && window.ForlabCookies.setVoice) window.ForlabCookies.setVoice({ rate: rate });
+      else try { localStorage.setItem(VR_KEY, String(rate)); } catch (err) { /* not kept */ }
       setState();
     }
     else if (v === "who") {
       gender = gender === "male" ? "female" : "male";
-      try { localStorage.setItem(VG_KEY, gender); } catch (err) { /* not kept */ }
+      if (window.ForlabCookies && window.ForlabCookies.setVoice) window.ForlabCookies.setVoice({ gender: gender });
+      else try { localStorage.setItem(VG_KEY, gender); } catch (err) { /* not kept */ }
       pickVoice();
       setState();
       window.dispatchEvent(new CustomEvent("forlab:voicepref"));
