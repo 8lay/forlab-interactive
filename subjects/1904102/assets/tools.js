@@ -603,9 +603,9 @@
   }
 
   /* ---- playing */
-  var STYLE = { /* device voice: natural pace per kind and minimal pause after it (ms) */
-    title: { r: 1.04, p: 1, g: 120 }, heading: { r: 1.06, p: 1, g: 80 }, body: { r: 1.08, p: 1, g: 40 },
-    question: { r: 1.06, p: 1, g: 80 }, options: { r: 1.06, p: 1, g: 100 }, aside: { r: 1.08, p: 1, g: 40 }, feedback: { r: 1.08, p: 1, g: 60 }
+  var STYLE = { /* device voice: natural normal speed per kind with short pauses */
+    title: { r: 0.97, p: 1, g: 180 }, heading: { r: 0.98, p: 1, g: 140 }, body: { r: 1, p: 1, g: 80 },
+    question: { r: 0.98, p: 1, g: 140 }, options: { r: 0.98, p: 1, g: 160 }, aside: { r: 1, p: 1, g: 80 }, feedback: { r: 1, p: 1, g: 120 }
   };
   function setState() {
     var busy = !!current;
