@@ -596,7 +596,7 @@
     var ids = list.map(function (x) { return x.id; }), told = false;
     var tell = function () { if (told) return; told = true; request("POST", "/api/account/notices/shown", { ids: ids }).catch(function () { /* shown again next time */ }); };
     setTimeout(tell, 1500);
-    var n = list[0], more = list.length - 1, bad = n.kind === "strike" || n.kind === "blocked";
+    var n = list[0], more = list.length - 1, bad = n.kind === "strike" || n.kind === "blocked" || n.kind === "payment_rejected" || n.kind === "access_revoked";
     var old = document.getElementById("forlab-live-notice");
     if (old) old.remove();
     var host = document.createElement("div");
@@ -920,7 +920,7 @@
       var count = "<div class='ncount'><span>Strikes: <b>" + n + " of " + lim + "</b></span><span class='ndots' aria-hidden='true'>" + Array.apply(null, Array(lim)).map(function (x, i) { return "<i" + (i < n ? " class='on'" : "") + "></i>"; }).join("") + "</span></div>";
       var items = (noticeList.notices || []).map(function (x) {
         var when = new Date(+x.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-        var bad = x.kind === "strike" || x.kind === "blocked";
+        var bad = x.kind === "strike" || x.kind === "blocked" || x.kind === "payment_rejected" || x.kind === "access_revoked";
         return "<li class='ni" + (x.read ? "" : " new") + (bad ? " bad" : "") + "'><b>" + text(x.title || "Notice") + "</b><p>" + text(x.text || "") + "</p><time>" + text(when) + "</time></li>";
       }).join("");
       return head + count + (items ? "<ul class='nl'>" + items + "</ul>" : "<p class='note'>No notices yet.</p>");

@@ -64,6 +64,7 @@ for (const x of L) {
   <div id="app"></div>
   <noscript><p style="padding:40px;text-align:center">This interactive lecture needs JavaScript. Please enable it and reload the page.</p></noscript>
   <script>window.LECTURE_META = ${json({ code: x.code, week: x.week, short: x.short, title: x.title })};</script>
+  <script src="../assets/cliq.js"></script>
   <script src="../assets/lecture.js"></script>
 </body>
 </html>
@@ -83,6 +84,7 @@ for (const x of L) {
   <div id="app"></div>
   <noscript><p style="padding:40px;text-align:center">The extra quiz needs JavaScript. Please enable it and reload the page.</p></noscript>
   <script>window.EXTRA_META = ${json({ code: x.code, short: x.short })};</script>
+  <script src="../../assets/cliq.js"></script>
   <script src="../../assets/extra.js"></script>
 </body>
 </html>
@@ -150,6 +152,7 @@ ${sc.right}
   <footer>Forlab · English for Computing (1904102)</footer>
 
   <script>window.SUMMARY_META = ${json({ code: x.code })};</script>
+  <script src="../../assets/cliq.js"></script>
   <script src="../../assets/summary.js"></script>
 </body>
 </html>
