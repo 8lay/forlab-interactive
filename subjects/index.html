@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Choose a subject on ForLab, track your XP and mastery, practice daily scenario challenges, and launch comprehensive mock exams.">
+  <meta name="description" content="Choose a subject on ForLab, track your XP and mastery, and practice daily scenario challenges.">
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
   <title>Subjects — ForLab</title>
@@ -613,7 +613,7 @@
     .goal-footer span { display: inline-flex; align-items: center; gap: 5px; color: var(--spark); font-weight: 700; }
     .goal-footer strong { font-family: var(--mono); }
 
-    /* ---- Secondary Views (Mock Exam Center & Progress Matrix) ---- */
+    /* ---- Secondary Views (Progress Matrix) ---- */
     .panel-card {
       border: 1px solid var(--line);
       border-radius: var(--r);
@@ -621,25 +621,6 @@
       padding: 24px 26px;
       margin-bottom: 18px;
     }
-    .mock-hero {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-      flex-wrap: wrap;
-    }
-    .mock-hero h2 { margin: 6px 0 8px; font-size: 22px; letter-spacing: -.025em; }
-    .mock-hero p { margin: 0; max-width: 56ch; color: var(--muted); font-size: 13.5px; }
-    .mock-stats { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
-    .mock-stat {
-      padding: 9px 13px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--sunk);
-      font-size: 12px;
-    }
-    .mock-stat b { display: block; font: 700 15px/1.2 var(--mono); color: var(--ink); }
-    .mock-stat span { color: var(--muted); font-size: 11px; }
     .cta-primary {
       display: inline-flex;
       align-items: center;
@@ -752,11 +733,6 @@
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
           <span>All subjects</span>
         </button>
-        <button type="button" class="nav-item" data-view="mock">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <span>Mock exam</span>
-          <span class="nav-pill">72</span>
-        </button>
         <button type="button" class="nav-item" data-view="progress">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
           <span>Progress</span>
@@ -809,9 +785,9 @@
             <span class="notification-dot" aria-hidden="true"></span>
           </button>
           <div class="notification-popover" id="bellPop" hidden>
-            <strong>Comprehensive Mock Exam Bank</strong>
-            <p>72 scenario, comparative, and higher-order exam questions are now live across all 12 lectures — plus interactive animations in every lecture.</p>
-            <a href="1904102/mock/">Open Mock Exam Bank →</a>
+            <strong>English for Computing updated</strong>
+            <p>Every lecture now has interactive labs and exam-style practice beside its Final Quiz.</p>
+            <a href="1904102/">Open the course →</a>
           </div>
           <a class="home-btn" href="https://forlab.me/">Home ↗</a>
         </div>
@@ -869,26 +845,26 @@
                 </div>
               </article>
 
-              <!-- Card 2: Comprehensive Mock Exam Bank -->
-              <article class="course-card">
-                <div class="course-art" style="--c:#2e9d78;--tint:color-mix(in srgb,#2e9d78 12%,var(--card))">
+              <!-- Card 2: Upcoming Lab Subject -->
+              <article class="course-card muted-card">
+                <div class="course-art" style="--c:#6e5ad6;--tint:color-mix(in srgb,#6e5ad6 11%,var(--card))">
                   <span class="art-grid" aria-hidden="true"></span>
-                  <strong>Q+</strong>
+                  <strong>Σ</strong>
                   <span class="shape shape-1" aria-hidden="true"></span>
                 </div>
                 <div class="course-body">
                   <div class="course-cat-row">
-                    <p class="course-category" style="--c:#2e9d78">EXAM STUDIO · 1904102</p>
-                    <span class="live-pill"><i></i> 72 Qs</span>
+                    <p class="course-category" style="--c:#6e5ad6">MATHEMATICS</p>
+                    <span class="lab-pill">In the lab</span>
                   </div>
-                  <h3>Comprehensive Mock Exams</h3>
-                  <p class="course-desc">Timed exam mode with scenario cases, comparative questions, and higher-order analysis across all weeks.</p>
+                  <h3>Discrete Mathematics</h3>
+                  <p class="course-desc">Interactive truth tables, logic gates, set proofs, and graph theory playgrounds.</p>
                   <div class="course-meta">
-                    <span>Scenario · Compare · Analysis</span>
-                    <strong>Timed</strong>
+                    <span>Coming next</span>
+                    <strong>Soon</strong>
                   </div>
-                  <div class="progress-track course-progress"><div style="width:100%;background:#2e9d78"></div></div>
-                  <a class="continue-button" style="background:#2e9d78;color:#fff" href="1904102/mock/">Launch mock exam →</a>
+                  <div class="progress-track course-progress"><div style="width:0%"></div></div>
+                  <a class="continue-button alt" href="https://forlab.me/#contact">Notify me</a>
                 </div>
               </article>
 
@@ -1027,32 +1003,7 @@
           </div>
         </div>
 
-        <!-- VIEW 3: MOCK EXAM CENTER -->
-        <div class="view" id="view-mock" hidden>
-          <section class="panel-card mock-hero">
-            <div>
-              <p class="eyebrow">COMPREHENSIVE MOCK EXAM BANK · 1904102</p>
-              <h2>Train for real exam scenarios — not trivia.</h2>
-              <p>Built on top of every lecture's quiz engine: filter by week or question type (Scenario Cases, Comparative Analysis, Higher-Order Thinking), turn on the timed exam clock, flag tricky questions, and get a lecture-by-lecture diagnostic report.</p>
-              <div class="mock-stats">
-                <div class="mock-stat"><b>72 Questions</b><span>Across all 12 lectures</span></div>
-                <div class="mock-stat"><b>3 Cognitive Tiers</b><span>Scenario · Compare · Analysis</span></div>
-                <div class="mock-stat"><b>Timed &amp; Flagging</b><span>Real CBT exam workflow</span></div>
-              </div>
-            </div>
-            <a class="cta-primary" href="1904102/mock/">Start comprehensive mock exam →</a>
-          </section>
-
-          <div class="section-heading">
-            <div>
-              <h2>Or practice one lecture's Mock Exam Bank</h2>
-              <p>Every lecture now includes a dedicated Mock Exam tab right beside its Final Quiz</p>
-            </div>
-          </div>
-          <div class="prog-list" id="mockLectureGrid"></div>
-        </div>
-
-        <!-- VIEW 4: PROGRESS BREAKDOWN -->
+        <!-- VIEW 3: PROGRESS BREAKDOWN -->
         <div class="view" id="view-progress" hidden>
           <section class="welcome" style="margin-bottom:24px">
             <div>
@@ -1134,7 +1085,7 @@
         $("todayLabel").textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
       } catch (_) {}
 
-      /* ---- View switching (Overview / All subjects / Mock exam / Progress) ---- */
+      /* ---- View switching (Overview / All subjects / Progress) ---- */
       var navBtns = Array.prototype.slice.call(document.querySelectorAll(".nav-item[data-view]"));
       var views = Array.prototype.slice.call(document.querySelectorAll(".view"));
       function switchView(name) {
@@ -1172,8 +1123,7 @@
       /* ---- Live Search (⌘K / instant lecture & subject filter) ---- */
       var sIn = $("searchInput"), sPop = $("searchPop");
       var SEARCH_INDEX = [
-        { title: "English for Computing (1904102)", tag: "Course", kw: "1904102 computing english", href: "1904102/" },
-        { title: "Comprehensive Mock Exam Bank (72 Qs)", tag: "Mock Exam", kw: "mock exam test scenario quiz bank", href: "1904102/mock/" }
+        { title: "English for Computing (1904102)", tag: "Course", kw: "1904102 computing english mock exam", href: "1904102/" }
       ].concat(LECTURES.map(function (l) {
         return { title: "Lecture " + l.code + " · " + l.short, tag: "Week " + l.week, kw: l.kw || "", href: "1904102/lecture-" + l.code.replace(".", "-") + "/" };
       }));
@@ -1262,7 +1212,7 @@
       function paintAll() {
         var xp = window.ForlabXP ? window.ForlabXP.get() : { xp: 0, level: 1, rank: "Curious Spark", current: 0, need: 100, streak: 0 };
         var acct = window.ForlabAccount && window.ForlabAccount.user ? window.ForlabAccount.user() : null;
-        var uname = acct && acct.username ? acct.username : "";
+        var uname = typeof acct === "string" ? acct : "";
 
         $("welcomeTitle").textContent = uname ? ("Ready to learn, " + uname + "?") : "Ready to learn?";
         $("xpLevelLabel").textContent = "Level " + xp.level + " · " + xp.rank;
@@ -1289,17 +1239,18 @@
         var pAct = $("profAct");
         pAct.textContent = uname ? "Account" : "Sign in";
         pAct.onclick = function () {
-          if (window.ForlabAccount && window.ForlabAccount.open) window.ForlabAccount.open();
-          else {
-            var btn = document.querySelector(".t-acc, [data-account-open]");
-            if (btn) btn.click();
+          if (!uname && window.ForlabUI) { window.ForlabUI.signIn("Sign in to sync your XP and lecture progress."); return; }
+          var hosts = document.querySelectorAll("body > div");
+          for (var i = 0; i < hosts.length; i++) {
+            var sr = hosts[i].shadowRoot, fab = sr && sr.querySelector(".fab");
+            if (fab) { fab.click(); return; }
           }
         };
 
         /* Real lecture completion across CODES */
         var completed = 0, nextSlug = "1904102/";
         var foundNext = false;
-        var progHtml = "", mockHtml = "";
+        var progHtml = "";
         LECTURES.forEach(function (lec) {
           var s = readLectureState(lec.code);
           var items = (s && s.items) || {};
@@ -1317,10 +1268,6 @@
             "<span class='prog-code'>" + lec.code + "</span>" +
             "<div class='prog-info'><b>" + lec.short + "</b><small>Week " + lec.week + " · " + statusTxt + "</small></div>" +
             "<span class='prog-badge " + (passed ? "done" : "") + "'>" + (passed ? "Mastered" : "Open →") + "</span></a>";
-          mockHtml += "<a class='prog-row' href='" + href + "#quiz'>" +
-            "<span class='prog-code'>" + lec.code + "</span>" +
-            "<div class='prog-info'><b>" + lec.short + "</b><small>6 scenario, comparative &amp; analysis questions</small></div>" +
-            "<span class='prog-badge'>Mock →</span></a>";
         });
 
         var cPct = Math.round((completed / Math.max(1, CODES.length)) * 100);
@@ -1338,16 +1285,16 @@
           : completed > 0 ? "You're making steady progress"
           : "Ready for your first lecture";
         $("goalCopy").textContent = completed === CODES.length
-          ? "All 12 lectures cleared. Challenge yourself with a full timed mock exam."
+          ? "All 12 lectures cleared. Take the course mock exam from the English for Computing hub."
           : (CODES.length - completed) + " lecture" + (CODES.length - completed === 1 ? "" : "s") + " left to reach 100% mastery.";
 
         $("progressList").innerHTML = progHtml;
-        $("mockLectureGrid").innerHTML = mockHtml;
       }
 
       paintAll();
       window.addEventListener("forlab:xp", paintAll);
       window.addEventListener("forlab:progress", paintAll);
+      window.addEventListener("forlab:account", paintAll);
       window.addEventListener("forlab:account", paintAll);
     })();
   </script>
