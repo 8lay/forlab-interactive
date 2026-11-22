@@ -382,7 +382,7 @@
       var n = x.textContent.trim();
       x.parentNode.replaceChild(document.createTextNode(/^\d{1,2}$/.test(n) ? "Paragraph " + n + ". " : ""), x);
     });
-    Array.prototype.forEach.call(c.querySelectorAll("svg, .tog, .n, .gn, .plus-tag, button, .ga, .who, sup, .ref-code, .k"), function (x) { x.parentNode.removeChild(x); });
+    Array.prototype.forEach.call(c.querySelectorAll("svg, .tog, .n, .fc-n, .gn, .plus-tag, button, .ga, .who, sup, .ref-code, .k"), function (x) { x.parentNode.removeChild(x); });
     return c.textContent.replace(/[✎ ]/g, function (ch) { return ch === " " ? " " : ""; }).replace(/\s+/g, " ").replace(/\s([.,;:!?])/g, "$1").trim();
   }
   /* each character said on its own: digits as words, hex letters by their names (a lone "A" would be read "uh") */
@@ -503,16 +503,27 @@
     t = t.replace(/\bthe arrow\s+←\s*/gi, "the left arrow ");
     t = t.replace(/([A-Za-z0-9_]+)\s*←\s*/g, "$1 becomes ");
     t = t.replace(/(^|[\s;(])←(?=\s+(?:means|=))/g, "$1the left arrow");
-    t = t.replace(/\s*≥\s*/g, " is greater than or equal to ").replace(/\s*≤\s*/g, " is less than or equal to ");
+    t = t.replace(/\s*↔\s*/g, " and ").replace(/\s*÷\s*/g, " divided by ").replace(/\s*±\s*/g, " plus or minus ").replace(/↻/g, "");
+    /* inequalities & equality: avoid double "is" (e.g. "is 72 ≥ 50?" -> "is 72 greater than or equal to 50?") */
+    t = t.replace(/\b(is|are|was|were)(\s+\S+)\s*≥\s*/gi, "$1$2 greater than or equal to ");
+    t = t.replace(/\b(is|are|was|were)(\s+\S+)\s*≤\s*/gi, "$1$2 less than or equal to ");
+    t = t.replace(/\b(is|are|was|were)(\s+\S+)\s*≠\s*/gi, "$1$2 not equal to ");
+    t = t.replace(/\b(is|are|was|were)(\s+\S+)\s*=\s*(?=[\w(#])/gi, "$1$2 equal to ");
+    t = t.replace(/\b(is|are|was|were)(\s+\S+)\s*>\s*(?=\S)/gi, "$1$2 greater than ");
+    t = t.replace(/\b(is|are|was|were)(\s+\S+)\s*<\s*(?=\S)/gi, "$1$2 less than ");
+    t = t.replace(/(\S+)\s*≥\s*(\S+)(?=\s+is\b)/gi, "$1 greater than or equal to $2");
+    t = t.replace(/(\S+)\s*≤\s*(\S+)(?=\s+is\b)/gi, "$1 less than or equal to $2");
+    t = t.replace(/\s*≥\s*/g, " is greater than or equal to ").replace(/\s*≤\s*/g, " is less than or equal to ").replace(/\s*≠\s*/g, " is not equal to ");
+    t = t.replace(/(\w)\s+>\s+(?=\w)/g, "$1 is greater than ").replace(/(\w)\s+<\s+(?=\w)/g, "$1 is less than ");
     /* arithmetic said in words: 12 × 16 + 8 = 200, total + mark, balance − amount, total / 5 */
-    t = t.replace(/(\w|\))\s=\s(?=[\w(#])/g, "$1 equals ").replace(/(\d)\s?\+\s?(?=\d)/g, "$1 plus ").replace(/(\w)\s+\+\s+(?=\w)/g, "$1 plus ").replace(/(\w|\))\s+−\s+(?=\w)/g, "$1 minus ").replace(/([A-Za-z]+)\s*\/\s*(\d+)/g, "$1 divided by $2");
+    t = t.replace(/(\w|\))\s=\s(?=[\w(#])/g, "$1 equals ").replace(/(\d)\s?\+\s?(?=\d)/g, "$1 plus ").replace(/(\w)\s+\+\s+(?=\w)/g, "$1 plus ").replace(/(\w|\))\s*−\s*(?=\w)/g, "$1 minus ").replace(/([A-Za-z]+)\s*\/\s*(\d+)/g, "$1 divided by $2");
     t = t.replace(/\bis (\d+) equals\b/g, "is $1, which is");                    /* A is 10 = 1010 */
     /* letters a voice would read as a word, or not at all */
     t = t.replace(/\bIoT\b/g, "I O T").replace(/\bQ&A\b/g, "Q and A").replace(/\bICT\b/g, "I C T").replace(/\bPEU\b/g, "P E U").replace(/\bLSB\b/g, "L S B").replace(/\bMSB\b/g, "M S B");
     t = t.replace(/\be\.g\.,?/gi, "for example,").replace(/\bi\.e\.,?/gi, "that is,").replace(/\betc\./gi, "and so on.").replace(/\bvs\.?(?=\s)/gi, "versus");
     t = t.replace(/(\d)\s?[–-]\s?(\d)/g, "$1 to $2").replace(/\b(\d+)\s?min\b/g, "$1 minutes").replace(/\b1 minutes\b/g, "1 minute");
     t = t.replace(/\(U\)/g, ", uncountable,").replace(/\(C\)/g, ", countable,");
-    t = t.replace(/\s&\s/g, " and ").replace(/\s[→⇒]\s?/g, ", so ").replace(/[←↔]/g, ", ").replace(/\s[·•|]\s/g, ", ").replace(/×/g, " times ");
+    t = t.replace(/\s&\s/g, " and ").replace(/\s[→⇒]\s?/g, ", so ").replace(/[←]/g, " the left arrow ").replace(/\s[·•|]\s/g, ", ").replace(/×/g, " times ");
     t = t.replace(/([a-z]+)\/([a-z]+)/g, "$1 or $2");                            /* a/an, input/output */
     t = t.replace(/\bIT\b/g, "I T").replace(/\bUI\b/g, "U I").replace(/\bGUI\b/g, "gooey").replace(/\bOS\b/g, "O S").replace(/\bSaaS\b/g, "sass").replace(/\bFAQ\b/g, "F A Q");
     t = t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\u{FE0F}?/gu, "");
@@ -603,9 +614,9 @@
   }
 
   /* ---- playing */
-  var STYLE = { /* device voice: natural normal speed per kind with short pauses */
-    title: { r: 0.97, p: 1, g: 180 }, heading: { r: 0.98, p: 1, g: 140 }, body: { r: 1, p: 1, g: 80 },
-    question: { r: 0.98, p: 1, g: 140 }, options: { r: 0.98, p: 1, g: 160 }, aside: { r: 1, p: 1, g: 80 }, feedback: { r: 1, p: 1, g: 120 }
+  var STYLE = { /* natural normal speed per kind and clean silent breath pause between consecutive items (ms) */
+    title: { r: 0.97, p: 1, g: 420 }, heading: { r: 0.98, p: 1, g: 380 }, body: { r: 1, p: 1, g: 320 },
+    question: { r: 0.98, p: 1, g: 400 }, options: { r: 0.98, p: 1, g: 420 }, aside: { r: 1, p: 1, g: 320 }, feedback: { r: 1, p: 1, g: 340 }
   };
   function setState() {
     var busy = !!current;
@@ -641,18 +652,31 @@
     } catch (err) { return { offset: 0, duration: buf.duration }; }
   }
   /* said once a page: the device voice is standing in, so its sound is not mistaken for the natural voice */
-  var fellBack = false;
+  var fellBack = false, bytesCache = new Map();
   function fallbackNote(msg) { if (fellBack) return; fellBack = true; toast(msg); }
-  function audioFor(item) {
-    var key = gender + "|" + rate + "|" + item.kind + "|" + item.text;
-    if (audioCache.has(key)) return audioCache.get(key);
+  function cacheKey(item) { return gender + "|" + rate + "|" + item.kind + "|" + item.text; }
+  /* fetch raw MP3 bytes without requiring an unlocked AudioContext so Step 0 can prefetch before Play is pressed */
+  function fetchBytes(item) {
+    var key = cacheKey(item);
+    if (bytesCache.has(key)) return bytesCache.get(key);
     var p = acct.call("POST", "/api/voice", { text: item.text, kind: item.kind, speed: rate, voice: gender }).then(function (r) {
       if (r.status === 501 || r.status === 404) { neural = false; fallbackNote("The natural voice isn't set up yet, so your device's own voice is reading."); throw new Error("no natural voice"); }
       if (r.status === 429 && r.json && r.json.quota) { neural = false; toast(r.json.error); throw new Error("quota"); }
       if (!r.ok || !r.json || !r.json.audio) { fallbackNote("The natural voice isn't answering right now, so your device's own voice is reading."); throw new Error("voice failed"); }
       var bin = atob(r.json.audio), bytes = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return new Promise(function (res, rej) { ctx.decodeAudioData(bytes.buffer, res, rej); });
+      return bytes.buffer;
+    });
+    bytesCache.set(key, p);
+    if (bytesCache.size > 48) bytesCache.delete(bytesCache.keys().next().value);
+    p.catch(function () { bytesCache.delete(key); });
+    return p;
+  }
+  function audioFor(item) {
+    var key = cacheKey(item);
+    if (audioCache.has(key)) return audioCache.get(key);
+    var p = fetchBytes(item).then(function (arr) {
+      return new Promise(function (res, rej) { ctx.decodeAudioData(arr.slice(0), res, rej); });
     });
     audioCache.set(key, p);
     if (audioCache.size > 40) audioCache.delete(audioCache.keys().next().value);
@@ -660,8 +684,8 @@
     return p;
   }
   function prefetchQueue() {
-    if (!neural || !ctx || !(acct && acct.user && acct.user())) return;
-    for (var i = 0; i < 3 && i < queue.length; i++) audioFor(queue[i]).catch(function () {});
+    if (!neural || !(acct && acct.user && acct.user())) return;
+    for (var i = 0; i < 3 && i < queue.length; i++) (ctx ? audioFor(queue[i]) : fetchBytes(queue[i])).catch(function () {});
   }
   function refill() {
     if (!flow) return false;
@@ -686,7 +710,14 @@
         var src = ctx.createBufferSource(), tb = trimBounds(buffer);
         src.buffer = buffer;
         src.connect(ctx.destination);
-        src.onended = function () { if (my === gen && source === src) { source = null; playNext(); } };
+        src.onended = function () {
+          if (my !== gen || source !== src) return;
+          source = null;
+          /* leave a clean silent breath between consecutive page items; single-step tutorials own their own step beat */
+          var gap = item.el && (queue.length || flow) ? ((STYLE[item.kind] || STYLE.body).g) : 0;
+          if (gap) setTimeout(function () { if (my === gen) playNext(); }, gap);
+          else playNext();
+        };
         source = src;
         src.start(0, tb.offset, tb.duration);
         prefetchQueue();
@@ -906,9 +937,8 @@
       });
     },
     warm: function (html) {
-      unlock();
-      if (!neural || !ctx || !(acct && acct.user && acct.user())) return;
-      chunksOf(html).forEach(function (it) { audioFor(it).catch(function () {}); });
+      if (!neural || !(acct && acct.user && acct.user())) return;
+      chunksOf(html).forEach(function (it) { (ctx ? audioFor(it) : fetchBytes(it)).catch(function () {}); });
     },
     stop: stop,
     gender: function () { return gender; },
