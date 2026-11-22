@@ -23,7 +23,21 @@
       if (isSeen(i) === on) return;
       state.items[sectionKey(i)] = { v: on ? 1 : 0, at: stamp() };
       save();
+      if (on && window.ForlabXP) window.ForlabXP.earn("sec:" + L.code + ":" + i, 25, "Section read");
     }
+    function paintXp() {
+      if (!window.ForlabXP) return;
+      var x = window.ForlabXP.get();
+      var lv = el("xpLv"), rk = el("xpRk"), sk = el("xpSk"), br = el("xpBar"), tot = el("xpTot"), nx = el("xpNext");
+      if (lv) lv.textContent = "LVL " + x.level;
+      if (rk) rk.textContent = x.rank;
+      if (sk) { sk.hidden = !x.streak; sk.textContent = "🔥 " + x.streak + "d"; }
+      if (br) br.style.transform = "scaleX(" + (x.need ? Math.min(1, x.current / x.need) : 0) + ")";
+      if (tot) tot.textContent = x.xp + " XP";
+      if (nx) nx.textContent = x.current + " / " + x.need + " to Lv." + (x.level + 1);
+    }
+    window.addEventListener("forlab:xp", paintXp);
+    paintXp();
     function paint(st) {
       each(links, function (a) { if (a.dataset.i !== "quiz") a.classList.toggle("seen", isSeen(+a.dataset.i)); else a.classList.toggle("seen", st.passed); });
       each(marks, function (m) {

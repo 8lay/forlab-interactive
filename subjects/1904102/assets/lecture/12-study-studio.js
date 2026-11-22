@@ -22,6 +22,11 @@
     streakEl.classList.add("show");
     clearTimeout(streakTimer);
     streakTimer = setTimeout(function () { if (streakEl) streakEl.classList.remove("show"); }, 2200);
+    if ((streakCount === 3 || streakCount === 5 || streakCount === 8) && window.ForlabXP) {
+      var d = new Date();
+      var dk = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+      window.ForlabXP.earn("streak:" + L.code + ":" + dk + ":" + streakCount, 5 * Math.ceil(streakCount / 2), streakCount + "-answer streak!");
+    }
   }
 
   function burstConfetti() {
@@ -166,6 +171,11 @@
           "</div>";
         modal.querySelector("#dkFoot").hidden = true;
         burstConfetti();
+        if (window.ForlabXP) {
+          var td = new Date();
+          var dstr = td.getFullYear() + "-" + (td.getMonth() + 1) + "-" + td.getDate();
+          window.ForlabXP.earn("deck:" + L.code + ":" + dstr, 40, "Flashcards mastered");
+        }
         var rs = stage.querySelector("#dkRestart");
         if (rs) rs.addEventListener("click", function () {
           queue = shuffle(all.slice()); mastered = 0;

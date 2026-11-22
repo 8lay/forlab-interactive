@@ -393,6 +393,206 @@
   };
   window.ForlabCookies = ForlabCookies;
 
+  /* ---------------------------------------------------------------- XP & Levelling System (window.ForlabXP)
+     Rewards reading sections, practice exercises, flash quizzes, predict mode, flashcards, final quizzes, and
+     extra quiz games. Deduplicated per event ID in localStorage (`forlab:efc:xp:state`), synced to the user's
+     account via CRDT progress merge, and mirrored to a `.forlab.me` cookie (`forlab_xp`) for cross-subdomain display. */
+  var CK_XP = "forlab_xp", XP_LS = "forlab:efc:xp:state", XP_HYD = "forlab:xp:hydrated";
+  var RANKS = [
+    [20, "Lab Legend"], [16, "Forlab Grandmaster"], [13, "Systems Virtuoso"],
+    [10, "Algorithm Architect"], [7, "Circuit Crafter"], [5, "Logic Builder"],
+    [3, "Bit Explorer"], [1, "Curious Spark"]
+  ];
+  function rankOf(lvl) {
+    for (var i = 0; i < RANKS.length; i++) if (lvl >= RANKS[i][0]) return RANKS[i][1];
+    return "Curious Spark";
+  }
+  function xpNeed(lvl) { return 100 + (lvl - 1) * 60; }
+  function levelInfo(totalXp) {
+    var xp = Math.max(0, Math.floor(Number(totalXp) || 0)), lvl = 1, rem = xp;
+    while (rem >= xpNeed(lvl)) { rem -= xpNeed(lvl); lvl++; }
+    var need = xpNeed(lvl);
+    return { xp: xp, level: lvl, rank: rankOf(lvl), current: rem, need: need, pct: Math.min(100, Math.round((rem / need) * 100)) };
+  }
+  function dayKey(ts) {
+    var d = new Date(ts || Date.now());
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function loadXpRec() {
+    try {
+      var r = JSON.parse(lsGet(XP_LS) || "null");
+      if (r && typeof r === "object" && r.items) return r;
+    } catch (e) { /* unreadable */ }
+    return { items: {}, resetAt: 0, streak: 0, lastDay: "", at: 0 };
+  }
+  function sumItems(rec) {
+    var total = 0, cut = +rec.resetAt || 0;
+    Object.keys(rec.items || {}).forEach(function (k) {
+      var it = rec.items[k];
+      if (it && +it.at > cut && Number(it.v) > 0) total += Number(it.v);
+    });
+    return total;
+  }
+  function syncXpCookie(rec) {
+    var total = sumItems(rec);
+    var ck = ckJsonGet(CK_XP) || {};
+    var bestXp = Math.max(total, Number(ck.xp) || 0);
+    var st = Number(rec.streak) || Number(ck.streak) || 0;
+    var ld = rec.lastDay || ck.lastDay || "";
+    if (ld && ld !== dayKey(Date.now()) && ld !== dayKey(Date.now() - 86400000)) st = 0;
+    ckJsonSet(CK_XP, { xp: bestXp, streak: st, lastDay: ld, at: Date.now() }, 365 * 86400);
+    return { xp: bestXp, streak: st, lastDay: ld };
+  }
+  function hydrateExistingProgress() {
+    if (lsGet(XP_HYD) === "1") return;
+    var rec = loadXpRec(), changed = false, now = Date.now();
+    lsKeys().forEach(function (k) {
+      var m = k.match(/^forlab:efc:(\d+\.\d+):state$/);
+      if (!m) return;
+      try {
+        var st = JSON.parse(lsGet(k) || "null");
+        if (!st || !st.items) return;
+        Object.keys(st.items).forEach(function (id) {
+          var it = st.items[id];
+          if (!it) return;
+          if ((id.indexOf("s:") === 0 || id.indexOf("o:") === 0) && it.v === 1) {
+            var ek = "sec:" + m[1] + ":" + id.slice(2);
+            if (!rec.items[ek]) { rec.items[ek] = { v: 25, at: it.at || now }; changed = true; }
+          } else if (id.indexOf("p:") === 0 && it.v === 1) {
+            var pk = "prac:" + m[1] + ":" + id.slice(2);
+            if (!rec.items[pk]) { rec.items[pk] = { v: 15, at: it.at || now }; changed = true; }
+          } else if (id === "q" && it.v && it.v.total && it.v.best / it.v.total >= 0.8) {
+            var qk = "quiz-pass:" + m[1];
+            if (!rec.items[qk]) { rec.items[qk] = { v: 80, at: it.at || now }; changed = true; }
+            if (it.v.best === it.v.total && !rec.items["quiz-perfect:" + m[1]]) {
+              rec.items["quiz-perfect:" + m[1]] = { v: 40, at: it.at || now }; changed = true;
+            }
+          }
+        });
+      } catch (e) { /* skip */ }
+    });
+    lsSet(XP_HYD, "1");
+    if (changed) {
+      rec.at = now;
+      lsSet(XP_LS, JSON.stringify(rec));
+      syncXpCookie(rec);
+    }
+  }
+  hydrateExistingProgress();
+
+  /* Shadow-DOM floating XP toast + Level Up celebration banner */
+  var xpToastHost = null, xpToastTimer = null;
+  function showXpToast(amount, label, info) {
+    if (!document.body || !document.body.attachShadow) return;
+    if (!xpToastHost) {
+      xpToastHost = document.createElement("div");
+      xpToastHost.id = "forlab-xp-toast";
+      var sh = xpToastHost.attachShadow({ mode: "open" });
+      sh.innerHTML = "<style>:host{all:initial;position:fixed;left:20px;bottom:22px;z-index:2147482400;pointer-events:none}" +
+        ".t{display:inline-flex;align-items:center;gap:10px;padding:9px 15px 9px 11px;border-radius:999px;background:var(--t-panel,#0f172a);color:#f8fafc;" +
+        "border:1px solid color-mix(in srgb,var(--t-accent,var(--accent,#2878f0)) 55%,rgba(255,255,255,.14));box-shadow:0 14px 36px rgba(10,16,32,.32);" +
+        "font:600 13px/1.2 'IBM Plex Sans',system-ui,sans-serif;opacity:0;transform:translateY(14px) scale(.94);transition:opacity .22s ease,transform .32s cubic-bezier(.22,1,.36,1)}" +
+        ".t.on{opacity:1;transform:none}.b{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:var(--t-accent,var(--accent,#2878f0));" +
+        "color:var(--t-on-accent,var(--on-accent,#fff));font:700 12px/1 'JetBrains Mono',monospace}.lbl{color:rgba(248,250,252,.88)}.lv{font:700 11px/1 'JetBrains Mono',monospace;color:#ffb4c8;margin-left:2px}" +
+        "@media(max-width:600px){:host{left:12px;bottom:74px}}</style>" +
+        "<div class='t' role='status' aria-live='polite'><span class='b'></span><span class='lbl'></span><span class='lv'></span></div>";
+      document.body.appendChild(xpToastHost);
+    }
+    var sh2 = xpToastHost.shadowRoot, box = sh2.querySelector(".t");
+    sh2.querySelector(".b").textContent = "+" + amount + " XP";
+    sh2.querySelector(".lbl").textContent = label || "Progress";
+    sh2.querySelector(".lv").textContent = "LVL " + info.level;
+    box.classList.remove("on"); void box.offsetWidth; box.classList.add("on");
+    clearTimeout(xpToastTimer);
+    xpToastTimer = setTimeout(function () { box.classList.remove("on"); }, 2400);
+  }
+
+  function showLevelUp(info) {
+    if (!document.body || !document.body.attachShadow) return;
+    var old = document.getElementById("forlab-levelup");
+    if (old) old.remove();
+    var host = document.createElement("div");
+    host.id = "forlab-levelup";
+    var sh = host.attachShadow({ mode: "open" });
+    var ACC = "var(--t-accent,var(--accent,#0038d1))", ON = "var(--t-on-accent,var(--on-accent,#fff))";
+    sh.innerHTML = "<style>:host{all:initial;position:fixed;inset:0;z-index:2147482500;display:grid;place-items:center;padding:20px;background:rgba(10,14,26,.54);backdrop-filter:blur(6px)}" +
+      NOSEL + "*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,sans-serif}" +
+      ".card{position:relative;width:min(380px,100%);padding:28px 24px 24px;border-radius:24px;background:var(--t-panel,#0f172a);color:#f8fafc;text-align:center;" +
+      "border:1px solid color-mix(in srgb," + ACC + " 55%,rgba(255,255,255,.16));box-shadow:0 28px 80px rgba(0,0,0,.45);overflow:hidden;animation:pop .42s cubic-bezier(.22,1,.36,1) both}" +
+      ".card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 55% at 50% 0%,color-mix(in srgb," + ACC + " 38%,transparent),transparent 65%);pointer-events:none}" +
+      ".ey{position:relative;display:inline-block;padding:4px 12px;border-radius:999px;background:#ff4f1f;color:#fff;font:700 11px/1.3 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase}" +
+      ".num{position:relative;margin:14px 0 4px;font:700 54px/1 'JetBrains Mono',monospace;letter-spacing:-.04em;color:#fff}" +
+      ".rk{position:relative;margin:0;font:700 18px/1.3 'IBM Plex Sans',sans-serif;color:#ffb4c8}" +
+      ".sub{position:relative;margin:8px 0 18px;font-size:13.5px;color:rgba(248,250,252,.78)}" +
+      ".bar{position:relative;height:7px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-bottom:20px}" +
+      ".bar i{display:block;height:100%;border-radius:inherit;background:" + ACC + ";width:" + Math.max(8, info.pct) + "%}" +
+      "button{position:relative;padding:10px 22px;border:0;border-radius:999px;background:" + ACC + ";color:" + ON + ";font:700 14px/1 'IBM Plex Sans',sans-serif;cursor:pointer}" +
+      "button:hover{filter:brightness(1.07)}" +
+      "@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.92)}}</style>" +
+      "<div class='card' role='dialog' aria-modal='true' aria-label='Level up'><span class='ey'>Level Up!</span>" +
+      "<div class='num'>LVL " + info.level + "</div><p class='rk'>" + info.rank + "</p>" +
+      "<p class='sub'>" + info.xp + " total XP · " + (info.need - info.current) + " XP to Level " + (info.level + 1) + "</p>" +
+      "<div class='bar'><i></i></div><button type='button'>Keep going</button></div>";
+    var close = function () { if (host.parentNode) host.parentNode.removeChild(host); };
+    sh.querySelector("button").addEventListener("click", close);
+    host.addEventListener("click", function (e) { if (e.target === host) close(); });
+    document.body.appendChild(host);
+    if (window.ForlabCelebrate) window.ForlabCelebrate();
+    setTimeout(close, 5200);
+  }
+
+  var ForlabXP = {
+    get: function () {
+      var rec = loadXpRec(), ck = ckJsonGet(CK_XP) || {};
+      var total = Math.max(sumItems(rec), Number(ck.xp) || 0);
+      var info = levelInfo(total);
+      var st = Number(rec.streak) || Number(ck.streak) || 0;
+      var ld = rec.lastDay || ck.lastDay || "";
+      if (ld && ld !== dayKey(Date.now()) && ld !== dayKey(Date.now() - 86400000)) st = 0;
+      info.streak = st;
+      info.lastDay = ld;
+      return info;
+    },
+    earn: function (key, amount, label, opts) {
+      amount = Math.floor(Number(amount) || 0);
+      if (!key || amount <= 0) return null;
+      opts = opts || {};
+      var rec = loadXpRec();
+      var cut = +rec.resetAt || 0;
+      var k = String(key).slice(0, 64);
+      if (!opts.repeat && rec.items[k] && +rec.items[k].at > cut) return null;
+      var before = ForlabXP.get();
+      var now = Date.now(), today = dayKey(now), yday = dayKey(now - 86400000);
+      var added = amount;
+      /* daily streak tracking + first-win-of-the-day +20 XP spark */
+      var dailyBonus = false;
+      if (rec.lastDay !== today) {
+        rec.streak = rec.lastDay === yday ? (Number(rec.streak) || 0) + 1 : 1;
+        rec.lastDay = today;
+        var dk = "daily:" + today;
+        if (!rec.items[dk]) { rec.items[dk] = { v: 20, at: now }; added += 20; dailyBonus = true; }
+      }
+      var storeKey = opts.repeat ? k + ":" + now.toString(36) : k;
+      rec.items[storeKey] = { v: amount, at: now };
+      rec.at = now;
+      lsSet(XP_LS, JSON.stringify(rec));
+      syncXpCookie(rec);
+      if (window.ForlabAccount && window.ForlabAccount.saveProgress) {
+        window.ForlabAccount.saveProgress("efc", "xp", rec);
+      }
+      var after = ForlabXP.get();
+      fire("forlab:xp");
+      if (ui && ui.account) ui.account();
+      if (!opts.silent) {
+        showXpToast(added, dailyBonus ? (label || "Progress") + " + Daily bonus" : label, after);
+        if (after.level > before.level) setTimeout(function () { showLevelUp(after); }, 420);
+      }
+      return after;
+    }
+  };
+  window.ForlabXP = ForlabXP;
+  window.addEventListener("forlab:progress", function () { syncXpCookie(loadXpRec()); fire("forlab:xp"); if (ui && ui.account) ui.account(); });
+
   try { session = JSON.parse(sharedGet(SESSION) || "null"); } catch (e) { session = null; }
   if (!session || typeof session.token !== "string" || typeof session.username !== "string") session = null;
   try { pagePrefs = JSON.parse(lsGet(PAGES) || "{}") || {}; } catch (e) { pagePrefs = {}; }
@@ -924,6 +1124,13 @@
       ".acct p{margin:0 0 9px}.acct .who{font-weight:700}" +
       /* the role badge next to "Signed in as …": the page's own badge rules don't reach inside this panel */
       ".acct .signed{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}" +
+      ".xp-box{margin:0 0 10px;padding:9px 10px;border-radius:9px;border:1px solid var(--t-line,rgba(18,32,51,.12));background:var(--t-surface,#fff)}" +
+      ".xp-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:6px}" +
+      ".xp-top b{font-weight:700}.xp-lv{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;background:var(--t-accent,#2878f0);color:var(--t-on-accent,#fff);font:700 10.5px/1.3 'JetBrains Mono',monospace;margin-right:6px}" +
+      ".xp-sk{font:700 11px/1 'JetBrains Mono',monospace;color:#d95d1e}" +
+      ".xp-track{height:6px;border-radius:99px;background:var(--t-sunk,#eef1f6);overflow:hidden}" +
+      ".xp-track i{display:block;height:100%;border-radius:inherit;background:var(--t-accent,#2878f0)}" +
+      ".xp-sub{display:flex;justify-content:space-between;margin-top:5px;font:500 11px/1 'JetBrains Mono',monospace;color:var(--t-muted,#64748b)}" +
       ".fl-role{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border:1px solid;border-radius:5px;font:600 11px/1 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:.02em;white-space:nowrap;flex:none}" +
       ".fl-role-admin{color:var(--t-accent,#2457d6);background:color-mix(in srgb,var(--t-accent,#2457d6) 8%,transparent);border-color:color-mix(in srgb,var(--t-accent,#2457d6) 30%,transparent)}" +
       ".fl-role-qa{color:color-mix(in srgb,#b8730f 82%,var(--t-text,#1b2230));background:color-mix(in srgb,#d89a2b 9%,transparent);border-color:color-mix(in srgb,#d89a2b 38%,transparent)}" +
@@ -989,16 +1196,22 @@
       if (user && (view === "login" || view === "register")) view = "home";
       var field = function (name, labelText, type, auto) { return "<label>" + labelText + "<input name='" + name + "' type='" + type + "' autocomplete='" + auto + "' required" + (type === "password" ? " minlength='8' maxlength='128'" : " minlength='3' maxlength='24' autocapitalize='none' spellcheck='false'") + "></label>"; };
       var actions = function (go) { return "<div class='row'><button class='btn pri' type='submit'" + (working ? " disabled" : "") + ">" + (working ? "Please wait…" : go) + "</button><button class='btn' type='button' data-view='home'>Cancel</button></div>"; };
+      var xpInfo = ForlabXP.get();
+      var xpHtml = "<div class='xp-box'><div class='xp-top'><span><span class='xp-lv'>LVL " + xpInfo.level + "</span><b>" + text(xpInfo.rank) + "</b></span>" +
+        (xpInfo.streak ? "<span class='xp-sk'>🔥 " + xpInfo.streak + "d</span>" : "") + "</div>" +
+        "<div class='xp-track'><i style='width:" + xpInfo.pct + "%'></i></div>" +
+        "<div class='xp-sub'><span>" + xpInfo.xp + " XP</span><span>" + xpInfo.current + " / " + xpInfo.need + " to Lv." + (xpInfo.level + 1) + "</span></div></div>";
       if (view === "login") html = "<form data-form='login'>" + field("username", "Username", "text", "username") + field("password", "Password", "password", "current-password") + actions("Sign in") + "</form>";
       else if (view === "register") html = "<form data-form='register'>" + field("username", "Choose a username", "text", "username") + field("password", "Choose a password (8 or more characters)", "password", "new-password") + field("confirm", "Repeat the password", "password", "new-password") + actions("Create account") + "</form><p class='note'>There is no email on the account, so a forgotten password cannot be recovered.</p>";
       else if (view === "password") html = "<form data-form='password'>" + field("current", "Current password", "password", "current-password") + field("password", "New password", "password", "new-password") + actions("Change password") + "</form>";
       else if (view === "delete") html = "<form data-form='delete'><p>This permanently deletes the account <b>" + text(user) + "</b> and its saved progress.</p>" + field("password", "Password", "password", "current-password") + actions("Delete account") + "</form>";
       else if (view === "notices" && user) html = drawNotices();
       else if (user) html = "<p class='signed'><span>Signed in as <span class='who'>" + text(user) + "</span></span>" + roleBadge(window.ForlabAccount.role()) + "</p>" +
+        xpHtml +
         "<button class='inbox' type='button' data-view='notices'><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='width:15px;height:15px;flex:none'><path d='M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z'/><path d='M10 19a2 2 0 0 0 4 0'/></svg><span>Notices</span>" +
         (noticeUnread ? "<span class='nb'>" + noticeUnread + " new</span>" : "") + "<span class='chev' aria-hidden='true'>›</span></button>" +
         "<div class='row'><button class='btn' type='button' data-act='signout'>Sign out</button></div><div class='links'><button class='link' type='button' data-view='password'>Change password</button><button class='link' type='button' data-view='delete'>Delete account</button></div>";
-      else html = "<p>Sign in to keep your theme, preferences and lecture progress on every device.</p><div class='row'><button class='btn pri' type='button' data-view='login'>Sign in</button><button class='btn' type='button' data-view='register'>Create account</button></div>";
+      else html = (xpInfo.xp > 0 ? xpHtml : "") + "<p>Sign in to keep your theme, XP level, preferences and lecture progress on every device.</p><div class='row'><button class='btn pri' type='button' data-view='login'>Sign in</button><button class='btn' type='button' data-view='register'>Create account</button></div>";
       if (error) html += "<p class='err' role='alert'>" + text(error) + "</p>";
       else if (account.note() && view === "home") html += "<p class='note'>" + text(account.note()) + "</p>";
       acct.innerHTML = html;

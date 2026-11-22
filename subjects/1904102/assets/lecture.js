@@ -242,7 +242,11 @@
     if (account) { account.saveProgress("efc", L.code, state); account.saveProgress("efc", "last", last); }
     onProgress(st);
   }
-  function record(id, ok) { state.items["p:" + id] = { v: ok ? 1 : 0, at: stamp() }; save(); }
+  function record(id, ok) {
+    state.items["p:" + id] = { v: ok ? 1 : 0, at: stamp() };
+    save();
+    if (ok && window.ForlabXP) window.ForlabXP.earn("prac:" + L.code + ":" + id, 15, "Practice correct");
+  }
 
   /* ------------------------------------------------------------------ icons */
   var P = {
@@ -2277,6 +2281,7 @@
         var ag = spot.querySelector("#fcAgain");
         if (ag) ag.addEventListener("click", startQuiz);
         if (window.ForlabCelebrate) window.ForlabCelebrate();
+        if (window.ForlabXP) window.ForlabXP.earn("sym-all:" + L.code, 35, "All symbols mastered!");
         return;
       }
       var it = items[order[qPos]];
@@ -2330,6 +2335,7 @@
           score++; streak++;
           btn.classList.add("q-ok", "q-revealed");
           bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
+          if (window.ForlabXP) window.ForlabXP.earn("sym:" + L.code + ":" + (it.icon || i), 10, "Symbol matched");
           /* briefly reveal the matched symbol animation and shape name before moving on */
           spot.innerHTML =
             "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg></div>" +
@@ -2850,6 +2856,7 @@
             if (ok) {
               st._solved = true;
               if (typeof hitStreak === "function") hitStreak(true);
+              if (window.ForlabXP) window.ForlabXP.earn("pred:" + L.code + ":" + i, 15, "Predicted right");
               predBox.hidden = true;
               show(i);
             } else {
@@ -3225,6 +3232,12 @@
     var sw3 = h("label", "switch", "<input type='checkbox' id='recallSw'><span class='tr'></span><span><b>Active recall mode</b>Blur key terms across the lecture; tap any blurred pill to test your memory.</span>");
     add(tools, sw3);
     add(side, tools);
+    var xpPanel = h("div", "xp-panel",
+      "<div class='xp-p-top'><span class='xp-p-lv' id='xpLv'>LVL 1</span><b id='xpRk'>Curious Spark</b><span class='xp-p-sk' id='xpSk' hidden></span></div>" +
+      "<div class='pbar' aria-hidden='true'><span id='xpBar'></span></div>" +
+      "<div class='xp-p-sub'><span id='xpTot'>0 XP</span><span id='xpNext'>0 / 100</span></div>");
+    xpPanel.id = "xpPanel";
+    add(side, xpPanel);
     var panel = h("div", "prog-panel",
       "<h2>Your progress</h2><div class='pbar' aria-hidden='true'><span id='pBar'></span></div>" +
       "<dl><dt>Sections</dt><dd id='pSec'></dd><dt>Practice</dt><dd id='pPrac'></dd><dt>Quiz</dt><dd id='pQuiz'></dd></dl>" +
@@ -4147,6 +4160,11 @@
       var prev = quizRecord() || { best: 0, attempts: 0 };
       state.items.q = { v: { best: Math.max(prev.best, score), last: score, attempts: prev.attempts + 1, total: Q.length }, at: stamp() };
       save();
+      if (window.ForlabXP && pct >= PASS) {
+        var gotPass = window.ForlabXP.earn("quiz-pass:" + L.code, 80, "Final quiz passed!");
+        if (pct === 1) window.ForlabXP.earn("quiz-perfect:" + L.code, 40, "Perfect 100% score!");
+        else if (!gotPass) window.ForlabXP.earn("quiz-replay:" + L.code, 20, "Quiz mastery", { repeat: true });
+      }
       if (score / Q.length < PASS) add(slot, h("p", "qhint", "To complete this lecture you need " + Math.ceil(Q.length * PASS) + " or more out of " + Q.length + "."));
     }
 
@@ -4745,6 +4763,11 @@
     streakEl.classList.add("show");
     clearTimeout(streakTimer);
     streakTimer = setTimeout(function () { if (streakEl) streakEl.classList.remove("show"); }, 2200);
+    if ((streakCount === 3 || streakCount === 5 || streakCount === 8) && window.ForlabXP) {
+      var d = new Date();
+      var dk = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+      window.ForlabXP.earn("streak:" + L.code + ":" + dk + ":" + streakCount, 5 * Math.ceil(streakCount / 2), streakCount + "-answer streak!");
+    }
   }
 
   function burstConfetti() {
@@ -4889,6 +4912,11 @@
           "</div>";
         modal.querySelector("#dkFoot").hidden = true;
         burstConfetti();
+        if (window.ForlabXP) {
+          var td = new Date();
+          var dstr = td.getFullYear() + "-" + (td.getMonth() + 1) + "-" + td.getDate();
+          window.ForlabXP.earn("deck:" + L.code + ":" + dstr, 40, "Flashcards mastered");
+        }
         var rs = stage.querySelector("#dkRestart");
         if (rs) rs.addEventListener("click", function () {
           queue = shuffle(all.slice()); mastered = 0;
@@ -4966,7 +4994,21 @@
       if (isSeen(i) === on) return;
       state.items[sectionKey(i)] = { v: on ? 1 : 0, at: stamp() };
       save();
+      if (on && window.ForlabXP) window.ForlabXP.earn("sec:" + L.code + ":" + i, 25, "Section read");
     }
+    function paintXp() {
+      if (!window.ForlabXP) return;
+      var x = window.ForlabXP.get();
+      var lv = el("xpLv"), rk = el("xpRk"), sk = el("xpSk"), br = el("xpBar"), tot = el("xpTot"), nx = el("xpNext");
+      if (lv) lv.textContent = "LVL " + x.level;
+      if (rk) rk.textContent = x.rank;
+      if (sk) { sk.hidden = !x.streak; sk.textContent = "🔥 " + x.streak + "d"; }
+      if (br) br.style.transform = "scaleX(" + (x.need ? Math.min(1, x.current / x.need) : 0) + ")";
+      if (tot) tot.textContent = x.xp + " XP";
+      if (nx) nx.textContent = x.current + " / " + x.need + " to Lv." + (x.level + 1);
+    }
+    window.addEventListener("forlab:xp", paintXp);
+    paintXp();
     function paint(st) {
       each(links, function (a) { if (a.dataset.i !== "quiz") a.classList.toggle("seen", isSeen(+a.dataset.i)); else a.classList.toggle("seen", st.passed); });
       each(marks, function (m) {
