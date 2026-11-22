@@ -1087,7 +1087,7 @@
     if (window.FORLAB_GUARD === false || root.getAttribute("data-page") === "admin") return;
     var BAN = "forlab_ban", LOCAL = "forlab_strikes", LIMIT = 3;
     var LADDER = [15, 60, 360, 1440, 10080]; /* minutes, for when the API cannot be reached */
-    var exempt = false, lastStrike = 0, banUntil = 0, warnHost = null, banEl = null, tick = null;
+    var exempt = false, allowScreenshots = false, lastStrike = 0, banUntil = 0, warnHost = null, banEl = null, tick = null;
     var ACCT_BAN = "forlab_acct_ban", acctBan = false;
     var SURFACE = "var(--t-surface,var(--surface-strong,var(--surface,#fff)))", TEXT = "var(--t-text,var(--ink,var(--text,#122033)))";
     var MUTED = "var(--t-muted,var(--muted,#64748b))", LINE = "var(--t-line,var(--line,var(--border,rgba(18,32,51,.16))))";
@@ -1214,7 +1214,11 @@
     /* ---- talking to the API, with a local count when it cannot be reached */
     function apply(j) {
       if (!j || typeof j !== "object") return false;
-      if (exempt !== !!j.exempt) { exempt = !!j.exempt; drawMark(); }
+      var changed = (exempt !== !!j.exempt) || (allowScreenshots !== !!j.allowScreenshots);
+      exempt = !!j.exempt;
+      allowScreenshots = !!j.allowScreenshots;
+      if (allowScreenshots) cover(false);
+      if (changed) drawMark();
       if (j.available === false) return false;
       if (j.banned && (j.permanent || +j.until > now())) showBan(+j.until, j);
       else if (banUntil && !acctBan) liftBan(); /* the network is fine; an account block keeps its own timer */
@@ -1233,7 +1237,8 @@
       return out;
     }
     function strike(kind) {
-      if (exempt || banUntil) return;
+      var isShot = kind === "screenshot" || kind === "printscreen";
+      if ((isShot ? allowScreenshots : exempt) || banUntil) return;
       var t = now();
       if (t - lastStrike < 1200) return; /* one key press can fire several events */
       lastStrike = t;
@@ -1243,7 +1248,7 @@
           else warn(+r.json.strikes || 1, +r.json.next || 9e5, "account");
           return;
         }
-        if (r.ok && apply(r.json)) { if (!r.json.banned && !r.json.exempt) warn(+r.json.strikes || 1, +r.json.next || 9e5); return; }
+        if (r.ok && apply(r.json)) { if (!r.json.banned && !(isShot ? r.json.allowScreenshots : r.json.exempt)) warn(+r.json.strikes || 1, +r.json.next || 9e5); return; }
         if (r.status === 403 && r.json && r.json.banned) { showBan(+r.json.until, r.json); return; }
         throw new Error("unavailable");
       }).catch(function () {
@@ -1320,7 +1325,7 @@
       else root.classList.remove("fl-cover");
     }
     window.addEventListener("keydown", function (e) {
-      if (exempt) return;
+      if (allowScreenshots) return;
       var mod = e.key === "Meta" || e.key === "OS" || e.key === "Shift";
       if (e.metaKey && e.shiftKey) {
         if (!held) { held = true; heldAt = now(); otherKey = false; }
@@ -1338,7 +1343,7 @@
     window.addEventListener("blur", function () {
       var wasHeld = held, t = now();
       held = false; /* the keys come up in another window, so the page will not hear them */
-      if (exempt) return;
+      if (allowScreenshots) return;
       if (!(wasHeld || (heldAt && t - heldAt < 2500) || t < armedUntil)) return; /* an ordinary switch of windows */
       cover(true);
       if (isMac) return;
@@ -1350,15 +1355,17 @@
     function onKey(e) {
       if (!exempt && isCopyKey(e) && !editable(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) copyTip(); return; }
       var kind = kindOf(e);
-      if (!kind || exempt) return;
+      if (!kind) return;
+      var isShot = kind === "screenshot" || kind === "printscreen";
+      if (isShot ? allowScreenshots : exempt) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (kind === "screenshot" || kind === "printscreen") { try { navigator.clipboard.writeText("Screenshots are turned off on Forlab.").catch(function () { /* not allowed */ }); } catch (err) { /* no clipboard */ } }
+      if (isShot) { try { navigator.clipboard.writeText("Screenshots are turned off on Forlab.").catch(function () { /* not allowed */ }); } catch (err) { /* no clipboard */ } }
       if (!e.repeat) strike(kind);
     }
     window.addEventListener("keydown", onKey, true);
     /* Windows hands PrintScreen to the page only when the key is released */
-    window.addEventListener("keyup", function (e) { if ((e.key === "PrintScreen" || e.code === "PrintScreen") && !exempt) onKey(e); }, true);
+    window.addEventListener("keyup", function (e) { if ((e.key === "PrintScreen" || e.code === "PrintScreen") && !allowScreenshots) onKey(e); }, true);
     window.addEventListener("beforeprint", function () { if (!exempt) strike("print"); });
     /* the browser's right-click menu is replaced by nothing; the lecture pages show their own on selected text, and
        text fields get the small menu below. On phones a long press in a field keeps the phone's own text toolbar
@@ -1631,7 +1638,7 @@
     var mark = null;
     function drawMark() {
       var user = session ? session.username : null;
-      if (!user || exempt || !subjects.length) { if (mark) { mark.remove(); mark = null; } return; }
+      if (!user || exempt || allowScreenshots || !subjects.length) { if (mark) { mark.remove(); mark = null; } return; }
       var safe = user.replace(/[&<>"']/g, function (ch) { return "&#" + ch.charCodeAt(0) + ";"; });
       var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='190'><g transform='rotate(-24 150 95)' font-family='sans-serif' font-size='15' font-weight='600' text-anchor='middle'>" +
         "<text x='150' y='88'>" + safe + "</text><text x='150' y='108' font-size='11' font-weight='400'>forlab.me</text></g></svg>";
@@ -1662,7 +1669,7 @@
         drawMark();
       }
     };
-    window.addEventListener("forlab:account", function () { drawMark(); check(); });
+    window.addEventListener("forlab:account", function () { exempt = false; allowScreenshots = false; drawMark(); check(); });
 
     /* a block saved earlier covers the page at once; the API then confirms or lifts it */
     var cached = null;
