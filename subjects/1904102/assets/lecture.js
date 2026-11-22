@@ -223,12 +223,20 @@
     return { req: REQUIRED.length, reqSeen: reqSeen, pTotal: practiceTotal, pDone: pDone, pOk: pOk, passed: passed, done: reqSeen === REQUIRED.length && passed };
   }
   var onProgress = function () {};
+  function syncLastCookie() {
+    if (!window.ForlabCookies || !window.ForlabCookies.saveLast) return;
+    var sec = Math.max(0, state.last || 0);
+    var url = location.origin + location.pathname + (sec > 0 ? "#s" + (sec + 1) : "");
+    window.ForlabCookies.saveLast({ subject: "1904102", code: L.code, short: L.short || L.title, section: sec, total: L.scenes.length, url: url });
+  }
+  syncLastCookie();
   function save() {
     var st = stats();
     state.req = st.req; state.pTotal = st.pTotal; state.at = Date.now();
     store.set(KEY + ":state", state);
     var last = { code: L.code, section: state.last, at: state.at };
     store.set("forlab:efc:last", last);
+    syncLastCookie();
     /* a signed-in user's progress is also saved to their account (theme.js) */
     var account = window.ForlabAccount;
     if (account) { account.saveProgress("efc", L.code, state); account.saveProgress("efc", "last", last); }
@@ -280,6 +288,9 @@
     keyboard: '<rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M7 10.5h.1M11 10.5h.1M15 10.5h.1M8 14h8"/>',
     monitor: '<rect x="3.5" y="4.5" width="17" height="11.5" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
     sound: '<path d="M4.5 10v4h3l4.5 3.5v-11L7.5 10zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    mute: '<path d="M4.5 10v4h3l4.5 3.5v-11L7.5 10zM16 9l5 6M21 9l-5 6"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    deck: '<rect x="5" y="6" width="14" height="13" rx="2"/><path d="M8 3.5h8"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     ruler: '<rect x="3" y="8.5" width="18" height="7" rx="1"/><path d="M7 8.5v3M11 8.5v3M15 8.5v3"/>',
     compare: '<path d="M12 4v16M5 20h14M5 8h14M5 8l-2 6h4zM19 8l-2 6h4z"/>',
@@ -541,6 +552,7 @@
           why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Not quite.</b> ") + (it.why || ""));
           why.classList.add("show");
           count(ok);
+          if (typeof hitStreak === "function") hitStreak(ok);
           record(ctx + "." + i, ok);
         });
         add(opts, btn);
@@ -581,6 +593,7 @@
           why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Answer: " + it.answers[0] + ".</b> ") + (it.why || ""));
           why.classList.add("show");
           count(ok);
+          if (typeof hitStreak === "function") hitStreak(ok);
           record(ctx + "." + i, ok);
         } else {
           void inp.offsetWidth; inp.classList.add("wrong");
@@ -907,6 +920,7 @@
         why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Not quite:</b> the mistake is <i>" + esc(it.wrong) + "</i>. ") + (it.why || ""));
         why.classList.add("show");
         count(ok);
+        if (typeof hitStreak === "function") hitStreak(ok);
         record(ctx + "." + i, ok);
       });
       add(card, line, why);
@@ -984,6 +998,7 @@
       fb.innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Not quite:</b> <i>" + it.t + "</i> belongs in <b>" + esc(b.groups[it.g]) + "</b>. ") + (it.why || ""));
       fb.classList.remove("pop"); void fb.offsetWidth; fb.classList.add("pop");
       count(ok);
+      if (typeof hitStreak === "function") hitStreak(ok);
       record(ctx + "." + i, ok);
       if (--left === 0) tray.classList.add("empty");
     }
@@ -1031,27 +1046,45 @@
     return wrap;
   };
 
-  /* ---- a stepper: a rail of dots, Back / Play / Next, one step at a time (steps, installer, the conversion lab)
-     With narr(k) (the words of step k, as HTML), the tutorial speaks: each step the reader moves to with Play, Next,
-     Back or a dot is read aloud by the page's voice (tools.js, window.ForlabVoice), and Play waits for the sentence
-     to end before it moves on. A tutorial that plays by itself when it comes into view stays silent until the
-     reader uses it. The voice button picks the male voice, the female voice or no voice, for every tutorial. */
-  var TV_KEY = "forlab:tutor-voice", VG_KEY = "forlab:voice"; /* VG_KEY: "female", or the male voice (the default) */
-  function tvOn() { try { return localStorage.getItem(TV_KEY) !== "off"; } catch (e) { return true; } }
-  function tvGender() { try { return localStorage.getItem(VG_KEY) === "female" ? "female" : "male"; } catch (e) { return "male"; } }
+  /* ---- a stepper: a rail of dots, Back / Play / Next, one step at a time (steps, installer, conversion & flowchart labs)
+     Default voice is Male, auto-playing cleanly as it enters view (with early prefetch for zero Step-1 delay and a crisp
+     520ms breath between steps). Clicking the voice button switches Male ↔ Female directly; a separate small icon-only
+     button mutes / unmutes the voice. Preferences travel across .forlab.me via forlab_voice cookie. */
+  var TV_KEY = "forlab:tutor-voice", VG_KEY = "forlab:voice";
+  function tvOn() {
+    if (window.ForlabCookies && window.ForlabCookies.getVoice) return !window.ForlabCookies.getVoice().muted;
+    try { return localStorage.getItem(TV_KEY) !== "off"; } catch (e) { return true; }
+  }
+  function tvGender() {
+    if (window.ForlabCookies && window.ForlabCookies.getVoice) return window.ForlabCookies.getVoice().gender;
+    try { return localStorage.getItem(VG_KEY) === "female" ? "female" : "male"; } catch (e) { return "male"; }
+  }
   function tvSet(on, gender) {
-    try {
-      if (on) localStorage.removeItem(TV_KEY); else localStorage.setItem(TV_KEY, "off");
-      localStorage.setItem(VG_KEY, gender);
-    } catch (e) { /* not kept on this device */ }
+    if (window.ForlabCookies && window.ForlabCookies.setVoice) {
+      window.ForlabCookies.setVoice({ muted: !on, gender: gender });
+    } else {
+      try {
+        if (on) localStorage.removeItem(TV_KEY); else localStorage.setItem(TV_KEY, "off");
+        localStorage.setItem(VG_KEY, gender);
+      } catch (e) { /* not kept on this device */ }
+    }
     window.dispatchEvent(new CustomEvent("forlab:voicepref"));
   }
-  function tvLabel(b) {
+  function tvLabel(vb, mb) {
     var on = tvOn(), g = tvGender();
-    b.innerHTML = svg("sound") + "<span>" + (on ? (g === "female" ? "Female voice" : "Male voice") : "Voice off") + "</span>";
-    b.classList.toggle("off", !on);
-    b.setAttribute("aria-label", on ? "Voice: " + g + ". Change the voice" : "Voice: off. Turn the voice on");
-    b.title = "Voice: male, female or off";
+    if (vb) {
+      vb.innerHTML = svg("sound") + "<span>" + (g === "female" ? "Female voice" : "Male voice") + "</span>";
+      vb.classList.toggle("off", !on);
+      vb.setAttribute("aria-label", "Voice: " + g + ". Switch to " + (g === "female" ? "male" : "female") + " voice");
+      vb.title = "Switch to " + (g === "female" ? "male" : "female") + " voice";
+    }
+    if (mb) {
+      mb.innerHTML = svg(on ? "sound" : "mute");
+      mb.classList.toggle("muted", !on);
+      mb.setAttribute("aria-pressed", String(!on));
+      mb.setAttribute("aria-label", on ? "Mute voice" : "Unmute voice");
+      mb.title = on ? "Mute voice" : "Unmute voice";
+    }
   }
   function stepper(n, show, ms, narr) {
     var k = -1, run = 0, playing = false, used = false, speaking = false, voiced = false, waitTap = null, io = null;
@@ -1073,36 +1106,52 @@
       used = true;
       start(true);
     });
-    var vb = null;
+    var vb = null, mb = null;
     if (narr) {
       vb = button("btn sm ghost st-voice", "");
-      tvLabel(vb);
+      mb = button("btn sm ghost st-mute", "");
+      tvLabel(vb, mb);
       vb.addEventListener("click", function () {
-        /* male → female → off → male */
-        var on = tvOn(), g = tvGender();
-        if (on && g === "male") tvSet(true, "female");
-        else if (on) { tvSet(false, g); if (speaking && window.ForlabVoice) window.ForlabVoice.stop(); }
-        else tvSet(true, "male");
+        /* Direct Male ↔ Female switch; if currently speaking/playing unmuted, switch immediately on this step */
+        var on = tvOn(), nextG = tvGender() === "male" ? "female" : "male";
+        tvSet(on, nextG);
+        if (on && window.ForlabVoice && window.ForlabVoice.warm && k >= 0) {
+          if (k + 1 < n) window.ForlabVoice.warm(narr(k + 1));
+        }
+        if (on && playing && voiced && k >= 0) {
+          used = true;
+          start(true);
+        }
       });
-      window.addEventListener("forlab:voicepref", function () { tvLabel(vb); });
+      mb.addEventListener("click", function () {
+        var nextOn = !tvOn();
+        tvSet(nextOn, tvGender());
+        if (!nextOn) {
+          if (speaking && window.ForlabVoice) window.ForlabVoice.stop();
+          drop();
+        } else if (playing && k >= 0) {
+          used = true;
+          start(true);
+        }
+      });
+      window.addEventListener("forlab:voicepref", function () { tvLabel(vb, mb); });
     }
     /* Playing by itself as it comes into view (play("auto")). Browsers let a page make sound only after the reader
-       has tapped, clicked or pressed a key on it. Once they have, the tutorial speaks at once; before that it plays
-       silently, its voice button says "Tap to hear", and the reader's first tap anywhere starts the voice from the
-       step it has reached. It never talks over another voice that is already speaking. */
+       has tapped, clicked or pressed a key on it. Once they have, the tutorial speaks at once with zero lag; before
+       that it plays silently and starts speaking immediately on the first interaction. */
     function canSpeak() { var v = window.ForlabVoice; return !!(narr && v && tvOn() && v.ready && v.ready() && !(v.busy && v.busy())); }
     function hint(on) {
       if (!vb) return;
       vb.classList.toggle("tap", on);
-      if (on) vb.innerHTML = svg("sound") + "<span>Tap to hear</span>"; else tvLabel(vb);
+      if (on) vb.innerHTML = svg("sound") + "<span>Tap to hear</span>"; else tvLabel(vb, mb);
     }
     function drop() { if (waitTap) { window.removeEventListener("forlab:audio-ready", waitTap); waitTap = null; hint(false); } }
     function auto() {
       if (playing) return;
+      warmFirst();
       if (canSpeak()) { used = true; start(true); return; }
       start(false);
       var v0 = window.ForlabVoice;
-      /* no voice wanted, or sound is allowed but another voice is speaking: it just plays, silently */
       if (!narr || !tvOn() || (v0 && v0.ready && v0.ready())) return;
       var my = run;
       hint(true);
@@ -1115,15 +1164,15 @@
       };
       window.addEventListener("forlab:audio-ready", waitTap);
     }
-    /* a tutorial that is speaking stops when it is scrolled out of view */
+    /* a tutorial that is speaking stops cleanly when scrolled out of view */
     function watch() {
       if (io || !window.IntersectionObserver) return;
-      var box = nav.closest ? nav.closest(".cl, .steps, .installer") || nav.parentNode : nav.parentNode;
+      var box = nav.closest ? nav.closest(".cl, .steps, .installer, .fc-sim, .ps-lab") || nav.parentNode : nav.parentNode;
       if (!box) return;
       io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting && playing && voiced) stop(); }); });
       io.observe(box);
     }
-    /* prefetch Step 0 (and Step 1) as soon as the tutorial nears view or the reader hovers Play, eliminating delay before step 1 */
+    /* prefetch Step 0 & Step 1 well before the block enters view so Step 1 starts instantly with zero delay */
     var warmed0 = false;
     function warmFirst() {
       if (warmed0 || !narr || !tvOn() || !window.ForlabVoice || !window.ForlabVoice.warm) return;
@@ -1136,7 +1185,7 @@
     if ("IntersectionObserver" in window) {
       var preIo = new IntersectionObserver(function (es) {
         es.forEach(function (e) { if (e.isIntersecting) { preIo.disconnect(); warmFirst(); } });
-      }, { rootMargin: "200px 0px" });
+      }, { rootMargin: "350px 0px" });
       preIo.observe(nav);
     }
     /* say step i; resolves true once said, false if cut short (another voice started, or Pause), null if not said */
@@ -1144,7 +1193,6 @@
       if (!voice || !used || !narr || !window.ForlabVoice || !tvOn()) return Promise.resolve(null);
       speaking = true;
       var p = window.ForlabVoice.say(narr(i)).then(function (r) { speaking = false; return r; }, function () { speaking = false; return null; });
-      /* prefetch the next two steps in the background after AudioContext is unlocked so transitions have zero lag */
       if (window.ForlabVoice.warm) {
         if (i + 1 < n) window.ForlabVoice.warm(narr(i + 1));
         if (i + 2 < n) window.ForlabVoice.warm(narr(i + 2));
@@ -1158,7 +1206,7 @@
       play.textContent = "▶ Play";
       if (speaking && window.ForlabVoice) window.ForlabVoice.stop();
     }
-    /* play from the step shown (from the first if at the end): each step stays until it has been said, or for ms */
+    /* play from the step shown (from the first if at the end): crisp 520ms beat between spoken instructions */
     function start(voice) {
       var my = ++run;
       playing = true;
@@ -1175,7 +1223,7 @@
             if (my !== run) return;
             if (k >= n - 1) { stop(); return; }
             hold(go(k + 1, voice));
-          }, r === true ? 500 : Math.max(0, (ms || 2800) - (Date.now() - t0)));
+          }, r === true ? 520 : Math.max(0, (ms || 2600) - (Date.now() - t0)));
         });
       })(said);
     }
@@ -1189,7 +1237,7 @@
       show(k, dir);
       return say(k, voice);
     }
-    add(nav, back, play, next, vb);
+    add(nav, back, play, next, vb, mb);
     /* play(true): as if the reader pressed Play (spoken); play("auto"): plays by itself as it comes into view (spoken
        once the page may make sound); play(false): plays silently */
     return { rail: rail, nav: nav, go: function (i) { return go(i, false); }, stop: stop,
@@ -1212,6 +1260,8 @@
     }, b.ms, function (k) { var it = b.steps[k]; return "Step " + (k + 1) + ". " + it.title + ". " + (it.html || ""); });
     add(w, s.rail, stage, s.nav);
     s.go(0);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce) s.play("auto"); };
     return w;
   };
 
@@ -1514,6 +1564,8 @@
     }, b.ms || 3200, function (k) { var st = b.steps[k]; return "Step " + (k + 1) + ". " + st.title + ". " + (st.say || ""); });
     add(w, s.rail, win, say, s.nav);
     s.go(0);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce) s.play("auto"); };
     return w;
   };
   /* ------------------------------------------------------------------ one byte, lit up
@@ -2191,12 +2243,12 @@
     bExp.setAttribute("aria-pressed", "true"); bQuiz.setAttribute("aria-pressed", "false");
     add(bar, bExp, bQuiz);
 
-    var btns = [], quizOn = false, order = [], qPos = 0, score = 0;
+    var btns = [], quizOn = false, order = [], qPos = 0, score = 0, streak = 0, locked = false;
 
     function pick(idx) {
       var it = items[idx]; if (!it) return;
       btns.forEach(function (bt, j) {
-        bt.classList.remove("q-ok", "q-bad");
+        bt.classList.remove("q-ok", "q-bad", "q-revealed");
         bt.classList.toggle("on", j === idx);
         bt.setAttribute("aria-pressed", String(j === idx));
       });
@@ -2211,41 +2263,51 @@
     }
 
     function showQuestion() {
+      locked = false;
       bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
       btns.forEach(function (bt) { bt.classList.remove("on", "q-bad"); bt.setAttribute("aria-pressed", "false"); });
       if (qPos >= order.length) {
         spot.innerHTML =
+          "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'><circle class='fs-sh fs-anim-pulse' cx='60' cy='34' r='22'/><path class='fs-sh fs-ln' d='M50 34l7 7 14-15'/></svg></div>" +
           "<div class='fc-spot-body'>" +
-            "<div class='fc-spot-top'><h5>🎉 All " + items.length + " symbols matched!</h5><span class='fc-shape-pill'>" + score + " / " + items.length + "</span></div>" +
-            "<p class='fc-spot-def'>You matched every standard ISO 5807 symbol. Switch back to <b>Explore symbols</b> or play another round.</p>" +
+            "<div class='fc-spot-top'><h5>All " + items.length + " symbols matched!</h5><span class='fc-shape-pill'>" + score + " / " + items.length + "</span></div>" +
+            "<p class='fc-spot-def'>You recognized every ISO 5807 symbol by shape alone. Switch back to <b>Explore symbols</b> or play another shuffled round.</p>" +
             "<p class='fc-spot-ex'><button class='btn sm' type='button' id='fcAgain'>Play again</button></p>" +
           "</div>";
         var ag = spot.querySelector("#fcAgain");
         if (ag) ag.addEventListener("click", startQuiz);
+        if (window.ForlabCelebrate) window.ForlabCelebrate();
         return;
       }
       var it = items[order[qPos]];
       spot.innerHTML =
-        "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg></div>" +
+        "<div class='fc-spot-art fc-mystery' aria-hidden='true'><span>?</span></div>" +
         "<div class='fc-spot-body'>" +
-          "<div class='fc-spot-top'><h5>Symbol " + (qPos + 1) + " of " + items.length + "</h5><span class='fc-shape-pill'>Tap its tile above</span></div>" +
+          "<div class='fc-spot-top'><h5>Which shape does this job?</h5><span class='fc-shape-pill'>" + (qPos + 1) + " of " + items.length + "</span>" +
+            (streak >= 2 ? "<span class='fc-streak-pill'>🔥 " + streak + " streak</span>" : "") + "</div>" +
           "<p class='fc-spot-def'>" + notes(it.def || "") + "</p>" +
-          "<p class='fc-spot-ex' id='fcQHint'><small>Clue</small> Shape: <i>" + esc(it.shape || "") + "</i></p>" +
+          (it.ex ? "<p class='fc-spot-ex'><small>Example</small> " + notes(it.ex) + "</p>" : "") +
+          "<p class='fc-spot-ex' id='fcQHint'><button type='button' class='fc-hint-btn' id='fcHintBtn'>Need a hint?</button></p>" +
         "</div>";
+      var hb = spot.querySelector("#fcHintBtn");
+      if (hb) hb.addEventListener("click", function () {
+        var hEl = spot.querySelector("#fcQHint");
+        if (hEl) hEl.innerHTML = "<small>Hint</small> Symbol name: <b>" + esc(it.name) + "</b>";
+      });
       spot.classList.remove("fc-pop"); void spot.offsetWidth; spot.classList.add("fc-pop");
     }
 
     function startQuiz() {
-      quizOn = true; score = 0; qPos = 0;
+      quizOn = true; score = 0; qPos = 0; streak = 0; locked = false;
       order = items.map(function (_, i) { return i; }).sort(function () { return Math.random() - .5; });
       bExp.setAttribute("aria-pressed", "false"); bQuiz.setAttribute("aria-pressed", "true");
       grid.classList.add("quiz-mode");
-      btns.forEach(function (bt) { bt.classList.remove("q-ok", "q-bad", "on"); });
+      btns.forEach(function (bt) { bt.classList.remove("q-ok", "q-bad", "q-revealed", "on"); });
       showQuestion();
     }
 
     function stopQuiz() {
-      quizOn = false;
+      quizOn = false; locked = false;
       bExp.setAttribute("aria-pressed", "true"); bQuiz.setAttribute("aria-pressed", "false");
       bQuiz.textContent = "⚡ Flash quiz (0 / " + items.length + ")";
       grid.classList.remove("quiz-mode");
@@ -2259,19 +2321,34 @@
       var btn = button("fc-stile", "<svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg><b>" + esc(it.name) + "</b>" + (it.short ? "<span>" + esc(it.short) + "</span>" : ""));
       btn.style.setProperty("--i", i);
       btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", it.name);
       btn.addEventListener("click", function () {
         if (!quizOn) { pick(i); return; }
-        if (qPos >= order.length) return;
+        if (locked || qPos >= order.length || btn.classList.contains("q-ok")) return;
         if (i === order[qPos]) {
-          score++;
-          btn.classList.add("q-ok");
-          qPos++;
+          locked = true;
+          score++; streak++;
+          btn.classList.add("q-ok", "q-revealed");
           bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
-          setTimeout(showQuestion, reduce ? 80 : 420);
+          /* briefly reveal the matched symbol animation and shape name before moving on */
+          spot.innerHTML =
+            "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg></div>" +
+            "<div class='fc-spot-body'>" +
+              "<div class='fc-spot-top'><h5>✓ " + esc(it.name) + "</h5>" + (it.shape ? "<span class='fc-shape-pill'>" + esc(it.shape) + "</span>" : "") + "</div>" +
+              "<p class='fc-spot-def'>" + notes(it.def || "") + "</p>" +
+            "</div>";
+          qPos++;
+          setTimeout(showQuestion, reduce ? 120 : 760);
         } else {
+          streak = 0;
           btn.classList.remove("q-bad"); void btn.offsetWidth; btn.classList.add("q-bad");
           var hint = spot.querySelector("#fcQHint");
-          if (hint) hint.innerHTML = "<small>Try again</small> That tile is <b>" + esc(it.name) + "</b> (" + esc(it.shape) + "). Look for <i>" + esc(items[order[qPos]].shape) + "</i>.";
+          if (hint) hint.innerHTML = "<small>Not quite</small> Look closely at the job above and pick a different shape, or <button type='button' class='fc-hint-btn' id='fcHintBtn2'>reveal symbol name</button>.";
+          var hb2 = spot.querySelector("#fcHintBtn2");
+          if (hb2) hb2.addEventListener("click", function () {
+            var cur = items[order[qPos]];
+            if (hint && cur) hint.innerHTML = "<small>Hint</small> Symbol name: <b>" + esc(cur.name) + "</b>";
+          });
         }
       });
       btns.push(btn); add(grid, btn);
@@ -2629,7 +2706,8 @@
     w.setAttribute("role", "group"); w.setAttribute("aria-label", "Pseudocode execution tracer");
     say.setAttribute("aria-live", "polite");
 
-    var pBtns = [], player = null, steps = [], curMarks = presets[0].marks.slice();
+    var pBtns = [], player = null, steps = [], curMarks = presets[0].marks.slice(), predictOn = false, predBox = h("div", "ps-pred");
+    predBox.hidden = true;
     function buildSteps(marks) {
       var list = [
         { lines: [0], mark: "—", total: "—", count: "—", avg: "—", read: 0, hi: "",
@@ -2651,6 +2729,7 @@
               text: "<b>Pass 1 — INPUT mark:</b> reads the first mark, <b>" + m + "</b>.",
               say: "Pass 1, input mark: reads the first mark, " + m + "." },
             { lines: [5], mark: m, total: nextTot, count: 0, avg: "—", read: 1, hi: "total",
+              pred: { label: "total", prev: tot, add: m, ans: nextTot },
               text: "<b>total ← total + mark:</b> total becomes 0 plus " + m + " = <b>" + nextTot + "</b>.",
               say: "Total becomes total plus mark: total becomes zero plus " + m + ", which is " + nextTot + "." },
             { lines: [6], mark: m, total: nextTot, count: 1, avg: "—", read: 1, hi: "count",
@@ -2663,12 +2742,14 @@
         } else if (c < 5) {
           list.push(
             { lines: [4, 5, 6, 7], mark: m, total: nextTot, count: c, avg: "—", read: c, hi: "total",
+              pred: { label: "total", prev: tot, add: m, ans: nextTot },
               text: "<b>Pass " + c + " of 5:</b> reads mark <b>" + m + "</b>; total becomes " + tot + " + " + m + " = <b>" + nextTot + "</b>; count becomes <b>" + c + "</b> (not 5 → repeat).",
               say: "Pass " + c + " of 5: reads mark " + m + "; total becomes " + tot + " plus " + m + ", which is " + nextTot + "; count becomes " + c + ", not five yet, so repeat." }
           );
         } else {
           list.push(
             { lines: [4, 5, 6, 7], mark: m, total: nextTot, count: 5, avg: "—", read: 5, hi: "count",
+              pred: { label: "total", prev: tot, add: m, ans: nextTot },
               text: "<b>Pass 5 of 5:</b> reads mark <b>" + m + "</b>; total becomes " + tot + " + " + m + " = <b>" + nextTot + "</b>; count becomes <b>5</b> → <i>UNTIL count = 5</i> ends the loop.",
               say: "Pass 5 of 5: reads mark " + m + "; total becomes " + tot + " plus " + m + ", which is " + nextTot + "; count becomes five, so until count equals five ends the loop." }
           );
@@ -2678,6 +2759,7 @@
       var avg = Math.round((tot / 5) * 100) / 100;
       list.push(
         { lines: [8], mark: marks[4], total: tot, count: 5, avg: avg, read: 5, hi: "avg",
+          pred: { label: "average", div: tot, ans: avg },
           text: "<b>average ← total / 5:</b> average becomes " + tot + " divided by 5 = <b>" + avg + "</b>.",
           say: "Average becomes total divided by five: average becomes " + tot + " divided by five, which is " + avg + "." },
         { lines: [9], mark: marks[4], total: tot, count: 5, avg: avg, read: 5, hi: "out",
@@ -2724,7 +2806,8 @@
       var st = steps[i];
       each(codeEl.querySelectorAll(".ps-ln"), function (el) { el.classList.toggle("now", st.lines.indexOf(+el.dataset.ln) !== -1); });
       renderInputs(st);
-      var showAvg = st.avg !== "—";
+      var needPred = predictOn && st.pred && !st._solved;
+      var showAvg = st.avg !== "—" && !(needPred && st.pred.label === "average");
       var avgPct = showAvg ? Math.max(4, Math.min(96, st.avg)) : 0;
       barsWrap.innerHTML =
         "<div class='ps-bars-area'>" +
@@ -2741,10 +2824,44 @@
       var cell = function (k, name, val) {
         return "<div class='ps-v" + (st.hi === k ? " hit" : "") + "'><span>" + name + "</span><b>" + val + "</b></div>";
       };
-      varsWrap.innerHTML = cell("mark", "mark", st.mark) + cell("total", "total", st.total) + cell("count", "count", st.count) + cell("avg", "average", st.avg);
+      var dispTotal = needPred && st.pred.label === "total" ? "?" : st.total;
+      var dispAvg = needPred && st.pred.label === "average" ? "?" : st.avg;
+      varsWrap.innerHTML = cell("mark", "mark", st.mark) + cell("total", "total", dispTotal) + cell("count", "count", st.count) + cell("avg", "average", dispAvg);
       outWrap.className = "ps-out" + (st.hi === "out" ? " on" : "");
       outWrap.innerHTML = "<span>Output</span><b>" + (st.hi === "out" ? st.avg : "—") + "</b>";
-      say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+      say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + (needPred ? "<b>Predict the value!</b> Choose the right result above to unlock this step." : st.text) + "</span>";
+
+      if (needPred) {
+        if (player) player.stop();
+        var pr = st.pred, ans = pr.ans;
+        var choices = [ans, ans + (pr.label === "average" ? 4 : 10), Math.max(0, ans - (pr.label === "average" ? 5 : 15))];
+        choices = choices.filter(function (v, idx, a) { return a.indexOf(v) === idx; });
+        while (choices.length < 3) choices.push(ans + choices.length * 7);
+        choices = shuffle(choices);
+        var qTxt = pr.label === "average"
+          ? "<b>average ← " + pr.div + " / 5</b> — what is <i>average</i>?"
+          : "<b>total ← " + pr.prev + " + " + pr.add + "</b> — what is the new <i>total</i>?";
+        predBox.innerHTML = "<span class='ps-pq'>" + qTxt + "</span><div class='ps-popts'>" +
+          choices.map(function (v) { return "<button type='button' class='fc-pchip' data-val='" + v + "'>" + v + "</button>"; }).join("") + "</div>";
+        predBox.hidden = false;
+        each(predBox.querySelectorAll("button"), function (bt) {
+          bt.addEventListener("click", function () {
+            var ok = Number(bt.dataset.val) === ans;
+            if (ok) {
+              st._solved = true;
+              if (typeof hitStreak === "function") hitStreak(true);
+              predBox.hidden = true;
+              show(i);
+            } else {
+              bt.disabled = true;
+              bt.classList.add("nope");
+              if (typeof hitStreak === "function") hitStreak(false);
+            }
+          });
+        });
+      } else {
+        predBox.hidden = true;
+      }
     }
 
     function runMarks(marks, autoPlay) {
@@ -2777,10 +2894,20 @@
       for (var k = 0; k < 5; k++) arr.push(45 + Math.floor(Math.random() * 11) * 5);
       runMarks(arr, true);
     });
-    add(top, rnd);
+    var predBtn = button("fc-pchip ps-pred-tog", "🧠 Predict mode");
+    predBtn.setAttribute("aria-pressed", "false");
+    predBtn.addEventListener("click", function () {
+      predictOn = !predictOn;
+      predBtn.setAttribute("aria-pressed", String(predictOn));
+      steps.forEach(function (s) { s._solved = false; });
+      if (player) player.stop();
+      predBox.hidden = true;
+      runMarks(curMarks, false);
+    });
+    add(top, rnd, predBtn);
 
     add(grid, codeEl, side);
-    add(w, top, grid, say, ctl);
+    add(w, top, grid, predBox, say, ctl);
     loadPreset(0, false);
     w.dataset.inview = "play";
     w._play = function () { if (!reduce && player) player.play("auto"); };
@@ -3062,6 +3189,7 @@
     var bar = h("header", "bar");
     bar.innerHTML = "<div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
       "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>English for Computing</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<button class='bar-btn' id='recallBtn' type='button' aria-label='Active recall mode' aria-pressed='false' title='Active recall: blur key terms and tap to reveal'>" + svg("eye") + "<span class='hide-s'>Recall</span></button>" +
       "<button class='bar-btn' id='findBtn' type='button' aria-label='Find' aria-expanded='false' aria-controls='findBox' title='Find in this lecture ( / )'>" + svg("search") + "<span class='hide-s'>Find</span></button>" +
       "<button class='bar-btn' id='menuBtn' type='button' aria-expanded='false' aria-controls='side'>" + svg("menu") + "Contents</button>" +
       "<a class='bar-btn hide-s' href='../'>All lectures</a></div><div class='bar-progress'><span id='prog'></span></div>";
@@ -3094,6 +3222,8 @@
     add(tools, sw);
     var sw2 = h("label", "switch", "<input type='checkbox' id='notesSw' checked><span class='tr'></span><span><b>Study notes</b>Highlight words that carry a note.</span>");
     add(tools, sw2);
+    var sw3 = h("label", "switch", "<input type='checkbox' id='recallSw'><span class='tr'></span><span><b>Active recall mode</b>Blur key terms across the lecture; tap any blurred pill to test your memory.</span>");
+    add(tools, sw3);
     add(side, tools);
     var panel = h("div", "prog-panel",
       "<h2>Your progress</h2><div class='pbar' aria-hidden='true'><span id='pBar'></span></div>" +
@@ -3112,8 +3242,9 @@
     add(hero, facts);
     var cta = h("div", "cta");
     var start = h("a", "btn", "Start the lecture"); start.href = "#s1"; start.id = "startBtn";
+    var deckBtn = button("btn ghost", svg("deck") + "Flashcards"); deckBtn.id = "deckBtn";
     var toQuiz = h("a", "btn ghost", "Go to the quiz"); toQuiz.href = "#quiz";
-    add(cta, start, toQuiz);
+    add(cta, start, deckBtn, toQuiz);
     add(hero, cta);
 
     var out = h("div", "outcomes rv");
@@ -3963,6 +4094,7 @@
             if (order[xi] === q.answer) x.classList.add("correct"); else if (x !== btn) x.classList.add("dim");
           });
           if (ok) score++; else { btn.classList.add("wrong"); missed.push({ q: q }); }
+          if (typeof hitStreak === "function") hitStreak(ok);
           pips[idx].classList.remove("now");
           pips[idx].classList.add(ok ? "ok" : "no");
           var fb = h("div", "qfb" + (ok ? "" : " no"), "<b>" + (ok ? "Correct." : "Not quite.") + "</b> " + q.why);
@@ -3985,6 +4117,7 @@
       var slot = box.querySelector("#qslot");
       slot.innerHTML = "";
       var pct = score / Q.length;
+      if (pct >= PASS && typeof burstConfetti === "function") burstConfetti();
       var C = 2 * Math.PI * 56;
       var msg = pct === 1 ? ["Full marks.", "Every answer was correct."]
         : pct >= 0.8 ? ["Well done.", "You know this lecture well. Check the points below before you move on."]
@@ -4588,6 +4721,226 @@
     }, 450);
   }
 
+  /* ------------------------------------------------------------------ viral study studio (all lectures)
+     Engine-wide interactive layer built 100% from each lecture's official content (zero invented facts):
+       1. Active Recall ("Blur & Tap") mode  blur bold key terms across the lecture; tap any pill to snap-reveal
+       2. Speed Flashcards 3D Flip Studio    spaced-repetition 3D deck extracted from this lecture's tables, reveals, cards & quiz
+       3. Live Practice Streak & Celebration combo badge on consecutive right answers + lightweight confetti burst */
+
+  var streakCount = 0, streakEl = null, streakTimer = null;
+  function hitStreak(ok) {
+    if (!ok) { streakCount = 0; return; }
+    streakCount++;
+    if (streakCount < 2) return;
+    if (!streakEl) {
+      streakEl = h("div", "fl-streak");
+      streakEl.setAttribute("role", "status");
+      streakEl.setAttribute("aria-live", "polite");
+      document.body.appendChild(streakEl);
+    }
+    var icon = streakCount >= 5 ? "🔥" : "⚡";
+    streakEl.innerHTML = "<span class='fl-sk-ic'>" + icon + "</span><b>" + streakCount + " in a row</b>";
+    streakEl.classList.remove("show");
+    void streakEl.offsetWidth;
+    streakEl.classList.add("show");
+    clearTimeout(streakTimer);
+    streakTimer = setTimeout(function () { if (streakEl) streakEl.classList.remove("show"); }, 2200);
+  }
+
+  function burstConfetti() {
+    if (reduce) return;
+    var host = h("div", "fl-burst");
+    host.setAttribute("aria-hidden", "true");
+    var palette = ["var(--accent,#0038d1)", "#ff4f1f", "#1a7f5a", "#e5a910", "#ffb4c8"];
+    for (var i = 0; i < 22; i++) {
+      var p = document.createElement("i");
+      var ang = (Math.PI * 2 * i) / 22 + (Math.random() - .5) * .3;
+      var dist = 75 + Math.random() * 115;
+      p.style.setProperty("--dx", Math.round(Math.cos(ang) * dist) + "px");
+      p.style.setProperty("--dy", Math.round(Math.sin(ang) * dist - 40) + "px");
+      p.style.setProperty("--rot", Math.round((Math.random() - .5) * 420) + "deg");
+      p.style.background = palette[i % palette.length];
+      p.style.animationDelay = Math.round(Math.random() * 90) + "ms";
+      host.appendChild(p);
+    }
+    document.body.appendChild(host);
+    setTimeout(function () { if (host.parentNode) host.parentNode.removeChild(host); }, 1150);
+  }
+  window.ForlabCelebrate = burstConfetti;
+
+  /* ---- 1. Active Recall ("Blur & Tap") Mode */
+  function toggleRecall(on) {
+    document.body.classList.toggle("recall-mode", on);
+    var rb = document.getElementById("recallBtn");
+    if (rb) { rb.setAttribute("aria-pressed", String(on)); rb.classList.toggle("on", on); }
+    var sw = document.getElementById("recallSw");
+    if (sw) sw.checked = on;
+    if (!on) {
+      each(document.querySelectorAll(".rc-open"), function (x) { x.classList.remove("rc-open"); });
+    }
+  }
+  function wireRecall() {
+    var mainEl = document.getElementById("main");
+    if (!mainEl) return;
+    mainEl.addEventListener("click", function (e) {
+      if (!document.body.classList.contains("recall-mode")) return;
+      var term = e.target.closest && e.target.closest(".scene b, .scene .mono, .scene code");
+      if (!term || term.closest("button, a, .sec-end, .fc-sym, .fc-sim, .ps-lab, .tea-lab, .pick-item, .surgery, .sorter")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      term.classList.toggle("rc-open");
+    }, true);
+  }
+
+  /* ---- 2. Speed Flashcards 3D Flip Deck Studio (built strictly from official lecture content) */
+  function stripHtml(s) {
+    var d = document.createElement("div");
+    d.innerHTML = String(s || "");
+    return (d.textContent || "").replace(/\s+/g, " ").trim();
+  }
+  function buildDeckCards() {
+    var cards = [], seen = {};
+    function pushCard(front, back, tag) {
+      var fk = stripHtml(front).toLowerCase(), bk = stripHtml(back).toLowerCase();
+      if (!fk || !bk || fk.length > 180 || bk.length > 360 || seen[fk]) return;
+      seen[fk] = true;
+      cards.push({ front: front, back: back, tag: tag || "Concept" });
+    }
+    (L.scenes || []).forEach(function (sc) {
+      (sc.blocks || []).forEach(function (b) {
+        if (b.t === "glossary" && Array.isArray(b.items)) {
+          b.items.forEach(function (it) { if (it.term && it.def) pushCard(esc(it.term), it.def, "Term"); });
+        } else if (b.t === "symbols" && Array.isArray(b.items)) {
+          b.items.forEach(function (it) {
+            if (it.name && it.def) pushCard(esc(it.name) + (it.shape ? "<small>" + esc(it.shape) + "</small>" : ""), it.def + (it.ex ? "<br><small>" + it.ex + "</small>" : ""), "Symbol");
+          });
+        } else if (b.t === "table" && Array.isArray(b.rows) && b.head && b.head.length >= 2 && b.head.length <= 3) {
+          b.rows.forEach(function (r) {
+            if (r[0] && r[1] && stripHtml(r[0]).length <= 55) pushCard(r[0], r[1] + (r[2] ? "<br><small>" + r[2] + "</small>" : ""), sc.nav || "Table");
+          });
+        } else if (b.t === "cards" && Array.isArray(b.items)) {
+          b.items.forEach(function (it) { if (it.title && it.html && stripHtml(it.html).length >= 16) pushCard(it.title, it.html, sc.nav || "Key idea"); });
+        } else if (b.t === "reveal" && Array.isArray(b.items)) {
+          b.items.forEach(function (it) { if (it.q && it.a) pushCard(it.q, it.a, "Check"); });
+        }
+      });
+    });
+    if (cards.length < 8 && Array.isArray(L.quiz)) {
+      L.quiz.forEach(function (q) {
+        if (q.q && Array.isArray(q.options) && q.options[q.answer]) {
+          pushCard(q.q, "<b>" + q.options[q.answer] + "</b>" + (q.why ? "<br><small>" + q.why + "</small>" : ""), "Quiz prep");
+        }
+      });
+    }
+    return cards.slice(0, 18);
+  }
+
+  function openFlashcards() {
+    var all = buildDeckCards();
+    if (!all.length) return;
+    var old = document.getElementById("flDeckPop");
+    if (old) old.remove();
+
+    var queue = shuffle(all.slice()), mastered = 0, flipped = false;
+    var pop = h("div", "fc-deck-pop");
+    pop.id = "flDeckPop";
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-modal", "true");
+    pop.setAttribute("aria-label", "Speed Flashcards for Lecture " + L.code);
+
+    var modal = h("div", "fc-deck-card");
+    modal.innerHTML =
+      "<div class='fc-dk-head'>" +
+        "<div><span class='fc-dk-k'>Speed Flashcards · Lecture " + esc(L.code) + "</span><h3>" + esc(L.short) + "</h3></div>" +
+        "<button type='button' class='fc-dk-x' aria-label='Close flashcards'>×</button>" +
+      "</div>" +
+      "<div class='fc-dk-prog'><div class='fc-dk-bar'><i id='dkBar'></i></div><span id='dkStat'>0 / " + all.length + " mastered</span></div>" +
+      "<div class='fc-dk-stage' id='dkStage'></div>" +
+      "<div class='fc-dk-foot' id='dkFoot'>" +
+        "<button type='button' class='btn sm ghost' id='dkAgain'>← Review again</button>" +
+        "<button type='button' class='btn sm ghost' id='dkFlip'>Flip card <kbd>Space</kbd></button>" +
+        "<button type='button' class='btn sm' id='dkGot'>Got it →</button>" +
+      "</div>";
+    add(pop, modal);
+    document.body.appendChild(pop);
+    requestAnimationFrame(function () { pop.classList.add("on"); });
+
+    var stage = modal.querySelector("#dkStage"), bar = modal.querySelector("#dkBar"), stat = modal.querySelector("#dkStat");
+    var bAgain = modal.querySelector("#dkAgain"), bFlip = modal.querySelector("#dkFlip"), bGot = modal.querySelector("#dkGot"), bClose = modal.querySelector(".fc-dk-x");
+
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      pop.classList.remove("on");
+      setTimeout(function () { if (pop.parentNode) pop.parentNode.removeChild(pop); }, reduce ? 0 : 180);
+    }
+
+    function renderCard() {
+      flipped = false;
+      var pct = Math.round((mastered / all.length) * 100);
+      bar.style.width = pct + "%";
+      stat.textContent = mastered + " / " + all.length + " mastered";
+      if (!queue.length) {
+        stage.innerHTML =
+          "<div class='fc-dk-done'>" +
+            "<span class='fc-dk-trophy'>★</span>" +
+            "<h4>All " + all.length + " cards mastered!</h4>" +
+            "<p>You locked in every key idea from Lecture " + esc(L.code) + ".</p>" +
+            "<button type='button' class='btn sm' id='dkRestart'>Practice again</button>" +
+          "</div>";
+        modal.querySelector("#dkFoot").hidden = true;
+        burstConfetti();
+        var rs = stage.querySelector("#dkRestart");
+        if (rs) rs.addEventListener("click", function () {
+          queue = shuffle(all.slice()); mastered = 0;
+          modal.querySelector("#dkFoot").hidden = false;
+          renderCard();
+        });
+        return;
+      }
+      var c = queue[0];
+      stage.innerHTML =
+        "<button type='button' class='fc-3d' id='dk3d' aria-label='Flip flashcard'>" +
+          "<span class='fc-3d-in'>" +
+            "<span class='fc-3d-face fc-3d-front'><em class='fc-dk-tag'>" + esc(c.tag) + "</em><div class='fc-dk-txt'>" + notes(c.front) + "</div><span class='fc-dk-hint'>Tap or press Space to flip</span></span>" +
+            "<span class='fc-3d-face fc-3d-back'><em class='fc-dk-tag'>Answer</em><div class='fc-dk-txt'>" + notes(c.back) + "</div><span class='fc-dk-hint'>Did you remember it?</span></span>" +
+          "</span>" +
+        "</button>";
+      var cardBtn = stage.querySelector("#dk3d");
+      cardBtn.addEventListener("click", flipCard);
+      bAgain.disabled = false; bGot.disabled = false; bFlip.disabled = false;
+    }
+
+    function flipCard() {
+      var cardBtn = stage.querySelector("#dk3d");
+      if (!cardBtn) return;
+      flipped = !flipped;
+      cardBtn.classList.toggle("flipped", flipped);
+    }
+
+    function act(known) {
+      if (!queue.length) return;
+      var cur = queue.shift();
+      if (known) { mastered++; hitStreak(true); }
+      else { queue.splice(Math.min(2, queue.length), 0, cur); hitStreak(false); }
+      renderCard();
+    }
+
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+      else if (e.key === " " || e.key === "Enter") { if (queue.length && e.target !== bClose && e.target !== bAgain && e.target !== bGot) { e.preventDefault(); flipCard(); } }
+      else if (e.key === "ArrowRight") { e.preventDefault(); act(true); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); act(false); }
+    }
+
+    bClose.addEventListener("click", close);
+    pop.addEventListener("click", function (e) { if (e.target === pop) close(); });
+    bFlip.addEventListener("click", flipCard);
+    bAgain.addEventListener("click", function () { act(false); });
+    bGot.addEventListener("click", function () { act(true); });
+    document.addEventListener("keydown", onKey);
+    renderCard();
+    bClose.focus();
+  }
   /* ------------------------------------------------------------------ progress, contents, motion */
   function countUp(el) {
     var to = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec, 10) || 0, suf = el.dataset.suffix || "";
@@ -4735,6 +5088,11 @@
     }
     instrSw.addEventListener("change", function () { prefSet("instructions", instrSw.checked); applyPrefs(); });
     notesSw.addEventListener("change", function () { prefSet("notes", notesSw.checked); applyPrefs(); });
+    var recallBtn = el("recallBtn"), recallSw = el("recallSw"), deckBtn = el("deckBtn");
+    if (recallBtn) recallBtn.addEventListener("click", function () { toggleRecall(!body.classList.contains("recall-mode")); });
+    if (recallSw) recallSw.addEventListener("change", function () { toggleRecall(recallSw.checked); });
+    if (deckBtn) deckBtn.addEventListener("click", openFlashcards);
+    wireRecall();
     applyPrefs();
     window.addEventListener("forlab:prefs", applyPrefs);
     /* progress arrived from the account, or was cleared because the user changed */

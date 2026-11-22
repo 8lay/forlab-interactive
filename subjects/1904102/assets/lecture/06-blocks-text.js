@@ -183,6 +183,7 @@
           why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Not quite.</b> ") + (it.why || ""));
           why.classList.add("show");
           count(ok);
+          if (typeof hitStreak === "function") hitStreak(ok);
           record(ctx + "." + i, ok);
         });
         add(opts, btn);
@@ -223,6 +224,7 @@
           why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Answer: " + it.answers[0] + ".</b> ") + (it.why || ""));
           why.classList.add("show");
           count(ok);
+          if (typeof hitStreak === "function") hitStreak(ok);
           record(ctx + "." + i, ok);
         } else {
           void inp.offsetWidth; inp.classList.add("wrong");

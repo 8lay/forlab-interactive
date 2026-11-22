@@ -46,12 +46,20 @@
     return { req: REQUIRED.length, reqSeen: reqSeen, pTotal: practiceTotal, pDone: pDone, pOk: pOk, passed: passed, done: reqSeen === REQUIRED.length && passed };
   }
   var onProgress = function () {};
+  function syncLastCookie() {
+    if (!window.ForlabCookies || !window.ForlabCookies.saveLast) return;
+    var sec = Math.max(0, state.last || 0);
+    var url = location.origin + location.pathname + (sec > 0 ? "#s" + (sec + 1) : "");
+    window.ForlabCookies.saveLast({ subject: "1904102", code: L.code, short: L.short || L.title, section: sec, total: L.scenes.length, url: url });
+  }
+  syncLastCookie();
   function save() {
     var st = stats();
     state.req = st.req; state.pTotal = st.pTotal; state.at = Date.now();
     store.set(KEY + ":state", state);
     var last = { code: L.code, section: state.last, at: state.at };
     store.set("forlab:efc:last", last);
+    syncLastCookie();
     /* a signed-in user's progress is also saved to their account (theme.js) */
     var account = window.ForlabAccount;
     if (account) { account.saveProgress("efc", L.code, state); account.saveProgress("efc", "last", last); }

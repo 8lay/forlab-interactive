@@ -145,6 +145,11 @@
     }
     instrSw.addEventListener("change", function () { prefSet("instructions", instrSw.checked); applyPrefs(); });
     notesSw.addEventListener("change", function () { prefSet("notes", notesSw.checked); applyPrefs(); });
+    var recallBtn = el("recallBtn"), recallSw = el("recallSw"), deckBtn = el("deckBtn");
+    if (recallBtn) recallBtn.addEventListener("click", function () { toggleRecall(!body.classList.contains("recall-mode")); });
+    if (recallSw) recallSw.addEventListener("change", function () { toggleRecall(recallSw.checked); });
+    if (deckBtn) deckBtn.addEventListener("click", openFlashcards);
+    wireRecall();
     applyPrefs();
     window.addEventListener("forlab:prefs", applyPrefs);
     /* progress arrived from the account, or was cleared because the user changed */
