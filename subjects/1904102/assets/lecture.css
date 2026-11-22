@@ -2428,3 +2428,25 @@ body.recall-mode .scene .rc-open {
   .fl-streak { right:12px; bottom:70px; }
 }
 
+/* ---------- Sidebar Level & XP Panel ---------- */
+.xp-panel {
+  margin-top:14px;
+  padding:12px 13px;
+  border:1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  border-radius:var(--r-sm);
+  background:radial-gradient(ellipse 80% 90% at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 65%), var(--surface);
+}
+.xp-p-top { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:8px; font-size:.82rem; }
+.xp-p-top b { color:var(--ink); font-weight:700; }
+.xp-p-lv {
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--accent);
+  color:var(--on-accent);
+  font:700 .7rem/1.4 var(--mono);
+  letter-spacing:.04em;
+}
+.xp-p-sk { margin-left:auto; font:700 .72rem/1 var(--mono); color:#d95d1e; }
+.xp-p-sub { display:flex; justify-content:space-between; gap:8px; margin-top:7px; font:600 .72rem/1 var(--mono); color:var(--muted); }
+
+

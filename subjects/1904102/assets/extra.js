@@ -663,6 +663,10 @@
       logRec = { attempts: tries.slice(-15), at: stamp };
       lsSet("forlab:efc:" + logKey + ":state", logRec);
       if (window.ForlabAccount && window.ForlabAccount.saveProgress) window.ForlabAccount.saveProgress("efc", logKey, logRec);
+      if (window.ForlabXP) {
+        var gain = Math.max(30, Math.round((pct / 100) * 120)) + (isBest && prev ? 40 : 0);
+        window.ForlabXP.earn("xq:" + META.code, gain, isBest && prev ? "Extra quiz · New best!" : "Extra quiz completed", { repeat: true });
+      }
 
       m.innerHTML =
         "<section class='xq-result'>" +

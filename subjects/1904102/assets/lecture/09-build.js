@@ -130,6 +130,12 @@
     var sw3 = h("label", "switch", "<input type='checkbox' id='recallSw'><span class='tr'></span><span><b>Active recall mode</b>Blur key terms across the lecture; tap any blurred pill to test your memory.</span>");
     add(tools, sw3);
     add(side, tools);
+    var xpPanel = h("div", "xp-panel",
+      "<div class='xp-p-top'><span class='xp-p-lv' id='xpLv'>LVL 1</span><b id='xpRk'>Curious Spark</b><span class='xp-p-sk' id='xpSk' hidden></span></div>" +
+      "<div class='pbar' aria-hidden='true'><span id='xpBar'></span></div>" +
+      "<div class='xp-p-sub'><span id='xpTot'>0 XP</span><span id='xpNext'>0 / 100</span></div>");
+    xpPanel.id = "xpPanel";
+    add(side, xpPanel);
     var panel = h("div", "prog-panel",
       "<h2>Your progress</h2><div class='pbar' aria-hidden='true'><span id='pBar'></span></div>" +
       "<dl><dt>Sections</dt><dd id='pSec'></dd><dt>Practice</dt><dd id='pPrac'></dd><dt>Quiz</dt><dd id='pQuiz'></dd></dl>" +

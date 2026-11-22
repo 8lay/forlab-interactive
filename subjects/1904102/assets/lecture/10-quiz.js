@@ -122,6 +122,11 @@
       var prev = quizRecord() || { best: 0, attempts: 0 };
       state.items.q = { v: { best: Math.max(prev.best, score), last: score, attempts: prev.attempts + 1, total: Q.length }, at: stamp() };
       save();
+      if (window.ForlabXP && pct >= PASS) {
+        var gotPass = window.ForlabXP.earn("quiz-pass:" + L.code, 80, "Final quiz passed!");
+        if (pct === 1) window.ForlabXP.earn("quiz-perfect:" + L.code, 40, "Perfect 100% score!");
+        else if (!gotPass) window.ForlabXP.earn("quiz-replay:" + L.code, 20, "Quiz mastery", { repeat: true });
+      }
       if (score / Q.length < PASS) add(slot, h("p", "qhint", "To complete this lecture you need " + Math.ceil(Q.length * PASS) + " or more out of " + Q.length + "."));
     }
 

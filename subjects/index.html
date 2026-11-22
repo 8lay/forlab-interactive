@@ -163,20 +163,57 @@
       content: "";
       position: absolute;
       left: 50%;
-      top: .11em;
-      width: .22em;
-      height: .125em;
-      border-radius: 999px;
+      top: .14em;
+      width: .155em;
+      height: .155em;
+      border-radius: 50%;
       background: var(--spark);
-      transform: translateX(-45%) rotate(-22deg);
-      box-shadow: 0 3px 10px rgba(255, 79, 31, .45);
-      animation: spark-bob 3.4s var(--ease) infinite;
+      transform: translateX(-50%);
+      box-shadow: 0 2px 10px rgba(255, 79, 31, .5);
+      animation: spark-bob 3.2s var(--ease) infinite;
     }
     @keyframes spark-bob {
-      0%, 100% { transform: translate(-45%, 0) rotate(-22deg) scale(1); }
-      45% { transform: translate(-36%, -.1em) rotate(-10deg) scale(1.1); }
-      70% { transform: translate(-50%, .02em) rotate(-26deg) scale(.96); }
+      0%, 100% { transform: translate(-50%, 0) scale(1); }
+      45% { transform: translate(-50%, -.09em) scale(1.08); }
+      70% { transform: translate(-50%, .01em) scale(.96); }
     }
+    /* ---- Player Level & XP Strip ---- */
+    .xp-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      padding: 15px 20px;
+      border-radius: 20px;
+      border: 1px solid var(--t-line, var(--line));
+      background: var(--t-surface, var(--surface));
+      box-shadow: var(--shadow);
+    }
+    .xp-s-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .xp-s-badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--t-accent, var(--accent, var(--blue)));
+      color: var(--t-on-accent, var(--on-accent, #ffffff));
+      font: 700 .78rem/1 var(--mono);
+      letter-spacing: .04em;
+      white-space: nowrap;
+    }
+    .xp-s-rank { font-weight: 700; font-size: .98rem; color: var(--t-text, var(--ink)); }
+    .xp-s-streak {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--spark) 12%, transparent);
+      color: var(--spark);
+      font: 700 .76rem/1.2 var(--mono);
+      white-space: nowrap;
+    }
+    .xp-s-right { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 210px; max-width: 360px; }
+    .xp-s-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--t-sunk, var(--sunk)); overflow: hidden; }
+    .xp-s-bar i { display: block; height: 100%; border-radius: inherit; background: var(--t-accent, var(--accent, var(--blue))); transition: width .5s var(--ease); }
+    .xp-s-num { font: 600 .78rem/1 var(--mono); color: var(--t-muted, var(--muted)); white-space: nowrap; }
     .intro {
       margin: 0;
       max-width: 40ch;
@@ -479,7 +516,7 @@
           <span>1 live course · 5 in the lab</span>
         </div>
         <div class="sh-top">
-          <h1>Pick a subject.<br>Start bu<span class="kin-i">ı</span>lding.</h1>
+          <h1>P<span class="kin-i">ı</span>ck a subject.<br>Start building.</h1>
           <p class="intro">Enter a world of interactive lectures with live simulations, voice walkthroughs, flashcards, and 5-round quiz games.</p>
         </div>
         <div class="sh-floor">
@@ -488,6 +525,19 @@
               <span class="kin-ch" style="--i:0">s</span><span class="kin-ch" style="--i:1">u</span><span class="kin-ch" style="--i:2">b</span><span class="kin-ch" style="--i:3">j</span><span class="kin-ch" style="--i:4">e</span><span class="kin-ch" style="--i:5">c</span><span class="kin-ch" style="--i:6">t</span><span class="kin-ch" style="--i:7">s</span>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- Live Player Level & XP Strip -->
+      <section class="xp-strip" id="xpStrip" aria-label="Your XP and level">
+        <div class="xp-s-left">
+          <span class="xp-s-badge" id="xpLvl">LVL 1</span>
+          <span class="xp-s-rank" id="xpRank">Curious Spark</span>
+          <span class="xp-s-streak" id="xpStreak" hidden></span>
+        </div>
+        <div class="xp-s-right">
+          <div class="xp-s-bar" aria-hidden="true"><i id="xpBar" style="width:0%"></i></div>
+          <span class="xp-s-num" id="xpNum">0 / 100 XP</span>
         </div>
       </section>
 
@@ -582,6 +632,25 @@
   </div>
 
   <script>
+    /* Live Player Level & XP strip */
+    (function () {
+      function paintXp() {
+        if (!window.ForlabXP) return;
+        var x = window.ForlabXP.get();
+        var lv = document.getElementById("xpLvl"), rk = document.getElementById("xpRank"),
+            sk = document.getElementById("xpStreak"), br = document.getElementById("xpBar"), nm = document.getElementById("xpNum");
+        if (lv) lv.textContent = "LVL " + x.level;
+        if (rk) rk.textContent = x.rank;
+        if (sk) { sk.hidden = !x.streak; sk.textContent = "🔥 " + x.streak + "-day streak"; }
+        if (br) br.style.width = x.pct + "%";
+        if (nm) nm.textContent = x.current + " / " + x.need + " XP · " + x.xp + " total";
+      }
+      paintXp();
+      window.addEventListener("forlab:xp", paintXp);
+      window.addEventListener("forlab:progress", paintXp);
+      window.addEventListener("pageshow", paintXp);
+    })();
+
     /* Continue where you left off (cross-subdomain cookie) */
     (function () {
       var last = window.ForlabCookies && window.ForlabCookies.getLast();

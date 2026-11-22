@@ -287,6 +287,7 @@
         var ag = spot.querySelector("#fcAgain");
         if (ag) ag.addEventListener("click", startQuiz);
         if (window.ForlabCelebrate) window.ForlabCelebrate();
+        if (window.ForlabXP) window.ForlabXP.earn("sym-all:" + L.code, 35, "All symbols mastered!");
         return;
       }
       var it = items[order[qPos]];
@@ -340,6 +341,7 @@
           score++; streak++;
           btn.classList.add("q-ok", "q-revealed");
           bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
+          if (window.ForlabXP) window.ForlabXP.earn("sym:" + L.code + ":" + (it.icon || i), 10, "Symbol matched");
           /* briefly reveal the matched symbol animation and shape name before moving on */
           spot.innerHTML =
             "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg></div>" +
@@ -860,6 +862,7 @@
             if (ok) {
               st._solved = true;
               if (typeof hitStreak === "function") hitStreak(true);
+              if (window.ForlabXP) window.ForlabXP.earn("pred:" + L.code + ":" + i, 15, "Predicted right");
               predBox.hidden = true;
               show(i);
             } else {

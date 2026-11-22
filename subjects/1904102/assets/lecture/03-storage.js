@@ -65,5 +65,9 @@
     if (account) { account.saveProgress("efc", L.code, state); account.saveProgress("efc", "last", last); }
     onProgress(st);
   }
-  function record(id, ok) { state.items["p:" + id] = { v: ok ? 1 : 0, at: stamp() }; save(); }
+  function record(id, ok) {
+    state.items["p:" + id] = { v: ok ? 1 : 0, at: stamp() };
+    save();
+    if (ok && window.ForlabXP) window.ForlabXP.earn("prac:" + L.code + ":" + id, 15, "Practice correct");
+  }
 
