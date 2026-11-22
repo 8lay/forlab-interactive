@@ -1915,59 +1915,346 @@
   };
 
   /* ------------------------------------------------------------------ algorithms & flowcharts (4.3)
-     Three interactive blocks built for Lecture 4.3:
-       symbols    interactive ISO 5807 flowchart symbol gallery with vector shapes & spotlight card
-       flowsim    animated SVG flowchart simulator with speaking stepper:
-                    mode "structures": Sequence, Selection (live Mark slider), Iteration (live count + bell)
-                    mode "portal":     Student portal login worked example with 3 live scenarios + state watch
-       pseudolab  step-by-step pseudocode execution tracer with live variable watch & 5-mark input queue
-     Every block follows the site's --t-* theme tokens, respects prefers-reduced-motion, avoids text selection on
-     tapped controls, and uses stepper() so tutorials speak in the reader's chosen voice. */
+     Four interactive blocks built for Lecture 4.3:
+       tea        interactive "making tea" warm-up algorithm studio with animated kettle, boiling loop & sugar decision
+       symbols    living ISO 5807 flowchart symbol gallery with per-shape micro-animations & built-in Flash Quiz mode
+       flowsim    animated SVG flowchart simulator with flowing arrows & natural voice stepper:
+                    mode "structures": Sequence, Selection (instant live Mark slider), Iteration (swinging SVG bell)
+                    mode "portal":     Student portal login flowchart synced 1-to-1 with a live Student Portal UI mockup
+       pseudolab  13-step pseudocode tracer with editable / random 5 marks, live 5-bar chart + average line & voice
+     Every block follows --t-* theme tokens, respects prefers-reduced-motion, avoids accidental text selection on
+     tapped controls, and supplies natural spoken English to stepper() so keywords like TO are never spelled out. */
 
-  /* ---- SVG drawings for the 8 ISO 5807 flowchart symbols */
-  var SYM_SVG = {
-    terminator: "<rect class='fs-sh' x='12' y='16' width='96' height='36' rx='18'/>",
-    process: "<rect class='fs-sh' x='12' y='14' width='96' height='40' rx='3'/>",
-    decision: "<polygon class='fs-sh' points='60,8 108,34 60,60 12,34'/><line class='fs-tick' x1='108' y1='34' x2='117' y2='34'/><line class='fs-tick' x1='60' y1='60' x2='60' y2='67'/>",
-    io: "<polygon class='fs-sh' points='24,14 110,14 96,54 10,54'/>",
-    flowline: "<line class='fs-sh fs-ln' x1='14' y1='34' x2='98' y2='34'/><polyline class='fs-sh fs-ln' points='86,23 100,34 86,45'/><circle class='fs-dot' cx='26' cy='34' r='4'/>",
-    predefined: "<rect class='fs-sh' x='12' y='14' width='96' height='40' rx='2'/><line class='fs-sh' x1='24' y1='14' x2='24' y2='54'/><line class='fs-sh' x1='96' y1='14' x2='96' y2='54'/>",
-    connector: "<circle class='fs-sh' cx='60' cy='34' r='20'/><circle class='fs-fill' cx='60' cy='34' r='4'/>",
-    document: "<path class='fs-sh' d='M14 14 H106 V49 Q83 39 60 49 T14 49 Z'/>"
+  /* ---- 0. Warm-up: Interactive "Making tea" algorithm studio (Slide 2) */
+  B.tea = function () {
+    var STEPS = [
+      { id: "c", lbl: "c) Fill the kettle with water.", kind: "seq", tag: "Sequence" },
+      { id: "e", lbl: "e) Switch on the kettle.", kind: "seq", tag: "Sequence" },
+      { id: "b", lbl: "b) Is the water boiling? If not, wait.", kind: "loop", tag: "Loop" },
+      { id: "f", lbl: "f) Put a tea bag in the cup.", kind: "seq", tag: "Sequence" },
+      { id: "a", lbl: "a) Pour the water into the cup.", kind: "seq", tag: "Sequence" },
+      { id: "d", lbl: "d) Do you want sugar? If yes, add it.", kind: "dec", tag: "Decision" }
+    ];
+    /* display cards in Slide 2's exact scrambled order a..f */
+    var SCRAMBLED = ["a", "b", "c", "d", "e", "f"].map(function (id) {
+      return STEPS.filter(function (s) { return s.id === id; })[0];
+    });
+    var MODEL = ["c", "e", "b", "f", "a", "d"];
+
+    var w = h("div", "tea-lab rv"), top = h("div", "tea-top"), grid = h("div", "tea-grid");
+    var stageWrap = h("div", "tea-stage"), right = h("div", "tea-right");
+    var tray = h("div", "tea-tray"), slots = h("ol", "tea-slots"), msg = h("p", "tea-msg");
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", "Interactive tea-making algorithm");
+    msg.setAttribute("aria-live", "polite");
+
+    var sugarYes = true, chosen = [], runTimer = null, running = false;
+
+    /* top bar: sugar decision toggle + action buttons */
+    var decWrap = h("div", "tea-dec-tog");
+    decWrap.appendChild(h("span", "tea-dec-lbl", "Decision (step d) — Sugar?"));
+    var bYes = button("fc-pchip", "Yes, add sugar"), bNo = button("fc-pchip", "No sugar");
+    bYes.setAttribute("aria-pressed", "true"); bNo.setAttribute("aria-pressed", "false");
+    var bRun = button("btn sm", "▶ Watch it run"), bReset = button("btn sm ghost", "Reset");
+    var acts = h("div", "tea-acts");
+    add(decWrap, bYes, bNo);
+    add(acts, bRun, bReset);
+    add(top, decWrap, acts);
+
+    /* animated SVG kitchen stage */
+    var svgBox = h("div", "tea-svg-wrap");
+    svgBox.innerHTML =
+      "<svg class='tea-svg' viewBox='0 0 280 198' aria-hidden='true'>" +
+        "<rect class='t-table' x='12' y='162' width='256' height='12' rx='6'/>" +
+        /* kettle group */
+        "<g class='t-kettle'>" +
+          "<path class='t-khandle' d='M42 96 C22 96 22 142 42 142' fill='none'/>" +
+          "<path class='t-kspout' d='M110 96 L128 84 L118 112 Z'/>" +
+          "<clipPath id='tea-kclip'><rect x='44' y='84' width='68' height='74' rx='12'/></clipPath>" +
+          "<rect class='t-kbody' x='44' y='84' width='68' height='74' rx='12'/>" +
+          "<rect class='t-kwater' clip-path='url(#tea-kclip)' x='44' y='158' width='68' height='0'/>" +
+          "<g class='t-bubbles' clip-path='url(#tea-kclip)'>" +
+            "<circle cx='62' cy='144' r='3.5'/><circle cx='78' cy='148' r='4.2'/><circle cx='94' cy='143' r='3'/>" +
+          "</g>" +
+          "<rect class='t-kbase' x='40' y='154' width='76' height='8' rx='4'/>" +
+          "<rect class='t-kcoil' x='52' y='155' width='52' height='4' rx='2'/>" +
+          "<rect class='t-klid' x='50' y='78' width='56' height='8' rx='4'/>" +
+          "<circle class='t-kled' cx='98' cy='144' r='4'/>" +
+        "</g>" +
+        /* pouring stream from spout to cup */
+        "<path class='t-pour' d='M126 86 Q162 82 184 128'/>" +
+        /* teacup group */
+        "<g class='t-cup'>" +
+          "<path class='t-chandle' d='M222 118 C240 118 240 148 222 148' fill='none'/>" +
+          "<clipPath id='tea-cclip'><path d='M162 110 H222 L216 156 Q214 162 206 162 H178 Q170 162 168 156 Z'/></clipPath>" +
+          "<path class='t-cbody' d='M162 110 H222 L216 156 Q214 162 206 162 H178 Q170 162 168 156 Z'/>" +
+          "<rect class='t-ctea' clip-path='url(#tea-cclip)' x='160' y='162' width='66' height='0'/>" +
+          "<g class='t-bag'>" +
+            "<line x1='196' y1='110' x2='196' y2='132'/>" +
+            "<rect x='186' y='130' width='20' height='22' rx='4'/>" +
+            "<rect class='t-tag' x='224' y='110' width='12' height='12' rx='2'/>" +
+          "</g>" +
+          "<rect class='t-sugar' x='186' y='66' width='12' height='12' rx='2'/>" +
+          "<g class='t-steam'>" +
+            "<path d='M178 102 Q173 92 178 82 Q183 72 178 64'/>" +
+            "<path d='M192 100 Q187 88 192 78 Q197 68 192 58'/>" +
+            "<path d='M206 102 Q201 92 206 82 Q211 72 206 64'/>" +
+          "</g>" +
+        "</g>" +
+      "</svg>";
+    var badge = h("div", "tea-badge", "Tap the 6 steps in order — or press <b>Watch it run</b>.");
+    add(stageWrap, svgBox, badge);
+
+    function setVisual(state) {
+      svgBox.className = "tea-svg-wrap" + (state.filled ? " s-fill" : "") + (state.on ? " s-on" : "") +
+        (state.boil ? " s-boil" : "") + (state.bag ? " s-bag" : "") + (state.pour ? " s-pour" : "") +
+        (state.sugar ? " s-sugar" : "");
+    }
+
+    function stopRun() {
+      if (runTimer) { clearTimeout(runTimer); runTimer = null; }
+      running = false;
+      bRun.textContent = "▶ Watch it run";
+    }
+
+    var stepBtns = {};
+    function renderSlots() {
+      slots.innerHTML = "";
+      for (var i = 0; i < 6; i++) {
+        var id = chosen[i];
+        var st = id ? STEPS.filter(function (x) { return x.id === id; })[0] : null;
+        var li = h("li", "tea-slot" + (st ? " filled k-" + st.kind : ""));
+        li.innerHTML = "<span class='tea-sn'>" + (i + 1) + "</span>" +
+          (st ? "<span class='tea-st'>" + esc(st.lbl) + "</span><em class='tea-tag k-" + st.kind + "'>" + esc(st.tag) + "</em>"
+              : "<span class='tea-ph'>Tap step " + (i + 1) + "…</span>");
+        add(slots, li);
+      }
+      SCRAMBLED.forEach(function (st) {
+        var used = chosen.indexOf(st.id) !== -1;
+        stepBtns[st.id].disabled = used;
+        stepBtns[st.id].classList.toggle("used", used);
+        if (used) stepBtns[st.id].classList.remove("nope");
+      });
+    }
+
+    function canPick(id) {
+      var has = function (k) { return chosen.indexOf(k) !== -1; };
+      if (id === "c") return true;
+      if (id === "f") return true; /* tea bag can go in cup at any point before pouring */
+      if (id === "e") return has("c") ? true : "Fill the kettle with water first (c) before switching it on!";
+      if (id === "b") return has("e") ? true : "Switch on the kettle (e) before checking if the water is boiling!";
+      if (id === "a") {
+        if (!has("b")) return "Wait until the water is boiling (b) before pouring!";
+        if (!has("f")) return "Put the tea bag in the cup (f) before pouring the water!";
+        return true;
+      }
+      if (id === "d") return has("a") ? true : "Pour the hot water into the cup (a) before asking about sugar!";
+      return true;
+    }
+
+    function syncVisualFromChosen() {
+      var has = function (k) { return chosen.indexOf(k) !== -1; };
+      setVisual({
+        filled: has("c"), on: has("e"), boil: has("b"), bag: has("f"),
+        pour: has("a"), sugar: has("d") && sugarYes
+      });
+    }
+
+    function pickStep(id) {
+      stopRun();
+      var ok = canPick(id);
+      if (ok !== true) {
+        var btn = stepBtns[id];
+        btn.classList.remove("nope"); void btn.offsetWidth; btn.classList.add("nope");
+        msg.className = "tea-msg warn";
+        msg.innerHTML = "<b>Not yet:</b> " + esc(ok);
+        return;
+      }
+      chosen.push(id);
+      renderSlots();
+      syncVisualFromChosen();
+      var st = STEPS.filter(function (x) { return x.id === id; })[0];
+      if (chosen.length === 6) {
+        msg.className = "tea-msg ok";
+        msg.innerHTML = "<b>Tea is ready!</b> Step <b>b</b> is the <b>repeated loop</b> (check &amp; wait until boiling), and step <b>d</b> is the <b>decision</b> (<i>If yes, add sugar</i>).";
+        badge.innerHTML = sugarYes ? "☕ Cup of tea ready — <b>with sugar</b>!" : "☕ Cup of tea ready — <b>no sugar</b>!";
+      } else {
+        msg.className = "tea-msg";
+        msg.innerHTML = "Added <b>" + esc(st.lbl) + "</b>";
+        badge.innerHTML = st.kind === "loop" ? "🔁 <b>Loop:</b> checking if water is boiling…" :
+          st.kind === "dec" ? "🔀 <b>Decision:</b> sugar " + (sugarYes ? "Yes → add cube" : "No → skip") :
+          "✓ " + esc(st.lbl);
+      }
+    }
+
+    function runAnimation() {
+      if (running) { stopRun(); return; }
+      running = true;
+      bRun.textContent = "❚❚ Stop";
+      chosen = [];
+      renderSlots();
+      setVisual({});
+      var frames = [
+        { id: "c", st: { filled: true }, badge: "1 · <b>Sequence:</b> Fill the kettle with water." },
+        { id: "e", st: { filled: true, on: true }, badge: "2 · <b>Sequence:</b> Switch on the kettle." },
+        { id: "b", st: { filled: true, on: true, boil: true }, badge: "3 · 🔁 <b>Loop (pass 1):</b> Is the water boiling? <b>No → wait…</b>", hold: true },
+        { id: "b", st: { filled: true, on: true, boil: true }, badge: "3 · 🔁 <b>Loop (pass 2):</b> Is the water boiling? <b>Yes!</b> Exit loop." },
+        { id: "f", st: { filled: true, on: true, boil: true, bag: true }, badge: "4 · <b>Sequence:</b> Put a tea bag in the cup." },
+        { id: "a", st: { filled: true, on: true, boil: true, bag: true, pour: true }, badge: "5 · <b>Sequence:</b> Pour the boiling water into the cup." },
+        { id: "d", st: { filled: true, on: true, boil: true, bag: true, pour: true, sugar: sugarYes }, badge: sugarYes ? "6 · 🔀 <b>Decision:</b> Sugar? <b>Yes → add sugar!</b> ☕" : "6 · 🔀 <b>Decision:</b> Sugar? <b>No → enjoy plain tea!</b> ☕" }
+      ];
+      var i = 0;
+      function next() {
+        if (!running || i >= frames.length) {
+          running = false; bRun.textContent = "▶ Watch it run";
+          msg.className = "tea-msg ok";
+          msg.innerHTML = "<b>Model order complete:</b> <b>b</b> is the <b>repeated loop</b> and <b>d</b> is the <b>decision</b>. Toggle <i>Sugar</i> above and watch again!";
+          return;
+        }
+        var fr = frames[i++];
+        if (!fr.hold && chosen.indexOf(fr.id) === -1) chosen.push(fr.id);
+        renderSlots();
+        setVisual(fr.st);
+        badge.innerHTML = fr.badge;
+        runTimer = setTimeout(next, reduce ? 120 : 1250);
+      }
+      next();
+    }
+
+    SCRAMBLED.forEach(function (st) {
+      var bt = button("tea-chip", esc(st.lbl));
+      bt.addEventListener("click", function () { pickStep(st.id); });
+      stepBtns[st.id] = bt;
+      add(tray, bt);
+    });
+    bYes.addEventListener("click", function () {
+      sugarYes = true; bYes.setAttribute("aria-pressed", "true"); bNo.setAttribute("aria-pressed", "false");
+      if (chosen.indexOf("d") !== -1) { syncVisualFromChosen(); badge.innerHTML = "☕ Decision changed: <b>Yes → add sugar!</b>"; }
+    });
+    bNo.addEventListener("click", function () {
+      sugarYes = false; bYes.setAttribute("aria-pressed", "false"); bNo.setAttribute("aria-pressed", "true");
+      if (chosen.indexOf("d") !== -1) { syncVisualFromChosen(); badge.innerHTML = "☕ Decision changed: <b>No → skip sugar!</b>"; }
+    });
+    bRun.addEventListener("click", runAnimation);
+    bReset.addEventListener("click", function () {
+      stopRun(); chosen = []; renderSlots(); setVisual({});
+      msg.className = "tea-msg"; msg.innerHTML = "";
+      badge.innerHTML = "Tap the 6 steps in order — or press <b>Watch it run</b>.";
+    });
+
+    add(right, h("div", "tea-sub", "Scrambled steps (tap in order):"), tray, h("div", "tea-sub", "Your tea algorithm:"), slots);
+    add(grid, stageWrap, right);
+    add(w, top, grid, msg);
+    renderSlots();
+    return w;
   };
 
-  /* ---- 1. Standard flowchart symbols explorer (Slide 5) */
+  /* ---- 1. Living Standard Flowchart Symbols Studio (Slide 5) */
+  var SYM_SVG = {
+    terminator: "<rect class='fs-sh fs-anim-pulse' x='12' y='16' width='96' height='36' rx='18'/>",
+    process: "<rect class='fs-sh' x='12' y='14' width='96' height='40' rx='3'/><rect class='fs-bar' x='22' y='30' width='76' height='8' rx='4'/>",
+    decision: "<polygon class='fs-sh' points='60,8 108,34 60,60 12,34'/><line class='fs-tick fs-ty' x1='108' y1='34' x2='117' y2='34'/><line class='fs-tick fs-tn' x1='60' y1='60' x2='60' y2='67'/>",
+    io: "<polygon class='fs-sh' points='24,14 110,14 96,54 10,54'/><rect class='fs-pkt' x='32' y='30' width='22' height='8' rx='4'/>",
+    flowline: "<line class='fs-sh fs-ln' x1='14' y1='34' x2='98' y2='34'/><polyline class='fs-sh fs-ln' points='86,23 100,34 86,45'/><circle class='fs-dot' cx='26' cy='34' r='4'/>",
+    predefined: "<rect class='fs-sh' x='12' y='14' width='96' height='40' rx='2'/><line class='fs-sh' x1='24' y1='14' x2='24' y2='54'/><line class='fs-sh' x1='96' y1='14' x2='96' y2='54'/><rect class='fs-sub' x='34' y='26' width='52' height='16' rx='3'/>",
+    connector: "<circle class='fs-sh' cx='60' cy='34' r='20'/><circle class='fs-ring' cx='60' cy='34' r='12'/><circle class='fs-fill' cx='60' cy='34' r='4'/>",
+    document: "<path class='fs-sh' d='M14 14 H106 V49 Q83 39 60 49 T14 49 Z'/><line class='fs-docl' x1='26' y1='24' x2='86' y2='24'/><line class='fs-docl d2' x1='26' y1='33' x2='72' y2='33'/>"
+  };
+
   B.symbols = function (b) {
     var items = b.items || [];
-    var w = h("div", "fc-sym rv"), grid = h("div", "fc-sgrid"), spot = h("div", "fc-spot");
+    var w = h("div", "fc-sym rv"), bar = h("div", "fc-sbar"), grid = h("div", "fc-sgrid"), spot = h("div", "fc-spot");
     w.setAttribute("role", "group"); w.setAttribute("aria-label", "Standard flowchart symbols");
     spot.setAttribute("aria-live", "polite");
-    var btns = [];
+    var bExp = button("fc-tab", "Explore symbols"), bQuiz = button("fc-tab", "⚡ Flash quiz (0 / " + items.length + ")");
+    bExp.setAttribute("aria-pressed", "true"); bQuiz.setAttribute("aria-pressed", "false");
+    add(bar, bExp, bQuiz);
+
+    var btns = [], quizOn = false, order = [], qPos = 0, score = 0;
+
     function pick(idx) {
       var it = items[idx]; if (!it) return;
       btns.forEach(function (bt, j) {
+        bt.classList.remove("q-ok", "q-bad");
         bt.classList.toggle("on", j === idx);
         bt.setAttribute("aria-pressed", String(j === idx));
       });
       spot.innerHTML =
-        "<div class='fc-spot-art'><svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg></div>" +
+        "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg></div>" +
         "<div class='fc-spot-body'>" +
           "<div class='fc-spot-top'><h5>" + esc(it.name) + "</h5>" + (it.shape ? "<span class='fc-shape-pill'>" + esc(it.shape) + "</span>" : "") + "</div>" +
           "<p class='fc-spot-def'>" + notes(it.def || "") + "</p>" +
           (it.ex ? "<p class='fc-spot-ex'><small>Example</small> " + notes(it.ex) + "</p>" : "") +
         "</div>";
-      spot.classList.remove("fc-pop");
-      void spot.offsetWidth;
-      spot.classList.add("fc-pop");
+      spot.classList.remove("fc-pop"); void spot.offsetWidth; spot.classList.add("fc-pop");
     }
+
+    function showQuestion() {
+      bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
+      btns.forEach(function (bt) { bt.classList.remove("on", "q-bad"); bt.setAttribute("aria-pressed", "false"); });
+      if (qPos >= order.length) {
+        spot.innerHTML =
+          "<div class='fc-spot-body'>" +
+            "<div class='fc-spot-top'><h5>🎉 All " + items.length + " symbols matched!</h5><span class='fc-shape-pill'>" + score + " / " + items.length + "</span></div>" +
+            "<p class='fc-spot-def'>You matched every standard ISO 5807 symbol. Switch back to <b>Explore symbols</b> or play another round.</p>" +
+            "<p class='fc-spot-ex'><button class='btn sm' type='button' id='fcAgain'>Play again</button></p>" +
+          "</div>";
+        var ag = spot.querySelector("#fcAgain");
+        if (ag) ag.addEventListener("click", startQuiz);
+        return;
+      }
+      var it = items[order[qPos]];
+      spot.innerHTML =
+        "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg></div>" +
+        "<div class='fc-spot-body'>" +
+          "<div class='fc-spot-top'><h5>Symbol " + (qPos + 1) + " of " + items.length + "</h5><span class='fc-shape-pill'>Tap its tile above</span></div>" +
+          "<p class='fc-spot-def'>" + notes(it.def || "") + "</p>" +
+          "<p class='fc-spot-ex' id='fcQHint'><small>Clue</small> Shape: <i>" + esc(it.shape || "") + "</i></p>" +
+        "</div>";
+      spot.classList.remove("fc-pop"); void spot.offsetWidth; spot.classList.add("fc-pop");
+    }
+
+    function startQuiz() {
+      quizOn = true; score = 0; qPos = 0;
+      order = items.map(function (_, i) { return i; }).sort(function () { return Math.random() - .5; });
+      bExp.setAttribute("aria-pressed", "false"); bQuiz.setAttribute("aria-pressed", "true");
+      grid.classList.add("quiz-mode");
+      btns.forEach(function (bt) { bt.classList.remove("q-ok", "q-bad", "on"); });
+      showQuestion();
+    }
+
+    function stopQuiz() {
+      quizOn = false;
+      bExp.setAttribute("aria-pressed", "true"); bQuiz.setAttribute("aria-pressed", "false");
+      bQuiz.textContent = "⚡ Flash quiz (0 / " + items.length + ")";
+      grid.classList.remove("quiz-mode");
+      if (items.length) pick(0);
+    }
+
+    bExp.addEventListener("click", stopQuiz);
+    bQuiz.addEventListener("click", startQuiz);
+
     items.forEach(function (it, i) {
       var btn = button("fc-stile", "<svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg><b>" + esc(it.name) + "</b>" + (it.short ? "<span>" + esc(it.short) + "</span>" : ""));
       btn.style.setProperty("--i", i);
       btn.setAttribute("aria-pressed", "false");
-      btn.addEventListener("click", function () { pick(i); });
+      btn.addEventListener("click", function () {
+        if (!quizOn) { pick(i); return; }
+        if (qPos >= order.length) return;
+        if (i === order[qPos]) {
+          score++;
+          btn.classList.add("q-ok");
+          qPos++;
+          bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
+          setTimeout(showQuestion, reduce ? 80 : 420);
+        } else {
+          btn.classList.remove("q-bad"); void btn.offsetWidth; btn.classList.add("q-bad");
+          var hint = spot.querySelector("#fcQHint");
+          if (hint) hint.innerHTML = "<small>Try again</small> That tile is <b>" + esc(it.name) + "</b> (" + esc(it.shape) + "). Look for <i>" + esc(items[order[qPos]].shape) + "</i>.";
+        }
+      });
       btns.push(btn); add(grid, btn);
     });
-    add(w, grid, spot);
+    add(w, bar, grid, spot);
     if (b.note) add(w, h("p", "fc-foot", notes(b.note)));
     if (items.length) pick(0);
     return w;
@@ -1990,12 +2277,17 @@
   function fcEdge(id, d, label, lx, ly, tone) {
     return "<g class='fe" + (tone ? " fe-" + tone : "") + "' data-edge='" + id + "'>" +
       "<path class='fe-p' d='" + d + "' marker-end='url(#fc-arr)'/>" +
+      "<path class='fe-flow' d='" + d + "'/>" +
       (label ? "<text class='fe-lbl' x='" + lx + "' y='" + ly + "' text-anchor='middle'>" + esc(label) + "</text>" : "") +
       "</g>";
   }
   var FC_DEFS = "<defs>" +
     "<marker id='fc-arr' viewBox='0 0 10 10' refX='8.5' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M1 1.5 L8.5 5 L1 8.5 Z' fill='currentColor'/></marker>" +
     "</defs>";
+
+  var BELL_SVG = "<svg class='fc-bell' viewBox='0 0 24 24' aria-hidden='true'>" +
+    "<path class='b-wave' d='M4 8 C2.5 10 2.5 13 4 15 M20 8 C21.5 10 21.5 13 20 15'/>" +
+    "<g class='b-body'><path d='M12 3a6 6 0 0 0-6 6v4l-1.5 2.5h15L18 13V9a6 6 0 0 0-6-6Z'/><path d='M10 18a2 2 0 0 0 4 0'/></g></svg>";
 
   function buildStructures(w) {
     var tabs = h("div", "fc-tabs"), ctrl = h("div", "fc-extra"), stage = h("div", "fc-stage"), say = h("p", "fc-say"), ctl = h("div", "fc-ctl");
@@ -2018,11 +2310,11 @@
           svg: svg,
           watch: function (i) { return "<span class='fc-pill'>Structure: <b>Sequence</b></span><span class='fc-pill'>Step <b>" + (i + 1) + " of 5</b></span>"; },
           steps: [
-            { node: "s0", edges: [], text: "<b>Start:</b> in a sequence, the steps run in order, one after another." },
-            { node: "s1", edges: ["e1"], text: "<b>First</b>, open the app." },
-            { node: "s2", edges: ["e1", "e2"], text: "<b>Then</b>, enter your password." },
-            { node: "s3", edges: ["e1", "e2", "e3"], text: "<b>Next</b>, select Log in." },
-            { node: "s4", edges: ["e1", "e2", "e3", "e4"], text: "<b>Finally</b>, the sequence ends. Every step ran once, in order." }
+            { node: "s0", edges: [], text: "<b>Start:</b> in a sequence, the steps run in order, one after another.", say: "Start. In a sequence, the steps run in order, one after another." },
+            { node: "s1", edges: ["e1"], text: "<b>First</b>, open the app.", say: "First, open the app." },
+            { node: "s2", edges: ["e1", "e2"], text: "<b>Then</b>, enter your password.", say: "Then, enter your password." },
+            { node: "s3", edges: ["e1", "e2", "e3"], text: "<b>Next</b>, select Log in.", say: "Next, select Log in." },
+            { node: "s4", edges: ["e1", "e2", "e3", "e4"], text: "<b>Finally</b>, the sequence ends. Every step ran once, in order.", say: "Finally, the sequence ends. Every step ran once, in order." }
           ]
         };
       }
@@ -2042,12 +2334,12 @@
           svg: svg,
           watch: function (i) {
             var out = i >= 1 ? (pass ? '"Pass"' : '"Fail"') : "—";
-            return "<span class='fc-pill'>Mark = <b>" + mark + "</b></span><span class='fc-pill " + (pass ? "ok" : "bad") + "'>Mark ≥ 50? <b>" + (pass ? "Yes" : "No") + "</b></span><span class='fc-pill'>Output: <b>" + out + "</b></span>";
+            return "<span class='fc-pill'>Mark = <b>" + mark + "</b></span><span class='fc-pill " + (pass ? "ok" : "bad") + "'>Mark ≥ 50? <b>" + (pass ? "Yes" : "No") + "</b></span><span class='fc-pill" + (i >= 1 ? (pass ? " ok" : " bad") : "") + "'>Output: <b>" + out + "</b></span>";
           },
           steps: [
-            { node: "d1", edges: [], text: "Test the condition: is <b>" + mark + " ≥ 50</b>? A decision chooses a path depending on a condition." },
-            { node: pass ? "oy" : "on", edges: [pass ? "ey" : "en"], text: pass ? "<b>Yes</b> (" + mark + " is 50 or more): <b>\"Pass\"</b> is displayed." : "<b>No</b> (" + mark + " is less than 50): otherwise, <b>\"Fail\"</b> is displayed." },
-            { node: "end", edges: [pass ? "ey" : "en", pass ? "ey2" : "en2"], text: "If the mark is 50 or more, \"Pass\" is displayed; otherwise, \"Fail\" is displayed." }
+            { node: "d1", edges: [], text: "Test the condition: is <b>" + mark + " ≥ 50</b>? A decision chooses a path depending on a condition.", say: "Test the condition: is " + mark + " fifty or more? A decision chooses a path depending on a condition." },
+            { node: pass ? "oy" : "on", edges: [pass ? "ey" : "en"], text: pass ? "<b>Yes</b> (" + mark + " is 50 or more): <b>\"Pass\"</b> is displayed." : "<b>No</b> (" + mark + " is less than 50): otherwise, <b>\"Fail\"</b> is displayed.", say: pass ? "Yes, " + mark + " is fifty or more, so Pass is displayed." : "No, " + mark + " is less than fifty. Otherwise, Fail is displayed." },
+            { node: "end", edges: [pass ? "ey" : "en", pass ? "ey2" : "en2"], text: "If the mark is 50 or more, \"Pass\" is displayed; otherwise, \"Fail\" is displayed.", say: "If the mark is fifty or more, Pass is displayed; otherwise, Fail is displayed." }
           ]
         };
       }
@@ -2069,22 +2361,24 @@
         watch: function (i) {
           var vals = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4];
           var rings = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3];
+          var ringing = (i === 2 || i === 5 || i === 8);
           var c = vals[i] || 1, r = rings[i] || 0;
-          return "<span class='fc-pill'>count = <b>" + c + "</b></span><span class='fc-pill" + (r ? " ok" : "") + "'>🔔 Rings: <b>" + r + " / 3</b></span>";
+          return "<span class='fc-pill'>count = <b>" + c + "</b></span>" +
+            "<span class='fc-pill" + (r ? " ok" : "") + (ringing ? " ringing" : "") + "'>" + BELL_SVG + " Rings: <b>" + r + " / 3</b></span>";
         },
         steps: [
-          { node: "init", edges: [], text: "First, <b>count</b> is set to <b>1</b>." },
-          { node: "cond", edges: ["e0"], text: "Check the condition: is <b>1 ≤ 3</b>? Yes, so enter the loop." },
-          { node: "ring", edges: ["e0", "ey"], text: "<b>Pass 1:</b> ring the bell (1st ring)." },
-          { node: "inc", edges: ["ey", "e2"], text: "<b>count</b> increases by 1: count becomes <b>2</b>." },
-          { node: "cond", edges: ["eloop"], text: "Loop back and test again: is <b>2 ≤ 3</b>? Yes." },
-          { node: "ring", edges: ["ey"], text: "<b>Pass 2:</b> ring the bell (2nd ring)." },
-          { node: "inc", edges: ["e2"], text: "<b>count</b> increases by 1: count becomes <b>3</b>." },
-          { node: "cond", edges: ["eloop"], text: "Loop back and test again: is <b>3 ≤ 3</b>? Yes." },
-          { node: "ring", edges: ["ey"], text: "<b>Pass 3:</b> ring the bell (3rd ring)." },
-          { node: "inc", edges: ["e2"], text: "<b>count</b> increases by 1: count becomes <b>4</b>." },
-          { node: "cond", edges: ["eloop"], text: "Test again: is <b>4 ≤ 3</b>? <b>No</b>, so the loop ends." },
-          { node: "end", edges: ["eno"], text: "The bell rings while the count is 3 or less. The loop is <b>repeated</b> three times." }
+          { node: "init", edges: [], text: "First, <b>count</b> is set to <b>1</b>.", say: "First, count is set to 1." },
+          { node: "cond", edges: ["e0"], text: "Check the condition: is <b>1 ≤ 3</b>? Yes, so enter the loop.", say: "Check the condition: is 1 three or less? Yes, so enter the loop." },
+          { node: "ring", edges: ["e0", "ey"], text: "<b>Pass 1:</b> ring the bell (1st ring).", say: "Pass 1: ring the bell, first ring." },
+          { node: "inc", edges: ["ey", "e2"], text: "<b>count</b> increases by 1: count becomes <b>2</b>.", say: "Count increases by 1, so count becomes 2." },
+          { node: "cond", edges: ["eloop"], text: "Loop back and test again: is <b>2 ≤ 3</b>? Yes.", say: "Loop back and test again: is 2 three or less? Yes." },
+          { node: "ring", edges: ["ey"], text: "<b>Pass 2:</b> ring the bell (2nd ring).", say: "Pass 2: ring the bell, second ring." },
+          { node: "inc", edges: ["e2"], text: "<b>count</b> increases by 1: count becomes <b>3</b>.", say: "Count increases by 1, so count becomes 3." },
+          { node: "cond", edges: ["eloop"], text: "Loop back and test again: is <b>3 ≤ 3</b>? Yes.", say: "Loop back and test again: is 3 three or less? Yes." },
+          { node: "ring", edges: ["ey"], text: "<b>Pass 3:</b> ring the bell (3rd ring).", say: "Pass 3: ring the bell, third ring." },
+          { node: "inc", edges: ["e2"], text: "<b>count</b> increases by 1: count becomes <b>4</b>.", say: "Count increases by 1, so count becomes 4." },
+          { node: "cond", edges: ["eloop"], text: "Test again: is <b>4 ≤ 3</b>? <b>No</b>, so the loop ends.", say: "Test again: is 4 three or less? No, so the loop ends." },
+          { node: "end", edges: ["eno"], text: "The bell rings while the count is 3 or less. The loop is <b>repeated</b> three times.", say: "The bell rings while the count is 3 or less. The loop is repeated three times." }
         ]
       };
     }
@@ -2097,15 +2391,15 @@
       each(stage.querySelectorAll(".fe"), function (el) { el.classList.toggle("now", st.edges.indexOf(el.dataset.edge) !== -1); });
       say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
     }
-    function load(autoPlay) {
+    function load(autoPlay, startStep) {
       current = plan();
       stage.innerHTML = "<div class='fc-watch'></div>" + current.svg;
       watchEl = stage.querySelector(".fc-watch");
       if (player) player.stop();
       ctl.innerHTML = "";
-      player = stepper(current.steps.length, show, 2100, function (i) { return current.steps[i].text; });
+      player = stepper(current.steps.length, show, 2100, function (i) { return current.steps[i].say || current.steps[i].text; });
       add(ctl, player.rail, player.nav);
-      player.go(0);
+      player.go(startStep || 0);
       if (autoPlay && !reduce) player.play(true);
     }
     function drawExtra() {
@@ -2120,10 +2414,10 @@
       var presets = h("div", "fc-presets");
       [35, 50, 72].forEach(function (v) {
         var b = button("fc-pchip", String(v));
-        b.addEventListener("click", function () { mark = v; rng.value = String(v); lbl.querySelector("b").textContent = String(v); load(true); });
+        b.addEventListener("click", function () { mark = v; rng.value = String(v); lbl.querySelector("b").textContent = String(v); load(false, 1); });
         add(presets, b);
       });
-      rng.addEventListener("input", function () { mark = +rng.value; lbl.querySelector("b").textContent = String(mark); load(false); });
+      rng.addEventListener("input", function () { mark = +rng.value; lbl.querySelector("b").textContent = String(mark); load(false, 1); });
       add(row, lbl, rng, presets);
       add(ctrl, row);
     }
@@ -2131,7 +2425,7 @@
       mode = m;
       TAB_LIST.forEach(function (x) { tabBtns[x[0]].setAttribute("aria-pressed", String(x[0] === m)); });
       drawExtra();
-      load(autoPlay);
+      load(autoPlay, 0);
     }
     TAB_LIST.forEach(function (x) {
       var bt = button("fc-tab", x[1]);
@@ -2146,14 +2440,14 @@
   }
 
   function buildPortal(w) {
-    var tabs = h("div", "fc-tabs"), stage = h("div", "fc-stage"), say = h("p", "fc-say"), ctl = h("div", "fc-ctl");
+    var tabs = h("div", "fc-tabs"), stage = h("div", "fc-stage fc-stage-portal"), say = h("p", "fc-say"), ctl = h("div", "fc-ctl");
     say.setAttribute("aria-live", "polite");
     var SCENARIOS = [
       { id: "ok1", label: "Correct on 1st try" },
       { id: "ok2", label: "Wrong once, then correct" },
       { id: "lock", label: "3 wrong attempts (locked)" }
     ];
-    var scen = "lock", player = null, tabBtns = {};
+    var scen = "ok2", player = null, tabBtns = {};
 
     var PORTAL_SVG = "<svg class='fc-svg fc-svg-portal' viewBox='0 0 520 436' aria-hidden='true'>" + FC_DEFS +
       fcEdge("e-st", "M160 40 V58") +
@@ -2178,57 +2472,77 @@
       fcNode("end2", "term", 328, 392, 108, 34, "End") +
       "</svg>";
 
+    function portalScreen(ui, att) {
+      if (ui === "dash") {
+        return "<div class='fp-scr fp-ok'><div class='fp-ico'>✓</div><b>Dashboard Opened</b><span>Welcome back, student01</span><div class='fp-cards'><i></i><i></i><i></i></div></div>";
+      }
+      if (ui === "lock") {
+        return "<div class='fp-scr fp-bad'><div class='fp-ico'>🔒</div><b>Account locked for 15 minutes</b><span>3 of 3 failed attempts</span><div class='fp-timer'>15:00</div></div>";
+      }
+      var dots = (ui === "typing" || ui === "check" || ui === "wrong") ? "••••••••" : "";
+      var note = ui === "wrong" ? "<div class='fp-alert bad'>Wrong password — checking attempts (" + att + "/3)</div>" :
+        ui === "retry" ? "<div class='fp-alert'>Try again (" + att + " of 3 attempts used)</div>" :
+        ui === "check" ? "<div class='fp-alert info'>Checking password…</div>" :
+        ui === "typing" ? "<div class='fp-alert info'>Entering username &amp; password…</div>" :
+        "<div class='fp-alert'>Ready · attempts = " + att + "</div>";
+      return "<div class='fp-form" + (ui === "wrong" ? " shake" : "") + "'>" +
+        "<div class='fp-f'><small>Username</small><div>student01</div></div>" +
+        "<div class='fp-f" + (ui === "typing" ? " typing" : "") + "'><small>Password</small><div>" + (dots || "<em>Enter password</em>") + "</div></div>" +
+        note + "</div>";
+    }
+
     function stepsFor(id) {
       var s = [
-        { node: "start", edges: [], att: 0, st: "Login page opened", tone: "", text: "The algorithm <b>starts</b> when the user opens the login page." },
-        { node: "init", edges: ["e-st"], att: 0, st: "Counter set to 0", tone: "", text: "The number of attempts <b>is set to 0</b>." }
+        { node: "start", edges: [], att: 0, ui: "idle", st: "Login page opened", tone: "", text: "The algorithm <b>starts</b> when the user opens the login page.", say: "The algorithm starts when the user opens the login page." },
+        { node: "init", edges: ["e-st"], att: 0, ui: "idle", st: "Counter set to 0", tone: "", text: "The number of attempts <b>is set to 0</b>.", say: "The number of attempts is set to zero." }
       ];
       if (id === "ok1") {
         s.push(
-          { node: "input", edges: ["e-in"], att: 0, st: "Entering details", tone: "", text: "The user <b>enters</b> a username and password." },
-          { node: "inc", edges: ["e-inc"], att: 1, st: "Attempt 1 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>1</b>." },
-          { node: "checkpw", edges: ["e-pw"], att: 1, st: "Checking password", tone: "", text: "Decision: is the <b>password correct</b>? Yes." },
-          { node: "dash", edges: ["e-yes"], att: 1, st: "Dashboard opened", tone: "ok", text: "<b>If</b> the password is correct, the dashboard <b>is opened</b>." },
-          { node: "end1", edges: ["e-yes", "e-end1"], att: 1, st: "Signed in", tone: "ok", text: "The algorithm reaches <b>End</b>." }
+          { node: "input", edges: ["e-in"], att: 0, ui: "typing", st: "Entering details", tone: "", text: "The user <b>enters</b> a username and password.", say: "The user enters a username and password." },
+          { node: "inc", edges: ["e-inc"], att: 1, ui: "typing", st: "Attempt 1 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>1</b>.", say: "The counter increases by one, so attempts becomes one." },
+          { node: "checkpw", edges: ["e-pw"], att: 1, ui: "check", st: "Checking password", tone: "", text: "Decision: is the <b>password correct</b>? Yes.", say: "Decision: is the password correct? Yes." },
+          { node: "dash", edges: ["e-yes"], att: 1, ui: "dash", st: "Dashboard opened", tone: "ok", text: "<b>If</b> the password is correct, the dashboard <b>is opened</b>.", say: "If the password is correct, the dashboard is opened." },
+          { node: "end1", edges: ["e-yes", "e-end1"], att: 1, ui: "dash", st: "Signed in", tone: "ok", text: "The algorithm reaches <b>End</b>.", say: "The algorithm reaches End." }
         );
       } else if (id === "ok2") {
         s.push(
-          { node: "input", edges: ["e-in"], att: 0, st: "Attempt 1: wrong password", tone: "", text: "The user <b>enters</b> a username and password (wrong password)." },
-          { node: "inc", edges: ["e-inc"], att: 1, st: "Attempt 1 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>1</b>." },
-          { node: "checkpw", edges: ["e-pw"], att: 1, st: "Password wrong", tone: "bad", text: "Is the password correct? <b>No</b>." },
-          { node: "check3", edges: ["e-no"], att: 1, st: "1 = 3? No", tone: "", text: "<b>If not</b>, the algorithm <b>checks</b> the number of attempts: is 1 = 3? No." },
-          { node: "input", edges: ["e-loop"], att: 1, st: "Repeating input", tone: "", text: "Input <b>is repeated</b>: the user enters the password again (correct this time)." },
-          { node: "inc", edges: ["e-inc"], att: 2, st: "Attempt 2 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>2</b>." },
-          { node: "checkpw", edges: ["e-pw"], att: 2, st: "Password correct!", tone: "ok", text: "Is the password correct? <b>Yes</b>." },
-          { node: "dash", edges: ["e-yes"], att: 2, st: "Dashboard opened", tone: "ok", text: "<b>If</b> the password is correct, the dashboard <b>is opened</b>." },
-          { node: "end1", edges: ["e-yes", "e-end1"], att: 2, st: "Signed in", tone: "ok", text: "Input was repeated until the password was correct." }
+          { node: "input", edges: ["e-in"], att: 0, ui: "typing", st: "Attempt 1: wrong password", tone: "", text: "The user <b>enters</b> a username and password (wrong password).", say: "The user enters a username and password, with a wrong password." },
+          { node: "inc", edges: ["e-inc"], att: 1, ui: "typing", st: "Attempt 1 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>1</b>.", say: "The counter increases by one, so attempts becomes one." },
+          { node: "checkpw", edges: ["e-pw"], att: 1, ui: "wrong", st: "Password wrong", tone: "bad", text: "Is the password correct? <b>No</b>.", say: "Is the password correct? No." },
+          { node: "check3", edges: ["e-no"], att: 1, ui: "wrong", st: "1 = 3? No", tone: "", text: "<b>If not</b>, the algorithm <b>checks</b> the number of attempts: is 1 = 3? No.", say: "If not, the algorithm checks the number of attempts: does attempts equal three? No." },
+          { node: "input", edges: ["e-loop"], att: 1, ui: "retry", st: "Repeating input", tone: "", text: "Input <b>is repeated</b>: the user enters the password again (correct this time).", say: "Input is repeated: the user enters the password again, and this time it is correct." },
+          { node: "inc", edges: ["e-inc"], att: 2, ui: "typing", st: "Attempt 2 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>2</b>.", say: "The counter increases by one, so attempts becomes two." },
+          { node: "checkpw", edges: ["e-pw"], att: 2, ui: "check", st: "Password correct!", tone: "ok", text: "Is the password correct? <b>Yes</b>.", say: "Is the password correct? Yes." },
+          { node: "dash", edges: ["e-yes"], att: 2, ui: "dash", st: "Dashboard opened", tone: "ok", text: "<b>If</b> the password is correct, the dashboard <b>is opened</b>.", say: "If the password is correct, the dashboard is opened." },
+          { node: "end1", edges: ["e-yes", "e-end1"], att: 2, ui: "dash", st: "Signed in", tone: "ok", text: "Input was repeated until the password was correct.", say: "Input was repeated until the password was correct." }
         );
       } else {
         s.push(
-          { node: "input", edges: ["e-in"], att: 0, st: "Attempt 1: wrong", tone: "", text: "The user <b>enters</b> a username and password (wrong)." },
-          { node: "inc", edges: ["e-inc"], att: 1, st: "Attempt 1 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>1</b>." },
-          { node: "checkpw", edges: ["e-pw"], att: 1, st: "Password wrong", tone: "bad", text: "Is the password correct? <b>No</b>." },
-          { node: "check3", edges: ["e-no"], att: 1, st: "1 = 3? No → loop", tone: "", text: "<b>If not</b>, the algorithm checks the number of attempts: 1 is not 3, so repeat." },
-          { node: "input", edges: ["e-loop"], att: 1, st: "Attempt 2: wrong", tone: "", text: "Input <b>is repeated</b>: the user tries a second wrong password." },
-          { node: "inc", edges: ["e-inc"], att: 2, st: "Attempt 2 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>2</b>." },
-          { node: "check3", edges: ["e-pw", "e-no"], att: 2, st: "2 = 3? No → loop", tone: "", text: "Password wrong again. Is attempts = 3? No, so input is repeated." },
-          { node: "input", edges: ["e-loop"], att: 2, st: "Attempt 3: wrong", tone: "", text: "Third try: the user enters a third wrong password." },
-          { node: "inc", edges: ["e-inc"], att: 3, st: "Attempt 3 of 3", tone: "bad", text: "The counter <b>increases by 1</b>: attempts becomes <b>3</b>." },
-          { node: "check3", edges: ["e-pw", "e-no"], att: 3, st: "3 = 3? Yes!", tone: "bad", text: "Password wrong. Check attempts: is <b>attempts = 3</b>? <b>Yes</b>." },
-          { node: "locked", edges: ["e-lock"], att: 3, st: "Locked for 15 minutes", tone: "bad", text: "After three wrong attempts, the account <b>is locked for 15 minutes</b>." },
-          { node: "end2", edges: ["e-lock", "e-end2"], att: 3, st: "Ended (locked)", tone: "bad", text: "Input is repeated until the password is correct <b>or</b> there have been three attempts." }
+          { node: "input", edges: ["e-in"], att: 0, ui: "typing", st: "Attempt 1: wrong", tone: "", text: "The user <b>enters</b> a username and password (wrong).", say: "The user enters a username and password, which is wrong." },
+          { node: "inc", edges: ["e-inc"], att: 1, ui: "typing", st: "Attempt 1 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>1</b>.", say: "The counter increases by one, so attempts becomes one." },
+          { node: "checkpw", edges: ["e-pw"], att: 1, ui: "wrong", st: "Password wrong", tone: "bad", text: "Is the password correct? <b>No</b>.", say: "Is the password correct? No." },
+          { node: "check3", edges: ["e-no"], att: 1, ui: "wrong", st: "1 = 3? No → loop", tone: "", text: "<b>If not</b>, the algorithm checks the number of attempts: 1 is not 3, so repeat.", say: "If not, the algorithm checks the number of attempts: one is not three, so repeat." },
+          { node: "input", edges: ["e-loop"], att: 1, ui: "retry", st: "Attempt 2: wrong", tone: "", text: "Input <b>is repeated</b>: the user tries a second wrong password.", say: "Input is repeated: the user tries a second wrong password." },
+          { node: "inc", edges: ["e-inc"], att: 2, ui: "typing", st: "Attempt 2 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>2</b>.", say: "The counter increases by one, so attempts becomes two." },
+          { node: "check3", edges: ["e-pw", "e-no"], att: 2, ui: "wrong", st: "2 = 3? No → loop", tone: "", text: "Password wrong again. Is attempts = 3? No, so input is repeated.", say: "Password wrong again. Does attempts equal three? No, so input is repeated." },
+          { node: "input", edges: ["e-loop"], att: 2, ui: "retry", st: "Attempt 3: wrong", tone: "", text: "Third try: the user enters a third wrong password.", say: "Third try: the user enters a third wrong password." },
+          { node: "inc", edges: ["e-inc"], att: 3, ui: "typing", st: "Attempt 3 of 3", tone: "bad", text: "The counter <b>increases by 1</b>: attempts becomes <b>3</b>.", say: "The counter increases by one, so attempts becomes three." },
+          { node: "check3", edges: ["e-pw", "e-no"], att: 3, ui: "wrong", st: "3 = 3? Yes!", tone: "bad", text: "Password wrong. Check attempts: is <b>attempts = 3</b>? <b>Yes</b>.", say: "Password wrong. Check attempts: does attempts equal three? Yes." },
+          { node: "locked", edges: ["e-lock"], att: 3, ui: "lock", st: "Locked for 15 minutes", tone: "bad", text: "After three wrong attempts, the account <b>is locked for 15 minutes</b>.", say: "After three wrong attempts, the account is locked for fifteen minutes." },
+          { node: "end2", edges: ["e-lock", "e-end2"], att: 3, ui: "lock", st: "Ended (locked)", tone: "bad", text: "Input is repeated until the password is correct <b>or</b> there have been three attempts.", say: "Input is repeated until the password is correct or there have been three attempts." }
         );
       }
       return s;
     }
 
-    var current = [], watchEl = null;
+    var current = [], watchEl = null, uiEl = null;
     function show(i) {
       var st = current[i];
       var pips = "";
       for (var p = 0; p < 3; p++) pips += "<i class='" + (p < st.att ? "on" : "") + "'></i>";
       watchEl.innerHTML = "<span class='fc-pill'>attempts = <b>" + st.att + "</b> <span class='fc-pips' aria-hidden='true'>" + pips + "</span></span>" +
         "<span class='fc-pill" + (st.tone ? " " + st.tone : "") + "'>" + esc(st.st) + "</span>";
+      if (uiEl) uiEl.innerHTML = "<div class='fp-bar'><i></i><i></i><i></i><span>student-portal.edu/login</span></div>" + portalScreen(st.ui, st.att);
       each(stage.querySelectorAll(".fn"), function (el) { el.classList.toggle("now", el.dataset.node === st.node); });
       each(stage.querySelectorAll(".fe"), function (el) { el.classList.toggle("now", st.edges.indexOf(el.dataset.edge) !== -1); });
       say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
@@ -2237,11 +2551,12 @@
       scen = id;
       SCENARIOS.forEach(function (x) { tabBtns[x.id].setAttribute("aria-pressed", String(x.id === id)); });
       current = stepsFor(id);
-      stage.innerHTML = "<div class='fc-watch'></div>" + PORTAL_SVG;
+      stage.innerHTML = "<div class='fc-watch'></div><div class='fc-portal-split'><div class='fc-portal-ui'></div>" + PORTAL_SVG + "</div>";
       watchEl = stage.querySelector(".fc-watch");
+      uiEl = stage.querySelector(".fc-portal-ui");
       if (player) player.stop();
       ctl.innerHTML = "";
-      player = stepper(current.length, show, 2200, function (i) { return current[i].text; });
+      player = stepper(current.length, show, 2200, function (i) { return current[i].say || current[i].text; });
       add(ctl, player.rail, player.nav);
       player.go(0);
       if (autoPlay && !reduce) player.play(true);
@@ -2292,38 +2607,60 @@
     w.setAttribute("role", "group"); w.setAttribute("aria-label", "Pseudocode execution tracer");
     say.setAttribute("aria-live", "polite");
 
-    var pBtns = [], player = null, steps = [];
+    var pBtns = [], player = null, steps = [], curMarks = presets[0].marks.slice();
     function buildSteps(marks) {
       var list = [
-        { lines: [0], mark: "—", total: "—", count: "—", avg: "—", read: 0, hi: "", text: "<b>START:</b> this algorithm reads five marks and outputs their average." },
-        { lines: [1], mark: "—", total: 0, count: "—", avg: "—", read: 0, hi: "total", text: "<b>SET total TO 0:</b> the variable <i>total</i> is set to 0." },
-        { lines: [2], mark: "—", total: 0, count: 0, avg: "—", read: 0, hi: "count", text: "<b>SET count TO 0:</b> the counter <i>count</i> is set to 0." }
+        { lines: [0], mark: "—", total: "—", count: "—", avg: "—", read: 0, hi: "",
+          text: "<b>START:</b> this algorithm reads five marks and outputs their average.",
+          say: "Start. This algorithm reads five marks and outputs their average." },
+        { lines: [1], mark: "—", total: 0, count: "—", avg: "—", read: 0, hi: "total",
+          text: "<b>SET total TO 0:</b> the variable <i>total</i> is set to 0.",
+          say: "Set total to zero: the variable total is set to zero." },
+        { lines: [2], mark: "—", total: 0, count: 0, avg: "—", read: 0, hi: "count",
+          text: "<b>SET count TO 0:</b> the counter <i>count</i> is set to 0.",
+          say: "Set count to zero: the counter count is set to zero." }
       ];
       var tot = 0;
       marks.forEach(function (m, idx) {
         var c = idx + 1, nextTot = tot + m;
         if (idx === 0) {
           list.push(
-            { lines: [4], mark: m, total: tot, count: 0, avg: "—", read: 1, hi: "mark", text: "<b>Pass 1 — INPUT mark:</b> reads the first mark, <b>" + m + "</b>." },
-            { lines: [5], mark: m, total: nextTot, count: 0, avg: "—", read: 1, hi: "total", text: "<b>total ← total + mark:</b> total becomes 0 plus " + m + " = <b>" + nextTot + "</b>." },
-            { lines: [6], mark: m, total: nextTot, count: 1, avg: "—", read: 1, hi: "count", text: "<b>count ← count + 1:</b> count increases by 1 to <b>1</b>." },
-            { lines: [7], mark: m, total: nextTot, count: 1, avg: "—", read: 1, hi: "", text: "<b>UNTIL count = 5:</b> count is 1 (not 5 yet), so repeat the loop." }
+            { lines: [4], mark: m, total: tot, count: 0, avg: "—", read: 1, hi: "mark",
+              text: "<b>Pass 1 — INPUT mark:</b> reads the first mark, <b>" + m + "</b>.",
+              say: "Pass 1, input mark: reads the first mark, " + m + "." },
+            { lines: [5], mark: m, total: nextTot, count: 0, avg: "—", read: 1, hi: "total",
+              text: "<b>total ← total + mark:</b> total becomes 0 plus " + m + " = <b>" + nextTot + "</b>.",
+              say: "Total becomes total plus mark: total becomes zero plus " + m + ", which is " + nextTot + "." },
+            { lines: [6], mark: m, total: nextTot, count: 1, avg: "—", read: 1, hi: "count",
+              text: "<b>count ← count + 1:</b> count increases by 1 to <b>1</b>.",
+              say: "Count becomes count plus one: count increases by one to one." },
+            { lines: [7], mark: m, total: nextTot, count: 1, avg: "—", read: 1, hi: "",
+              text: "<b>UNTIL count = 5:</b> count is 1 (not 5 yet), so repeat the loop.",
+              say: "Until count equals five: count is one, not five yet, so repeat the loop." }
           );
         } else if (c < 5) {
           list.push(
-            { lines: [4, 5, 6, 7], mark: m, total: nextTot, count: c, avg: "—", read: c, hi: "total", text: "<b>Pass " + c + " of 5:</b> reads mark <b>" + m + "</b>; total becomes " + tot + " + " + m + " = <b>" + nextTot + "</b>; count becomes <b>" + c + "</b> (not 5 → repeat)." }
+            { lines: [4, 5, 6, 7], mark: m, total: nextTot, count: c, avg: "—", read: c, hi: "total",
+              text: "<b>Pass " + c + " of 5:</b> reads mark <b>" + m + "</b>; total becomes " + tot + " + " + m + " = <b>" + nextTot + "</b>; count becomes <b>" + c + "</b> (not 5 → repeat).",
+              say: "Pass " + c + " of 5: reads mark " + m + "; total becomes " + tot + " plus " + m + ", which is " + nextTot + "; count becomes " + c + ", not five yet, so repeat." }
           );
         } else {
           list.push(
-            { lines: [4, 5, 6, 7], mark: m, total: nextTot, count: 5, avg: "—", read: 5, hi: "count", text: "<b>Pass 5 of 5:</b> reads mark <b>" + m + "</b>; total becomes " + tot + " + " + m + " = <b>" + nextTot + "</b>; count becomes <b>5</b> → <i>UNTIL count = 5</i> ends the loop." }
+            { lines: [4, 5, 6, 7], mark: m, total: nextTot, count: 5, avg: "—", read: 5, hi: "count",
+              text: "<b>Pass 5 of 5:</b> reads mark <b>" + m + "</b>; total becomes " + tot + " + " + m + " = <b>" + nextTot + "</b>; count becomes <b>5</b> → <i>UNTIL count = 5</i> ends the loop.",
+              say: "Pass 5 of 5: reads mark " + m + "; total becomes " + tot + " plus " + m + ", which is " + nextTot + "; count becomes five, so until count equals five ends the loop." }
           );
         }
         tot = nextTot;
       });
       var avg = Math.round((tot / 5) * 100) / 100;
       list.push(
-        { lines: [8], mark: marks[4], total: tot, count: 5, avg: avg, read: 5, hi: "avg", text: "<b>average ← total / 5:</b> average becomes " + tot + " divided by 5 = <b>" + avg + "</b>." },
-        { lines: [9], mark: marks[4], total: tot, count: 5, avg: avg, read: 5, hi: "out", text: "<b>OUTPUT average:</b> displays <b>" + avg + "</b>. The algorithm reads five marks and outputs their average." }
+        { lines: [8], mark: marks[4], total: tot, count: 5, avg: avg, read: 5, hi: "avg",
+          text: "<b>average ← total / 5:</b> average becomes " + tot + " divided by 5 = <b>" + avg + "</b>.",
+          say: "Average becomes total divided by five: average becomes " + tot + " divided by five, which is " + avg + "." },
+        { lines: [9], mark: marks[4], total: tot, count: 5, avg: avg, read: 5, hi: "out",
+          text: "<b>OUTPUT average:</b> displays <b>" + avg + "</b>. The algorithm reads five marks and outputs their average.",
+          say: "Output average: displays " + avg + ". The algorithm reads five marks and outputs their average." }
       );
       return list;
     }
@@ -2332,45 +2669,97 @@
       return "<div class='ps-ln' data-ln='" + i + "'><span class='ps-num'>" + (i + 1) + "</span><code>" + ln + "</code></div>";
     }).join("");
 
-    var curMarks = presets[0].marks;
+    /* live editable 5-mark inputs + visual bar chart + variable watch */
+    var qWrap = h("div", "ps-q"), barsWrap = h("div", "ps-bars"), varsWrap = h("div", "ps-vars"), outWrap = h("div", "ps-out");
+    add(side, qWrap, barsWrap, varsWrap, outWrap);
+
+    function renderInputs(st) {
+      var inputs = qWrap.querySelectorAll("input.ps-in");
+      if (inputs.length !== 5) {
+        qWrap.innerHTML = "<small>5 marks (tap any mark to edit)</small><div class='ps-inrow'>" +
+          curMarks.map(function (m, idx) {
+            return "<input class='ps-in' type='number' min='0' max='100' value='" + m + "' aria-label='Mark " + (idx + 1) + "'>";
+          }).join("") + "</div>";
+        each(qWrap.querySelectorAll("input.ps-in"), function (inp, idx) {
+          inp.addEventListener("change", function () {
+            var v = Math.max(0, Math.min(100, Math.round(+inp.value || 0)));
+            inp.value = String(v);
+            curMarks[idx] = v;
+            pBtns.forEach(function (bt) { bt.setAttribute("aria-pressed", "false"); });
+            runMarks(curMarks, false);
+          });
+        });
+        inputs = qWrap.querySelectorAll("input.ps-in");
+      }
+      each(inputs, function (inp, idx) {
+        if (document.activeElement !== inp) inp.value = String(curMarks[idx]);
+        inp.classList.toggle("done", idx < st.read);
+        inp.classList.toggle("now", idx === st.read - 1 && (st.hi === "mark" || st.lines.length > 1));
+      });
+    }
+
     function show(i) {
       var st = steps[i];
       each(codeEl.querySelectorAll(".ps-ln"), function (el) { el.classList.toggle("now", st.lines.indexOf(+el.dataset.ln) !== -1); });
-      var qHtml = curMarks.map(function (m, idx) {
-        return "<span class='ps-m" + (idx < st.read ? " done" : "") + (idx === st.read - 1 && st.hi === "mark" ? " now" : "") + "'>" + m + "</span>";
-      }).join("");
+      renderInputs(st);
+      var showAvg = st.avg !== "—";
+      var avgPct = showAvg ? Math.max(4, Math.min(96, st.avg)) : 0;
+      barsWrap.innerHTML =
+        "<div class='ps-bars-area'>" +
+          curMarks.map(function (m, idx) {
+            var on = idx < st.read;
+            var ht = on ? Math.max(6, Math.min(100, m)) : 6;
+            return "<div class='ps-bar-track'><i class='ps-bar-fill" + (on ? " on" : "") + (idx === st.read - 1 ? " now" : "") + "' style='height:" + ht + "%'></i></div>";
+          }).join("") +
+          (showAvg ? "<div class='ps-avg-ln' style='bottom:" + avgPct + "%'><em>avg " + st.avg + "</em></div>" : "") +
+        "</div><div class='ps-bars-lbls'>" +
+          curMarks.map(function (m, idx) { return "<span>" + (idx < st.read ? m : "·") + "</span>"; }).join("") +
+        "</div>";
+
       var cell = function (k, name, val) {
         return "<div class='ps-v" + (st.hi === k ? " hit" : "") + "'><span>" + name + "</span><b>" + val + "</b></div>";
       };
-      side.innerHTML =
-        "<div class='ps-q'><small>5 marks to read</small><div>" + qHtml + "</div></div>" +
-        "<div class='ps-vars'>" + cell("mark", "mark", st.mark) + cell("total", "total", st.total) + cell("count", "count", st.count) + cell("avg", "average", st.avg) + "</div>" +
-        "<div class='ps-out" + (st.hi === "out" ? " on" : "") + "'><span>Output</span><b>" + (st.hi === "out" ? st.avg : "—") + "</b></div>";
+      varsWrap.innerHTML = cell("mark", "mark", st.mark) + cell("total", "total", st.total) + cell("count", "count", st.count) + cell("avg", "average", st.avg);
+      outWrap.className = "ps-out" + (st.hi === "out" ? " on" : "");
+      outWrap.innerHTML = "<span>Output</span><b>" + (st.hi === "out" ? st.avg : "—") + "</b>";
       say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
     }
 
-    function load(idx, autoPlay) {
-      curMarks = presets[idx].marks;
-      pBtns.forEach(function (bt, j) { bt.setAttribute("aria-pressed", String(j === idx)); });
+    function runMarks(marks, autoPlay) {
+      curMarks = marks.slice();
       steps = buildSteps(curMarks);
       if (player) player.stop();
       ctl.innerHTML = "";
-      player = stepper(steps.length, show, 1750, function (i) { return steps[i].text; });
+      player = stepper(steps.length, show, 1850, function (i) { return steps[i].say || steps[i].text; });
       add(ctl, player.rail, player.nav);
       player.go(0);
       if (autoPlay && !reduce) player.play(true);
+    }
+
+    function loadPreset(idx, autoPlay) {
+      pBtns.forEach(function (bt, j) { bt.setAttribute("aria-pressed", String(j === idx)); });
+      runMarks(presets[idx].marks, autoPlay);
     }
 
     top.appendChild(h("span", "ps-plbl", "Sample 5 marks:"));
     presets.forEach(function (pr, i) {
       var bt = button("fc-pchip", pr.label);
       bt.setAttribute("aria-pressed", "false");
-      bt.addEventListener("click", function () { load(i, true); });
+      bt.addEventListener("click", function () { loadPreset(i, true); });
       pBtns.push(bt); add(top, bt);
     });
+    var rnd = button("fc-pchip ps-rnd", "🎲 Random");
+    rnd.addEventListener("click", function () {
+      pBtns.forEach(function (bt) { bt.setAttribute("aria-pressed", "false"); });
+      var arr = [];
+      for (var k = 0; k < 5; k++) arr.push(45 + Math.floor(Math.random() * 11) * 5);
+      runMarks(arr, true);
+    });
+    add(top, rnd);
+
     add(grid, codeEl, side);
     add(w, top, grid, say, ctl);
-    load(0, false);
+    loadPreset(0, false);
     w.dataset.inview = "play";
     w._play = function () { if (!reduce && player) player.play("auto"); };
     return w;

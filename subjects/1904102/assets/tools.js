@@ -495,8 +495,15 @@
     t = t.replace(/\bFigs?\.\s*(?=\d)/g, "figure ").replace(/\bEx\.\s*(?=\d)/g, "exercise ").replace(/\bQ(\d{1,2})\b/g, "question $1");
     t = t.replace(/\bapprox\.(?=\s)/gi, "approximately").replace(/\bcf\.(?=\s)/gi, "compare").replace(/\bRef\.(?=\s)/g, "reference");
     t = t.replace(/\b([A-F])\s?[–-]\s?([A-F])\b/g, "$1 to $2");                     /* A–F */
-    /* arithmetic said in words: 12 × 16 + 8 = 200 */
-    t = t.replace(/(\w|\))\s=\s(?=[\w(#])/g, "$1 equals ").replace(/(\d)\s?\+\s?(?=\d)/g, "$1 plus ");
+    /* pseudocode keywords written in ALL CAPS must be spoken as English words, never spelled out ("TO" != "T O") */
+    t = t.replace(/\b(START|END|SET|TO|REPEAT|UNTIL|INPUT|OUTPUT|IF|THEN|ELSE|WHILE)\b/g, function (w) { return w.toLowerCase(); });
+    t = t.replace(/←\s*(?:=|means)\s*becomes/gi, "the left arrow means becomes");
+    t = t.replace(/\bthe arrow\s+←\s*/gi, "the left arrow ");
+    t = t.replace(/([A-Za-z0-9_]+)\s*←\s*/g, "$1 becomes ");
+    t = t.replace(/(^|[\s;(])←(?=\s+(?:means|=))/g, "$1the left arrow");
+    t = t.replace(/\s*≥\s*/g, " is greater than or equal to ").replace(/\s*≤\s*/g, " is less than or equal to ");
+    /* arithmetic said in words: 12 × 16 + 8 = 200, total + mark, balance − amount, total / 5 */
+    t = t.replace(/(\w|\))\s=\s(?=[\w(#])/g, "$1 equals ").replace(/(\d)\s?\+\s?(?=\d)/g, "$1 plus ").replace(/(\w)\s+\+\s+(?=\w)/g, "$1 plus ").replace(/(\w|\))\s+−\s+(?=\w)/g, "$1 minus ").replace(/([A-Za-z]+)\s*\/\s*(\d+)/g, "$1 divided by $2");
     t = t.replace(/\bis (\d+) equals\b/g, "is $1, which is");                    /* A is 10 = 1010 */
     /* letters a voice would read as a word, or not at all */
     t = t.replace(/\bIoT\b/g, "I O T").replace(/\bQ&A\b/g, "Q and A").replace(/\bICT\b/g, "I C T").replace(/\bPEU\b/g, "P E U").replace(/\bLSB\b/g, "L S B").replace(/\bMSB\b/g, "M S B");
