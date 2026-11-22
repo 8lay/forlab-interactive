@@ -13,7 +13,7 @@
      - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
        taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
      - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
-  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte" };
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart" };
   var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
   var SC = {};
 
@@ -553,6 +553,53 @@
     });
     html += slot("op-code op-c-big op-c-low", 400, 284, 2.3, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 288);
     return { art: art, html: html, focus: [cx(0), 118], zoom: 2.5, tc: 2.3, bg: "rain" };
+  };
+
+  /* ---- 4.3 algorithms and flowcharting: a glowing decision diamond opens the stage; a terminator, an input
+     parallelogram, a Yes process branch and a No iteration loop draw themselves out line by line around it,
+     populated with the lecture's own terms; the lecture number lands last */
+  SC.flowchart = function (W, code) {
+    var wAlg = W.take(/^algorithm$/i);
+    var wCond = W.take(/^condition$/i) || W.take(/decision|selection/i);
+    var wIter = W.take(/^iteration$/i) || W.take(/loop|repeat/i);
+    var wSeq = W.take(/^sequence$/i) || W.take(/process|step/i);
+    var wVar = W.take(/^variable$/i) || W.take(/←/);
+    var wPseudo = W.take(/^pseudocode$/i) || W.take(/if|repeat/i);
+    var art =
+      "<defs><radialGradient id='opg-fc'><stop offset='0' stop-color='#7dd3fc' stop-opacity='.34'/><stop offset='1' stop-color='#7dd3fc' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='154' rx='260' ry='126' fill='url(#opg-fc)'/>" +
+      /* Top terminator (Start) -> Input parallelogram -> Decision diamond */
+      "<path class='op-fc-sh' pathLength='1' style='--d:.45s' d='" + rp(334, 24, 132, 30, 15) + "'/>" +
+      "<path class='op-fc-ln' pathLength='1' style='--d:.68s' d='M400 54 V74'/>" +
+      "<path class='op-fc-sh' pathLength='1' style='--d:.78s' d='M338 74 H474 L462 104 H326 Z'/>" +
+      "<path class='op-fc-ln' pathLength='1' style='--d:.96s' d='M400 104 V120'/>" +
+      /* Center decision diamond */
+      "<path class='op-fc-sh op-fc-dia' pathLength='1' style='--d:.35s' d='M400 120 L468 156 L400 192 L332 156 Z'/>" +
+      /* Yes branch (left) -> Process rectangle */
+      "<path class='op-fc-ln op-fc-yes' pathLength='1' style='--d:1.12s' d='M332 156 H244 V186'/>" +
+      "<path class='op-fc-sh op-fc-yes' pathLength='1' style='--d:1.28s' d='" + rp(184, 186, 120, 34, 6) + "'/>" +
+      /* No branch (right) -> Loop arc back to Input parallelogram */
+      "<path class='op-fc-ln op-fc-loop' pathLength='1' style='--d:1.22s' d='M468 156 H556 V89 H472'/>" +
+      "<circle class='op-lead-dot' style='--d:1.52s' cx='472' cy='89' r='3.6'/>" +
+      /* Down connector into Lecture 4.3 terminator */
+      "<path class='op-fc-ln' pathLength='1' style='--d:1.68s' d='M400 192 V226'/>";
+
+    var html = "";
+    if (wAlg) html += slot("op-num op-fc-top op-burst", 400, 39, .54, "<span class='op-w'><b>" + tx(wAlg) + "</b></span>", from(400, 39, 400, 156));
+    if (wCond) html += slot("op-pvl op-fc-lbl", 400, 156, .62, "<span class='op-w'>" + tx(wCond) + "</span>");
+    if (wSeq) html += slot("op-num op-fc-chip op-fc-c-yes op-burst", 244, 203, 1.38, "<span class='op-w'><b>" + tx(wSeq) + "</b></span>", from(244, 203, 400, 156));
+    if (wIter) html += slot("op-num op-fc-chip op-fc-c-loop op-burst", 556, 124, 1.46, "<span class='op-w'><i>↻</i><b>" + tx(wIter) + "</b></span>", from(556, 124, 400, 156));
+    if (wVar) html += slot("op-num op-fc-top op-burst", 400, 89, .92, "<span class='op-w'><b>" + tx(wVar) + "</b></span>", from(400, 89, 400, 156));
+    if (wPseudo) html += slot("op-num op-term op-burst", 564, 203, 1.56, "<span class='op-w'><i>IF</i><b>" + tx(wPseudo) + "</b></span>", from(564, 203, 400, 156));
+
+    var free = [[218, 86], [582, 42], [218, 266], [582, 266], [234, 38], [160, 156], [640, 156]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i];
+      if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.05 + i * .12, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 156));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 268, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 272);
+    return { art: art, html: html, focus: [400, 156], zoom: 2.5, tc: 2.05, bg: "rain" };
   };
 
   /* ================================================================ the stage */

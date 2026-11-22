@@ -199,6 +199,24 @@
           "= A"
         ]
       }
+    },
+    {
+      "code": "4.3",
+      "week": 4,
+      "short": "Algorithms and flowcharting",
+      "title": "Algorithms and flowcharting: terminology, symbols, sequence, decision, and iteration",
+      "blurb": "Core algorithm terms, standard ISO 5807 flowchart symbols, sequence, selection and iteration, pseudocode tracing, and describing every path in clear English.",
+      "requiredSections": 9,
+      "summarySection": 11,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "ALGORITHM",
+        "screen": [
+          "REPEAT",
+          "INPUT",
+          "UNTIL 5"
+        ]
+      }
     }
   ]
 }
