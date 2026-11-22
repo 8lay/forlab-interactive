@@ -324,7 +324,7 @@
           }, 1000);
         }
 
-        function paint() {
+        function paint(scrollTop) {
           var q = Qs[idx], ord = orders[idx];
           var ansCount = picks.filter(function (x) { return x !== -1; }).length;
           stage.innerHTML =
@@ -356,7 +356,7 @@
             b.type = "button";
             b.className = "nav-num" + (k === idx ? " now" : "") + (picks[k] !== -1 ? " ans" : "") + (flags[k] ? " flg" : "");
             b.innerHTML = (k + 1) + (flags[k] ? "<i></i>" : "");
-            b.addEventListener("click", function () { idx = k; paint(); });
+            b.addEventListener("click", function () { idx = k; paint(true); });
             ng.appendChild(b);
           });
 
@@ -366,24 +366,25 @@
             b.type = "button";
             b.className = "opt" + (picks[idx] === oi ? " picked" : "");
             b.innerHTML = "<span class='k'>" + "ABCD".charAt(pos) + "</span><span>" + q.options[oi] + "</span>";
-            b.addEventListener("click", function () { picks[idx] = oi; paint(); });
+            b.addEventListener("click", function () { picks[idx] = oi; paint(false); });
             oh.appendChild(b);
           });
 
-          document.getElementById("flagBtn").addEventListener("click", function () { flags[idx] = !flags[idx]; paint(); });
-          document.getElementById("prevBtn").addEventListener("click", function () { if (idx > 0) { idx--; paint(); } });
-          document.getElementById("nextBtn").addEventListener("click", function () { if (idx < Qs.length - 1) { idx++; paint(); } else finish(); });
+          document.getElementById("flagBtn").addEventListener("click", function () { flags[idx] = !flags[idx]; paint(false); });
+          document.getElementById("prevBtn").addEventListener("click", function () { if (idx > 0) { idx--; paint(true); } });
+          document.getElementById("nextBtn").addEventListener("click", function () { if (idx < Qs.length - 1) { idx++; paint(true); } else finish(); });
           document.getElementById("gradeNow").addEventListener("click", finish);
+          if (scrollTop && window.scrollY > 40) window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
         function onKey(e) {
           if (submitted || e.metaKey || e.ctrlKey || e.altKey) return;
           var k = e.key.toLowerCase();
           var pos = "abcd".indexOf(k);
-          if (pos !== -1 && orders[idx][pos] !== undefined) { picks[idx] = orders[idx][pos]; paint(); }
-          else if (k === "f") { flags[idx] = !flags[idx]; paint(); }
-          else if (e.key === "ArrowRight" && idx < Qs.length - 1) { idx++; paint(); }
-          else if (e.key === "ArrowLeft" && idx > 0) { idx--; paint(); }
+          if (pos !== -1 && orders[idx][pos] !== undefined) { picks[idx] = orders[idx][pos]; paint(false); }
+          else if (k === "f") { flags[idx] = !flags[idx]; paint(false); }
+          else if (e.key === "ArrowRight" && idx < Qs.length - 1) { idx++; paint(true); }
+          else if (e.key === "ArrowLeft" && idx > 0) { idx--; paint(true); }
         }
         document.addEventListener("keydown", onKey);
 
