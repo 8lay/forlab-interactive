@@ -47,6 +47,7 @@
       ".cq-kv{display:grid;gap:8px;margin:10px 0 0}" +
       ".cq-kv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border-radius:8px;background:var(--t-sunk,var(--sunk,#f1efe9))}" +
       ".cq-kv-row span{display:block;font-size:.73rem;color:var(--t-muted,var(--muted,#667085))}" +
+      ".cq-kv-val{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}" +
       ".cq-kv-row strong{font-size:.94rem;font-weight:700;word-break:break-word}" +
       ".cq-kv-row strong.mono{font-family:'JetBrains Mono',ui-monospace,monospace;letter-spacing:.03em}" +
       ".cq-kv-row.ref{border:1.5px dashed var(--t-accent,var(--accent,#2457d6));background:color-mix(in srgb,var(--t-accent,#2457d6) 7%,var(--t-surface,#fff))}" +
@@ -88,15 +89,42 @@
     }).catch(function () { return null; });
   }
 
+  function formatCopyAmount(jod) {
+    var s = String(jod == null ? "" : jod).trim();
+    if (!/^\d+(?:\.\d+)?$/.test(s)) return s;
+    return s.replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
+  }
+
   function copyText(text, btn) {
-    if (!text) return;
+    if (text === "" || text == null) return;
+    var str = String(text).trim();
     var done = function () {
-      var prev = btn.textContent;
+      var prev = btn.dataset.label || btn.textContent;
+      btn.dataset.label = prev;
       btn.textContent = "Copied";
-      setTimeout(function () { btn.textContent = prev; }, 1400);
+      clearTimeout(btn._cqTimer);
+      btn._cqTimer = setTimeout(function () { btn.textContent = prev; }, 1400);
+    };
+    var fallback = function () {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = str;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, str.length);
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) done();
+      } catch (e) { /* clipboard blocked */ }
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(function () {});
+      navigator.clipboard.writeText(str).then(done).catch(fallback);
+    } else {
+      fallback();
     }
   }
 
@@ -237,23 +265,27 @@
       });
     }
 
-    function kvRow(label, value, mono, highlight) {
+    function kvRow(label, displayValue, copyValue, mono, highlight, badge) {
       return "<div class='cq-kv-row" + (highlight ? " ref" : "") + "'>" +
-        "<div><span>" + esc(label) + "</span><strong" + (mono ? " class='mono'" : "") + ">" + esc(value) + "</strong></div>" +
-        "<button type='button' class='cq-copy' data-copy='" + esc(value) + "'>Copy</button></div>";
+        "<div><span>" + esc(label) + "</span><div class='cq-kv-val'><strong" + (mono ? " class='mono'" : "") + ">" + esc(displayValue) + "</strong>" +
+        (badge ? "<span class='cq-pill'>" + esc(badge) + "</span>" : "") + "</div></div>" +
+        "<button type='button' class='cq-copy' data-copy='" + esc(copyValue) + "'>Copy</button></div>";
     }
 
     function drawPending(order) {
       var cliq = order.cliq || {};
       var freeOrder = order.amountFils === 0;
+      var amountCopy = formatCopyAmount(order.amountJod);
+      var amountDisplay = order.amountJod + " " + (order.currency || "JOD");
+      var discBadge = order.discountPercent > 0 ? order.discountPercent + "% OFF" : "";
       var html = "<div class='cq-step'>" +
         "<h3><span class='cq-step-n'>1</span>" + (freeOrder ? "Confirm your 100% discounted order" : "Transfer the exact amount via CliQ") + "</h3>" +
         "<div class='cq-kv'>" +
-        kvRow("Exact Payable Amount (locked)", order.amountJod + " " + (order.currency || "JOD") + (order.discountPercent > 0 ? " (" + order.discountPercent + "% off)" : ""), true, false) +
-        (cliq.alias ? kvRow("CliQ Alias", cliq.alias, true, false) : "") +
-        (cliq.receiverName ? kvRow("Receiver Name", cliq.receiverName, false, false) : "") +
-        (cliq.bankName ? kvRow("Bank Name", cliq.bankName, false, false) : "") +
-        kvRow("Reference Code (paste in CliQ transfer note)", order.referenceCode, true, true) +
+        kvRow("Exact Payable Amount (locked)", amountDisplay, amountCopy, true, false, discBadge) +
+        (cliq.alias ? kvRow("CliQ Alias", cliq.alias.trim(), cliq.alias.trim(), true, false) : "") +
+        (cliq.receiverName ? kvRow("Receiver Name", cliq.receiverName.trim(), cliq.receiverName.trim(), false, false) : "") +
+        (cliq.bankName ? kvRow("Bank Name", cliq.bankName.trim(), cliq.bankName.trim(), false, false) : "") +
+        kvRow("Reference Code (paste in CliQ transfer note)", order.referenceCode.trim(), order.referenceCode.trim(), true, true) +
         "</div>" +
         "<p class='cq-note'>Always paste <b>" + esc(order.referenceCode) + "</b> into the CliQ transfer note/purpose and send the exact amount (<b>" + esc(order.amountJod) + " JOD</b>).</p>" +
         "</div>";
