@@ -1040,40 +1040,40 @@
       /* Real exam-grade daily scenario challenge bank (rotates cleanly by calendar day) */
       var DAILY_BANK = [
         {
-          prompt: "Your ISP advertises 80 Mbps, and you download a 200 MB file. Ignoring overhead, how long should it take?",
-          options: ["2.5 seconds", "20 seconds", "160 seconds", "8 seconds"],
+          prompt: "You download a 400 MB installer over a steady 400 Mbps connection. At full speed, what is the minimum download time?",
+          options: ["1 second", "8 seconds", "32 seconds", "50 seconds"],
           answer: 1,
-          why: "80 Mbps (bits) ÷ 8 = 10 MB/s (bytes). Downloading 200 MB at 10 MB/s takes 20 seconds."
+          why: "400 Mbps (megabits/s) ÷ 8 = 50 MB/s (megabytes/s). Downloading 400 MB at 50 MB/s takes 8 seconds."
         },
         {
-          prompt: "A lab PC has a fast 12-core CPU and a 1 TB SSD, but only 4 GB of RAM. Opening 15 tabs + an IDE causes severe freezing. What single upgrade fixes it?",
-          options: ["Replace the SSD with an HDD", "Upgrade RAM to 16 GB", "Buy a larger monitor", "Change the keyboard port"],
+          prompt: "A laptop has a 12-core CPU and a 512 GB NVMe SSD, but only 4 GB of RAM. Opening 20 tabs and a compiler causes heavy stutter. What fixes the bottleneck?",
+          options: ["Add a second 512 GB NVMe SSD", "Upgrade system RAM to 16 GB", "Install a higher-wattage PSU", "Increase screen refresh to 120 Hz"],
           answer: 1,
-          why: "When 4 GB of RAM overflows, the OS swaps active data onto the slower drive. Upgrading RAM eliminates swapping."
+          why: "When 4 GB of RAM fills up, the OS must swap active data to much slower drive storage. Upgrading RAM to 16 GB removes the bottleneck."
         },
         {
-          prompt: "A student club wants to inspect an app's source code, translate it into Arabic, and host it legally. Which licence allows this?",
-          options: ["Freeware", "Open-source licence", "Proprietary single-user", "30-day shareware"],
+          prompt: "A city council wants software whose source code its developers can study, adapt to local forms, and share with other councils. Which licence fits?",
+          options: ["Freeware licence", "Open-source licence", "Freemium licence", "Proprietary licence"],
           answer: 1,
-          why: "Freeware is $0 but closed-source. Only an open-source licence grants access to source code and permission to modify & host."
+          why: "Freeware costs nothing but keeps its source code closed. Only an open-source licence makes the source code public to study, change, and share."
         },
         {
-          prompt: "Which sentence uses the active/passive and verb patterns with ZERO errors?",
-          options: ["The files copied to the drive automatically.", "It lets users to export PDFs.", "The program files are copied to the drive.", "An SSD is used for store files quickly."],
+          prompt: "Which sentence uses technical passive and function verb patterns with ZERO grammatical errors?",
+          options: ["The files copied to the drive automatically.", "It lets users to export PDF notebooks.", "The program files are copied to the drive.", "An SSD is used for store files quickly."],
           answer: 2,
-          why: "Present simple passive requires 'are + past participle'. Option A drops 'are', B misuses 'let + to', and D misuses 'for + base verb'."
+          why: "Present simple passive requires 'are + past participle'. Option A omits 'are', B misuses 'lets + to', and D misuses 'for + base verb'."
         },
         {
-          prompt: "What decimal value does the hexadecimal byte 0xB5 represent?",
-          options: ["165", "181", "197", "213"],
+          prompt: "In Lecture 4.2, what decimal value does the hexadecimal number 0x9A represent?",
+          options: ["144", "154", "169", "910"],
           answer: 1,
-          why: "B = 11, so (11 × 16) + 5 = 176 + 5 = 181."
+          why: "In base 16, 9 is in the 16s place and A = 10 is in the 1s place: (9 × 16) + 10 = 144 + 10 = 154."
         },
         {
-          prompt: "A password retry loop checks WHILE tries <= 3 but never increments 'tries' inside the loop. What happens on a wrong PIN?",
-          options: ["It stops after 3 attempts anyway", "Infinite loop (violates finiteness)", "It skips the first attempt", "It grants access immediately"],
+          prompt: "In the student portal login flowchart (attempts ← 0, check attempts = 3), what happens if a student omits the step attempts ← attempts + 1?",
+          options: ["It locks the account on try 1", "It creates an infinite loop", "It skips the password input", "It opens the dashboard at once"],
           answer: 1,
-          why: "If the loop variable never changes toward the exit condition, the condition remains True forever."
+          why: "Without incrementing attempts inside the loop, attempts = 3 is never reached on wrong passwords, violating finiteness."
         }
       ];
 
