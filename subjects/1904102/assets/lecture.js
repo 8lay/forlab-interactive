@@ -3100,6 +3100,357 @@
     return wrap;
   };
 
+  /* =========================================================================
+     INTERACTIVE VISUAL ANIMATION LABS (reusable across all current & future lectures)
+     1. B.conceptsim  — Live SVG signal-flow & architecture animator (Play / Step /
+                        Scenario switch / clickable nodes with animated travelling packets).
+     2. B.comparelab  — Live animated side-by-side comparator ("tradeoff" animated bars
+                        & "transform" sliding syntax / grammar / morpheme visualizer).
+     ========================================================================= */
+
+  B.conceptsim = function (b) {
+    var root = h("div", "vlab conceptsim rv");
+    var scenarios = Array.isArray(b.scenarios) && b.scenarios.length ? b.scenarios : [{ label: b.title || "Trace", steps: b.steps || [] }];
+    var nodes = Array.isArray(b.nodes) ? b.nodes : [];
+    var scIdx = 0, stepIdx = 0, playing = false, timer = null;
+
+    var head = h("div", "vl-head");
+    var titleBox = h("div", "vl-titles");
+    if (b.kicker) add(titleBox, h("span", "vl-kicker", b.kicker));
+    if (b.title) add(titleBox, h("h4", "vl-title", b.title));
+    add(head, titleBox);
+
+    var ctrl = h("div", "vl-ctrl");
+    var playBtn = button("vl-btn primary", "▶ Play");
+    var stepBtn = button("vl-btn", "Step →");
+    var resetBtn = button("vl-btn", "↺");
+    resetBtn.setAttribute("aria-label", "Reset animation");
+    add(ctrl, playBtn, stepBtn, resetBtn);
+    add(head, ctrl);
+    add(root, head);
+
+    var tabs = null;
+    if (scenarios.length > 1) {
+      tabs = h("div", "vl-tabs");
+      scenarios.forEach(function (sc, i) {
+        var tb = button("vl-tab" + (i === 0 ? " on" : ""), sc.label);
+        tb.addEventListener("click", function () {
+          stopPlay();
+          scIdx = i;
+          stepIdx = 0;
+          each(tabs.children, function (x, xi) { x.classList.toggle("on", xi === i); });
+          render(true);
+        });
+        add(tabs, tb);
+      });
+      add(root, tabs);
+    }
+
+    var stage = h("div", "vl-stage");
+    var nCount = Math.max(2, nodes.length);
+    var W = 760, H = 176, padX = 84;
+    var xs = nodes.map(function (_, i) {
+      return nCount === 1 ? W / 2 : padX + (i * (W - padX * 2)) / (nCount - 1);
+    });
+    var cy = 82;
+
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svgEl = document.createElementNS(svgNS, "svg");
+    svgEl.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svgEl.setAttribute("class", "vl-svg");
+    svgEl.setAttribute("role", "img");
+    svgEl.setAttribute("aria-label", b.title || "Interactive system flow");
+
+    var wireGroup = document.createElementNS(svgNS, "g");
+    var wires = [];
+    for (var wi = 0; wi < nCount - 1; wi++) {
+      var bgLine = document.createElementNS(svgNS, "line");
+      bgLine.setAttribute("x1", xs[wi] + 54);
+      bgLine.setAttribute("y1", cy);
+      bgLine.setAttribute("x2", xs[wi + 1] - 54);
+      bgLine.setAttribute("y2", cy);
+      bgLine.setAttribute("class", "vl-wire-bg");
+      wireGroup.appendChild(bgLine);
+
+      var fgLine = document.createElementNS(svgNS, "line");
+      fgLine.setAttribute("x1", xs[wi] + 54);
+      fgLine.setAttribute("y1", cy);
+      fgLine.setAttribute("x2", xs[wi + 1] - 54);
+      fgLine.setAttribute("y2", cy);
+      fgLine.setAttribute("class", "vl-wire-fg");
+      wireGroup.appendChild(fgLine);
+      wires.push(fgLine);
+    }
+    svgEl.appendChild(wireGroup);
+
+    var packet = document.createElementNS(svgNS, "g");
+    packet.setAttribute("class", "vl-packet");
+    var pktGlow = document.createElementNS(svgNS, "circle");
+    pktGlow.setAttribute("r", "14");
+    pktGlow.setAttribute("class", "vl-pkt-glow");
+    var pktDot = document.createElementNS(svgNS, "circle");
+    pktDot.setAttribute("r", "6");
+    pktDot.setAttribute("class", "vl-pkt-dot");
+    packet.appendChild(pktGlow);
+    packet.appendChild(pktDot);
+    svgEl.appendChild(packet);
+
+    var nodeEls = [];
+    nodes.forEach(function (nd, i) {
+      var g = document.createElementNS(svgNS, "g");
+      g.setAttribute("class", "vl-node");
+      g.setAttribute("transform", "translate(" + xs[i].toFixed(1) + "," + cy + ")");
+      g.style.cursor = "pointer";
+
+      var rect = document.createElementNS(svgNS, "rect");
+      rect.setAttribute("x", "-54");
+      rect.setAttribute("y", "-36");
+      rect.setAttribute("width", "108");
+      rect.setAttribute("height", "72");
+      rect.setAttribute("rx", "14");
+      rect.setAttribute("class", "vl-nbox");
+
+      var tag = document.createElementNS(svgNS, "text");
+      tag.setAttribute("y", "-10");
+      tag.setAttribute("text-anchor", "middle");
+      tag.setAttribute("class", "vl-ntag");
+      tag.textContent = nd.tag || ("0" + (i + 1));
+
+      var lab = document.createElementNS(svgNS, "text");
+      lab.setAttribute("y", "13");
+      lab.setAttribute("text-anchor", "middle");
+      lab.setAttribute("class", "vl-nlab");
+      lab.textContent = nd.label || "";
+
+      var sub = document.createElementNS(svgNS, "text");
+      sub.setAttribute("y", "55");
+      sub.setAttribute("text-anchor", "middle");
+      sub.setAttribute("class", "vl-nsub");
+      sub.textContent = nd.sub || "";
+
+      g.appendChild(rect);
+      g.appendChild(tag);
+      g.appendChild(lab);
+      g.appendChild(sub);
+      g.addEventListener("click", function () {
+        stopPlay();
+        var steps = scenarios[scIdx].steps || [];
+        var found = -1;
+        for (var si = 0; si < steps.length; si++) {
+          if (steps[si].at === i) { found = si; break; }
+        }
+        if (found !== -1) { stepIdx = found; render(true); }
+      });
+      svgEl.appendChild(g);
+      nodeEls.push(g);
+    });
+    stage.appendChild(svgEl);
+    add(root, stage);
+
+    var read = h("div", "vl-read");
+    read.setAttribute("aria-live", "polite");
+    var readHead = h("div", "vl-read-head");
+    var badge = h("span", "vl-step-pill", "Step 1");
+    var stateTag = h("span", "vl-state", "");
+    add(readHead, badge, stateTag);
+    var desc = h("p", "vl-desc", "");
+    add(read, readHead, desc);
+    add(root, read);
+
+    var dots = h("div", "vl-dots");
+    add(root, dots);
+
+    function stopPlay() {
+      playing = false;
+      if (timer) { clearTimeout(timer); timer = null; }
+      playBtn.textContent = "▶ Play";
+    }
+
+    function render(animate) {
+      var sc = scenarios[scIdx];
+      var steps = sc.steps || [];
+      if (!steps.length) return;
+      if (stepIdx >= steps.length) stepIdx = 0;
+      var st = steps[stepIdx];
+      var at = Math.max(0, Math.min(nCount - 1, Number(st.at) || 0));
+      var from = typeof st.from === "number" ? Math.max(0, Math.min(nCount - 1, st.from)) : at;
+      var tone = st.tone || "ok";
+
+      var isErr = tone === "bad";
+      nodeEls.forEach(function (g, i) {
+        g.classList.toggle("active", i === at);
+        g.classList.toggle("done", i < at && !isErr);
+        g.classList.toggle("err", i === at && isErr);
+      });
+      wires.forEach(function (line, i) {
+        var lo = Math.min(from, at), hi = Math.max(from, at);
+        var activeWire = (from !== at && i >= lo && i < hi) || (i < at && !isErr);
+        line.classList.toggle("lit", activeWire);
+        line.classList.toggle("err", isErr && i === Math.max(0, at - 1));
+      });
+
+      packet.classList.toggle("err", isErr);
+      var xTo = xs[at];
+      if (animate && from !== at) {
+        packet.style.transition = "none";
+        packet.setAttribute("transform", "translate(" + xs[from].toFixed(1) + "," + cy + ")");
+        void packet.getBoundingClientRect();
+        packet.style.transition = "transform 520ms cubic-bezier(.22,1,.36,1)";
+        packet.setAttribute("transform", "translate(" + xTo.toFixed(1) + "," + cy + ")");
+      } else {
+        packet.style.transition = "transform 360ms cubic-bezier(.22,1,.36,1)";
+        packet.setAttribute("transform", "translate(" + xTo.toFixed(1) + "," + cy + ")");
+      }
+
+      badge.textContent = "Step " + (stepIdx + 1) + " of " + steps.length;
+      stateTag.textContent = st.badge || "";
+      stateTag.className = "vl-state " + (isErr ? "err" : tone);
+      desc.innerHTML = st.say || "";
+
+      dots.innerHTML = "";
+      steps.forEach(function (_, di) {
+        var d = button("vl-dot" + (di === stepIdx ? " on" : di < stepIdx ? " past" : ""), "");
+        d.setAttribute("aria-label", "Go to step " + (di + 1));
+        d.addEventListener("click", function () { stopPlay(); stepIdx = di; render(true); });
+        add(dots, d);
+      });
+    }
+
+    function advance() {
+      var steps = scenarios[scIdx].steps || [];
+      if (!steps.length) return;
+      stepIdx = (stepIdx + 1) % steps.length;
+      render(true);
+      if (playing) {
+        if (stepIdx === steps.length - 1) {
+          timer = setTimeout(function () { stopPlay(); }, 1800);
+        } else {
+          timer = setTimeout(advance, 1950);
+        }
+      }
+    }
+
+    playBtn.addEventListener("click", function () {
+      if (playing) { stopPlay(); return; }
+      var steps = scenarios[scIdx].steps || [];
+      if (stepIdx >= steps.length - 1) { stepIdx = 0; render(false); }
+      playing = true;
+      playBtn.textContent = "❚❚ Pause";
+      timer = setTimeout(advance, 1250);
+    });
+    stepBtn.addEventListener("click", function () {
+      stopPlay();
+      var steps = scenarios[scIdx].steps || [];
+      stepIdx = (stepIdx + 1) % Math.max(1, steps.length);
+      render(true);
+    });
+    resetBtn.addEventListener("click", function () {
+      stopPlay();
+      stepIdx = 0;
+      render(false);
+    });
+
+    render(false);
+    return root;
+  };
+
+  /* ---- Interactive Animated Comparator / Syntax Transformer (B.comparelab) ---- */
+  B.comparelab = function (b) {
+    var root = h("div", "vlab comparelab rv");
+    var head = h("div", "vl-head");
+    var titleBox = h("div", "vl-titles");
+    if (b.kicker) add(titleBox, h("span", "vl-kicker", b.kicker));
+    if (b.title) add(titleBox, h("h4", "vl-title", b.title));
+    add(head, titleBox);
+    add(root, head);
+
+    if (b.mode === "transform") {
+      var cases = Array.isArray(b.cases) ? b.cases : [];
+      var cIdx = 0, flipped = false;
+      var tabs = h("div", "vl-tabs");
+      cases.forEach(function (cs, i) {
+        var tb = button("vl-tab" + (i === 0 ? " on" : ""), cs.label);
+        tb.addEventListener("click", function () {
+          cIdx = i; flipped = false;
+          each(tabs.children, function (x, xi) { x.classList.toggle("on", xi === i); });
+          drawTransform();
+        });
+        add(tabs, tb);
+      });
+      if (cases.length > 1) add(root, tabs);
+
+      var stage = h("div", "cl-tstage");
+      var modePill = h("span", "cl-mode-pill", "");
+      var tokRow = h("div", "cl-tokens");
+      var rule = h("p", "vl-desc cl-rule", "");
+      var toggleBtn = button("vl-btn primary cl-flip", b.toggleLabel || "Transform ⇄");
+      toggleBtn.addEventListener("click", function () { flipped = !flipped; drawTransform(); });
+      add(stage, modePill, tokRow, rule, toggleBtn);
+      add(root, stage);
+
+      function drawTransform() {
+        var cs = cases[cIdx];
+        if (!cs) return;
+        var state = flipped ? cs.after : cs.before;
+        modePill.textContent = state.tag || (flipped ? "Transformed" : "Original");
+        modePill.className = "cl-mode-pill " + (flipped ? "after" : "before");
+        tokRow.innerHTML = "";
+        (state.tokens || []).forEach(function (tk, ti) {
+          var el = h("span", "cl-tok " + (tk.role || "plain"),
+            "<b>" + tk.text + "</b>" + (tk.note ? "<small>" + tk.note + "</small>" : ""));
+          el.style.animationDelay = (ti * 55) + "ms";
+          add(tokRow, el);
+        });
+        rule.innerHTML = state.why || cs.why || "";
+        toggleBtn.textContent = flipped ? (cs.backLabel || "← Show original") : (cs.goLabel || b.toggleLabel || "Transform ⇄");
+      }
+      drawTransform();
+      return root;
+    }
+
+    /* Default mode: "tradeoff" animated metric comparison across selectable profiles/scenarios */
+    var profiles = Array.isArray(b.profiles) ? b.profiles : [];
+    var pIdx = 0;
+    var tabs = h("div", "vl-tabs");
+    profiles.forEach(function (pr, i) {
+      var tb = button("vl-tab" + (i === 0 ? " on" : ""), pr.label);
+      tb.addEventListener("click", function () {
+        pIdx = i;
+        each(tabs.children, function (x, xi) { x.classList.toggle("on", xi === i); });
+        drawTradeoff();
+      });
+      add(tabs, tb);
+    });
+    if (profiles.length > 1) add(root, tabs);
+
+    var brief = h("p", "cl-brief", "");
+    var barsHost = h("div", "cl-bars");
+    var verdict = h("div", "cl-verdict");
+    add(root, brief, barsHost, verdict);
+
+    function drawTradeoff() {
+      var pr = profiles[pIdx];
+      if (!pr) return;
+      brief.innerHTML = pr.brief || "";
+      barsHost.innerHTML = "";
+      (pr.items || []).forEach(function (it, idx) {
+        var row = h("div", "cl-row" + (it.win ? " win" : ""));
+        var top = h("div", "cl-row-top",
+          "<b>" + it.name + (it.win ? " <span class='cl-win-tag'>Best fit</span>" : "") + "</b><span>" + (it.val || "") + "</span>");
+        var track = h("div", "cl-track");
+        var fill = h("i", "cl-fill");
+        fill.style.width = "0%";
+        track.appendChild(fill);
+        add(row, top, track);
+        if (it.note) add(row, h("div", "cl-note", it.note));
+        add(barsHost, row);
+        setTimeout(function () { fill.style.width = Math.max(6, Math.min(100, Number(it.pct) || 50)) + "%"; }, 30 + idx * 70);
+      });
+      verdict.innerHTML = pr.verdict || "";
+    }
+    drawTradeoff();
+    return root;
+  };
   /* ------------------------------------------------------------------ page */
   var visible = function () { return L.scenes.map(function (s, i) { return i; }).filter(function (i) { return !(document.body.classList.contains("no-instr") && L.scenes[i].extra); }); };
 
@@ -4036,7 +4387,7 @@
     });
     stage.addEventListener("pointerleave", function () { stage.style.setProperty("--px", 0); stage.style.setProperty("--py", 0); });
   }
-  /* ------------------------------------------------------------------ final quiz */
+  /* ------------------------------------------------------------------ final quiz + Mock Exam mode (built on top) */
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
@@ -4047,11 +4398,32 @@
     sec.id = "quiz";
     var box = h("div", "quiz rv");
     add(sec, box);
+
+    var hasMock = Array.isArray(L.mock) && L.mock.length > 0;
+    var mode = "standard"; /* "standard" (existing Final Quiz) | "mock" (Comprehensive High-Order Mock Exam) */
+    var mockTimer = null;
+
     var Q = [], idx, score, missed, answered;
-    /* Each attempt: QUIZ_SIZE questions from the bank. The questions not asked in the reader's last attempt come
-       first, and every pick goes to the topic with the fewest questions so far, so each attempt covers the topics
-       evenly; the order is new every time. */
     var LAST_Q = "forlab:efc:" + L.code + ":lastquiz";
+
+    function stopMockTimer() {
+      if (mockTimer) { clearInterval(mockTimer); mockTimer = null; }
+    }
+
+    function modeBar() {
+      if (!hasMock) return null;
+      var bar = h("div", "qmode-bar");
+      var bStd = button("qmode-tab" + (mode === "standard" ? " on" : ""), "Final Quiz <span>" + Math.min(QUIZ_SIZE, L.quiz.length) + "</span>");
+      var bMock = button("qmode-tab" + (mode === "mock" ? " on" : ""), "Mock Exam Bank <span>" + L.mock.length + "</span>");
+      var allLink = h("a", "qmode-all", "Full-course mock exam ↗");
+      allLink.href = "../mock/";
+      bStd.addEventListener("click", function () { if (mode === "standard") return; stopMockTimer(); mode = "standard"; start(); });
+      bMock.addEventListener("click", function () { if (mode === "mock") return; stopMockTimer(); mode = "mock"; startMock(); });
+      add(bar, bStd, bMock, allLink);
+      return bar;
+    }
+
+    /* ---------------- Existing Final Quiz (preserved intact!) ---------------- */
     function drawQuiz() {
       var before = store.get(LAST_Q, []) || [], count = {}, picked = [];
       var left = shuffle(L.quiz.map(function (q, i) { return i; }));
@@ -4072,9 +4444,13 @@
     }
 
     function start() {
+      stopMockTimer();
+      mode = "standard";
       Q = drawQuiz();
       idx = 0; score = 0; missed = []; answered = false;
       box.innerHTML = "";
+      var mb = modeBar();
+      if (mb) add(box, mb);
       add(box, h("div", "eyebrow", "Final quiz · Lecture " + L.code), h("h2", null, "Check what you learned"),
         h("p", "qintro", Q.length + " questions on the content of this lecture, with the explanation after every answer. Keyboard: <kbd>A</kbd>–<kbd>D</kbd> to answer, <kbd>Enter</kbd> for the next question."));
       var pips = h("div", "pips");
@@ -4130,7 +4506,6 @@
       var slot = box.querySelector("#qslot");
       slot.innerHTML = "";
       var pct = score / Q.length;
-      if (pct >= PASS && typeof burstConfetti === "function") burstConfetti();
       var C = 2 * Math.PI * 56;
       var msg = pct === 1 ? ["Full marks.", "Every answer was correct."]
         : pct >= 0.8 ? ["Well done.", "You know this lecture well. Check the points below before you move on."]
@@ -4153,6 +4528,11 @@
       var again = button("btn", "Try again");
       again.addEventListener("click", function () { start(); sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
       add(end, again);
+      if (hasMock) {
+        var goMock = button("btn alt", "Try Mock Exam Bank (" + L.mock.length + " Qs) →");
+        goMock.addEventListener("click", function () { startMock(); sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
+        add(end, goMock);
+      }
       var nx = h("a", "btn alt", L.next ? "Next: " + L.next.label : "Back to all lectures");
       nx.href = L.next ? L.next.href : "../";
       add(end, nx);
@@ -4166,6 +4546,200 @@
         else if (!gotPass) window.ForlabXP.earn("quiz-replay:" + L.code, 20, "Quiz mastery", { repeat: true });
       }
       if (score / Q.length < PASS) add(slot, h("p", "qhint", "To complete this lecture you need " + Math.ceil(Q.length * PASS) + " or more out of " + Q.length + "."));
+    }
+
+    /* ---------------- Mock Exam Bank Mode (Scenario · Comparative · Higher-Order) ---------------- */
+    var KIND_LABEL = {
+      scenario: "Scenario Case",
+      compare: "Comparative Analysis",
+      analysis: "Higher-Order Thinking"
+    };
+
+    function startMock() {
+      stopMockTimer();
+      mode = "mock";
+      var MQ = shuffle(L.mock.slice());
+      var orders = MQ.map(function (q) { return shuffle(q.options.map(function (_, i) { return i; })); });
+      var picks = MQ.map(function () { return -1; });
+      var flags = MQ.map(function () { return false; });
+      var mi = 0, submitted = false, timed = false, secsLeft = MQ.length * 75;
+
+      box.innerHTML = "";
+      var mb = modeBar();
+      if (mb) add(box, mb);
+
+      var mHead = h("div", "mock-head");
+      var mTitle = h("div", null);
+      add(mTitle, h("div", "eyebrow", "Mock Exam Bank · Lecture " + L.code),
+        h("h2", null, "Exam-style scenarios & higher-order analysis"),
+        h("p", "qintro", MQ.length + " applied scenario, comparative, and critical-thinking questions. Answer at your own pace or turn on the exam clock, flag uncertain items, and grade everything together."));
+      var timerBox = h("div", "mock-timer-box");
+      var timerRead = h("span", "mock-clock", fmtTime(secsLeft));
+      var timerBtn = button("vl-btn", "Start exam timer");
+      timerBtn.addEventListener("click", function () {
+        if (submitted) return;
+        if (!timed) {
+          timed = true;
+          timerBtn.textContent = "Pause clock";
+          mockTimer = setInterval(function () {
+            secsLeft--;
+            timerRead.textContent = fmtTime(Math.max(0, secsLeft));
+            if (secsLeft <= 60) timerRead.classList.add("low");
+            if (secsLeft <= 0) { stopMockTimer(); gradeMock(); }
+          }, 1000);
+        } else {
+          timed = false;
+          stopMockTimer();
+          timerBtn.textContent = "Resume clock";
+        }
+      });
+      add(timerBox, timerRead, timerBtn);
+      add(mHead, mTitle, timerBox);
+      add(box, mHead);
+
+      var navGrid = h("div", "mock-nav");
+      add(box, navGrid);
+      var slot = h("div"); slot.id = "qslot";
+      add(box, slot);
+
+      function fmtTime(s) {
+        var m = Math.floor(s / 60), r = s % 60;
+        return m + ":" + (r < 10 ? "0" : "") + r;
+      }
+
+      function paintNav() {
+        navGrid.innerHTML = "";
+        MQ.forEach(function (_, k) {
+          var cls = "mock-num";
+          if (!submitted && k === mi) cls += " now";
+          if (picks[k] !== -1) cls += " ans";
+          if (flags[k]) cls += " flg";
+          if (submitted) cls += (picks[k] === MQ[k].answer ? " ok" : " no");
+          var b = button(cls, String(k + 1) + (flags[k] ? "<i aria-hidden='true'></i>" : ""));
+          b.setAttribute("aria-label", "Question " + (k + 1));
+          b.addEventListener("click", function () { if (!submitted) { mi = k; paintMockQ(); } });
+          add(navGrid, b);
+        });
+      }
+
+      function paintMockQ() {
+        paintNav();
+        var q = MQ[mi], ord = orders[mi];
+        slot.innerHTML = "";
+        var card = h("div", "qcard mock-card");
+        var meta = h("div", "mock-qmeta");
+        add(meta,
+          h("span", "qcount", "Question " + (mi + 1) + " of " + MQ.length),
+          h("span", "mock-kind " + (q.kind || "scenario"), KIND_LABEL[q.kind] || "Applied Exam"));
+        var flagBtn = button("mock-flag" + (flags[mi] ? " on" : ""), flags[mi] ? "⚑ Flagged" : "⚐ Flag for review");
+        flagBtn.addEventListener("click", function () { flags[mi] = !flags[mi]; paintMockQ(); });
+        add(meta, flagBtn);
+        add(card, meta);
+
+        if (q.stem) add(card, h("div", "mock-stem", q.stem));
+        add(card, h("p", "qtext", q.q));
+
+        var opts = h("div", "qopts");
+        ord.forEach(function (oi, pos) {
+          var chosen = picks[mi] === oi;
+          var btn = button("qopt" + (chosen ? " picked" : ""), "<span class='k'>" + "ABCD".charAt(pos) + "</span><span>" + q.options[oi] + "</span>");
+          btn.addEventListener("click", function () {
+            picks[mi] = oi;
+            paintMockQ();
+          });
+          add(opts, btn);
+        });
+        add(card, opts);
+
+        var nav = h("div", "qnav mock-qnav");
+        var prevBtn = button("btn alt", "← Previous");
+        prevBtn.disabled = mi === 0;
+        prevBtn.addEventListener("click", function () { if (mi > 0) { mi--; paintMockQ(); } });
+
+        var answeredCount = picks.filter(function (x) { return x !== -1; }).length;
+        var right = h("div", "mock-qacts");
+        if (mi < MQ.length - 1) {
+          var nextBtn = button("btn", "Next →");
+          nextBtn.addEventListener("click", function () { mi++; paintMockQ(); });
+          add(right, nextBtn);
+        }
+        var subBtn = button("btn" + (answeredCount === MQ.length ? "" : " alt"), "Grade exam (" + answeredCount + "/" + MQ.length + ")");
+        subBtn.addEventListener("click", function () { gradeMock(); });
+        add(right, subBtn);
+        add(nav, prevBtn, right);
+        add(card, nav);
+        add(slot, card);
+      }
+
+      function gradeMock() {
+        if (submitted) return;
+        submitted = true;
+        stopMockTimer();
+        timerBtn.disabled = true;
+        paintNav();
+
+        var correct = 0;
+        var byKind = { scenario: [0, 0], compare: [0, 0], analysis: [0, 0] };
+        MQ.forEach(function (q, k) {
+          var knd = byKind[q.kind] ? q.kind : "scenario";
+          byKind[knd][1]++;
+          if (picks[k] === q.answer) { correct++; byKind[knd][0]++; }
+        });
+
+        var pct = correct / MQ.length;
+        var C = 2 * Math.PI * 56;
+        slot.innerHTML = "";
+        var gradeTxt = pct >= 0.85 ? ["Exam-ready mastery.", "Strong analytical accuracy across scenarios and comparisons."]
+          : pct >= 0.65 ? ["Solid foundation.", "Review the rationales below to lock in the tricky edge cases."]
+          : ["Keep sharpening.", "Inspect each scenario rationale below — these patterns show up on real exams."];
+
+        var res = h("div", "result");
+        res.innerHTML = "<svg class='ring' viewBox='0 0 132 132' aria-hidden='true'><circle class='tr' cx='66' cy='66' r='56'/><circle class='fg' cx='66' cy='66' r='56' stroke-dasharray='" + C + "' stroke-dashoffset='" + C + "'/><text x='66' y='66'>" + correct + "/" + MQ.length + "</text></svg>" +
+          "<div><h3>" + gradeTxt[0] + "</h3><p>Mock Exam Score: <b>" + Math.round(pct * 100) + "%</b> (" + correct + " of " + MQ.length + "). " + gradeTxt[1] + "</p></div>";
+        add(slot, res);
+        setTimeout(function () { res.querySelector(".fg").style.strokeDashoffset = C * (1 - pct); }, 80);
+
+        /* Cognitive category breakdown */
+        var bd = h("div", "mock-breakdown");
+        ["scenario", "compare", "analysis"].forEach(function (knd) {
+          if (!byKind[knd][1]) return;
+          var pK = Math.round((byKind[knd][0] / byKind[knd][1]) * 100);
+          add(bd, h("div", "mock-bd-card",
+            "<span class='mock-kind " + knd + "'>" + KIND_LABEL[knd] + "</span><strong>" + byKind[knd][0] + " / " + byKind[knd][1] + "</strong><small>" + pK + "% accuracy</small>"));
+        });
+        add(slot, bd);
+
+        /* Full question-by-question diagnostic review */
+        var rev = h("div", "review");
+        add(rev, h("h4", null, "Full diagnostic breakdown"));
+        MQ.forEach(function (q, k) {
+          var ok = picks[k] === q.answer;
+          var yours = picks[k] === -1 ? "Not answered" : q.options[picks[k]];
+          add(rev, h("div", "rev " + (ok ? "rev-ok" : "rev-no"),
+            "<div class='mock-rev-top'><span class='mock-kind " + (q.kind || "scenario") + "'>" + KIND_LABEL[q.kind] + "</span><b>" + (ok ? "✓ Correct" : "✕ Missed") + "</b></div>" +
+            (q.stem ? "<div class='mock-rev-stem'>" + q.stem + "</div>" : "") +
+            "<div class='rq'>" + q.q + "</div>" +
+            (!ok ? "<div class='ry'>Your answer: " + yours + "</div>" : "") +
+            "<div class='ra'>✓ " + q.options[q.answer] + "</div>" +
+            "<div class='rw'>" + q.why + "</div>"));
+        });
+        add(slot, rev);
+
+        var end = h("div", "qend");
+        var retry = button("btn", "Retake mock exam");
+        retry.addEventListener("click", function () { startMock(); sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
+        var full = h("a", "btn alt", "Full-course comprehensive mock exam ↗");
+        full.href = "../mock/";
+        add(end, retry, full);
+        add(slot, end);
+
+        if (window.ForlabXP && pct >= 0.6) {
+          window.ForlabXP.earn("mock-pass:" + L.code, 85, "Mock exam cleared!");
+          if (pct === 1) window.ForlabXP.earn("mock-perfect:" + L.code, 45, "Flawless mock exam!");
+        }
+      }
+
+      paintMockQ();
     }
 
     document.addEventListener("keydown", function (e) {
@@ -4184,7 +4758,6 @@
     start();
     return sec;
   }
-
   /* ------------------------------------------------------------------ study-note popover */
   function popovers() {
     var pop = h("div", "pop"); pop.id = "pop"; pop.setAttribute("role", "tooltip");

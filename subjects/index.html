@@ -3,719 +3,1352 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Choose a subject on Forlab and step into interactive visual lectures.">
+  <meta name="description" content="Choose a subject on ForLab, track your XP and mastery, practice daily scenario challenges, and launch comprehensive mock exams.">
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
-  <title>Subjects — Forlab</title>
+  <title>Subjects — ForLab</title>
   <style>
     :root {
-      --ink: #0f172a;
-      --muted: #5b677d;
-      --paper: #f6f7fb;
-      --surface: #ffffff;
-      --sunk: #edf0f6;
-      --blue: #0038d1;
-      --accent: #0038d1;
-      --accent-ink: #0038d1;
+      --paper: #fafaf8;
+      --card: #ffffff;
+      --sunk: #f3f2ef;
+      --ink: #20202a;
+      --muted: #70707d;
+      --line: #e8e7e4;
+      --accent: #1d4ed8;
+      --accent-soft: #eef2ff;
+      --accent-ink: #1e40af;
       --on-accent: #ffffff;
       --spark: #ff4f1f;
-      --blush: #ffb4c8;
-      --line: rgba(15, 23, 42, .11);
-      --shadow: 0 24px 60px rgba(15, 23, 42, .08);
+      --ok: #247457;
+      --ok-soft: #eefaf5;
+      --ok-line: #4caf89;
+      --bad: #b4523b;
+      --bad-soft: #fff6f3;
+      --bad-line: #e57f66;
+      --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --r: 16px;
       --ease: cubic-bezier(.22, 1, .36, 1);
-      --sans: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-      --stage-bg: var(--t-accent, var(--accent, var(--blue)));
-      --stage-ink: var(--t-on-accent, var(--on-accent, #ffffff));
-      --stage-word: color-mix(in srgb, var(--blush) 70%, var(--stage-ink));
     }
-    html[data-themed="dark"], html[data-themed="midnight"] {
-      --shadow: 0 28px 70px rgba(0, 0, 0, .42);
+    html[data-themed="1"] {
+      --paper: var(--t-bg, #fafaf8);
+      --card: var(--t-surface, #ffffff);
+      --sunk: var(--t-sunk, #f3f2ef);
+      --ink: var(--t-ink, #20202a);
+      --muted: var(--t-muted, #70707d);
+      --line: var(--t-line, #e8e7e4);
+      --accent: var(--t-accent, #1d4ed8);
+      --accent-soft: color-mix(in srgb, var(--t-accent, #1d4ed8) 11%, var(--t-surface, #ffffff));
+      --accent-ink: var(--t-accent-text, var(--t-accent, #1d4ed8));
+      --on-accent: var(--t-on-accent, #ffffff);
+      --spark: var(--t-spark, #ff4f1f);
+      --ok: var(--t-ok, #247457);
+      --ok-soft: var(--t-ok-soft, #eefaf5);
+      --bad: var(--t-bad, #b4523b);
+      --bad-soft: var(--t-bad-soft, #fff6f3);
     }
-    * { box-sizing: border-box; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { overflow-x: clip; }
     body {
       margin: 0;
-      color: var(--t-text, var(--ink));
-      background: var(--t-bg, var(--paper));
-      font: 1rem/1.6 var(--sans);
-      overflow-x: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      font: 400 15px/1.55 var(--sans);
       -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
     }
     a { color: inherit; text-decoration: none; }
-    .wrap { width: min(1140px, calc(100% - 40px)); margin: auto; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
 
-    /* ---- Header ---- */
-    header {
+    /* ---- App Shell (Lumio calm editorial workspace) ---- */
+    .app-shell { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      border-right: 1px solid var(--line);
+      background: var(--card);
+      padding: 26px 18px 20px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      padding: 22px 0;
-      border-bottom: 1px solid var(--t-line, var(--line));
+      flex-direction: column;
+      z-index: 20;
     }
-    .logo { font-weight: 700; letter-spacing: -.03em; font-size: 1.3rem; display: inline-flex; align-items: baseline; }
-    .logo i { color: var(--t-accent-text, var(--accent-ink, var(--blue))); font-style: normal; }
-    .logo .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--spark); margin-left: 2px; transform: translateY(-1px); }
-    .back {
+    .brand {
       display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--t-line, var(--line));
-      background: var(--t-surface, var(--surface));
-      color: var(--t-muted, var(--muted));
-      font-size: .88rem;
-      font-weight: 600;
-      transition: color .18s, border-color .18s, transform .2s var(--ease);
+      align-items: baseline;
+      padding: 0 10px 28px;
+      font: 700 22px/1 var(--sans);
+      letter-spacing: -.045em;
+      color: var(--ink);
     }
-    .back:hover { color: var(--t-text, var(--ink)); border-color: var(--t-accent, var(--accent, var(--blue))); transform: translateX(-2px); }
+    .brand i { font-style: normal; color: var(--accent-ink); }
+    .brand .dot {
+      display: inline-block;
+      width: 9px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--spark);
+      margin-left: 3px;
+      transform: rotate(-22deg);
+    }
 
-    main { padding: 26px 0 92px; }
-
-    /* ---- Cookie-powered Continue Where You Left Off strip ---- */
-    .resume-strip {
+    .nav-label {
+      padding: 0 12px;
+      margin: 0 0 8px;
+      font: 700 10px/1 var(--mono);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      opacity: .75;
+    }
+    .side-nav { display: grid; gap: 3px; }
+    .nav-item {
+      border: 0;
+      width: 100%;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 22px;
-      padding: 13px 18px;
-      border-radius: 18px;
-      border: 1px solid var(--t-line, var(--line));
-      background: var(--t-surface, var(--surface));
-      box-shadow: var(--shadow);
-    }
-    .resume-strip[hidden] { display: none; }
-    .resume-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .resume-badge {
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--t-accent, var(--accent, var(--blue))) 14%, transparent);
-      color: var(--t-accent-text, var(--accent-ink, var(--blue)));
-      font: 700 .74rem/1.4 var(--mono);
-      white-space: nowrap;
-    }
-    .resume-text { font-size: .92rem; color: var(--t-muted, var(--muted)); }
-    .resume-text b { color: var(--t-text, var(--ink)); }
-    .resume-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 9px 16px;
-      border-radius: 999px;
-      background: var(--t-accent, var(--accent, var(--blue)));
-      color: var(--t-on-accent, var(--on-accent, #ffffff));
-      font-size: .86rem;
-      font-weight: 700;
-      white-space: nowrap;
-      transition: transform .2s var(--ease);
-    }
-    .resume-btn:hover { transform: translateY(-2px); }
-
-    /* ---- Kinetic Editorial Studio Header (video-inspired with distinct Forlab craft) ---- */
-    .studio-head {
-      position: relative;
-      border-radius: 28px;
-      background: var(--t-panel, #0f172a);
-      color: #f8fafc;
-      padding: clamp(26px, 4vw, 46px) clamp(24px, 4vw, 48px) 0;
-      overflow: hidden;
-      margin-bottom: 28px;
-    }
-    .studio-head::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(ellipse 64% 62% at 88% 12%, color-mix(in srgb, var(--stage-bg) 42%, transparent), transparent 64%);
-      pointer-events: none;
-    }
-    .sh-meta {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       gap: 12px;
-      flex-wrap: wrap;
-      font: 500 .78rem/1.4 var(--mono);
-      color: rgba(248, 250, 252, .68);
-      margin-bottom: 18px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      transition: background .16s ease, color .16s ease;
     }
-    .sh-top {
+    .nav-item:hover { background: var(--sunk); color: var(--ink); }
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      font-weight: 700;
+    }
+    .nav-item svg { flex: none; opacity: .86; }
+    .nav-item.active svg { opacity: 1; }
+    .nav-pill {
+      margin-left: auto;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font: 700 10px/1.3 var(--mono);
+    }
+
+    .sidebar-bottom { margin-top: auto; display: grid; gap: 8px; }
+    .weekly-card {
+      margin-bottom: 6px;
+      padding: 14px 13px;
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--accent) 5%, var(--card));
+    }
+    .weekly-top { display: flex; gap: 7px; align-items: center; font-size: 13px; }
+    .weekly-top > span { color: var(--spark); display: inline-flex; }
+    .weekly-card > p { margin: 5px 0 11px; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+    .week-row { display: flex; justify-content: space-between; }
+    .week-row span {
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font: 600 9.5px/1 var(--mono);
+      color: var(--muted);
+      background: var(--sunk);
+    }
+    .week-row .done { background: var(--accent); color: var(--on-accent); }
+
+    .profile {
+      border-top: 1px solid var(--line);
+      margin-top: 4px;
+      padding: 14px 6px 0;
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+    }
+    .avatar {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--card);
+      font: 700 11.5px/1 var(--mono);
+      letter-spacing: .02em;
+    }
+    .profile strong, .profile span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .profile strong { font-size: 12.5px; font-weight: 700; }
+    .profile span { color: var(--muted); font-size: 11px; margin-top: 1px; }
+    .profile-act {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 5px 9px;
+      background: var(--sunk);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .profile-act:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+    /* ---- Main Canvas & Topbar ---- */
+    main { min-width: 0; }
+    .topbar {
+      height: 70px;
+      padding: 0 clamp(18px, 3.8vw, 48px);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: color-mix(in srgb, var(--paper) 90%, transparent);
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .search-wrap { position: relative; width: min(380px, 46vw); }
+    .search {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--muted);
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .search:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+    .search input { width: 100%; outline: 0; border: 0; background: transparent; font-size: 13px; color: var(--ink); }
+    .search input::placeholder { color: var(--muted); }
+    .search kbd {
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font: 600 10px/1.2 var(--mono);
+      white-space: nowrap;
+      background: var(--sunk);
+      color: var(--muted);
+    }
+    .search-pop {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      max-height: 340px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, .12);
+      padding: 6px;
+      z-index: 30;
+    }
+    .search-hit {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      transition: background .12s ease;
+    }
+    .search-hit:hover { background: var(--sunk); }
+    .search-hit b { font-weight: 600; color: var(--ink); }
+    .search-hit small { font: 600 11px/1 var(--mono); color: var(--accent-ink); }
+    .search-empty { padding: 14px 12px; font-size: 12.5px; color: var(--muted); text-align: center; }
+
+    .top-actions { position: relative; display: flex; align-items: center; gap: 10px; }
+    .icon-button {
       position: relative;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      background: var(--card);
+      color: var(--muted);
+      transition: border-color .16s ease, color .16s ease;
+    }
+    .icon-button:hover { border-color: var(--accent); color: var(--ink); }
+    .notification-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--spark);
+      border: 1.5px solid var(--card);
+    }
+    .notification-popover {
+      position: absolute;
+      top: 46px;
+      right: 92px;
+      width: 268px;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--card);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, .14);
+      z-index: 30;
+    }
+    .notification-popover strong { display: block; font-size: 13px; margin-bottom: 4px; }
+    .notification-popover p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .notification-popover a { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 700; color: var(--accent-ink); }
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 14px;
+      background: var(--ink);
+      color: var(--card);
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: opacity .16s ease;
+    }
+    .home-btn:hover { opacity: .88; }
+
+    /* ---- Main Workspace Content ---- */
+    .content { max-width: 1320px; margin: 0 auto; padding: 36px clamp(18px, 3.8vw, 48px) 64px; }
+    .view[hidden] { display: none !important; }
+
+    .welcome {
       display: flex;
       align-items: flex-end;
+      justify-content: space-between;
+      gap: 32px;
+      margin-bottom: 34px;
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font: 700 10.5px/1 var(--mono);
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 3vw, 36px);
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: -.035em;
+    }
+    .welcome-sub { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+
+    .level-progress { width: 270px; flex: 0 0 auto; }
+    .level-copy { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 12.5px; }
+    .level-copy span { font-weight: 700; color: var(--accent-ink); }
+    .level-copy strong { font-family: var(--mono); font-size: 12.5px; }
+    .level-copy small { color: var(--muted); font-weight: 500; }
+    .progress-track { height: 6px; overflow: hidden; border-radius: 99px; background: var(--sunk); border: 1px solid var(--line); }
+    .progress-track > div { height: 100%; border-radius: inherit; background: var(--accent); transition: width .65s var(--ease); }
+    .xp-note { display: block; margin-top: 6px; color: var(--muted); font: 500 11px/1.2 var(--mono); text-align: right; }
+
+    /* ---- Section Headings & Course Grid ---- */
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .section-heading h2 { margin: 0; font-size: 18.5px; font-weight: 700; letter-spacing: -.02em; }
+    .section-heading p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+    .head-link {
+      border: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      color: var(--accent-ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 4px 0;
+    }
+    .head-link:hover { text-decoration: underline; }
+
+    .course-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .course-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      background: var(--card);
+      transition: transform .22s var(--ease), box-shadow .22s var(--ease), border-color .2s ease;
+    }
+    .course-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, .08);
+      border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+    }
+    .course-card.muted-card { opacity: .88; }
+    .course-card.muted-card:hover { transform: none; box-shadow: none; border-color: var(--line); }
+
+    .course-art {
+      position: relative;
+      height: 124px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: var(--tint, var(--accent-soft));
+      color: var(--c, var(--accent));
+      border-bottom: 1px solid var(--line);
+    }
+    .course-art strong {
+      position: relative;
+      z-index: 2;
+      font: 800 34px/1 var(--mono);
+      letter-spacing: -.06em;
+    }
+    .art-grid {
+      position: absolute;
+      inset: 0;
+      opacity: .2;
+      background-image: linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px);
+      background-size: 22px 22px;
+      mask-image: linear-gradient(to right, transparent, black 35%, black 65%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, black 35%, black 65%, transparent);
+    }
+    .shape {
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border: 2px solid currentColor;
+      transform: rotate(22deg);
+      opacity: .16;
+    }
+    .shape-0 { border-radius: 18px; right: 11%; top: 30%; }
+    .shape-1 { border-radius: 50%; left: 10%; top: 18%; }
+    .shape-2 { border-radius: 12px; left: 12%; bottom: -22px; transform: rotate(-18deg); }
+
+    .course-body { padding: 18px 19px 19px; display: flex; flex-direction: column; flex: 1; }
+    .course-cat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .course-category {
+      margin: 0;
+      font: 700 10px/1 var(--mono);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--c, var(--accent-ink));
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font: 700 9.5px/1 var(--mono);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .live-pill i { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
+    .lab-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--sunk);
+      color: var(--muted);
+      font: 700 9.5px/1 var(--mono);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .course-body h3 { margin: 0 0 8px; font-size: 16.5px; font-weight: 700; letter-spacing: -.02em; }
+    .course-desc { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+    .course-meta {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    .course-meta span { display: inline-flex; align-items: center; gap: 5px; }
+    .course-meta strong { color: var(--ink); font-family: var(--mono); }
+    .course-progress { margin: 8px 0 15px; height: 5px; }
+    .continue-button {
+      width: 100%;
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: filter .16s ease, transform .14s ease;
+    }
+    .continue-button:hover { filter: brightness(.93); }
+    .continue-button.alt {
+      background: var(--sunk);
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .continue-button.alt:hover { border-color: var(--accent); color: var(--accent-ink); filter: none; }
+
+    /* ---- Lower 2-Column Grid (Daily Scenario Challenge + Mastery Ring) ---- */
+    .lower-grid { display: grid; grid-template-columns: 1.65fr 1fr; gap: 18px; margin-top: 28px; }
+    .daily-card, .goal-card {
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      background: var(--card);
+    }
+    .daily-card { display: grid; grid-template-columns: minmax(0, 1fr) 154px; overflow: hidden; }
+    .quiz-copy { padding: 24px 26px; }
+    .daily-badge {
+      display: inline-block;
+      color: var(--spark);
+      font: 700 10px/1 var(--mono);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .quiz-copy h2 { margin: 8px 0 6px; font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
+    .quiz-copy > p { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .answers button {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      transition: border-color .16s ease, background .16s ease;
+    }
+    .answers button:hover:not(:disabled) { border-color: var(--accent); background: var(--sunk); }
+    .answers button > span.key {
+      display: grid;
+      place-items: center;
+      width: 21px;
+      height: 21px;
+      flex: none;
+      border-radius: 6px;
+      background: var(--sunk);
+      font: 700 10px/1 var(--mono);
+      color: var(--muted);
+    }
+    .answers button.correct { border-color: var(--ok-line); background: var(--ok-soft); color: var(--ok); }
+    .answers button.correct > span.key { background: var(--ok); color: #fff; }
+    .answers button.incorrect { border-color: var(--bad-line); background: var(--bad-soft); color: var(--bad); }
+    .answers button.incorrect > span.key { background: var(--bad); color: #fff; }
+    .daily-fb {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--sunk);
+      border-left: 3px solid var(--accent);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+    .quiz-reward {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      text-align: center;
+      color: var(--on-accent);
+      background: var(--accent);
+      background-image:
+        radial-gradient(circle at 22% 14%, rgba(255, 255, 255, .22) 0 2px, transparent 3px),
+        radial-gradient(circle at 78% 76%, rgba(255, 255, 255, .22) 0 2px, transparent 3px);
+      background-size: 38px 38px;
+    }
+    .quiz-reward span { font: 800 36px/1 var(--mono); letter-spacing: -.04em; }
+    .quiz-reward small { font: 800 11px/1.2 var(--mono); letter-spacing: .12em; margin-top: 3px; }
+    .quiz-reward p { max-width: 112px; margin: 12px 0 0; opacity: .88; font-size: 11px; line-height: 1.45; }
+
+    .goal-card { padding: 22px 23px 18px; display: flex; flex-direction: column; }
+    .goal-main { display: flex; align-items: center; gap: 18px; margin-top: 6px; }
+    .goal-ring {
+      width: 86px;
+      height: 86px;
+      flex: 0 0 86px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(var(--accent) var(--pct, 0%), var(--sunk) 0);
+      position: relative;
+    }
+    .goal-ring::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--card); }
+    .goal-ring span { position: relative; z-index: 1; text-align: center; }
+    .goal-ring strong { display: block; font: 800 20px/1 var(--mono); color: var(--ink); }
+    .goal-ring small { display: block; color: var(--muted); font: 600 9.5px/1.2 var(--mono); margin-top: 2px; }
+    .goal-main h3 { margin: 0 0 5px; font-size: 14.5px; font-weight: 700; }
+    .goal-main p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .goal-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .goal-footer span { display: inline-flex; align-items: center; gap: 5px; color: var(--spark); font-weight: 700; }
+    .goal-footer strong { font-family: var(--mono); }
+
+    /* ---- Secondary Views (Mock Exam Center & Progress Matrix) ---- */
+    .panel-card {
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      background: var(--card);
+      padding: 24px 26px;
+      margin-bottom: 18px;
+    }
+    .mock-hero {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
       gap: 24px;
       flex-wrap: wrap;
     }
-    .studio-head h1 {
-      margin: 0;
-      font-size: clamp(2.2rem, 5vw, 4.1rem);
-      font-weight: 600;
-      line-height: 1.1;
-      letter-spacing: -.036em;
-      max-width: 14ch;
+    .mock-hero h2 { margin: 6px 0 8px; font-size: 22px; letter-spacing: -.025em; }
+    .mock-hero p { margin: 0; max-width: 56ch; color: var(--muted); font-size: 13.5px; }
+    .mock-stats { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    .mock-stat {
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--sunk);
+      font-size: 12px;
     }
-    .kin-i { position: relative; display: inline-block; }
-    .kin-i::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: .11em;
-      width: .22em;
-      height: .125em;
-      border-radius: 999px;
-      background: var(--t-spark-panel, var(--spark));
-      transform: translateX(-45%) rotate(-22deg);
-      box-shadow: 0 3px 10px color-mix(in srgb, var(--t-spark-panel, var(--spark)) 48%, transparent);
-      animation: spark-bob 3.4s var(--ease) infinite;
-    }
-    @keyframes spark-bob {
-      0%, 100% { transform: translate(-45%, 0) rotate(-22deg) scale(1); }
-      45% { transform: translate(-36%, -.1em) rotate(-10deg) scale(1.1); }
-      70% { transform: translate(-50%, .02em) rotate(-26deg) scale(.96); }
-    }
-    /* ---- Player Level & XP Strip ---- */
-    .xp-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      margin-bottom: 22px;
-      padding: 15px 20px;
-      border-radius: 20px;
-      border: 1px solid var(--t-line, var(--line));
-      background: var(--t-surface, var(--surface));
-      box-shadow: var(--shadow);
-    }
-    .xp-s-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .xp-s-badge {
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--t-accent, var(--accent, var(--blue)));
-      color: var(--t-on-accent, var(--on-accent, #ffffff));
-      font: 700 .78rem/1 var(--mono);
-      letter-spacing: .04em;
-      white-space: nowrap;
-    }
-    .xp-s-rank { font-weight: 700; font-size: .98rem; color: var(--t-text, var(--ink)); }
-    .xp-s-streak {
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--spark) 12%, transparent);
-      color: var(--spark);
-      font: 700 .76rem/1.2 var(--mono);
-      white-space: nowrap;
-    }
-    .xp-s-right { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 210px; max-width: 360px; }
-    .xp-s-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--t-sunk, var(--sunk)); overflow: hidden; }
-    .xp-s-bar i { display: block; height: 100%; border-radius: inherit; background: var(--t-accent, var(--accent, var(--blue))); transition: width .5s var(--ease); }
-    .xp-s-num { font: 600 .78rem/1 var(--mono); color: var(--t-muted, var(--muted)); white-space: nowrap; }
-    .intro {
-      margin: 0;
-      max-width: 40ch;
-      color: rgba(248, 250, 252, .74);
-      font-size: 1.02rem;
-    }
-    .sh-floor {
-      position: relative;
-      margin-top: clamp(22px, 3.6vw, 38px);
-      padding-bottom: clamp(14px, 2vw, 22px);
-    }
-    .sh-line {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      border-bottom: 1.5px solid rgba(255, 255, 255, .22);
-      overflow: hidden;
-    }
-    .kin-word {
-      display: flex;
-      align-items: flex-end;
-      font-weight: 700;
-      font-size: clamp(3.4rem, 11.5vw, 9.6rem);
-      line-height: .8;
-      letter-spacing: -.055em;
-      color: color-mix(in srgb, var(--stage-bg) 52%, var(--blush));
-      user-select: none;
-      padding-top: .08em;
-    }
-    .kin-ch {
-      display: inline-block;
-      transform-origin: bottom center;
-      transition: transform .36s var(--ease), color .24s ease;
-      animation: kin-rise .72s var(--ease) both;
-      animation-delay: calc(var(--i) * 45ms);
-      cursor: default;
-    }
-    .kin-ch:hover { transform: translateY(-9px) scaleY(1.06); color: #ffffff; }
-    @keyframes kin-rise {
-      from { opacity: 0; transform: translateY(65%) scaleY(.84); }
-      to { opacity: 1; transform: translateY(0) scaleY(1); }
-    }
-
-    /* ---- Flagship Active Subject Card (100% synced to user's theme & accent!) ---- */
-    .flagship-wrap { margin-bottom: 26px; }
-    .subject.active {
-      position: relative;
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, .75fr);
-      gap: 28px;
-      align-items: center;
-      padding: clamp(26px, 4vw, 40px);
-      border-radius: 28px;
-      border: 1px solid color-mix(in srgb, var(--stage-ink) 18%, transparent);
-      background: var(--stage-bg);
-      color: var(--stage-ink);
-      box-shadow: 0 28px 70px color-mix(in srgb, var(--stage-bg) 30%, rgba(15, 23, 42, .16));
-      overflow: hidden;
-      isolation: isolate;
-      transition: transform .35s var(--ease), box-shadow .35s ease;
-    }
-    .subject.active::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      background:
-        radial-gradient(ellipse 60% 70% at 10% 10%, rgba(255, 255, 255, .18), transparent 62%),
-        radial-gradient(ellipse 50% 60% at 96% 90%, rgba(0, 0, 0, .14), transparent 64%);
-      pointer-events: none;
-    }
-    .subject.active:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 36px 86px color-mix(in srgb, var(--stage-bg) 38%, rgba(15, 23, 42, .22));
-    }
-    .fs-top {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    .fs-pill {
+    .mock-stat b { display: block; font: 700 15px/1.2 var(--mono); color: var(--ink); }
+    .mock-stat span { color: var(--muted); font-size: 11px; }
+    .cta-primary {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--stage-ink) 15%, transparent);
-      font: 700 .74rem/1 var(--mono);
-      letter-spacing: .05em;
-      text-transform: uppercase;
-    }
-    .fs-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--t-spark, var(--spark)); display: inline-block; box-shadow: 0 0 8px var(--t-spark-glow, rgba(255, 79, 31, .45)); }
-    .subject.active h2 {
-      margin: 0 0 10px;
-      font-size: clamp(1.9rem, 3.8vw, 2.85rem);
-      line-height: 1.04;
-      letter-spacing: -.034em;
-    }
-    .subject.active p {
-      margin: 0;
-      color: inherit;
-      opacity: .88;
-      font-size: 1.02rem;
-      max-width: 52ch;
-    }
-    .fs-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-top: 18px;
-    }
-    .fs-tags span {
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--stage-ink) 13%, transparent);
-      font: 600 .76rem/1.3 var(--mono);
-    }
-    .fs-right {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 18px;
-      padding: 22px;
-      border-radius: 20px;
-      background: color-mix(in srgb, var(--stage-ink) 10%, rgba(0, 0, 0, .14));
-      border: 1px solid color-mix(in srgb, var(--stage-ink) 18%, transparent);
-      backdrop-filter: blur(10px);
-    }
-    .fs-stat-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-    .fs-stat-row b { font: 700 1.65rem/1 var(--mono); }
-    .fs-stat-row span { font-size: .82rem; opacity: .82; }
-    .fs-bar {
-      height: 7px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--stage-ink) 20%, transparent);
-      overflow: hidden;
-    }
-    .fs-bar i {
-      display: block;
-      height: 100%;
-      width: 0%;
-      border-radius: inherit;
-      background: var(--stage-ink);
-      transition: width .6s var(--ease);
-    }
-    .fs-cta {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
       gap: 8px;
-      padding: 13px 20px;
-      border-radius: 999px;
-      background: var(--stage-ink);
-      color: var(--stage-bg);
+      padding: 12px 20px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: 13.5px;
       font-weight: 700;
-      font-size: .95rem;
-      transition: transform .25s var(--ease), opacity .2s;
+      white-space: nowrap;
     }
-    .subject.active:hover .fs-cta { transform: translateX(3px); }
+    .cta-primary:hover { filter: brightness(.93); }
 
-    /* ---- Upcoming Worlds Grid ---- */
-    .shelf-head {
+    .prog-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .prog-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin: 34px 0 16px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      transition: border-color .16s ease;
     }
-    .shelf-head h3 {
-      margin: 0;
-      font: 700 .78rem/1 var(--mono);
-      letter-spacing: .1em;
-      text-transform: uppercase;
-      color: var(--t-muted, var(--muted));
-    }
-    .subjects {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .subject:not(.active) {
-      position: relative;
-      min-height: 215px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 18px;
-      border: 1px solid var(--t-line, var(--line));
-      border-radius: 22px;
-      background: var(--t-surface, var(--surface));
-      box-shadow: var(--shadow);
-      transition: transform .3s var(--ease), border-color .22s ease;
-    }
-    .subject.locked { opacity: .82; }
-    .subject.suggest:hover {
-      transform: translateY(-4px);
-      border-color: var(--t-accent, var(--accent, var(--blue)));
-    }
-    .sub-ic {
-      width: 44px;
-      height: 44px;
-      border-radius: 13px;
+    .prog-row:hover { border-color: var(--accent); }
+    .prog-code {
+      width: 40px;
+      height: 36px;
+      border-radius: 9px;
       display: grid;
       place-items: center;
-      background: color-mix(in srgb, var(--t-accent, var(--accent, var(--blue))) 11%, var(--t-sunk, var(--sunk)));
-      color: var(--t-accent-text, var(--accent-ink, var(--blue)));
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      font: 700 12.5px/1 var(--mono);
+      flex: none;
     }
-    .sub-ic svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
-    .subject:not(.active) h2 { margin: 14px 0 6px; font-size: 1.2rem; letter-spacing: -.02em; }
-    .subject:not(.active) p { margin: 0; color: var(--t-muted, var(--muted)); font-size: .92rem; line-height: 1.5; }
-    .go {
-      font: 600 .8rem/1 var(--mono);
-      letter-spacing: .04em;
-      text-transform: uppercase;
-      color: var(--t-muted, var(--muted));
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .subject.suggest .go { color: var(--t-accent-text, var(--accent-ink, var(--blue))); }
-
-    /* ---- Progress reset strip ---- */
-    .progress-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 16px;
-      margin-top: 26px;
-      padding: 15px 20px;
-      border: 1px solid var(--t-line, var(--line));
-      border-radius: 18px;
-      background: var(--t-surface, var(--surface));
-      color: var(--t-muted, var(--muted));
-      font-size: .92rem;
-    }
-    .progress-strip b { color: var(--t-text, var(--ink)); }
-    .progress-strip button {
-      margin-left: auto;
-      padding: 7px 14px;
-      border: 1px solid var(--t-line, var(--line));
+    .prog-info { min-width: 0; flex: 1; }
+    .prog-info b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prog-info small { color: var(--muted); font-size: 11.5px; }
+    .prog-badge {
+      padding: 4px 9px;
       border-radius: 999px;
-      background: transparent;
-      color: var(--t-muted, var(--muted));
-      font: inherit;
-      font-size: .84rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: color .18s, border-color .18s;
+      font: 700 10.5px/1 var(--mono);
+      background: var(--sunk);
+      color: var(--muted);
+      flex: none;
     }
-    .progress-strip[hidden] { display: none; }
-    .progress-strip button:hover { color: #c0392b; border-color: #c0392b; }
+    .prog-badge.done { background: var(--ok-soft); color: var(--ok); }
 
-    footer {
-      padding: 24px 0 42px;
-      border-top: 1px solid var(--t-line, var(--line));
-      color: var(--t-muted, var(--muted));
-      font-size: .84rem;
+    /* ---- Responsive (Tablet Icon Rail + Mobile Bottom Bar) ---- */
+    @media (max-width: 1080px) {
+      .app-shell { grid-template-columns: 78px minmax(0, 1fr); }
+      .sidebar { padding-inline: 12px; }
+      .brand span, .brand i, .nav-item span, .nav-pill, .nav-label, .weekly-card, .profile > div:not(.avatar), .profile-act { display: none; }
+      .brand { justify-content: center; padding-inline: 0; }
+      .brand::before { content: "F"; font: 800 22px/1 var(--sans); }
+      .nav-item { justify-content: center; padding: 11px; }
+      .profile { display: flex; justify-content: center; padding-inline: 0; }
+      .lower-grid { grid-template-columns: 1fr; }
+      .course-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition: none !important; }
-    }
-    @media (max-width: 880px) {
-      .subject.active { grid-template-columns: 1fr; }
-      .subjects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 600px) {
-      .wrap { width: calc(100% - 28px); }
-      .subjects { grid-template-columns: 1fr; }
-      main { padding-top: 18px; }
-      .studio-head { border-radius: 22px; }
-      .subject.active { border-radius: 22px; }
+    @media (max-width: 760px) {
+      .app-shell { display: block; }
+      .sidebar {
+        position: fixed;
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: 64px;
+        padding: 8px 12px;
+        border-right: 0;
+        border-top: 1px solid var(--line);
+        flex-direction: row;
+        align-items: center;
+      }
+      .brand, .sidebar-bottom { display: none; }
+      .side-nav { width: 100%; display: flex; justify-content: space-around; gap: 4px; padding-right: 52px; }
+      .nav-item { width: auto; padding: 10px 14px; }
+      .topbar { height: 62px; padding: 0 16px; }
+      .search-wrap { width: calc(100% - 110px); }
+      .search kbd { display: none; }
+      .home-btn { white-space: nowrap; }
+      .content { padding: 24px 16px 92px; }
+      .welcome { gap: 18px; margin-bottom: 24px; }
+      .level-progress { width: 100%; }
+      .course-grid, .prog-list, .answers { grid-template-columns: 1fr; }
+      .daily-card { grid-template-columns: 1fr; }
+      .quiz-reward { min-height: 110px; }
+      .notification-popover { right: 12px; }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <a class="logo" href="https://forlab.me">For<i>Lab</i><span class="dot" aria-hidden="true"></span></a>
-      <a class="back" href="https://forlab.me">← Back home</a>
-    </header>
+  <div class="app-shell">
+    <!-- Left Editorial Navigation Sidebar -->
+    <aside class="sidebar">
+      <a class="brand" href="https://forlab.me/"><span>For</span><i>Lab</i><span class="dot" aria-hidden="true"></span></a>
 
+      <nav class="side-nav" aria-label="Workspace navigation">
+        <p class="nav-label">Learn</p>
+        <button type="button" class="nav-item active" data-view="overview">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-7h6v7"/></svg>
+          <span>Overview</span>
+        </button>
+        <button type="button" class="nav-item" data-view="courses">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          <span>All subjects</span>
+        </button>
+        <button type="button" class="nav-item" data-view="mock">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Mock exam</span>
+          <span class="nav-pill">72</span>
+        </button>
+        <button type="button" class="nav-item" data-view="progress">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+          <span>Progress</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="weekly-card">
+          <div class="weekly-top">
+            <span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-3 7-7 0-3-1.5-5.5-4.5-8 .2 2-1 3.5-2 4.2.2-3.7-2-7.2-4.5-9.2.2 4-3 6.2-3 10.5C5 18 8 22 12 22Z"/></svg>
+            </span>
+            <strong id="sideStreakTitle">0 day streak</strong>
+          </div>
+          <p id="sideStreakNote">Open any lecture or solve today's challenge to start your streak.</p>
+          <div class="week-row" id="weekRow" aria-hidden="true"></div>
+        </div>
+
+        <button type="button" class="nav-item" id="openAppearance">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21h-4v-.08a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3v-4h.08a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3h4v.08a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.12.32.2.66.22 1H21v4h-1.38c-.03.35-.1.68-.22 1Z"/></svg>
+          <span>Appearance</span>
+        </button>
+
+        <div class="profile">
+          <div class="avatar" id="profAvatar">FL</div>
+          <div>
+            <strong id="profName">Guest learner</strong>
+            <span id="profMeta">Level 1 · Curious Spark</span>
+          </div>
+          <button type="button" class="profile-act" id="profAct">Sign in</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
     <main>
-      <!-- Cookie-powered Continue Where You Left Off strip -->
-      <div class="resume-strip" id="resumeStrip" hidden>
-        <div class="resume-left">
-          <span class="resume-badge" id="resumeBadge">RESUME</span>
-          <span class="resume-text" id="resumeText"></span>
-        </div>
-        <a class="resume-btn" id="resumeLink" href="1904102/">Continue <span aria-hidden="true">↗</span></a>
-      </div>
-
-      <!-- Kinetic Editorial Studio Header -->
-      <section class="studio-head" aria-label="Choose a subject">
-        <div class="sh-meta">
-          <span>## choose your world</span>
-          <span>1 live course · 5 in the lab</span>
-        </div>
-        <div class="sh-top">
-          <h1>P<span class="kin-i">ı</span>ck a subject.<br>Start building.</h1>
-          <p class="intro">Enter a world of interactive lectures with live simulations, voice walkthroughs, flashcards, and 5-round quiz games.</p>
-        </div>
-        <div class="sh-floor">
-          <div class="sh-line">
-            <div class="kin-word" aria-hidden="true">
-              <span class="kin-ch" style="--i:0">s</span><span class="kin-ch" style="--i:1">u</span><span class="kin-ch" style="--i:2">b</span><span class="kin-ch" style="--i:3">j</span><span class="kin-ch" style="--i:4">e</span><span class="kin-ch" style="--i:5">c</span><span class="kin-ch" style="--i:6">t</span><span class="kin-ch" style="--i:7">s</span>
-            </div>
+      <header class="topbar">
+        <div class="search-wrap">
+          <div class="search">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input id="searchInput" type="search" aria-label="Search subjects and lectures" placeholder="Search subjects, lectures, topics…" autocomplete="off">
+            <kbd>⌘K</kbd>
           </div>
+          <div class="search-pop" id="searchPop" hidden></div>
         </div>
-      </section>
 
-      <!-- Live Player Level & XP Strip -->
-      <section class="xp-strip" id="xpStrip" aria-label="Your XP and level">
-        <div class="xp-s-left">
-          <span class="xp-s-badge" id="xpLvl">LVL 1</span>
-          <span class="xp-s-rank" id="xpRank">Curious Spark</span>
-          <span class="xp-s-streak" id="xpStreak" hidden></span>
-        </div>
-        <div class="xp-s-right">
-          <div class="xp-s-bar" aria-hidden="true"><i id="xpBar" style="width:0%"></i></div>
-          <span class="xp-s-num" id="xpNum">0 / 100 XP</span>
-        </div>
-      </section>
-
-      <!-- Flagship Theme-Synced Active Subject Card -->
-      <section class="flagship-wrap" aria-label="Active subject">
-        <a class="subject active" href="1904102/">
-          <div>
-            <div class="fs-top">
-              <span class="fs-pill"><i class="fs-live-dot" aria-hidden="true"></i> Live now</span>
-              <span class="fs-pill">Course 1904102</span>
-            </div>
-            <h2>English for Computing</h2>
-            <p>Language, logic, and the words behind the machine. Twelve interactive lectures with live simulators, flashcards, animated summaries, and Extra Quiz games.</p>
-            <div class="fs-tags">
-              <span>Week 1 · IT &amp; Careers</span>
-              <span>Week 2 · Hardware</span>
-              <span>Week 3 · Software &amp; UI</span>
-              <span>Week 4 · Binary &amp; Algorithms</span>
-            </div>
+        <div class="top-actions">
+          <button type="button" class="icon-button" id="bellBtn" aria-label="What's new">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+            <span class="notification-dot" aria-hidden="true"></span>
+          </button>
+          <div class="notification-popover" id="bellPop" hidden>
+            <strong>Comprehensive Mock Exam Bank</strong>
+            <p>72 scenario, comparative, and higher-order exam questions are now live across all 12 lectures — plus interactive animations in every lecture.</p>
+            <a href="1904102/mock/">Open Mock Exam Bank →</a>
           </div>
-          <div class="fs-right">
+          <a class="home-btn" href="https://forlab.me/">Home ↗</a>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- VIEW 1: OVERVIEW -->
+        <div class="view" id="view-overview">
+          <section class="welcome">
             <div>
-              <div class="fs-stat-row">
-                <b id="fsCount">0 / 12</b>
-                <span id="fsMeta">lectures completed</span>
-              </div>
-              <div class="fs-bar" aria-hidden="true" style="margin-top:10px"><i id="fsBar"></i></div>
+              <p class="eyebrow" id="todayLabel">TODAY</p>
+              <h1 id="welcomeTitle">Ready to learn?</h1>
+              <p class="welcome-sub">Pick up where you left off, test yourself with exam scenarios, or explore a course.</p>
             </div>
-            <div class="fs-cta">Choose a lecture <span aria-hidden="true">↗</span></div>
-          </div>
-        </a>
-      </section>
+            <div class="level-progress">
+              <div class="level-copy">
+                <span id="xpLevelLabel">Level 1</span>
+                <strong><span id="xpCur">0</span> <small>/ <span id="xpNeed">100</span> XP</small></strong>
+              </div>
+              <div class="progress-track"><div id="xpBarFill" style="width:0%"></div></div>
+              <span class="xp-note" id="xpRemain">100 XP to Level 2</span>
+            </div>
+          </section>
 
-      <div class="shelf-head">
-        <h3>## In the lab · upcoming worlds</h3>
-      </div>
+          <section>
+            <div class="section-heading">
+              <div>
+                <h2>Continue learning</h2>
+                <p>Your active workspace &amp; upcoming labs</p>
+              </div>
+              <button type="button" class="head-link" data-jump="courses">View all subjects →</button>
+            </div>
 
-      <section class="subjects" aria-label="Upcoming subjects">
-        <div class="subject locked">
-          <div>
-            <div class="sub-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg></div>
-            <h2>Computer Science</h2>
-            <p>Algorithms, data structures, and systems you can trace step by step.</p>
-          </div>
-          <div class="go">In the lab soon</div>
+            <div class="course-grid">
+              <!-- Card 1: English for Computing (1904102) — Live & Theme-Synced -->
+              <article class="course-card">
+                <div class="course-art" style="--c:var(--accent);--tint:var(--accent-soft)">
+                  <span class="art-grid" aria-hidden="true"></span>
+                  <strong>01</strong>
+                  <span class="shape shape-0" aria-hidden="true"></span>
+                </div>
+                <div class="course-body">
+                  <div class="course-cat-row">
+                    <p class="course-category">COMPUTING · 1904102</p>
+                    <span class="live-pill"><i></i> Live</span>
+                  </div>
+                  <h3>English for Computing</h3>
+                  <p class="course-desc">IT vocabulary, hardware specs, software &amp; UI language, number systems, and algorithms with live simulators.</p>
+                  <div class="course-meta">
+                    <span id="efcDetail">0 of 12 lectures</span>
+                    <strong id="efcPct">0%</strong>
+                  </div>
+                  <div class="progress-track course-progress"><div id="efcBar" style="width:0%"></div></div>
+                  <a class="continue-button" id="efcCta" href="1904102/">Continue learning →</a>
+                </div>
+              </article>
+
+              <!-- Card 2: Comprehensive Mock Exam Bank -->
+              <article class="course-card">
+                <div class="course-art" style="--c:#2e9d78;--tint:color-mix(in srgb,#2e9d78 12%,var(--card))">
+                  <span class="art-grid" aria-hidden="true"></span>
+                  <strong>Q+</strong>
+                  <span class="shape shape-1" aria-hidden="true"></span>
+                </div>
+                <div class="course-body">
+                  <div class="course-cat-row">
+                    <p class="course-category" style="--c:#2e9d78">EXAM STUDIO · 1904102</p>
+                    <span class="live-pill"><i></i> 72 Qs</span>
+                  </div>
+                  <h3>Comprehensive Mock Exams</h3>
+                  <p class="course-desc">Timed exam mode with scenario cases, comparative questions, and higher-order analysis across all weeks.</p>
+                  <div class="course-meta">
+                    <span>Scenario · Compare · Analysis</span>
+                    <strong>Timed</strong>
+                  </div>
+                  <div class="progress-track course-progress"><div style="width:100%;background:#2e9d78"></div></div>
+                  <a class="continue-button" style="background:#2e9d78;color:#fff" href="1904102/mock/">Launch mock exam →</a>
+                </div>
+              </article>
+
+              <!-- Card 3: Upcoming Lab Subject -->
+              <article class="course-card muted-card">
+                <div class="course-art" style="--c:#d96b38;--tint:color-mix(in srgb,#d96b38 11%,var(--card))">
+                  <span class="art-grid" aria-hidden="true"></span>
+                  <strong>&lt;/&gt;</strong>
+                  <span class="shape shape-2" aria-hidden="true"></span>
+                </div>
+                <div class="course-body">
+                  <div class="course-cat-row">
+                    <p class="course-category" style="--c:#d96b38">COMPUTER SCIENCE</p>
+                    <span class="lab-pill">In the lab</span>
+                  </div>
+                  <h3>Data Structures &amp; Algorithms</h3>
+                  <p class="course-desc">Step-by-step interactive visualizations of linked lists, trees, sorting, and graph traversals.</p>
+                  <div class="course-meta">
+                    <span>Coming next</span>
+                    <strong>Soon</strong>
+                  </div>
+                  <div class="progress-track course-progress"><div style="width:0%"></div></div>
+                  <a class="continue-button alt" href="https://forlab.me/#contact">Request early access</a>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- Lower Grid: Real Daily Scenario Challenge + Live Mastery Ring -->
+          <section class="lower-grid">
+            <article class="daily-card">
+              <div class="quiz-copy">
+                <span class="daily-badge">DAILY SCENARIO CHALLENGE</span>
+                <h2 id="dailyTitle">Quick exam-level check</h2>
+                <p id="dailyPrompt"></p>
+                <div class="answers" id="dailyOpts"></div>
+                <div class="daily-fb" id="dailyFb" hidden></div>
+              </div>
+              <div class="quiz-reward">
+                <span>+50</span>
+                <small>XP</small>
+                <p id="dailyRewardNote">Solve today's scenario question</p>
+              </div>
+            </article>
+
+            <article class="goal-card">
+              <div class="section-heading" style="margin-bottom:10px">
+                <div>
+                  <h2>Course mastery</h2>
+                  <p>English for Computing (1904102)</p>
+                </div>
+                <button type="button" class="head-link" data-jump="progress">Details</button>
+              </div>
+              <div class="goal-main">
+                <div class="goal-ring" id="goalRing" style="--pct:0%">
+                  <span><strong id="goalDone">0</strong><small>/ 12 lecs</small></span>
+                </div>
+                <div>
+                  <h3 id="goalHead">Ready to start</h3>
+                  <p id="goalCopy">Complete lectures and pass their final quizzes to fill your mastery ring.</p>
+                </div>
+              </div>
+              <div class="goal-footer">
+                <span id="goalStreak">0 day streak</span>
+                <strong id="goalPct">0% complete</strong>
+              </div>
+            </article>
+          </section>
         </div>
 
-        <div class="subject locked">
-          <div>
-            <div class="sub-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5L11 16M16 7.5L13 16M8.5 6h7"/></svg></div>
-            <h2>Artificial Intelligence</h2>
-            <p>Patterns, neural intuition, and machine-made magic made visual.</p>
+        <!-- VIEW 2: ALL SUBJECTS -->
+        <div class="view" id="view-courses" hidden>
+          <section class="welcome" style="margin-bottom:24px">
+            <div>
+              <p class="eyebrow">CATALOG</p>
+              <h1>All subjects</h1>
+              <p class="welcome-sub">Interactive courses built for deep visual understanding and exam confidence.</p>
+            </div>
+          </section>
+          <div class="course-grid">
+            <article class="course-card">
+              <div class="course-art" style="--c:var(--accent);--tint:var(--accent-soft)">
+                <span class="art-grid" aria-hidden="true"></span><strong>01</strong><span class="shape shape-0" aria-hidden="true"></span>
+              </div>
+              <div class="course-body">
+                <div class="course-cat-row"><p class="course-category">COMPUTING · 1904102</p><span class="live-pill"><i></i> Live</span></div>
+                <h3>English for Computing</h3>
+                <p class="course-desc">12 visual lectures covering IT English, hardware architecture, software &amp; UI, binary/hex conversions, and flowcharts.</p>
+                <a class="continue-button" href="1904102/" style="margin-top:auto">Open course →</a>
+              </div>
+            </article>
+            <article class="course-card muted-card">
+              <div class="course-art" style="--c:#d96b38;--tint:color-mix(in srgb,#d96b38 11%,var(--card))">
+                <span class="art-grid" aria-hidden="true"></span><strong>&lt;/&gt;</strong><span class="shape shape-1" aria-hidden="true"></span>
+              </div>
+              <div class="course-body">
+                <div class="course-cat-row"><p class="course-category" style="--c:#d96b38">COMPUTER SCIENCE</p><span class="lab-pill">In the lab</span></div>
+                <h3>Data Structures &amp; Algorithms</h3>
+                <p class="course-desc">Visual pointer manipulation, heaps, balanced trees, and complexity comparisons.</p>
+                <a class="continue-button alt" href="https://forlab.me/#contact" style="margin-top:auto">Notify me</a>
+              </div>
+            </article>
+            <article class="course-card muted-card">
+              <div class="course-art" style="--c:#6e5ad6;--tint:color-mix(in srgb,#6e5ad6 11%,var(--card))">
+                <span class="art-grid" aria-hidden="true"></span><strong>Σ</strong><span class="shape shape-2" aria-hidden="true"></span>
+              </div>
+              <div class="course-body">
+                <div class="course-cat-row"><p class="course-category" style="--c:#6e5ad6">MATHEMATICS</p><span class="lab-pill">In the lab</span></div>
+                <h3>Discrete Mathematics</h3>
+                <p class="course-desc">Interactive truth tables, logic gates, set proofs, and graph theory playgrounds.</p>
+                <a class="continue-button alt" href="https://forlab.me/#contact" style="margin-top:auto">Notify me</a>
+              </div>
+            </article>
+            <article class="course-card muted-card">
+              <div class="course-art" style="--c:#2e9d78;--tint:color-mix(in srgb,#2e9d78 11%,var(--card))">
+                <span class="art-grid" aria-hidden="true"></span><strong>DB</strong><span class="shape shape-0" aria-hidden="true"></span>
+              </div>
+              <div class="course-body">
+                <div class="course-cat-row"><p class="course-category" style="--c:#2e9d78">SYSTEMS</p><span class="lab-pill">In the lab</span></div>
+                <h3>Database Systems &amp; SQL</h3>
+                <p class="course-desc">Visual ER diagrams, normalization steps, and live query execution plans.</p>
+                <a class="continue-button alt" href="https://forlab.me/#contact" style="margin-top:auto">Notify me</a>
+              </div>
+            </article>
+            <article class="course-card">
+              <div class="course-art" style="--c:var(--ink);--tint:var(--sunk)">
+                <span class="art-grid" aria-hidden="true"></span><strong>+</strong>
+              </div>
+              <div class="course-body">
+                <div class="course-cat-row"><p class="course-category" style="--c:var(--muted)">COMMUNITY</p></div>
+                <h3>Suggest a subject</h3>
+                <p class="course-desc">Studying a tough university course that deserves interactive visual lectures? Tell us what to build next.</p>
+                <a class="continue-button alt" href="https://forlab.me/#contact" style="margin-top:auto">Send suggestion ↗</a>
+              </div>
+            </article>
           </div>
-          <div class="go">In the lab soon</div>
         </div>
 
-        <div class="subject locked">
-          <div>
-            <div class="sub-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg></div>
-            <h2>Design &amp; Creativity</h2>
-            <p>Typography, visual hierarchy, and making things people love using.</p>
+        <!-- VIEW 3: MOCK EXAM CENTER -->
+        <div class="view" id="view-mock" hidden>
+          <section class="panel-card mock-hero">
+            <div>
+              <p class="eyebrow">COMPREHENSIVE MOCK EXAM BANK · 1904102</p>
+              <h2>Train for real exam scenarios — not trivia.</h2>
+              <p>Built on top of every lecture's quiz engine: filter by week or question type (Scenario Cases, Comparative Analysis, Higher-Order Thinking), turn on the timed exam clock, flag tricky questions, and get a lecture-by-lecture diagnostic report.</p>
+              <div class="mock-stats">
+                <div class="mock-stat"><b>72 Questions</b><span>Across all 12 lectures</span></div>
+                <div class="mock-stat"><b>3 Cognitive Tiers</b><span>Scenario · Compare · Analysis</span></div>
+                <div class="mock-stat"><b>Timed &amp; Flagging</b><span>Real CBT exam workflow</span></div>
+              </div>
+            </div>
+            <a class="cta-primary" href="1904102/mock/">Start comprehensive mock exam →</a>
+          </section>
+
+          <div class="section-heading">
+            <div>
+              <h2>Or practice one lecture's Mock Exam Bank</h2>
+              <p>Every lecture now includes a dedicated Mock Exam tab right beside its Final Quiz</p>
+            </div>
           </div>
-          <div class="go">In the lab soon</div>
+          <div class="prog-list" id="mockLectureGrid"></div>
         </div>
 
-        <div class="subject locked">
-          <div>
-            <div class="sub-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18L10 6l4 8 6-10"/><line x1="4" y1="20" x2="20" y2="20"/></svg></div>
-            <h2>Mathematics</h2>
-            <p>Find the elegant geometry and logic hidden inside every formula.</p>
-          </div>
-          <div class="go">In the lab soon</div>
+        <!-- VIEW 4: PROGRESS BREAKDOWN -->
+        <div class="view" id="view-progress" hidden>
+          <section class="welcome" style="margin-bottom:24px">
+            <div>
+              <p class="eyebrow">PROGRESS &amp; MASTERY</p>
+              <h1>Your lecture breakdown</h1>
+              <p class="welcome-sub">Live completion status synced with your account and browser across all 12 lectures.</p>
+            </div>
+          </section>
+          <div class="prog-list" id="progressList"></div>
         </div>
-
-        <a class="subject suggest" href="https://forlab.me/#contact">
-          <div>
-            <div class="sub-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
-            <h2>Your next subject</h2>
-            <p>Studying a tough course right now? Tell us which subject we should build next.</p>
-          </div>
-          <div class="go">Suggest a subject <span aria-hidden="true">↗</span></div>
-        </a>
-      </section>
-
-      <div class="progress-strip" id="efcStrip" hidden>
-        <span><b>English for Computing</b> · <span id="efcText"></span></span>
-        <button type="button" id="efcReset">Reset progress</button>
       </div>
     </main>
-
-    <footer>© 2026 Forlab. All rights reserved.</footer>
   </div>
 
   <script>
-    /* Live Player Level & XP strip */
     (function () {
-      function paintXp() {
-        if (!window.ForlabXP) return;
-        var x = window.ForlabXP.get();
-        var lv = document.getElementById("xpLvl"), rk = document.getElementById("xpRank"),
-            sk = document.getElementById("xpStreak"), br = document.getElementById("xpBar"), nm = document.getElementById("xpNum");
-        if (lv) lv.textContent = "LVL " + x.level;
-        if (rk) rk.textContent = x.rank;
-        if (sk) { sk.hidden = !x.streak; sk.textContent = "🔥 " + x.streak + "-day streak"; }
-        if (br) br.style.width = x.pct + "%";
-        if (nm) nm.textContent = x.current + " / " + x.need + " XP · " + x.xp + " total";
-      }
-      paintXp();
-      window.addEventListener("forlab:xp", paintXp);
-      window.addEventListener("forlab:progress", paintXp);
-      window.addEventListener("pageshow", paintXp);
-    })();
+      /* Kept in sync by tools/build-course.mjs */
+      var CODES = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3"];
+      var LECTURES = [
+        { code: "1.1", short: "English in the IT profession", week: 1, kw: "login code messages readme" },
+        { code: "1.2", short: "Vocabulary, abbreviations and word formation", week: 1, kw: "acronyms initialisms prefixes suffixes uncountable" },
+        { code: "1.3", short: "IT study, skills, careers and roles", week: 1, kw: "jobs developer cybersecurity dba sysadmin" },
+        { code: "2.1", short: "Computer hardware vocabulary", week: 2, kw: "cpu gpu ram ssd hdd motherboard volatile storage" },
+        { code: "2.2", short: "Describing components and their functions", week: 2, kw: "definition relative clause psu heat sink location" },
+        { code: "2.3", short: "Reading specifications and comparing devices", week: 2, kw: "specs laptop ghz comparative superlative battery" },
+        { code: "3.1", short: "Software terminology and types of software", week: 3, kw: "system application driver open source freeware saas licence" },
+        { code: "3.2", short: "Operating systems, applications and UI language", week: 3, kw: "os gui checkbox radio button dialog warning error" },
+        { code: "3.3", short: "Describing software functions, installation and use", week: 3, kw: "passive voice installer requirements feature" },
+        { code: "4.1", short: "Number systems terminology", week: 4, kw: "binary decimal octal hexadecimal hex radix base" },
+        { code: "4.2", short: "Bits, bytes and simple conversions", week: 4, kw: "binary hex ascii utf8 mbps gib kib convert" },
+        { code: "4.3", short: "Algorithms and flowcharting", week: 4, kw: "flowchart pseudocode loop iteration selection diamond" }
+      ];
 
-    /* Continue where you left off (cross-subdomain cookie) */
-    (function () {
-      var last = window.ForlabCookies && window.ForlabCookies.getLast();
-      if (!last) return;
-      var strip = document.getElementById("resumeStrip");
-      var badge = document.getElementById("resumeBadge");
-      var text = document.getElementById("resumeText");
-      var link = document.getElementById("resumeLink");
-      if (!strip || !text || !link) return;
-      badge.textContent = "LECTURE " + last.code;
-      var sec = last.section ? " · Section " + (last.section + 1) + (last.total ? " of " + last.total : "") : "";
-      text.innerHTML = "Continue where you left off: <b>" + (last.short ? last.short.replace(/[<>&]/g, "") : "Lecture " + last.code) + "</b>" + sec;
-      link.href = last.url;
-      strip.hidden = false;
-    })();
+      /* Real exam-grade daily scenario challenge bank (rotates cleanly by calendar day) */
+      var DAILY_BANK = [
+        {
+          prompt: "Your ISP advertises 80 Mbps, and you download a 200 MB file. Ignoring overhead, how long should it take?",
+          options: ["2.5 seconds", "20 seconds", "160 seconds", "8 seconds"],
+          answer: 1,
+          why: "80 Mbps (bits) ÷ 8 = 10 MB/s (bytes). Downloading 200 MB at 10 MB/s takes 20 seconds."
+        },
+        {
+          prompt: "A lab PC has a fast 12-core CPU and a 1 TB SSD, but only 4 GB of RAM. Opening 15 tabs + an IDE causes severe freezing. What single upgrade fixes it?",
+          options: ["Replace the SSD with an HDD", "Upgrade RAM to 16 GB", "Buy a larger monitor", "Change the keyboard port"],
+          answer: 1,
+          why: "When 4 GB of RAM overflows, the OS swaps active data onto the slower drive. Upgrading RAM eliminates swapping."
+        },
+        {
+          prompt: "A student club wants to inspect an app's source code, translate it into Arabic, and host it legally. Which licence allows this?",
+          options: ["Freeware", "Open-source licence", "Proprietary single-user", "30-day shareware"],
+          answer: 1,
+          why: "Freeware is $0 but closed-source. Only an open-source licence grants access to source code and permission to modify & host."
+        },
+        {
+          prompt: "Which sentence uses the active/passive and verb patterns with ZERO errors?",
+          options: ["The files copied to the drive automatically.", "It lets users to export PDFs.", "The program files are copied to the drive.", "An SSD is used for store files quickly."],
+          answer: 2,
+          why: "Present simple passive requires 'are + past participle'. Option A drops 'are', B misuses 'let + to', and D misuses 'for + base verb'."
+        },
+        {
+          prompt: "What decimal value does the hexadecimal byte 0xB5 represent?",
+          options: ["165", "181", "197", "213"],
+          answer: 1,
+          why: "B = 11, so (11 × 16) + 5 = 176 + 5 = 181."
+        },
+        {
+          prompt: "A password retry loop checks WHILE tries <= 3 but never increments 'tries' inside the loop. What happens on a wrong PIN?",
+          options: ["It stops after 3 attempts anyway", "Infinite loop (violates finiteness)", "It skips the first attempt", "It grants access immediately"],
+          answer: 1,
+          why: "If the loop variable never changes toward the exit condition, the condition remains True forever."
+        }
+      ];
 
-    (function () {
-      var CODES = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3"], PREFIX = "forlab:efc:";
-      function read(k) { try { var v = localStorage.getItem(k); return v === null ? null : JSON.parse(v); } catch (e) { return null; } }
-      function render() {
-        var started = 0, done = 0, sections = 0;
-        CODES.forEach(function (c) {
-          var st = read(PREFIX + c + ":state");
-          if (!st) return;
-          var read1 = 0, required = 0, any = 0, quiz = null;
-          if (st.items) {
-            Object.keys(st.items).forEach(function (id) {
-              var it = st.items[id];
-              any++;
-              if (id === "q") quiz = it.v;
-              else if (it.v === 1 && (id.indexOf("s:") === 0 || id.indexOf("o:") === 0)) { read1++; if (id.indexOf("s:") === 0) required++; }
-            });
-          } else {
-            read1 = required = (st.seen || []).length; quiz = st.quiz || null; any = read1 + (quiz ? 1 : 0);
-          }
-          if (any) started++;
-          if (st.req && required >= st.req && quiz && quiz.best / quiz.total >= 0.8) done++;
-          sections += read1;
-        });
-        document.getElementById("efcStrip").hidden = !started;
-        document.getElementById("efcText").textContent = done + " of " + CODES.length + " lectures completed, " + sections + " sections read";
-        var fc = document.getElementById("fsCount"), fm = document.getElementById("fsMeta"), fb = document.getElementById("fsBar");
-        if (fc) fc.textContent = done + " / " + CODES.length;
-        if (fm) fm.textContent = started ? (sections + " sections read") : "12 interactive lectures";
-        if (fb) fb.style.width = (CODES.length ? Math.round((done / CODES.length) * 100) : 0) + "%";
+      function $(id) { return document.getElementById(id); }
+
+      /* ---- Today date label ---- */
+      try {
+        var now = new Date();
+        $("todayLabel").textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
+      } catch (_) {}
+
+      /* ---- View switching (Overview / All subjects / Mock exam / Progress) ---- */
+      var navBtns = Array.prototype.slice.call(document.querySelectorAll(".nav-item[data-view]"));
+      var views = Array.prototype.slice.call(document.querySelectorAll(".view"));
+      function switchView(name) {
+        navBtns.forEach(function (b) { b.classList.toggle("active", b.dataset.view === name); });
+        views.forEach(function (v) { v.hidden = v.id !== "view-" + name; });
+        window.scrollTo(0, 0);
       }
-      document.getElementById("efcReset").addEventListener("click", function () {
-        var o = { title: "Reset English for Computing?", message: "Your reading, practice and quiz progress for every lecture in this subject will be cleared.", confirmLabel: "Reset subject", danger: true };
-        (window.ForlabUI ? window.ForlabUI.confirm(o) : Promise.resolve(window.confirm(o.message))).then(function (yes) { if (yes) resetAll(); });
+      navBtns.forEach(function (b) { b.addEventListener("click", function () { switchView(b.dataset.view); }); });
+      document.querySelectorAll("[data-jump]").forEach(function (b) {
+        b.addEventListener("click", function () { switchView(b.dataset.jump); });
       });
-      function resetAll() {
-        var now = Date.now();
-        CODES.forEach(function (c) {
-          var old = read(PREFIX + c + ":state");
-          if (!old) return;
-          /* a dated, empty record: everything older than resetAt stops counting, on the user's other devices too */
-          var blank = { items: {}, resetAt: now, last: 0, req: old.req, pTotal: old.pTotal || 0, at: now };
-          try { localStorage.setItem(PREFIX + c + ":state", JSON.stringify(blank)); } catch (e) { /* storage unavailable */ }
-          if (window.ForlabAccount) window.ForlabAccount.saveProgress("efc", c, blank);
+
+      /* ---- Appearance Settings Trigger ---- */
+      var appBtn = $("openAppearance");
+      if (appBtn) {
+        appBtn.addEventListener("click", function () {
+          var hosts = document.querySelectorAll("body > div");
+          for (var i = 0; i < hosts.length; i++) {
+            var sr = hosts[i].shadowRoot;
+            var fab = sr && sr.querySelector(".fab");
+            if (fab) { fab.click(); return; }
+          }
         });
-        render();
       }
-      window.addEventListener("forlab:progress", render);
-      window.addEventListener("pageshow", render);
-      render();
+
+      /* ---- Notifications Popover ---- */
+      var bellBtn = $("bellBtn"), bellPop = $("bellPop");
+      if (bellBtn && bellPop) {
+        bellBtn.addEventListener("click", function (e) { e.stopPropagation(); bellPop.hidden = !bellPop.hidden; });
+        document.addEventListener("click", function (e) {
+          if (!bellPop.hidden && !bellPop.contains(e.target) && e.target !== bellBtn) bellPop.hidden = true;
+        });
+      }
+
+      /* ---- Live Search (⌘K / instant lecture & subject filter) ---- */
+      var sIn = $("searchInput"), sPop = $("searchPop");
+      var SEARCH_INDEX = [
+        { title: "English for Computing (1904102)", tag: "Course", kw: "1904102 computing english", href: "1904102/" },
+        { title: "Comprehensive Mock Exam Bank (72 Qs)", tag: "Mock Exam", kw: "mock exam test scenario quiz bank", href: "1904102/mock/" }
+      ].concat(LECTURES.map(function (l) {
+        return { title: "Lecture " + l.code + " · " + l.short, tag: "Week " + l.week, kw: l.kw || "", href: "1904102/lecture-" + l.code.replace(".", "-") + "/" };
+      }));
+
+      function renderSearch(q) {
+        var term = (q || "").trim().toLowerCase();
+        if (!term) { sPop.hidden = true; return; }
+        var hits = SEARCH_INDEX.filter(function (it) {
+          return it.title.toLowerCase().indexOf(term) !== -1 ||
+            it.tag.toLowerCase().indexOf(term) !== -1 ||
+            (it.kw && it.kw.toLowerCase().indexOf(term) !== -1);
+        });
+        sPop.innerHTML = hits.length
+          ? hits.slice(0, 7).map(function (h) { return "<a class='search-hit' href='" + h.href + "'><b>" + h.title + "</b><small>" + h.tag + "</small></a>"; }).join("")
+          : "<div class='search-empty'>No matching subjects or lectures found.</div>";
+        sPop.hidden = false;
+      }
+      if (sIn && sPop) {
+        sIn.addEventListener("input", function () { renderSearch(sIn.value); });
+        sIn.addEventListener("focus", function () { if (sIn.value.trim()) renderSearch(sIn.value); });
+        document.addEventListener("click", function (e) {
+          if (!sPop.hidden && !sPop.contains(e.target) && e.target !== sIn) sPop.hidden = true;
+        });
+        document.addEventListener("keydown", function (e) {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            sIn.focus();
+            sIn.select();
+          } else if (e.key === "Escape" && !sPop.hidden) {
+            sPop.hidden = true;
+            sIn.blur();
+          }
+        });
+      }
+
+      /* ---- Daily Scenario Challenge (+50 XP real!) ---- */
+      var dayKey = new Date().toISOString().slice(0, 10);
+      var dayNum = parseInt(dayKey.replace(/-/g, ""), 10) || 1;
+      var daily = DAILY_BANK[dayNum % DAILY_BANK.length];
+      var dailyDoneKey = "forlab:daily_done:" + dayKey;
+      var dailyAnswered = null;
+      try { dailyAnswered = localStorage.getItem(dailyDoneKey); } catch (_) {}
+
+      function paintDaily() {
+        $("dailyPrompt").textContent = daily.prompt;
+        var host = $("dailyOpts"), fb = $("dailyFb");
+        host.innerHTML = "";
+        daily.options.forEach(function (opt, i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.innerHTML = "<span class='key'>" + "ABCD".charAt(i) + "</span><span>" + opt + "</span>";
+          if (dailyAnswered !== null) {
+            b.disabled = true;
+            if (i === daily.answer) b.classList.add("correct");
+            else if (String(i) === dailyAnswered) b.classList.add("incorrect");
+          }
+          b.addEventListener("click", function () {
+            if (dailyAnswered !== null) return;
+            dailyAnswered = String(i);
+            try { localStorage.setItem(dailyDoneKey, dailyAnswered); } catch (_) {}
+            var ok = i === daily.answer;
+            if (ok && window.ForlabXP) window.ForlabXP.earn("daily:" + dayKey, 50, "Daily scenario solved!");
+            paintDaily();
+            paintAll();
+          });
+          host.appendChild(b);
+        });
+        if (dailyAnswered !== null) {
+          var ok = Number(dailyAnswered) === daily.answer;
+          fb.innerHTML = "<b>" + (ok ? "Spot on (+50 XP)." : "Good try.") + "</b> " + daily.why;
+          fb.hidden = false;
+          $("dailyRewardNote").textContent = ok ? "Today's +50 XP claimed!" : "Come back tomorrow for a new scenario";
+        }
+      }
+      paintDaily();
+
+      /* ---- Read real per-lecture progress & XP / Account state ---- */
+      function readLectureState(code) {
+        try {
+          var raw = localStorage.getItem("forlab:efc:" + code + ":state");
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (_) { return null; }
+      }
+
+      function paintAll() {
+        var xp = window.ForlabXP ? window.ForlabXP.get() : { xp: 0, level: 1, rank: "Curious Spark", current: 0, need: 100, streak: 0 };
+        var acct = window.ForlabAccount && window.ForlabAccount.user ? window.ForlabAccount.user() : null;
+        var uname = acct && acct.username ? acct.username : "";
+
+        $("welcomeTitle").textContent = uname ? ("Ready to learn, " + uname + "?") : "Ready to learn?";
+        $("xpLevelLabel").textContent = "Level " + xp.level + " · " + xp.rank;
+        $("xpCur").textContent = xp.current.toLocaleString();
+        $("xpNeed").textContent = xp.need.toLocaleString();
+        var pctXp = Math.min(100, Math.round((xp.current / Math.max(1, xp.need)) * 100));
+        $("xpBarFill").style.width = pctXp + "%";
+        $("xpRemain").textContent = Math.max(0, xp.need - xp.current) + " XP to Level " + (xp.level + 1);
+
+        /* Sidebar streak & profile */
+        var st = xp.streak || 0;
+        $("sideStreakTitle").textContent = st + " day streak";
+        $("sideStreakNote").textContent = st > 0 ? "Keep the momentum going today." : "Complete a section or daily challenge to begin.";
+        $("goalStreak").textContent = st + " day streak";
+        var days = ["M", "T", "W", "T", "F", "S", "S"];
+        var filled = Math.min(7, st);
+        $("weekRow").innerHTML = days.map(function (d, i) {
+          return "<span class='" + (i < filled ? "done" : "") + "'>" + (i < filled ? "✓" : d) + "</span>";
+        }).join("");
+
+        $("profName").textContent = uname || "Guest learner";
+        $("profMeta").textContent = "Level " + xp.level + " · " + xp.rank;
+        $("profAvatar").textContent = uname ? uname.slice(0, 2).toUpperCase() : "FL";
+        var pAct = $("profAct");
+        pAct.textContent = uname ? "Account" : "Sign in";
+        pAct.onclick = function () {
+          if (window.ForlabAccount && window.ForlabAccount.open) window.ForlabAccount.open();
+          else {
+            var btn = document.querySelector(".t-acc, [data-account-open]");
+            if (btn) btn.click();
+          }
+        };
+
+        /* Real lecture completion across CODES */
+        var completed = 0, nextSlug = "1904102/";
+        var foundNext = false;
+        var progHtml = "", mockHtml = "";
+        LECTURES.forEach(function (lec) {
+          var s = readLectureState(lec.code);
+          var items = (s && s.items) || {};
+          var secDone = Object.keys(items).filter(function (k) { return k.indexOf("s:") === 0; }).length;
+          var qv = items.q && items.q.v;
+          var passed = !!(qv && qv.total && (qv.best / qv.total) >= 0.7);
+          if (passed) completed++;
+          else if (!foundNext) {
+            foundNext = true;
+            nextSlug = "1904102/lecture-" + lec.code.replace(".", "-") + "/";
+          }
+          var href = "1904102/lecture-" + lec.code.replace(".", "-") + "/";
+          var statusTxt = passed ? ("Quiz " + qv.best + "/" + qv.total) : (secDone > 0 ? (secDone + " sections") : "Not started");
+          progHtml += "<a class='prog-row' href='" + href + "'>" +
+            "<span class='prog-code'>" + lec.code + "</span>" +
+            "<div class='prog-info'><b>" + lec.short + "</b><small>Week " + lec.week + " · " + statusTxt + "</small></div>" +
+            "<span class='prog-badge " + (passed ? "done" : "") + "'>" + (passed ? "Mastered" : "Open →") + "</span></a>";
+          mockHtml += "<a class='prog-row' href='" + href + "#quiz'>" +
+            "<span class='prog-code'>" + lec.code + "</span>" +
+            "<div class='prog-info'><b>" + lec.short + "</b><small>6 scenario, comparative &amp; analysis questions</small></div>" +
+            "<span class='prog-badge'>Mock →</span></a>";
+        });
+
+        var cPct = Math.round((completed / Math.max(1, CODES.length)) * 100);
+        $("efcDetail").textContent = completed + " of " + CODES.length + " lectures";
+        $("efcPct").textContent = cPct + "%";
+        $("efcBar").style.width = cPct + "%";
+        var last = window.ForlabCookies && window.ForlabCookies.getLast ? window.ForlabCookies.getLast() : null;
+        $("efcCta").href = (last && last.url) ? last.url : nextSlug;
+        $("efcCta").textContent = completed > 0 || last ? "Continue learning →" : "Start Lecture 1.1 →";
+
+        $("goalRing").style.setProperty("--pct", cPct + "%");
+        $("goalDone").textContent = String(completed);
+        $("goalPct").textContent = cPct + "% complete";
+        $("goalHead").textContent = completed === CODES.length ? "Course mastered!"
+          : completed > 0 ? "You're making steady progress"
+          : "Ready for your first lecture";
+        $("goalCopy").textContent = completed === CODES.length
+          ? "All 12 lectures cleared. Challenge yourself with a full timed mock exam."
+          : (CODES.length - completed) + " lecture" + (CODES.length - completed === 1 ? "" : "s") + " left to reach 100% mastery.";
+
+        $("progressList").innerHTML = progHtml;
+        $("mockLectureGrid").innerHTML = mockHtml;
+      }
+
+      paintAll();
+      window.addEventListener("forlab:xp", paintAll);
+      window.addEventListener("forlab:progress", paintAll);
+      window.addEventListener("forlab:account", paintAll);
     })();
   </script>
 </body>

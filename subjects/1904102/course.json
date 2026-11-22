@@ -81,7 +81,7 @@
       "title": "Describing computer components and their functions",
       "blurb": "Five patterns for describing function, the definition formula, location language, and a model technical description.",
       "requiredSections": 9,
-      "summarySection": 11,
+      "summarySection": 10,
       "quizQuestions": 12,
       "summary": {
         "word": "PARTS",
@@ -153,7 +153,7 @@
       "title": "Describing software functions, installation, and use",
       "blurb": "Say what software does, read system requirements, and describe an installation process with the passive.",
       "requiredSections": 8,
-      "summarySection": 10,
+      "summarySection": 9,
       "quizQuestions": 10,
       "summary": {
         "word": "INSTALL",
