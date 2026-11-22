@@ -482,19 +482,26 @@
     });
     return total;
   }
+  var XP_RESET = "forlab:progress_reset_at";
   function syncXpCookie(rec) {
     var total = sumItems(rec);
     var ck = ckJsonGet(CK_XP) || {};
-    var bestXp = Math.max(total, Number(ck.xp) || 0);
-    var st = Number(rec.streak) || Number(ck.streak) || 0;
-    var ld = rec.lastDay || ck.lastDay || "";
+    var recReset = +rec.resetAt || 0, ckReset = +ck.resetAt || 0;
+    var bestXp;
+    if (recReset > (+ck.at || 0)) bestXp = total;
+    else if (ckReset > (+rec.at || 0)) bestXp = 0;
+    else bestXp = Math.max(total, Number(ck.xp) || 0);
+    var st = recReset > (+ck.at || 0) ? (Number(rec.streak) || 0) : (Number(rec.streak) || Number(ck.streak) || 0);
+    var ld = recReset > (+ck.at || 0) ? (rec.lastDay || "") : (rec.lastDay || ck.lastDay || "");
     if (ld && ld !== dayKey(Date.now()) && ld !== dayKey(Date.now() - 86400000)) st = 0;
-    ckJsonSet(CK_XP, { xp: bestXp, streak: st, lastDay: ld, at: Date.now() }, 365 * 86400);
+    var resetAt = Math.max(recReset, ckReset);
+    ckJsonSet(CK_XP, { xp: bestXp, streak: st, lastDay: ld, resetAt: resetAt, at: Date.now() }, 365 * 86400);
     return { xp: bestXp, streak: st, lastDay: ld };
   }
   function hydrateExistingProgress() {
-    if (lsGet(XP_HYD) === "1") return;
+    if (lsGet(XP_HYD) === "1" || Number(lsGet(XP_RESET) || 0) > 0) return;
     var rec = loadXpRec(), changed = false, now = Date.now();
+    if (+rec.resetAt > 0) { lsSet(XP_HYD, "1"); return; }
     lsKeys().forEach(function (k) {
       var m = k.match(/^forlab:efc:(\d+\.\d+):state$/);
       if (!m) return;
@@ -504,7 +511,8 @@
         Object.keys(st.items).forEach(function (id) {
           var it = st.items[id];
           if (!it) return;
-          if ((id.indexOf("s:") === 0 || id.indexOf("o:") === 0) && it.v === 1) {
+          /* Only credit explicitly completed sections (s:), practice checks (p:), and passed quizzes (q) */
+          if (id.indexOf("s:") === 0 && it.v === 1) {
             var ek = "sec:" + m[1] + ":" + id.slice(2);
             if (!rec.items[ek]) { rec.items[ek] = { v: 25, at: it.at || now }; changed = true; }
           } else if (id.indexOf("p:") === 0 && it.v === 1) {
@@ -538,11 +546,11 @@
       xpToastHost.id = "forlab-xp-toast";
       var sh = xpToastHost.attachShadow({ mode: "open" });
       sh.innerHTML = "<style>:host{all:initial;position:fixed;left:20px;bottom:22px;z-index:2147482400;pointer-events:none}" +
-        ".t{display:inline-flex;align-items:center;gap:10px;padding:9px 15px 9px 11px;border-radius:999px;background:var(--t-panel,#0f172a);color:#f8fafc;" +
-        "border:1px solid color-mix(in srgb,var(--t-accent,var(--accent,#2878f0)) 55%,rgba(255,255,255,.14));box-shadow:0 14px 36px rgba(10,16,32,.32);" +
-        "font:600 13px/1.2 'IBM Plex Sans',system-ui,sans-serif;opacity:0;transform:translateY(14px) scale(.94);transition:opacity .22s ease,transform .32s cubic-bezier(.22,1,.36,1)}" +
-        ".t.on{opacity:1;transform:none}.b{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:var(--t-accent,var(--accent,#2878f0));" +
-        "color:var(--t-on-accent,var(--on-accent,#fff));font:700 12px/1 'JetBrains Mono',monospace}.lbl{color:rgba(248,250,252,.88)}.lv{font:700 11px/1 'JetBrains Mono',monospace;color:#ffb4c8;margin-left:2px}" +
+        ".t{display:inline-flex;align-items:center;gap:9px;padding:7px 13px 7px 9px;border-radius:999px;background:var(--t-panel,#0f172a);color:#f8fafc;" +
+        "border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 28px rgba(10,16,32,.22);" +
+        "font:600 12.5px/1.2 'IBM Plex Sans',system-ui,sans-serif;opacity:0;transform:translateY(10px);transition:opacity .2s ease,transform .28s cubic-bezier(.22,1,.36,1)}" +
+        ".t.on{opacity:1;transform:none}.b{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;background:var(--t-accent,var(--accent,#2878f0));" +
+        "color:var(--t-on-accent,var(--on-accent,#fff));font:700 11.5px/1 'JetBrains Mono',monospace}.lbl{color:rgba(248,250,252,.86)}.lv{font:700 11px/1 'JetBrains Mono',monospace;color:rgba(248,250,252,.58);margin-left:2px}" +
         "@media(max-width:600px){:host{left:12px;bottom:74px}}</style>" +
         "<div class='t' role='status' aria-live='polite'><span class='b'></span><span class='lbl'></span><span class='lv'></span></div>";
       document.body.appendChild(xpToastHost);
@@ -553,7 +561,7 @@
     sh2.querySelector(".lv").textContent = "LVL " + info.level;
     box.classList.remove("on"); void box.offsetWidth; box.classList.add("on");
     clearTimeout(xpToastTimer);
-    xpToastTimer = setTimeout(function () { box.classList.remove("on"); }, 2400);
+    xpToastTimer = setTimeout(function () { box.classList.remove("on"); }, 2100);
   }
 
   function showLevelUp(info) {
@@ -564,43 +572,60 @@
     host.id = "forlab-levelup";
     var sh = host.attachShadow({ mode: "open" });
     var ACC = "var(--t-accent,var(--accent,#0038d1))", ON = "var(--t-on-accent,var(--on-accent,#fff))";
-    sh.innerHTML = "<style>:host{all:initial;position:fixed;inset:0;z-index:2147482500;display:grid;place-items:center;padding:20px;background:rgba(10,14,26,.54);backdrop-filter:blur(6px)}" +
+    sh.innerHTML = "<style>:host{all:initial;position:fixed;inset:0;z-index:2147482500;display:grid;place-items:center;padding:20px;background:rgba(10,14,26,.48);backdrop-filter:blur(6px)}" +
       NOSEL + "*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,sans-serif}" +
-      ".card{position:relative;width:min(380px,100%);padding:28px 24px 24px;border-radius:24px;background:var(--t-panel,#0f172a);color:#f8fafc;text-align:center;" +
-      "border:1px solid color-mix(in srgb," + ACC + " 55%,rgba(255,255,255,.16));box-shadow:0 28px 80px rgba(0,0,0,.45);overflow:hidden;animation:pop .42s cubic-bezier(.22,1,.36,1) both}" +
-      ".card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 55% at 50% 0%,color-mix(in srgb," + ACC + " 38%,transparent),transparent 65%);pointer-events:none}" +
-      ".ey{position:relative;display:inline-block;padding:4px 12px;border-radius:999px;background:#ff4f1f;color:#fff;font:700 11px/1.3 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase}" +
-      ".num{position:relative;margin:14px 0 4px;font:700 54px/1 'JetBrains Mono',monospace;letter-spacing:-.04em;color:#fff}" +
-      ".rk{position:relative;margin:0;font:700 18px/1.3 'IBM Plex Sans',sans-serif;color:#ffb4c8}" +
-      ".sub{position:relative;margin:8px 0 18px;font-size:13.5px;color:rgba(248,250,252,.78)}" +
-      ".bar{position:relative;height:7px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-bottom:20px}" +
+      ".card{position:relative;width:min(360px,100%);padding:26px 24px 22px;border-radius:20px;background:var(--t-panel,#0f172a);color:#f8fafc;text-align:center;" +
+      "border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 64px rgba(0,0,0,.38);overflow:hidden;animation:pop .32s cubic-bezier(.22,1,.36,1) both}" +
+      ".ey{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--t-spark,#ff4f1f);color:#fff;font:700 10.5px/1.3 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase}" +
+      ".num{margin:14px 0 4px;font:700 48px/1 'JetBrains Mono',monospace;letter-spacing:-.04em;color:#fff}" +
+      ".rk{margin:0;font:700 17px/1.3 'IBM Plex Sans',sans-serif;color:#ffb4c8}" +
+      ".sub{margin:8px 0 18px;font-size:13px;color:rgba(248,250,252,.74)}" +
+      ".bar{height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-bottom:18px}" +
       ".bar i{display:block;height:100%;border-radius:inherit;background:" + ACC + ";width:" + Math.max(8, info.pct) + "%}" +
-      "button{position:relative;padding:10px 22px;border:0;border-radius:999px;background:" + ACC + ";color:" + ON + ";font:700 14px/1 'IBM Plex Sans',sans-serif;cursor:pointer}" +
+      "button{padding:9px 20px;border:0;border-radius:999px;background:" + ACC + ";color:" + ON + ";font:700 13.5px/1 'IBM Plex Sans',sans-serif;cursor:pointer}" +
       "button:hover{filter:brightness(1.07)}" +
-      "@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.92)}}</style>" +
-      "<div class='card' role='dialog' aria-modal='true' aria-label='Level up'><span class='ey'>Level Up!</span>" +
+      "@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.96)}}</style>" +
+      "<div class='card' role='dialog' aria-modal='true' aria-label='Level up'><span class='ey'>Level Up</span>" +
       "<div class='num'>LVL " + info.level + "</div><p class='rk'>" + info.rank + "</p>" +
       "<p class='sub'>" + info.xp + " total XP · " + (info.need - info.current) + " XP to Level " + (info.level + 1) + "</p>" +
-      "<div class='bar'><i></i></div><button type='button'>Keep going</button></div>";
+      "<div class='bar'><i></i></div><button type='button'>Continue</button></div>";
     var close = function () { if (host.parentNode) host.parentNode.removeChild(host); };
     sh.querySelector("button").addEventListener("click", close);
     host.addEventListener("click", function (e) { if (e.target === host) close(); });
     document.body.appendChild(host);
-    if (window.ForlabCelebrate) window.ForlabCelebrate();
-    setTimeout(close, 5200);
+    setTimeout(close, 4600);
   }
 
   var ForlabXP = {
     get: function () {
       var rec = loadXpRec(), ck = ckJsonGet(CK_XP) || {};
-      var total = Math.max(sumItems(rec), Number(ck.xp) || 0);
+      var recReset = +rec.resetAt || 0, ckReset = +ck.resetAt || 0;
+      var total;
+      if (recReset > (+ck.at || 0)) total = sumItems(rec);
+      else if (ckReset > (+rec.at || 0)) total = Number(ck.xp) || 0;
+      else total = Math.max(sumItems(rec), Number(ck.xp) || 0);
       var info = levelInfo(total);
-      var st = Number(rec.streak) || Number(ck.streak) || 0;
-      var ld = rec.lastDay || ck.lastDay || "";
+      var st = recReset > (+ck.at || 0) ? (Number(rec.streak) || 0) : (Number(rec.streak) || Number(ck.streak) || 0);
+      var ld = recReset > (+ck.at || 0) ? (rec.lastDay || "") : (rec.lastDay || ck.lastDay || "");
       if (ld && ld !== dayKey(Date.now()) && ld !== dayKey(Date.now() - 86400000)) st = 0;
       info.streak = st;
       info.lastDay = ld;
       return info;
+    },
+    resetLocal: function (ts) {
+      var now = Number(ts) || Date.now();
+      lsKeys().forEach(function (k) {
+        if (k.indexOf("forlab:efc:") === 0) lsSet(k, null);
+      });
+      lsSet(XP_RESET, String(now));
+      lsSet(XP_HYD, "1");
+      var empty = { items: {}, resetAt: now, streak: 0, lastDay: "", at: now };
+      lsSet(XP_LS, JSON.stringify(empty));
+      ckJsonSet(CK_XP, { xp: 0, streak: 0, lastDay: "", resetAt: now, at: now }, 365 * 86400);
+      ckSet(CK_LAST, "", -1);
+      fire("forlab:progress");
+      fire("forlab:xp");
+      if (ui && ui.account) ui.account();
     },
     earn: function (key, amount, label, opts) {
       amount = Math.floor(Number(amount) || 0);
@@ -613,13 +638,13 @@
       var before = ForlabXP.get();
       var now = Date.now(), today = dayKey(now), yday = dayKey(now - 86400000);
       var added = amount;
-      /* daily streak tracking + first-win-of-the-day +20 XP spark */
+      /* daily streak tracking + first-win-of-the-day +20 XP */
       var dailyBonus = false;
       if (rec.lastDay !== today) {
         rec.streak = rec.lastDay === yday ? (Number(rec.streak) || 0) + 1 : 1;
         rec.lastDay = today;
         var dk = "daily:" + today;
-        if (!rec.items[dk]) { rec.items[dk] = { v: 20, at: now }; added += 20; dailyBonus = true; }
+        if (!rec.items[dk] || +rec.items[dk].at <= cut) { rec.items[dk] = { v: 20, at: now }; added += 20; dailyBonus = true; }
       }
       var storeKey = opts.repeat ? k + ":" + now.toString(36) : k;
       rec.items[storeKey] = { v: amount, at: now };
@@ -811,8 +836,13 @@
     if (Object.keys(patch).length) enqueue({ progress: patch });
     if (changed) fire("forlab:progress");
   }
-  function adopt(data) {
+  function adopt(data, serverResetAt) {
     remote = data && typeof data === "object" ? data : {};
+    var resetTs = Number(serverResetAt) || 0;
+    var localReset = Number(lsGet(XP_RESET) || 0);
+    if (resetTs > localReset) {
+      ForlabXP.resetLocal(resetTs);
+    }
     var p = remote.prefs || {};
     if (p.theme) {
       pref = clean(p.theme); write(pref); apply(pref);
@@ -860,7 +890,7 @@
         saveSession();
         var wiped = reconcileOwner();
         note = "Signed in";
-        adopt(r.json.data);
+        adopt(r.json.data, r.json.progressResetAt);
         if (wiped) fire("forlab:progress");
         fire("forlab:account");
       });
@@ -923,7 +953,7 @@
         session.username = r.json.username; note = "All changes saved";
         if (r.json.role && session.role !== r.json.role) { session.role = r.json.role; saveSession(); fire("forlab:account"); if (ui) ui.account(); }
         if ((r.json.mark && session.mark !== r.json.mark) || (r.json.ref && session.ref !== r.json.ref)) { session.mark = r.json.mark || session.mark; session.ref = r.json.ref || session.ref; saveSession(); fire("forlab:mark"); }
-        adopt(r.json.data);
+        adopt(r.json.data, r.json.progressResetAt);
       }
       else if (r.status === 401) expire();
       else if (isPaused(r)) pauseOut(r);
