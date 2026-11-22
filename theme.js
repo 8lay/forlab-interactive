@@ -350,6 +350,9 @@
   function cookieSet(name, value, maxAge) { try { document.cookie = name + "=" + (value === null ? "" : encodeURIComponent(value)) + cookieTail(value === null ? 0 : (maxAge || 31536000)); } catch (e) { /* cookies blocked */ } }
   function sharedGet(name) { return cookiesWork ? cookieGet(name) : lsGet(name); }
   function sharedSet(name, value, maxAge) { if (cookiesWork) cookieSet(name, value, maxAge); else lsSet(name, value); }
+  try { session = JSON.parse(sharedGet(SESSION) || "null"); } catch (e) { session = null; }
+  if (!session || typeof session.token !== "string" || typeof session.username !== "string") session = null;
+  try { pagePrefs = JSON.parse(lsGet(PAGES) || "{}") || {}; } catch (e) { pagePrefs = {}; }
 
   /* ---------------------------------------------------------------- cross-subdomain utility cookies (.forlab.me)
      1. forlab_last       Continue where you left off across forlab.me and interactive.forlab.me (90 days)
@@ -389,12 +392,15 @@
     getJSON: ckJsonGet,
     setJSON: ckJsonSet,
     getLast: function () {
+      if (!session) return null;
       var d = ckJsonGet(CK_LAST);
+      if (d && d.user && d.user !== session.username.toLowerCase()) return null;
       return d && typeof d.url === "string" && typeof d.code === "string" ? d : null;
     },
     saveLast: function (info) {
-      if (!info || !info.code || !info.url) return;
+      if (!session || !info || !info.code || !info.url) return;
       ckJsonSet(CK_LAST, {
+        user: session.username.toLowerCase(),
         subject: String(info.subject || "1904102").slice(0, 20),
         code: String(info.code).slice(0, 12),
         short: String(info.short || "").slice(0, 80),
@@ -484,8 +490,14 @@
   }
   var XP_RESET = "forlab:progress_reset_at";
   function syncXpCookie(rec) {
+    if (!session) {
+      ckJsonSet(CK_XP, null);
+      return { xp: 0, streak: 0, lastDay: "" };
+    }
+    var uid = session.username.toLowerCase();
     var total = sumItems(rec);
     var ck = ckJsonGet(CK_XP) || {};
+    if (ck.user && ck.user !== uid) ck = {};
     var recReset = +rec.resetAt || 0, ckReset = +ck.resetAt || 0;
     var bestXp;
     if (recReset > (+ck.at || 0)) bestXp = total;
@@ -495,10 +507,11 @@
     var ld = recReset > (+ck.at || 0) ? (rec.lastDay || "") : (rec.lastDay || ck.lastDay || "");
     if (ld && ld !== dayKey(Date.now()) && ld !== dayKey(Date.now() - 86400000)) st = 0;
     var resetAt = Math.max(recReset, ckReset);
-    ckJsonSet(CK_XP, { xp: bestXp, streak: st, lastDay: ld, resetAt: resetAt, at: Date.now() }, 365 * 86400);
+    ckJsonSet(CK_XP, { user: uid, xp: bestXp, streak: st, lastDay: ld, resetAt: resetAt, at: Date.now() }, 365 * 86400);
     return { xp: bestXp, streak: st, lastDay: ld };
   }
   function hydrateExistingProgress() {
+    if (!session) return;
     if (lsGet(XP_HYD) === "1" || Number(lsGet(XP_RESET) || 0) > 0) return;
     var rec = loadXpRec(), changed = false, now = Date.now();
     if (+rec.resetAt > 0) { lsSet(XP_HYD, "1"); return; }
@@ -598,7 +611,16 @@
 
   var ForlabXP = {
     get: function () {
+      if (!session) {
+        var z = levelInfo(0);
+        z.streak = 0;
+        z.lastDay = "";
+        z.signedIn = false;
+        return z;
+      }
+      var uid = session.username.toLowerCase();
       var rec = loadXpRec(), ck = ckJsonGet(CK_XP) || {};
+      if (ck.user && ck.user !== uid) ck = {};
       var recReset = +rec.resetAt || 0, ckReset = +ck.resetAt || 0;
       var total;
       if (recReset > (+ck.at || 0)) total = sumItems(rec);
@@ -610,24 +632,30 @@
       if (ld && ld !== dayKey(Date.now()) && ld !== dayKey(Date.now() - 86400000)) st = 0;
       info.streak = st;
       info.lastDay = ld;
+      info.signedIn = true;
       return info;
     },
     resetLocal: function (ts) {
       var now = Number(ts) || Date.now();
       lsKeys().forEach(function (k) {
-        if (k.indexOf("forlab:efc:") === 0) lsSet(k, null);
+        if (k.indexOf("forlab:efc:") === 0 || k.indexOf("forlab:daily_done:") === 0) lsSet(k, null);
       });
       lsSet(XP_RESET, String(now));
       lsSet(XP_HYD, "1");
       var empty = { items: {}, resetAt: now, streak: 0, lastDay: "", at: now };
       lsSet(XP_LS, JSON.stringify(empty));
-      ckJsonSet(CK_XP, { xp: 0, streak: 0, lastDay: "", resetAt: now, at: now }, 365 * 86400);
-      ckSet(CK_LAST, "", -1);
+      if (session) {
+        ckJsonSet(CK_XP, { user: session.username.toLowerCase(), xp: 0, streak: 0, lastDay: "", resetAt: now, at: now }, 365 * 86400);
+      } else {
+        ckJsonSet(CK_XP, null);
+      }
+      ckJsonSet(CK_LAST, null);
       fire("forlab:progress");
       fire("forlab:xp");
       if (ui && ui.account) ui.account();
     },
     earn: function (key, amount, label, opts) {
+      if (!session) return null;
       amount = Math.floor(Number(amount) || 0);
       if (!key || amount <= 0) return null;
       opts = opts || {};
@@ -666,10 +694,6 @@
   };
   window.ForlabXP = ForlabXP;
   window.addEventListener("forlab:progress", function () { syncXpCookie(loadXpRec()); fire("forlab:xp"); if (ui && ui.account) ui.account(); });
-
-  try { session = JSON.parse(sharedGet(SESSION) || "null"); } catch (e) { session = null; }
-  if (!session || typeof session.token !== "string" || typeof session.username !== "string") session = null;
-  try { pagePrefs = JSON.parse(lsGet(PAGES) || "{}") || {}; } catch (e) { pagePrefs = {}; }
 
   function request(method, path, body, keepalive) {
     var headers = { "Content-Type": "application/json" };
@@ -738,14 +762,23 @@
     return { keep: merged, push: needsPush, changed: content(merged) !== content(local) };
   }
   function wipeLocal() {
+    lsKeys().forEach(function (k) {
+      if (k.indexOf("forlab:efc:") === 0 || k.indexOf("forlab:daily_done:") === 0) lsSet(k, null);
+    });
     subjects.forEach(function (s) { Object.keys(localProgress(s)).forEach(function (k) { lsSet(localKey(s, k), null); }); });
+    lsSet(XP_HYD, null);
+    ckJsonSet(CK_XP, null);
+    ckJsonSet(CK_LAST, null);
   }
   /* Progress in this browser belongs to whoever was signed in when it was made ("" = nobody).
      If that is no longer the current user, it must not be shown to, or merged into, someone else. */
   function reconcileOwner() {
-    if (!subjects.length) return false;
     var was = lsGet(OWNER) || "", now = session ? session.username.toLowerCase() : "";
-    if (!was || was === now) { if (now) lsSet(OWNER, now); return false; }
+    if (!was || was === now) {
+      if (now) lsSet(OWNER, now);
+      else if (ckJsonGet(CK_XP) || ckJsonGet(CK_LAST)) { ckJsonSet(CK_XP, null); ckJsonSet(CK_LAST, null); }
+      return false;
+    }
     /* The progress here was made by `was`. Remove it when someone else is signed in, or when `was` signed out
        (possibly on the other Forlab site, which leaves the shared marker). An expired session keeps it, so nothing unsaved is lost. */
     if (now || sharedGet(LEFT) === was) { wipeLocal(); lsSet(OWNER, now || null); return true; }
@@ -833,6 +866,14 @@
         if (res.push) (patch[s] = patch[s] || {})[k] = res.keep;
       });
     });
+    /* Also keep XP in sync even on pages that don't declare data-progress="efc" (e.g. home page & /subjects/) */
+    if (subjects.indexOf("efc") === -1 && remote && remote.progress && remote.progress.efc && remote.progress.efc.xp) {
+      var localXp = null;
+      try { localXp = JSON.parse(lsGet(XP_LS) || "null"); } catch (e) { localXp = null; }
+      var xpRes = reconcile("efc", "xp", localXp, remote.progress.efc.xp);
+      if (xpRes.changed && xpRes.keep) { lsSet(XP_LS, JSON.stringify(xpRes.keep)); changed = true; }
+      if (xpRes.push && xpRes.keep) (patch.efc = patch.efc || {}).xp = xpRes.keep;
+    }
     if (Object.keys(patch).length) enqueue({ progress: patch });
     if (changed) fire("forlab:progress");
   }
@@ -853,13 +894,25 @@
       enqueue({ prefs: collectPrefs() }); /* a new account takes this browser's settings */
     }
     mergeProgress();
+    hydrateExistingProgress();
+    syncXpCookie(loadXpRec());
+    fire("forlab:xp");
     if (ui) { ui.sync(); ui.account(); }
   }
   function saveSession() { sharedSet(SESSION, session ? JSON.stringify(session) : null); if (session) sharedSet(LEFT, null); }
-  function leave() { var who = session ? session.username.toLowerCase() : ""; session = null; remote = null; pending = null; if (who) sharedSet(LEFT, who); saveSession(); }
+  function leave() {
+    var who = session ? session.username.toLowerCase() : "";
+    session = null; remote = null; pending = null;
+    if (who) sharedSet(LEFT, who);
+    saveSession();
+    wipeLocal();
+    lsSet(OWNER, null);
+  }
   function expire(why) {
     session = null; remote = null; pending = null; saveSession();
+    ckJsonSet(CK_XP, null);
     setNote(why == null ? "Your session has ended. Please sign in again." : why);
+    fire("forlab:xp");
     fire("forlab:account");
   }
   /* the owner switched signing in off: signed out for now. Progress and notes stay in this browser (and on the
@@ -892,6 +945,7 @@
         note = "Signed in";
         adopt(r.json.data, r.json.progressResetAt);
         if (wiped) fire("forlab:progress");
+        fire("forlab:xp");
         fire("forlab:account");
       });
     },
@@ -899,9 +953,9 @@
       return flush().catch(function () {}).then(function () {
         request("POST", "/api/account/logout").catch(function () {});
         leave();
-        var wiped = reconcileOwner();
         note = "";
-        if (wiped) fire("forlab:progress");
+        fire("forlab:progress");
+        fire("forlab:xp");
         fire("forlab:account");
         if (ui) ui.account();
       });
@@ -918,9 +972,8 @@
       return request("DELETE", "/api/account", { password: password }).then(function (r) {
         if (!r.ok) throw new Error(r.json.error || "Could not delete the account.");
         leave();
-        reconcileOwner();
         note = "Your account was deleted.";
-        fire("forlab:progress"); fire("forlab:account");
+        fire("forlab:progress"); fire("forlab:xp"); fire("forlab:account");
         if (ui) ui.account();
       });
     }
@@ -1290,7 +1343,7 @@
         "<button class='inbox' type='button' data-view='notices'><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='width:15px;height:15px;flex:none'><path d='M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z'/><path d='M10 19a2 2 0 0 0 4 0'/></svg><span>Notices</span>" +
         (noticeUnread ? "<span class='nb'>" + noticeUnread + " new</span>" : "") + "<span class='chev' aria-hidden='true'>›</span></button>" +
         "<div class='row'><button class='btn' type='button' data-act='signout'>Sign out</button></div><div class='links'><button class='link' type='button' data-view='password'>Change password</button><button class='link' type='button' data-view='delete'>Delete account</button></div>";
-      else html = (xpInfo.xp > 0 ? xpHtml : "") + "<p>Sign in to keep your theme, XP level, preferences and lecture progress on every device.</p><div class='row'><button class='btn pri' type='button' data-view='login'>Sign in</button><button class='btn' type='button' data-view='register'>Create account</button></div>";
+      else html = "<p>Sign in to keep your theme, XP level, preferences and lecture progress on every device.</p><div class='row'><button class='btn pri' type='button' data-view='login'>Sign in</button><button class='btn' type='button' data-view='register'>Create account</button></div>";
       if (error) html += "<p class='err' role='alert'>" + text(error) + "</p>";
       else if (account.note() && view === "home") html += "<p class='note'>" + text(account.note()) + "</p>";
       acct.innerHTML = html;
