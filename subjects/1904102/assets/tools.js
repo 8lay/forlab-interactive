@@ -320,7 +320,9 @@
   var UNIT = ".pick-item, .qcard, .stat, .scene-kicker, h1, h2, h3, h4, p, li, td, th, dd, figcaption, .bubble, .chip, .qt, .ans, .toast, .layer, .gcard";
   var VSKIP = "svg, script, style, .op, .sec-end, .pager, .refs, .tally, .plus-tag, input, textarea, [hidden], .gloss-tools, .chat-ctl, .calc, .bits, .bx, .bxu, .eyebrow, .qintro, .pips";
   var TAPPABLE = "a, button, input, select, textarea, label, summary, [role=button], .mn, span.un, .opt, .qopt, .ntool, .find";
-  var on = false, target = null, queue = [], flow = null, current = null, paused = false, rate = 1, voice = null;
+  var VR_KEY = "forlab:voice-rate";
+  function readRate() { try { var r = Number(localStorage.getItem(VR_KEY)); return [0.85, 1, 1.25, 1.5].indexOf(r) !== -1 ? r : 1; } catch (e) { return 1; } }
+  var on = false, target = null, queue = [], flow = null, current = null, paused = false, rate = readRate(), voice = null;
   /* the voice: male (the default) or female, kept on this device and shared with the tutorials (stepper in lecture.js) */
   var VG_KEY = "forlab:voice";
   function readGender() { try { return localStorage.getItem(VG_KEY) === "female" ? "female" : "male"; } catch (e) { return "male"; } }
@@ -601,10 +603,9 @@
   }
 
   /* ---- playing */
-  var STYLE = { /* device voice: speed per kind and the pause after it (ms); the pitch stays the voice's own, as a
-                   shifted pitch makes a device voice sound mechanical */
-    title: { r: 0.94, p: 1, g: 650 }, heading: { r: 0.96, p: 1, g: 480 }, body: { r: 1, p: 1, g: 260 },
-    question: { r: 0.97, p: 1, g: 420 }, options: { r: 0.95, p: 1, g: 700 }, aside: { r: 1, p: 1, g: 280 }, feedback: { r: 0.98, p: 1, g: 340 }
+  var STYLE = { /* device voice: lively pace per kind and crisp natural pause after it (ms) */
+    title: { r: 1.10, p: 1, g: 220 }, heading: { r: 1.12, p: 1, g: 180 }, body: { r: 1.16, p: 1, g: 100 },
+    question: { r: 1.12, p: 1, g: 180 }, options: { r: 1.12, p: 1, g: 220 }, aside: { r: 1.16, p: 1, g: 100 }, feedback: { r: 1.15, p: 1, g: 140 }
   };
   function setState() {
     var busy = !!current;
@@ -670,7 +671,8 @@
         src.onended = function () { if (my === gen && source === src) { source = null; playNext(); } };
         source = src;
         src.start();
-        if (queue[0]) audioFor(queue[0]).catch(function () {}); /* the next piece is ready before this one ends */
+        if (queue[0]) audioFor(queue[0]).catch(function () {}); /* prefetch next two items so consecutive bullets never stall */
+        if (queue[1]) audioFor(queue[1]).catch(function () {});
       }, function () { if (my === gen) speakDevice(item, my); });
     } else speakDevice(item, my);
   }
@@ -817,7 +819,11 @@
       else { if (ctx && source) ctx.suspend(); if (synth) synth.pause(); paused = true; }
       setState();
     }
-    else if (v === "rate") { rate = rate === 1 ? 1.25 : rate === 1.25 ? 0.8 : 1; setState(); }
+    else if (v === "rate") {
+      rate = rate === 1 ? 1.25 : rate === 1.25 ? 1.5 : rate === 1.5 ? 0.85 : 1;
+      try { localStorage.setItem(VR_KEY, String(rate)); } catch (err) { /* not kept */ }
+      setState();
+    }
     else if (v === "who") {
       gender = gender === "male" ? "female" : "male";
       try { localStorage.setItem(VG_KEY, gender); } catch (err) { /* not kept */ }
@@ -848,7 +854,7 @@
   ["pointerdown", "keydown", "touchend"].forEach(function (t) { document.addEventListener(t, firstGesture, true); });
   /* a choice made in a tutorial (or another tab) */
   window.addEventListener("forlab:voicepref", function () { var g = readGender(); if (g !== gender) { gender = g; pickVoice(); } setState(); });
-  window.addEventListener("storage", function (e) { if (e.key === VG_KEY) { gender = readGender(); pickVoice(); setState(); } });
+  window.addEventListener("storage", function (e) { if (e.key === VG_KEY) { gender = readGender(); pickVoice(); setState(); } if (e.key === VR_KEY) { rate = readRate(); setState(); } });
   /* For the tutorials (the stepper in lecture.js): say one step, in the reader's voice, whether or not voice mode is
      on. say(html) resolves true once it has been said to the end, false if something else cut it short (Pause, another
      step, the reader's own reading) and null if nothing could speak. */
@@ -876,6 +882,15 @@
         if (buf.trim()) queue.push({ text: buf.trim(), kind: "body", el: null });
         playNext();
       });
+    },
+    warm: function (html) {
+      if (!neural || !ctx || !(acct && acct.user && acct.user())) return;
+      var holder = document.createElement("div");
+      holder.innerHTML = String(html);
+      var text = forEar(clean(holder));
+      if (!text) return;
+      var first = sentences(text)[0] || text;
+      if (first.length <= 600) audioFor({ text: first.trim(), kind: "body" }).catch(function () {});
     },
     stop: stop,
     gender: function () { return gender; },
