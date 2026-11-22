@@ -167,9 +167,9 @@
       width: .22em;
       height: .125em;
       border-radius: 999px;
-      background: var(--spark);
+      background: var(--t-spark-panel, var(--spark));
       transform: translateX(-45%) rotate(-22deg);
-      box-shadow: 0 3px 10px rgba(255, 79, 31, .45);
+      box-shadow: 0 3px 10px color-mix(in srgb, var(--t-spark-panel, var(--spark)) 48%, transparent);
       animation: spark-bob 3.4s var(--ease) infinite;
     }
     @keyframes spark-bob {
@@ -307,7 +307,7 @@
       letter-spacing: .05em;
       text-transform: uppercase;
     }
-    .fs-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--spark); display: inline-block; }
+    .fs-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--t-spark, var(--spark)); display: inline-block; box-shadow: 0 0 8px var(--t-spark-glow, rgba(255, 79, 31, .45)); }
     .subject.active h2 {
       margin: 0 0 10px;
       font-size: clamp(1.9rem, 3.8vw, 2.85rem);

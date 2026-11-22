@@ -86,6 +86,47 @@
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
   function onColor(c) { return contrast(c, "#ffffff") >= contrast(c, "#111827") ? "#ffffff" : "#111827"; }
+  function colorDist(a, b) {
+    var x = rgb(a), y = rgb(b), r = (x[0] + y[0]) / 2;
+    var dr = x[0] - y[0], dg = x[1] - y[1], db = x[2] - y[2];
+    return Math.sqrt((2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db);
+  }
+  function hueOf(h) {
+    var c = rgb(h).map(function (v) { return v / 255; });
+    var mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]), d = mx - mn;
+    if (d < 0.04) return -1;
+    var hue = mx === c[0] ? ((c[1] - c[2]) / d) % 6 : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+    hue = Math.round(hue * 60);
+    return hue < 0 ? hue + 360 : hue;
+  }
+  function hueDiff(a, b) {
+    var ha = hueOf(a), hb = hueOf(b);
+    if (ha < 0 || hb < 0) return 180;
+    var d = Math.abs(ha - hb);
+    return d > 180 ? 360 - d : d;
+  }
+  /* Pick a vivid, unmistakable spark colour against any background (accent stage or dark panel).
+     Keeps Forlab's signature vermilion #ff4f1f whenever it clearly pops; automatically adapts
+     to high-contrast complementary electric hues on Orange, Rose, Lime, Sepia, or custom reds. */
+  function sparkFor(bgHex) {
+    var base = "#ff4f1f";
+    if (hueDiff(base, bgHex) >= 65 && colorDist(base, bgHex) >= 260 && (contrast(base, bgHex) >= 1.75 || colorDist(base, bgHex) >= 340)) {
+      return base;
+    }
+    var vivid = ["#0038e6", "#00f0d4", "#ffe500", "#e11d48", "#ff4f1f"];
+    var best = "", bestScore = -1;
+    for (var i = 0; i < vivid.length; i++) {
+      var cand = vivid[i];
+      var c = contrast(cand, bgHex);
+      var d = colorDist(cand, bgHex);
+      var hd = hueDiff(cand, bgHex);
+      if (c < 2.4 || d < 280 || hd < 55) continue;
+      var score = Math.min(c, 5.5) * 42 + Math.min(d, 520) * 0.55 + Math.min(hd, 180) * 0.65;
+      if (score > bestScore) { bestScore = score; best = cand; }
+    }
+    if (best) return best;
+    return contrast("#ffffff", bgHex) >= contrast("#111827", bgHex) ? "#ffffff" : "#111827";
+  }
 
   function apply(p) {
     var name = resolve(p), t = THEMES[name], v = {};
@@ -96,6 +137,11 @@
       /* original design: leave every page as it was built; carry the chosen accent everywhere with readable contrast */
       root.removeAttribute("data-themed");
       root.style.removeProperty("color-scheme");
+      var origStage = p.accent || "#0038d1";
+      var origSpark = sparkFor(origStage);
+      v["--t-spark"] = origSpark;
+      v["--t-spark-glow"] = alpha(origSpark, 0.48);
+      v["--t-spark-panel"] = sparkFor("#0f172a");
       if (p.accent) {
         var origText = readable(p.accent, "#f7f9fc", 4.5);
         var origOn = onColor(p.accent);
@@ -114,10 +160,13 @@
     var accentSoft = mix(t.surface, accent, t.dark ? 0.22 : 0.12);
     var hover = mix(t.surface, t.text, 0.04);
     var shadow = t.dark ? "0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35)" : "0 1px 2px rgba(27,36,48,.05), 0 6px 18px rgba(27,36,48,.05)";
+    var sp = sparkFor(accent);
+    var spPanel = sparkFor(t.panel);
 
     /* shared tokens, used by the page-specific rules below and by this panel */
     v["--t-bg"] = t.bg; v["--t-surface"] = t.surface; v["--t-sunk"] = t.sunk; v["--t-text"] = t.text; v["--t-muted"] = t.muted;
     v["--t-line"] = t.line; v["--t-panel"] = t.panel; v["--t-accent"] = accent; v["--t-accent-text"] = accentText; v["--t-on-accent"] = onColor(accent);
+    v["--t-spark"] = sp; v["--t-spark-glow"] = alpha(sp, 0.48); v["--t-spark-panel"] = spPanel;
     v["--t-bar"] = alpha(t.bg, 0.88); v["--t-ok"] = S.ok; v["--t-ok-soft"] = S.okSoft; v["--t-bad"] = S.bad; v["--t-bad-soft"] = S.badSoft;
 
     /* home, subjects and the older lecture pages */
@@ -1110,13 +1159,13 @@
       ".sw{position:relative;width:34px;height:22px;border-radius:6px;border:1px solid rgba(128,128,128,.4);overflow:hidden}" +
       ".sw i{position:absolute;right:4px;bottom:4px;width:9px;height:9px;border-radius:50%}" +
       ".sw.og{background:linear-gradient(135deg,#f7f9fc 0 50%,#090d1a 50% 100%)}" +
-      ".dots{display:flex;flex-wrap:wrap;gap:8px;align-items:center}" +
-      ".dot{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;background-clip:padding-box}" +
+      ".dots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}" +
+      ".dot{width:23px;height:23px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;background-clip:padding-box;flex:none}" +
       ".dot[aria-checked=true]{border-color:var(--t-text,#122033);box-shadow:0 0 0 2px var(--t-surface,#fff) inset}" +
-      ".dot.auto{background:none;border:1px dashed var(--t-muted,#64748b);font-size:10px;font-weight:700;color:inherit;width:auto;padding:0 9px;border-radius:13px}" +
+      ".dot.auto{background:none;border:1px dashed var(--t-muted,#64748b);font-size:10px;font-weight:700;color:inherit;width:auto;height:23px;padding:0 8px;border-radius:12px}" +
       ".dot.auto[aria-checked=true]{border-style:solid;box-shadow:none}" +
-      ".custom{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t-muted,#64748b)}" +
-      ".custom input{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}" +
+      ".custom{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t-muted,#64748b);flex:1 0 100%;margin-top:2px}" +
+      ".custom input{width:26px;height:26px;padding:0;border:0;background:none;cursor:pointer}" +
       ".sizes .opt{padding:7px 4px}" +
       ".foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:12px;color:var(--t-muted,#64748b)}" +
       ".link{border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:12px;padding:0;white-space:nowrap}" +
