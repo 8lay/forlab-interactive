@@ -181,7 +181,6 @@
 
   <script>
     (function () {
-      var API = (window.FORLAB_API || "https://forlab-api-8lay-ecb3cmfpd7gxbmba.italynorth-01.azurewebsites.net").replace(/\/$/, "");
       var stage = document.getElementById("stage");
       var KIND_LABEL = { scenario: "Scenario Case", compare: "Comparative Analysis", analysis: "Higher-Order Thinking" };
       var bank = null;
@@ -197,22 +196,24 @@
         return c;
       }
 
-      function authHeaders() {
-        var h = {};
-        try {
-          var raw = localStorage.getItem("forlab:account");
-          var s = raw ? JSON.parse(raw) : null;
-          if (s && s.token) h.Authorization = "Bearer " + s.token;
-        } catch (_) {}
-        return h;
+      /* Same path as the lecture gate: theme.js owns the session and sends its Bearer token.
+         Never read storage keys directly here — they are theme.js internals. */
+      var ACC = window.ForlabAccount;
+
+      function showSignIn() {
+        stage.innerHTML = "<div class='gate'><p class='eyebrow'>SIGN IN REQUIRED</p><h1>Sign in to open the Mock Exam Bank</h1><p>Your account keeps your exam access, XP rewards, and lecture mastery synced across devices.</p><button class='btn primary' id='signInGo' type='button'>Sign in</button></div>";
+        document.getElementById("signInGo").addEventListener("click", function () {
+          if (window.ForlabUI) window.ForlabUI.signIn("Sign in to open the English for Computing mock exam.");
+        });
       }
 
       function loadBank() {
-        fetch(API + "/api/lectures/1904102/mock", { credentials: "include", headers: authHeaders() })
+        if (!ACC || !ACC.user()) { showSignIn(); return; }
+        ACC.call("GET", "/api/lectures/1904102/mock")
           .then(function (r) {
             if (r.status === 401) throw { code: 401 };
             if (!r.ok) throw { code: r.status };
-            return r.json();
+            return r.json;
           })
           .then(function (data) {
             bank = data;
@@ -220,11 +221,7 @@
           })
           .catch(function (err) {
             if (err && err.code === 401) {
-              stage.innerHTML = "<div class='gate'><p class='eyebrow'>SIGN IN REQUIRED</p><h1>Sign in to open the Mock Exam Bank</h1><p>Your account keeps your exam access, XP rewards, and lecture mastery synced across devices.</p><button class='btn primary' id='signInGo' type='button'>Sign in</button></div>";
-              var b = document.getElementById("signInGo");
-              if (b) b.addEventListener("click", function () {
-                if (window.ForlabAccount && window.ForlabAccount.open) window.ForlabAccount.open();
-              });
+              showSignIn();
             } else {
               stage.innerHTML = "<div class='gate'><p class='eyebrow'>OFFLINE OR UNAVAILABLE</p><h1>Could not load the mock exam bank</h1><p>Please check your connection and reload the page.</p><button class='btn' onclick='location.reload()' type='button'>Retry</button></div>";
             }
@@ -463,7 +460,14 @@
       }
 
       loadBank();
-      window.addEventListener("forlab:account", function () { if (!bank) loadBank(); });
+      var reader = ACC && ACC.user();
+      window.addEventListener("forlab:account", function () {
+        var now = ACC && ACC.user();
+        if (now === reader && bank) return;
+        reader = now; bank = null;
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        loadBank();
+      });
     })();
   </script>
 </body>
