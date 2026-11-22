@@ -30,7 +30,18 @@
       main();
     }).catch(function (err) {
       if (err && err.status === 401 && !TRACE) { gate(); return; }
-      gateShell("<h1>" + L.title + "</h1><p>" + (err && err.status === 403 ? "Access from your network is blocked." : "This lecture could not be loaded. Check your connection and try again.") + "</p>" +
+      if (err && err.status === 403 && err.paymentRequired && window.ForlabCliQ) {
+        gateShell("<h1>" + L.title + "</h1><div id='gatePaywall'></div>");
+        window.ForlabCliQ.renderPaywall(document.getElementById("gatePaywall"), {
+          subjectId: err.subjectId || "1904102",
+          subjectName: "English for Computing",
+          lectureCode: L.code,
+          backHref: "../",
+          onUnlocked: function () { location.reload(); }
+        });
+        return;
+      }
+      gateShell("<h1>" + L.title + "</h1><p>" + (err && err.status === 403 ? (err.message || "Access from your network is blocked.") : "This lecture could not be loaded. Check your connection and try again.") + "</p>" +
         "<div class='gate-row'><button class='btn' type='button' id='gateRetry'>Try again</button><a class='btn ghost' href='../'>All lectures</a></div>");
       var again = document.getElementById("gateRetry");
       if (again) again.addEventListener("click", function () { location.reload(); });
@@ -47,7 +58,13 @@
     var local = window.FORLAB_LECTURES_FROM && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? window.FORLAB_LECTURES_FROM : null;
     if (local) return fetch(local + code).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); });
     var path = "/api/lectures/1904102/" + encodeURIComponent(code);
-    var fail = function (status, json) { var e = new Error((json && json.error) || "Could not load the lecture"); e.status = status; throw e; };
+    var fail = function (status, json) {
+      var e = new Error((json && json.error) || "Could not load the lecture");
+      e.status = status;
+      e.paymentRequired = !!(json && json.paymentRequired);
+      e.subjectId = json && json.subjectId;
+      throw e;
+    };
     if (TRACE && traceData) {
       return fetch(API_BASE + path, { headers: { Authorization: "Bearer " + traceData.token } })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.source) fail(r.status, j); return j.source; }); });

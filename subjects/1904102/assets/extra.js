@@ -51,12 +51,23 @@
   shell("<section class='xq-gate'><p class='xq-wait'>Setting up the board…</p></section>");
   var source;
   if (LOCAL && window.FORLAB_LECTURES_FROM) source = fetch(window.FORLAB_LECTURES_FROM + META.code + "/extra").then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); });
-  else source = ACC.call("GET", "/api/lectures/1904102/" + encodeURIComponent(META.code) + "/extra").then(function (r) { if (!r.ok || !r.json.source) { var e = new Error("load"); e.status = r.status; throw e; } return r.json.source; });
+  else source = ACC.call("GET", "/api/lectures/1904102/" + encodeURIComponent(META.code) + "/extra").then(function (r) { if (!r.ok || !r.json.source) { var e = new Error((r.json && r.json.error) || "load"); e.status = r.status; e.paymentRequired = !!(r.json && r.json.paymentRequired); e.subjectId = r.json && r.json.subjectId; throw e; } return r.json.source; });
   source.then(function (src) {
     new Function("window", src)(window);
     if (!window.EXTRA || !window.EXTRA.rounds) throw new Error("bad file");
     start(window.EXTRA);
   }).catch(function (err) {
+    if (err && err.status === 403 && err.paymentRequired && window.ForlabCliQ) {
+      shell("<section class='xq-gate'><div class='xq-gate-card'><p class='xq-kicker'>Lecture " + esc(META.code) + " · Extra quiz</p><h1>" + esc(META.short || "") + "</h1><div id='xqPaywall'></div></div></section>");
+      window.ForlabCliQ.renderPaywall(document.getElementById("xqPaywall"), {
+        subjectId: err.subjectId || "1904102",
+        subjectName: "English for Computing",
+        lectureCode: META.code,
+        backHref: "../../",
+        onUnlocked: function () { location.reload(); }
+      });
+      return;
+    }
     shell("<section class='xq-gate'><div class='xq-gate-card'><h1>The quiz could not be loaded</h1><p>" +
       (err && err.status === 401 ? "Please sign in again." : "Check your connection and try again.") + "</p><button class='btn' type='button' onclick='location.reload()'>Try again</button></div></section>");
   });

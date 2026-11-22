@@ -68,6 +68,14 @@
     .o-top p { margin:0; font-size:1.02rem; } .o-top b { font:600 1.3rem var(--serif); }
     .o-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; font-size:.86rem; color:var(--muted); }
     .o-foot .tiny { margin-left:0; }
+    .access-bar { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-top:16px; padding:15px 18px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); box-shadow:var(--shadow); }
+    .access-bar.ok { border-color:color-mix(in srgb, var(--ok) 35%, var(--line)); background:color-mix(in srgb, var(--ok-soft) 50%, var(--surface)); }
+    .access-bar .ab-text { display:grid; gap:2px; font-size:.92rem; }
+    .access-bar .ab-text b { font-size:.96rem; }
+    .access-bar .ab-text span { color:var(--muted); font-size:.86rem; }
+    .chip-lock { padding:2px 9px; border-radius:99px; font:650 .72rem/1.5 var(--sans); background:var(--sunk); color:var(--muted); }
+    .chip-lock.ok { background:var(--ok-soft); color:var(--ok); }
+    .chip-lock.warn { background:rgba(217,119,6,.15); color:#9a5b00; }
     .foot { margin-top:34px; font-size:.9rem; color:var(--muted); }
     @media(max-width:600px) { .row { grid-template-columns:2.6em 1fr; } .row .go { display:none; } .row-bar { padding-left:18px; } }
   </style>
@@ -87,6 +95,7 @@
       <div class="pbar" aria-hidden="true"><span id="oBar"></span></div>
       <div class="o-foot"><span id="oLine"></span><button type="button" class="tiny" id="resetAll">Reset this subject</button></div>
     </section>
+    <section class="access-bar" id="accessBar" aria-label="Lectures 4.1+ access" hidden></section>
 
     <!-- lectures: built from course.json by tools/build-course.mjs; edit course.json, not this list -->
     <section class="week"><h2>Week 1</h2><div class="rows">
@@ -277,6 +286,82 @@
       window.addEventListener("forlab:account", render);
       window.addEventListener("pageshow", render);
       render();
+    })();
+  </script>
+  <script src="assets/cliq.js"></script>
+  <script>
+    /* CliQ access banner & lock badges for Lectures 4.1+ (UI status from server; server enforces gating) */
+    (function () {
+      var SUBJECT_ID = "1904102", SUBJECT_NAME = "English for Computing";
+      var bar = document.getElementById("accessBar");
+      function refreshAccess() {
+        var ACC = window.ForlabAccount, CQ = window.ForlabCliQ;
+        if (!bar || !CQ) return;
+        var user = ACC && ACC.user && ACC.user();
+        if (!user) {
+          bar.hidden = false;
+          bar.className = "access-bar";
+          bar.innerHTML = "<div class='ab-text'><b>Lectures 4.1+ require subject access</b><span>Lectures 1.1 – 3.3 are free. Sign in to check your access or unlock Lectures 4.1+ via CliQ.</span></div>" +
+            "<button type='button' class='btn' id='abSignIn'>Sign in</button>";
+          bar.querySelector("#abSignIn").addEventListener("click", function () { if (window.ForlabUI) window.ForlabUI.signIn("Sign in to unlock English for Computing."); });
+          markRows("locked");
+          return;
+        }
+        CQ.fetchStatus().then(function (st) {
+          if (!st) { bar.hidden = true; return; }
+          var unlocked = !!st.isAdmin || (st.entitlements || []).some(function (e) { return e.subjectId === SUBJECT_ID; });
+          var orders = (st.orders || []).filter(function (o) { return o.subjectId === SUBJECT_ID; });
+          var submitted = orders.filter(function (o) { return o.status === "SUBMITTED"; })[0];
+          var pending = orders.filter(function (o) { return o.status === "PENDING"; })[0];
+          bar.hidden = false;
+          if (unlocked) {
+            bar.className = "access-bar ok";
+            bar.innerHTML = "<div class='ab-text'><b>Full access unlocked</b><span>You have access to all lectures in " + SUBJECT_NAME + ", including Lectures 4.1+.</span></div>" +
+              "<span class='chip-lock ok'>" + (st.isAdmin ? "Admin access" : "Unlocked") + "</span>";
+            markRows("unlocked");
+          } else if (submitted) {
+            bar.className = "access-bar";
+            bar.innerHTML = "<div class='ab-text'><b>CliQ payment pending verification (" + submitted.referenceCode + ")</b><span>Proof submitted for " + submitted.amountJod + " JOD. Access unlocks once verified by an admin.</span></div>" +
+              "<button type='button' class='btn' id='abOpen'>View payment status</button>";
+            bar.querySelector("#abOpen").addEventListener("click", openCheckout);
+            markRows("pending");
+          } else if (pending) {
+            bar.className = "access-bar";
+            bar.innerHTML = "<div class='ab-text'><b>Pending CliQ order (" + pending.referenceCode + ") · " + pending.amountJod + " JOD</b><span>Complete your CliQ transfer and submit proof to unlock Lectures 4.1+.</span></div>" +
+              "<button type='button' class='btn' id='abOpen'>Continue checkout</button>";
+            bar.querySelector("#abOpen").addEventListener("click", openCheckout);
+            markRows("locked");
+          } else {
+            var p = st.pricing || { finalAmountJod: "7.000", baseAmountJod: "7.000", discountPercent: 0 };
+            var priceTxt = p.discountPercent > 0 ? p.finalAmountJod + " JOD (" + p.discountPercent + "% off " + p.baseAmountJod + " JOD)" : p.finalAmountJod + " JOD";
+            bar.className = "access-bar";
+            bar.innerHTML = "<div class='ab-text'><b>Unlock Lectures 4.1+ · " + priceTxt + "</b><span>Lectures 1.1 – 3.3 are free. Unlock all Lectures 4.1+ with a one-time CliQ transfer.</span></div>" +
+              "<button type='button' class='btn' id='abOpen'>Unlock via CliQ</button>";
+            bar.querySelector("#abOpen").addEventListener("click", openCheckout);
+            markRows("locked");
+          }
+        });
+      }
+      function openCheckout() {
+        window.ForlabCliQ.openModal({ subjectId: SUBJECT_ID, subjectName: SUBJECT_NAME, onUnlocked: refreshAccess });
+      }
+      function markRows(state) {
+        var CQ = window.ForlabCliQ;
+        document.querySelectorAll(".row[data-code]").forEach(function (row) {
+          if (!CQ || !CQ.isPaidCode(row.dataset.code)) return;
+          var barEl = row.parentNode.querySelector(".row-bar");
+          if (!barEl) return;
+          var old = barEl.querySelector(".chip-lock");
+          if (old) old.remove();
+          var chip = document.createElement("span");
+          chip.className = "chip-lock" + (state === "unlocked" ? " ok" : state === "pending" ? " warn" : "");
+          chip.textContent = state === "unlocked" ? "Unlocked" : state === "pending" ? "Pending verification" : "CliQ · Locked";
+          barEl.insertBefore(chip, barEl.firstChild);
+        });
+      }
+      window.addEventListener("forlab:account", refreshAccess);
+      window.addEventListener("pageshow", refreshAccess);
+      refreshAccess();
     })();
   </script>
   <script>

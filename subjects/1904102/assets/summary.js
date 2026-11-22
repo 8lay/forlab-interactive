@@ -54,7 +54,7 @@
     var local = window.FORLAB_LECTURES_FROM && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? window.FORLAB_LECTURES_FROM : null;
     if (local) return fetch(local + CODE).then(function (r) { if (!r.ok) throw { status: r.status }; return r.text(); });
     if (!ACC || !ACC.call) return Promise.reject({ status: 0 });
-    return ACC.call("GET", "/api/lectures/1904102/" + encodeURIComponent(CODE)).then(function (r) { if (!r.ok || !r.json.source) throw { status: r.status }; return r.json.source; });
+    return ACC.call("GET", "/api/lectures/1904102/" + encodeURIComponent(CODE)).then(function (r) { if (!r.ok || !r.json.source) throw { status: r.status, json: r.json }; return r.json.source; });
   }
   function signInBox(text) {
     box.innerHTML = "<div class='gatebox reveal in'><p>" + text + "</p><button class='btn pri' type='button' id='sumIn'>Sign in</button></div>";
@@ -392,6 +392,16 @@
     render(w.LECTURE);
   }).catch(function (e) {
     if (e && e.status === 401) signInBox("Please sign in again to read the summary.");
+    else if (e && e.status === 403 && e.json && e.json.paymentRequired && window.ForlabCliQ) {
+      box.innerHTML = "<div class='gatebox reveal in'><div id='sumPaywall'></div></div>";
+      window.ForlabCliQ.renderPaywall(document.getElementById("sumPaywall"), {
+        subjectId: e.json.subjectId || "1904102",
+        subjectName: "English for Computing",
+        lectureCode: CODE,
+        backHref: "../../",
+        onUnlocked: function () { location.reload(); }
+      });
+    }
     else box.innerHTML = "<div class='gatebox'><p>The summary could not be loaded. Check your connection and try again.</p><a class='btn' href=''>Try again</a></div>";
   });
   /* signing in or out here reloads the page */
