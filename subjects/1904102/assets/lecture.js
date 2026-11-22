@@ -1127,9 +1127,13 @@
     function say(i, voice) {
       if (!voice || !used || !narr || !window.ForlabVoice || !tvOn()) return Promise.resolve(null);
       speaking = true;
-      /* prefetch the next step in the background so there is zero network wait when this step finishes */
-      if (i + 1 < n && window.ForlabVoice.warm) window.ForlabVoice.warm(narr(i + 1));
-      return window.ForlabVoice.say(narr(i)).then(function (r) { speaking = false; return r; }, function () { speaking = false; return null; });
+      var p = window.ForlabVoice.say(narr(i)).then(function (r) { speaking = false; return r; }, function () { speaking = false; return null; });
+      /* prefetch the next two steps in the background after AudioContext is unlocked so transitions have zero lag */
+      if (window.ForlabVoice.warm) {
+        if (i + 1 < n) window.ForlabVoice.warm(narr(i + 1));
+        if (i + 2 < n) window.ForlabVoice.warm(narr(i + 2));
+      }
+      return p;
     }
     function stop() {
       run++;
@@ -1155,7 +1159,7 @@
             if (my !== run) return;
             if (k >= n - 1) { stop(); return; }
             hold(go(k + 1, voice));
-          }, r === true ? 150 : Math.max(0, (ms || 2800) - (Date.now() - t0)));
+          }, r === true ? 40 : Math.max(0, (ms || 2800) - (Date.now() - t0)));
         });
       })(said);
     }

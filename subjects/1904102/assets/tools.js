@@ -603,9 +603,9 @@
   }
 
   /* ---- playing */
-  var STYLE = { /* device voice: lively pace per kind and crisp natural pause after it (ms) */
-    title: { r: 1.10, p: 1, g: 220 }, heading: { r: 1.12, p: 1, g: 180 }, body: { r: 1.16, p: 1, g: 100 },
-    question: { r: 1.12, p: 1, g: 180 }, options: { r: 1.12, p: 1, g: 220 }, aside: { r: 1.16, p: 1, g: 100 }, feedback: { r: 1.15, p: 1, g: 140 }
+  var STYLE = { /* device voice: natural pace per kind and minimal pause after it (ms) */
+    title: { r: 1.04, p: 1, g: 120 }, heading: { r: 1.06, p: 1, g: 80 }, body: { r: 1.08, p: 1, g: 40 },
+    question: { r: 1.06, p: 1, g: 80 }, options: { r: 1.06, p: 1, g: 100 }, aside: { r: 1.08, p: 1, g: 40 }, feedback: { r: 1.08, p: 1, g: 60 }
   };
   function setState() {
     var busy = !!current;
@@ -627,6 +627,19 @@
     if (!AC) return;
     try { if (!ctx) ctx = new AC(); if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; }
   }
+  /* strip leading/trailing MP3 encoder silence while keeping a clean natural breath margin */
+  function trimBounds(buf) {
+    try {
+      var data = buf.getChannelData(0), sr = buf.sampleRate, len = data.length;
+      if (!len || !sr) return { offset: 0, duration: buf.duration };
+      var start = 0, end = len - 1, thresh = 0.004;
+      while (start < len && Math.abs(data[start]) < thresh) start++;
+      while (end > start && Math.abs(data[end]) < thresh) end--;
+      if (end <= start) return { offset: 0, duration: buf.duration };
+      var s = Math.max(0, start / sr - 0.015), e = Math.min(buf.duration, end / sr + 0.055);
+      return { offset: s, duration: Math.max(0.05, e - s) };
+    } catch (err) { return { offset: 0, duration: buf.duration }; }
+  }
   /* said once a page: the device voice is standing in, so its sound is not mistaken for the natural voice */
   var fellBack = false;
   function fallbackNote(msg) { if (fellBack) return; fellBack = true; toast(msg); }
@@ -646,6 +659,10 @@
     p.catch(function () { audioCache.delete(key); });
     return p;
   }
+  function prefetchQueue() {
+    if (!neural || !ctx || !(acct && acct.user && acct.user())) return;
+    for (var i = 0; i < 3 && i < queue.length; i++) audioFor(queue[i]).catch(function () {});
+  }
   function refill() {
     if (!flow) return false;
     var s = nextScene(flow);
@@ -663,16 +680,16 @@
     setState();
     /* the natural voice is for signed-in readers; anyone else hears the device voice without asking the server */
     if (neural && ctx && acct.user && acct.user()) {
+      prefetchQueue(); /* start fetching the next 3 items immediately in parallel while this one loads/plays */
       audioFor(item).then(function (buffer) {
         if (my !== gen) return;
-        var src = ctx.createBufferSource();
+        var src = ctx.createBufferSource(), tb = trimBounds(buffer);
         src.buffer = buffer;
         src.connect(ctx.destination);
         src.onended = function () { if (my === gen && source === src) { source = null; playNext(); } };
         source = src;
-        src.start();
-        if (queue[0]) audioFor(queue[0]).catch(function () {}); /* prefetch next two items so consecutive bullets never stall */
-        if (queue[1]) audioFor(queue[1]).catch(function () {});
+        src.start(0, tb.offset, tb.duration);
+        prefetchQueue();
       }, function () { if (my === gen) speakDevice(item, my); });
     } else speakDevice(item, my);
   }
@@ -858,39 +875,40 @@
   /* For the tutorials (the stepper in lecture.js): say one step, in the reader's voice, whether or not voice mode is
      on. say(html) resolves true once it has been said to the end, false if something else cut it short (Pause, another
      step, the reader's own reading) and null if nothing could speak. */
+  function chunksOf(html) {
+    var holder = document.createElement("div");
+    holder.innerHTML = String(html);
+    var text = forEar(clean(holder));
+    if (!text) return [];
+    var out = [], buf = "";
+    sentences(text).forEach(function (x) {
+      if ((buf + " " + x).length > 600 && buf) { out.push({ text: buf.trim(), kind: "body", el: null }); buf = ""; }
+      buf += " " + x;
+    });
+    if (buf.trim()) out.push({ text: buf.trim(), kind: "body", el: null });
+    return out;
+  }
   window.ForlabVoice = {
     say: function (html) {
-      var holder = document.createElement("div");
-      holder.innerHTML = String(html);
-      var text = forEar(clean(holder));
-      if (!text || (!synth && !(neural && AC))) return Promise.resolve(null);
+      var list = chunksOf(html);
+      if (!list.length || (!synth && !(neural && AC))) return Promise.resolve(null);
+      var totalLen = list.reduce(function (n, x) { return n + x.text.length; }, 0);
       stop();
       unlock();
       return new Promise(function (resolve) {
         /* a device voice that never says it has finished (some browsers without voices) must not hold the
            tutorial for ever: after far longer than the sentence could take, it is stopped */
-        var limit = setTimeout(function () { if (whenDone === done) { whenDone = null; stop(); resolve(null); } }, 6000 + text.length * 120);
+        var limit = setTimeout(function () { if (whenDone === done) { whenDone = null; stop(); resolve(null); } }, 6000 + totalLen * 120);
         var done = function (r) { clearTimeout(limit); resolve(r); };
         whenDone = done;
-        /* in pieces of whole sentences, each short enough for one request */
-        queue = [];
-        var buf = "";
-        sentences(text).forEach(function (x) {
-          if ((buf + " " + x).length > 600 && buf) { queue.push({ text: buf.trim(), kind: "body", el: null }); buf = ""; }
-          buf += " " + x;
-        });
-        if (buf.trim()) queue.push({ text: buf.trim(), kind: "body", el: null });
+        queue = list;
         playNext();
       });
     },
     warm: function (html) {
+      unlock();
       if (!neural || !ctx || !(acct && acct.user && acct.user())) return;
-      var holder = document.createElement("div");
-      holder.innerHTML = String(html);
-      var text = forEar(clean(holder));
-      if (!text) return;
-      var first = sentences(text)[0] || text;
-      if (first.length <= 600) audioFor({ text: first.trim(), kind: "body" }).catch(function () {});
+      chunksOf(html).forEach(function (it) { audioFor(it).catch(function () {}); });
     },
     stop: stop,
     gender: function () { return gender; },
