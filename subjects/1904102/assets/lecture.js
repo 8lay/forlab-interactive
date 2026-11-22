@@ -1123,6 +1123,22 @@
       io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting && playing && voiced) stop(); }); });
       io.observe(box);
     }
+    /* prefetch Step 0 (and Step 1) as soon as the tutorial nears view or the reader hovers Play, eliminating delay before step 1 */
+    var warmed0 = false;
+    function warmFirst() {
+      if (warmed0 || !narr || !tvOn() || !window.ForlabVoice || !window.ForlabVoice.warm) return;
+      warmed0 = true;
+      window.ForlabVoice.warm(narr(0));
+      if (n > 1) window.ForlabVoice.warm(narr(1));
+    }
+    play.addEventListener("pointerenter", warmFirst);
+    play.addEventListener("focus", warmFirst);
+    if ("IntersectionObserver" in window) {
+      var preIo = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { preIo.disconnect(); warmFirst(); } });
+      }, { rootMargin: "200px 0px" });
+      preIo.observe(nav);
+    }
     /* say step i; resolves true once said, false if cut short (another voice started, or Pause), null if not said */
     function say(i, voice) {
       if (!voice || !used || !narr || !window.ForlabVoice || !tvOn()) return Promise.resolve(null);
@@ -1159,7 +1175,7 @@
             if (my !== run) return;
             if (k >= n - 1) { stop(); return; }
             hold(go(k + 1, voice));
-          }, r === true ? 260 : Math.max(0, (ms || 2800) - (Date.now() - t0)));
+          }, r === true ? 500 : Math.max(0, (ms || 2800) - (Date.now() - t0)));
         });
       })(said);
     }
