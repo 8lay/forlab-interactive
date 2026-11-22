@@ -4,50 +4,18 @@
        2. Speed Flashcards 3D Flip Studio    spaced-repetition 3D deck extracted from this lecture's tables, reveals, cards & quiz
        3. Live Practice Streak & Celebration combo badge on consecutive right answers + lightweight confetti burst */
 
-  var streakCount = 0, streakEl = null, streakTimer = null;
+  var streakCount = 0;
   function hitStreak(ok) {
     if (!ok) { streakCount = 0; return; }
     streakCount++;
-    if (streakCount < 2) return;
-    if (!streakEl) {
-      streakEl = h("div", "fl-streak");
-      streakEl.setAttribute("role", "status");
-      streakEl.setAttribute("aria-live", "polite");
-      document.body.appendChild(streakEl);
-    }
-    var icon = streakCount >= 5 ? "🔥" : "⚡";
-    streakEl.innerHTML = "<span class='fl-sk-ic'>" + icon + "</span><b>" + streakCount + " in a row</b>";
-    streakEl.classList.remove("show");
-    void streakEl.offsetWidth;
-    streakEl.classList.add("show");
-    clearTimeout(streakTimer);
-    streakTimer = setTimeout(function () { if (streakEl) streakEl.classList.remove("show"); }, 2200);
     if ((streakCount === 3 || streakCount === 5 || streakCount === 8) && window.ForlabXP) {
       var d = new Date();
       var dk = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-      window.ForlabXP.earn("streak:" + L.code + ":" + dk + ":" + streakCount, 5 * Math.ceil(streakCount / 2), streakCount + "-answer streak!");
+      window.ForlabXP.earn("streak:" + L.code + ":" + dk + ":" + streakCount, 5 * Math.ceil(streakCount / 2), streakCount + "-answer streak");
     }
   }
 
-  function burstConfetti() {
-    if (reduce) return;
-    var host = h("div", "fl-burst");
-    host.setAttribute("aria-hidden", "true");
-    var palette = ["var(--accent,#0038d1)", "#ff4f1f", "#1a7f5a", "#e5a910", "#ffb4c8"];
-    for (var i = 0; i < 22; i++) {
-      var p = document.createElement("i");
-      var ang = (Math.PI * 2 * i) / 22 + (Math.random() - .5) * .3;
-      var dist = 75 + Math.random() * 115;
-      p.style.setProperty("--dx", Math.round(Math.cos(ang) * dist) + "px");
-      p.style.setProperty("--dy", Math.round(Math.sin(ang) * dist - 40) + "px");
-      p.style.setProperty("--rot", Math.round((Math.random() - .5) * 420) + "deg");
-      p.style.background = palette[i % palette.length];
-      p.style.animationDelay = Math.round(Math.random() * 90) + "ms";
-      host.appendChild(p);
-    }
-    document.body.appendChild(host);
-    setTimeout(function () { if (host.parentNode) host.parentNode.removeChild(host); }, 1150);
-  }
+  function burstConfetti() { /* intentionally quiet: no distracting confetti burst */ }
   window.ForlabCelebrate = burstConfetti;
 
   /* ---- 1. Active Recall ("Blur & Tap") Mode */
