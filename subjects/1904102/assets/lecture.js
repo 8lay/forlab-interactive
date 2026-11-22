@@ -1159,7 +1159,7 @@
             if (my !== run) return;
             if (k >= n - 1) { stop(); return; }
             hold(go(k + 1, voice));
-          }, r === true ? 40 : Math.max(0, (ms || 2800) - (Date.now() - t0)));
+          }, r === true ? 260 : Math.max(0, (ms || 2800) - (Date.now() - t0)));
         });
       })(said);
     }
