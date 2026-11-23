@@ -57,14 +57,20 @@
   var CALL = { tip: ["bulb", ""], warn: ["warn", "warn"], info: ["info", "info"], teacher: ["cap", "teacher"], todo: ["list", "todo"], guide: ["pencil", "guide"], plus: ["plus", "plus"] };
   B.callout = function (b) {
     var k = CALL[b.tone || "tip"];
-    var d = h("div", "callout rv " + k[1]);
-    var body = h("div");
-    if (b.title) add(body, h("h4", null, b.title));
+    var d = h("div", "callout rv " + k[1] + (b.title ? " has-head" : ""));
+    var ic = h("div", "ico", ico(b.icon || k[0]));
+    var body = h("div", "co-body");
     if (b.html) add(body, h("p", null, b.html));
     if (b.steps) { var ol = h("ol"); b.steps.forEach(function (s) { add(ol, h("li", null, s)); }); add(body, ol); }
     if (b.list) add(body, bullets(b.list));
     if (b.foot) add(body, h("p", null, b.foot));
-    add(d, h("div", "ico", ico(b.icon || k[0])), body);
+    if (b.title) {
+      var head = h("div", "co-head");
+      add(head, ic, h("h4", null, b.title));
+      add(d, head, body);
+    } else {
+      add(d, ic, body);
+    }
     return d;
   };
 
