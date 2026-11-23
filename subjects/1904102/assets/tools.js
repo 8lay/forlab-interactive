@@ -12,6 +12,7 @@
   var I = {
     pencil: icon('<path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"/>'),
     marker: icon('<path d="M5 19h14M8 15l-1.5-1.5L15 5l3 3-8.5 8.5z"/>'),
+    study: icon('<path d="M12 3l2.2 4.6 5.1.7-3.7 3.6.9 5.1L12 14.6 7.5 17l.9-5.1-3.7-3.6 5.1-.7z"/>'),
     trash: icon('<path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10 10.5v6M14 10.5v6"/>'),
     copy: icon('<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/>'),
     sound: icon('<path d="M4.5 10v4h3l4.5 3.5v-11L7.5 10zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
@@ -38,18 +39,21 @@
     return out;
   }
 
-  /* ================================================================== the reader's own notes
-     A note is anchored by its section, the exact words selected, and which occurrence of those words it is.
-     Notes are kept like progress (theme.js): one record per lecture, each note an item with its own time, so they
-     sync to the account and merge between devices. A deleted note stays as an empty item so the deletion travels too. */
+  /* ================================================================== universal admin study notes & reader's own notes
+     Personal notes are anchored by section, exact words and occurrence, and synced to the user's own account.
+     Universal study notes (admin-only button -> yellow .mn highlight) are saved on the server and rendered for all
+     readers identically to built-in study-guide notes. */
+  var SUBJECT = (location.pathname.match(/\/subjects\/(\d{4,10})\//) || [])[1] || "1904102";
   var NKEY = "forlab:efc:notes-" + L.code + ":state";
   function loadNotes() {
     try { var s = JSON.parse(localStorage.getItem(NKEY) || "null"); if (s && s.items) return s; } catch (e) { /* unreadable */ }
     return { items: {}, resetAt: 0 };
   }
   var notes = loadNotes();
+  var studyNotes = [];
   /* notes belong to an account: a guest can select and copy text, but is asked to sign in before adding a note */
   function signedIn() { return !!(window.ForlabAccount && window.ForlabAccount.user()); }
+  function isAdmin() { return !!(window.ForlabAccount && window.ForlabAccount.role && window.ForlabAccount.role() === "admin"); }
   function askToSignIn() {
     if (window.ForlabUI && window.ForlabUI.signIn) window.ForlabUI.signIn("Sign in to add notes and highlights.");
     else toast("Sign in to add notes and highlights.");
@@ -64,8 +68,15 @@
       .map(function (id) { var v = notes.items[id].v; return { id: id, s: v.s, q: v.q, n: v.n || 0, t: v.t || "" }; });
   }
 
-  function unrender() {
-    var spans = main.querySelectorAll("span.un");
+  /* Universal study-notes API helper (through the signed-in account: ForlabAccount.call) */
+  function snApi(method, suffix, body) {
+    var path = "/api/lectures/" + encodeURIComponent(SUBJECT) + "/" + encodeURIComponent(L.code) + "/study-notes" + (suffix || "");
+    if (!window.ForlabAccount || !window.ForlabAccount.call) return Promise.resolve({ ok: false, status: 0, json: {} });
+    return window.ForlabAccount.call(method, path, body);
+  }
+
+  function unwrapSpans(selector) {
+    var spans = main.querySelectorAll(selector);
     if (window.ForlabWrap) { window.ForlabWrap.unwrap(spans); return; }
     Array.prototype.forEach.call(spans, function (sp) {
       var p = sp.parentNode;
@@ -74,24 +85,19 @@
       p.normalize();
     });
   }
-  function place(note) {
-    var scene = document.getElementById("s" + (note.s + 1));
+  function unrender() { unwrapSpans("span.un"); }
+  function unrenderStudyNotes() { unwrapSpans("span.mn.mn-live"); }
+
+  function placeAnchor(anchor, make) {
+    var scene = document.getElementById("s" + (anchor.s + 1));
     if (!scene) return false;
     var nodes = textNodes(scene), full = "", starts = [];
     nodes.forEach(function (n) { starts.push(full.length); full += n.nodeValue.replace(/\u2004/g, " "); });
     var at = -1, from = 0;
-    for (var k = 0; k <= note.n; k++) { at = full.indexOf(note.q, from); if (at === -1) break; from = at + 1; }
-    if (at === -1) at = full.indexOf(note.q); /* the text moved a little: fall back to its first occurrence */
+    for (var k = 0; k <= (anchor.n || 0); k++) { at = full.indexOf(anchor.q, from); if (at === -1) break; from = at + 1; }
+    if (at === -1) at = full.indexOf(anchor.q); /* the text moved a little: fall back to its first occurrence */
     if (at === -1) return false;
-    var end = at + note.q.length;
-    var make = function () {
-      var sp = el("span", "un" + (note.t ? " has-note" : ""));
-      sp.dataset.id = note.id;
-      sp.tabIndex = 0;
-      sp.setAttribute("role", "button");
-      sp.setAttribute("aria-label", note.t ? "Your note: " + note.t : "Your highlight");
-      return sp;
-    };
+    var end = at + anchor.q.length;
     /* the pieces of text the highlight covers, grouped by paragraph / item / cell: one box for each group, even
        when part of it is bold or italic (ForlabWrap in lecture.js) */
     var groups = [], W = window.ForlabWrap;
@@ -118,8 +124,32 @@
     }
     return true;
   }
+
+  function place(note) {
+    return placeAnchor(note, function () {
+      var sp = el("span", "un" + (note.t ? " has-note" : ""));
+      sp.dataset.id = note.id;
+      sp.tabIndex = 0;
+      sp.setAttribute("role", "button");
+      sp.setAttribute("aria-label", note.t ? "Your note: " + note.t : "Your highlight");
+      return sp;
+    });
+  }
+
+  function placeStudyNote(sn) {
+    return placeAnchor(sn, function () {
+      var sp = el("span", "mn mn-live");
+      sp.dataset.snId = sn.id;
+      sp.dataset.note = esc(sn.t).replace(/\n/g, "<br>");
+      sp.tabIndex = 0;
+      sp.setAttribute("role", "button");
+      sp.setAttribute("aria-label", sn.q + " (study note)");
+      return sp;
+    });
+  }
+
   var list = null;
-  function render() {
+  function renderPersonal() {
     unrender();
     var all = signedIn() ? liveNotes() : [], lost = 0;
     all.forEach(function (n) { if (!place(n)) lost++; });
@@ -129,6 +159,25 @@
         return "<li><button type='button' data-go='" + n.id + "'><b>" + esc(n.q.length > 46 ? n.q.slice(0, 44) + "…" : n.q) + "</b>" + (n.t ? "<span>" + esc(n.t) + "</span>" : "<span class='hl-only'>highlight</span>") + "</button></li>";
       }).join("") + "</ul>" + (lost ? "<p>" + lost + " could not be placed because the text has changed.</p>" : "");
     }
+  }
+  function render() {
+    unrender();
+    unrenderStudyNotes();
+    studyNotes.forEach(function (sn) { placeStudyNote(sn); });
+    renderPersonal();
+  }
+  function fetchStudyNotes() {
+    if (!signedIn()) {
+      studyNotes = [];
+      render();
+      return;
+    }
+    snApi("GET", "").then(function (r) {
+      if (r && r.ok && r.json && Array.isArray(r.json.notes)) {
+        studyNotes = r.json.notes;
+        render();
+      }
+    }).catch(function () { /* non-fatal */ });
   }
 
   /* what the reader has selected, as an anchor; null when it is not something a note can attach to */
@@ -190,7 +239,13 @@
 
   function toolbar(anchor) {
     cardFor = { anchor: anchor };
-    showCard("<button type='button' data-a='note'>" + I.pencil + "Add note</button><button type='button' data-a='mark'>" + I.marker + "Highlight</button><button type='button' data-a='copy'>" + I.copy + "Copy</button>", anchor.rect, "bar");
+    var snBtn = isAdmin()
+      ? "<button type='button' class='ntool-sn' data-a='study-note' title='Publish universal yellow study note for all students'>" + I.study + "Study note</button>"
+      : "";
+    showCard("<button type='button' data-a='note'>" + I.pencil + "Add note</button>" +
+      "<button type='button' data-a='mark'>" + I.marker + "Highlight</button>" +
+      snBtn +
+      "<button type='button' data-a='copy'>" + I.copy + "Copy</button>", anchor.rect, "bar");
   }
   function editor(id, anchor, rect) {
     var existing = id && notes.items[id] && notes.items[id].v;
@@ -199,6 +254,21 @@
       "<div class='ntool-row'><button type='button' class='pri' data-a='save'>Save</button><button type='button' data-a='cancel'>Cancel</button></div>", rect, "edit");
     var ta = card.querySelector("textarea");
     ta.value = existing ? existing.t || "" : "";
+    ta.focus();
+  }
+  function studyNoteEditor(existingSn, anchor, rect) {
+    var q = existingSn ? existingSn.q : anchor.q;
+    var preview = q.length > 64 ? q.slice(0, 62) + "…" : q;
+    cardFor = { snId: existingSn ? existingSn.id : null, anchor: anchor, rect: rect };
+    showCard(
+      "<div class='ntool-sn-head'>" + I.study + "<span>" + (existingSn ? "Edit universal study note" : "Universal study note · all students") + "</span></div>" +
+      "<div class='ntool-sn-quote'>“" + esc(preview) + "”</div>" +
+      "<label>Study note<textarea maxlength='1000' rows='3' placeholder='Write the yellow study-guide note shown to everyone'></textarea></label>" +
+      "<div class='ntool-row'><button type='button' class='pri pri-sn' data-a='sn-save'>" + (existingSn ? "Update" : "Publish") + "</button><button type='button' data-a='cancel'>Cancel</button></div>",
+      rect, "sn-edit"
+    );
+    var ta = card.querySelector("textarea");
+    ta.value = existingSn ? existingSn.t || "" : "";
     ta.focus();
   }
   function viewer(span) {
@@ -212,17 +282,96 @@
     var v = id && notes.items[id] && notes.items[id].v ? notes.items[id].v : { s: anchor.s, q: anchor.q, n: anchor.n };
     v.t = text;
     notes.items[id || newId()] = { v: v, at: Date.now() };
-    saveNotes(); render();
+    saveNotes(); renderPersonal();
   }
+
+  /* Admin Edit / Delete actions injected into the #pop tooltip for live universal study notes */
+  window.ForlabStudyNotePop = function (pop, span, hidePop) {
+    if (!isAdmin()) return;
+    var snId = span.dataset.snId;
+    var sn = studyNotes.filter(function (x) { return x.id === snId; })[0];
+    if (!sn) return;
+    var row = el("div", "pop-admin",
+      "<button type='button' data-sn-act='edit'>" + I.pencil + "Edit</button>" +
+      "<button type='button' class='danger' data-sn-act='delete'>" + I.trash + "Delete</button>");
+    row.addEventListener("click", function (ev) {
+      var bt = ev.target.closest ? ev.target.closest("[data-sn-act]") : null;
+      if (!bt) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      var act = bt.dataset.snAct;
+      var rect = span.getBoundingClientRect();
+      if (act === "edit") {
+        hidePop(true);
+        studyNoteEditor(sn, null, rect);
+      } else if (act === "delete") {
+        bt.disabled = true;
+        bt.textContent = "Deleting…";
+        snApi("DELETE", "/" + encodeURIComponent(snId)).then(function (r) {
+          if (r && r.ok) {
+            studyNotes = studyNotes.filter(function (x) { return x.id !== snId; });
+            hidePop(true);
+            render();
+            toast("Universal study note deleted");
+          } else {
+            bt.disabled = false;
+            bt.innerHTML = I.trash + "Delete";
+            toast((r && r.json && r.json.error) || "Could not delete study note");
+          }
+        }).catch(function () {
+          bt.disabled = false;
+          bt.innerHTML = I.trash + "Delete";
+          toast("Could not delete study note");
+        });
+      }
+    });
+    pop.appendChild(row);
+  };
 
   card.addEventListener("mousedown", function (e) { if (e.target.tagName !== "TEXTAREA") e.preventDefault(); }); /* keep the selection */
   card.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("[data-a]") : null;
     if (!b || !cardFor) return;
     var a = b.dataset.a, c = cardFor;
-    if ((a === "note" || a === "mark") && !signedIn()) { hideCard(); askToSignIn(); }
+    if ((a === "note" || a === "mark" || a === "study-note") && !signedIn()) { hideCard(); askToSignIn(); }
     else if (a === "note") editor(null, c.anchor, c.anchor.rect);
     else if (a === "mark") { put(null, c.anchor, ""); clearSelection(); hideCard(); }
+    else if (a === "study-note") {
+      if (!isAdmin()) { hideCard(); toast("Admin role required."); return; }
+      studyNoteEditor(null, c.anchor, c.anchor.rect);
+    }
+    else if (a === "sn-save") {
+      var ta = card.querySelector("textarea");
+      var text = ta ? ta.value.trim() : "";
+      if (!text) { toast("Write a study note before publishing."); if (ta) ta.focus(); return; }
+      b.disabled = true;
+      b.textContent = c.snId ? "Updating…" : "Publishing…";
+      var req = c.snId
+        ? snApi("PUT", "/" + encodeURIComponent(c.snId), { t: text })
+        : snApi("POST", "", { s: c.anchor.s, q: c.anchor.q, n: c.anchor.n, t: text });
+      req.then(function (r) {
+        if (r && r.ok && r.json && r.json.note) {
+          var saved = r.json.note;
+          if (c.snId) {
+            studyNotes = studyNotes.map(function (x) { return x.id === saved.id ? saved : x; });
+          } else {
+            studyNotes.push(saved);
+          }
+          clearSelection();
+          hideCard();
+          render();
+          toast(c.snId ? "Universal study note updated" : "Universal study note published");
+        } else {
+          b.disabled = false;
+          b.textContent = c.snId ? "Update" : "Publish";
+          toast((r && r.json && r.json.error) || "Could not save study note");
+        }
+      }).catch(function () {
+        b.disabled = false;
+        b.textContent = c.snId ? "Update" : "Publish";
+        toast("Could not save study note");
+      });
+    }
     else if (a === "copy") {
       var done = function () { toast("Copied"); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c.anchor.raw || c.anchor.q).then(done, function () { toast("Could not copy"); });
@@ -232,15 +381,16 @@
     else if (a === "save") { var t = card.querySelector("textarea").value.trim(); put(c.id, c.anchor, t); clearSelection(); hideCard(); }
     else if (a === "cancel") hideCard();
     else if (a === "edit") editor(c.id, null, c.rect);
-    else if (a === "delete") { notes.items[c.id] = { v: null, at: Date.now() }; saveNotes(); render(); hideCard(); }
+    else if (a === "delete") { notes.items[c.id] = { v: null, at: Date.now() }; saveNotes(); renderPersonal(); hideCard(); }
   });
   card.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { e.stopPropagation(); hideCard(); }
     else if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && card.dataset.kind === "edit") card.querySelector("[data-a=save]").click();
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && card.dataset.kind === "sn-edit") card.querySelector("[data-a=sn-save]").click();
   });
 
   function offerForSelection() {
-    if (card.dataset.kind === "edit" && !card.hidden) return;
+    if ((card.dataset.kind === "edit" || card.dataset.kind === "sn-edit") && !card.hidden) return;
     var a = anchorFromSelection();
     if (!a) { if (!card.hidden && card.dataset.kind === "bar") hideCard(); return; }
     if (a.tooLong) { if (!card.hidden && card.dataset.kind === "bar") hideCard(); toast("Select a shorter passage (up to 400 characters) to copy it or add a note."); return; }
@@ -278,7 +428,7 @@
     if (span && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); viewer(span); var f = card.querySelector("button"); if (f) f.focus(); }
   });
   /* the card belongs to a place on the page: it closes once the reader has scrolled well away from it */
-  window.addEventListener("scroll", function () { if (!card.hidden && card.dataset.kind !== "edit" && Math.abs(window.scrollY - shownAt) > 80) hideCard(); }, { passive: true });
+  window.addEventListener("scroll", function () { if (!card.hidden && card.dataset.kind !== "edit" && card.dataset.kind !== "sn-edit" && Math.abs(window.scrollY - shownAt) > 80) hideCard(); }, { passive: true });
 
   var side = document.getElementById("side");
   if (side) {
@@ -293,9 +443,10 @@
       else toast("That note's text is no longer in the lecture.");
     });
   }
-  window.addEventListener("forlab:progress", function () { notes = loadNotes(); render(); });
-  window.addEventListener("forlab:account", function () { notes = loadNotes(); hideCard(); render(); });
-  render();
+  window.addEventListener("forlab:progress", function () { notes = loadNotes(); renderPersonal(); });
+  window.addEventListener("forlab:account", function () { notes = loadNotes(); hideCard(); fetchStudyNotes(); });
+  renderPersonal();
+  fetchStudyNotes();
 
   /* ================================================================== voice
      A reading tutor. In voice mode, click or tap any text (or press and hold it on a phone) to hear the lecture

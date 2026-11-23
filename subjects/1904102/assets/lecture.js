@@ -6481,6 +6481,7 @@
       cur = el;
       pop.innerHTML = el.dataset.note;
       pop.dir = "auto";
+      if (el.dataset.snId && window.ForlabStudyNotePop) window.ForlabStudyNotePop(pop, el, hide);
       el.classList.add("open");
       el.setAttribute("aria-describedby", "pop");
       place(el);
