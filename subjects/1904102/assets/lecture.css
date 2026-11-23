@@ -2622,7 +2622,34 @@ body.recall-mode .scene .rc-open {
 .cl-tstage { padding: 18px; border-radius: var(--r-sm); background: var(--sunk); border: 1px solid var(--line); display: grid; gap: 14px; justify-items: start; }
 .cl-mode-pill { font: 700 .7rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-ink, var(--accent)); }
 .cl-mode-pill.after { background: var(--ok-soft); color: var(--ok); }
+.cl-lanes { width: 100%; display: grid; gap: 10px; }
+.cl-lane {
+  display: grid; gap: 9px; justify-items: start;
+  padding: 12px 14px; border-radius: 11px;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.cl-lane-lbl {
+  font: 700 .68rem/1.1 var(--mono); letter-spacing: .07em; text-transform: uppercase;
+  color: var(--muted); display: inline-flex; align-items: center; gap: 6px;
+}
+.cl-lane-lbl::before {
+  content: ""; width: 7px; height: 7px; border-radius: 99px; background: var(--accent); flex: none;
+}
+.cl-lane.t-mint .cl-lane-lbl::before { background: #3bb38f; }
+.cl-lane.t-sun .cl-lane-lbl::before { background: #e0b030; }
+.cl-lane.t-rose .cl-lane-lbl::before { background: #e07a3f; }
+.cl-lane.t-purple .cl-lane-lbl::before { background: #7c5ce0; }
 .cl-tokens { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.cl-join {
+  align-self: center; font: 700 .92rem/1 var(--mono); color: var(--muted);
+  padding: 0 2px; user-select: none;
+}
+@media (max-width: 520px) {
+  .cl-lane { justify-items: stretch; }
+  .cl-tokens.has-join { flex-direction: column; align-items: stretch; gap: 6px; }
+  .cl-tokens.has-join .cl-join { text-align: center; padding: 0; }
+  .cl-tokens.has-join .cl-join.is-arrow { transform: rotate(90deg); }
+}
 .cl-tok {
   display: inline-flex; flex-direction: column; gap: 3px;
   padding: 9px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);

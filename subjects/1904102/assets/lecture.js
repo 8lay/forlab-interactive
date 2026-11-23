@@ -5172,6 +5172,26 @@
       add(stage, modePill, tokRow, rule, toggleBtn);
       add(root, stage);
 
+      function renderTokens(container, tokens, defaultJoin, delayBase) {
+        var joined = false;
+        (tokens || []).forEach(function (tk, ti) {
+          if (ti > 0) {
+            var joiner = tk.sep != null ? tk.sep : defaultJoin;
+            if (joiner) {
+              joined = true;
+              var j = h("span", "cl-join" + (joiner === "→" ? " is-arrow" : ""), joiner);
+              j.setAttribute("aria-hidden", "true");
+              add(container, j);
+            }
+          }
+          var el = h("span", "cl-tok " + (tk.role || "plain"),
+            "<b>" + tk.text + "</b>" + (tk.note ? "<small>" + tk.note + "</small>" : ""));
+          el.style.animationDelay = ((delayBase || 0) + ti * 55) + "ms";
+          add(container, el);
+        });
+        if (joined) container.classList.add("has-join");
+      }
+
       function drawTransform() {
         var cs = cases[cIdx];
         if (!cs) return;
@@ -5179,12 +5199,20 @@
         modePill.textContent = state.tag || (flipped ? "Transformed" : "Original");
         modePill.className = "cl-mode-pill " + (flipped ? "after" : "before");
         tokRow.innerHTML = "";
-        (state.tokens || []).forEach(function (tk, ti) {
-          var el = h("span", "cl-tok " + (tk.role || "plain"),
-            "<b>" + tk.text + "</b>" + (tk.note ? "<small>" + tk.note + "</small>" : ""));
-          el.style.animationDelay = (ti * 55) + "ms";
-          add(tokRow, el);
-        });
+        if (Array.isArray(state.lanes) && state.lanes.length) {
+          tokRow.className = "cl-lanes";
+          state.lanes.forEach(function (lane, li) {
+            var box = h("div", "cl-lane" + (lane.tone ? " t-" + lane.tone : ""));
+            if (lane.label) add(box, h("span", "cl-lane-lbl", lane.label));
+            var row = h("div", "cl-tokens");
+            renderTokens(row, lane.tokens, lane.join || "", li * 80);
+            add(box, row);
+            add(tokRow, box);
+          });
+        } else {
+          tokRow.className = "cl-tokens";
+          renderTokens(tokRow, state.tokens, state.join || "", 0);
+        }
         rule.innerHTML = state.why || cs.why || "";
         toggleBtn.textContent = flipped ? (cs.backLabel || "← Show original") : (cs.goLabel || b.toggleLabel || "Transform ⇄");
       }
