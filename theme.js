@@ -1673,6 +1673,8 @@
       "#forlab-mark{position:fixed;inset:0;z-index:2147480000;pointer-events:none;background:" + TEXT + ";opacity:.028}" +
       /* the same watermark inside windows drawn above the page (a <dialog>), which the page's own does not reach */
       ".forlab-mark-in{position:absolute;inset:0;z-index:50;pointer-events:none;background:" + TEXT + ";opacity:.028}" +
+      "html[data-themed=dark] #forlab-mark,html[data-themed=dark] .forlab-mark-in{opacity:.01}" +
+      "html[data-themed=midnight] #forlab-mark,html[data-themed=midnight] .forlab-mark-in{opacity:.009}" +
       "@media print{#forlab-mark,#forlab-ban{display:none}}";
     root.appendChild(style);
 
