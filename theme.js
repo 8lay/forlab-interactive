@@ -396,11 +396,20 @@
   (document.head || root).appendChild(fix);
 
   /* ---------------------------------------------------------------- loading screen
-     In an installed standalone PWA, the OS already renders one native launch splash from site.webmanifest,
-     so we skip the HTML loader to avoid showing two successive logos and keep in-app transitions instant.
-     On regular web browsers, keeps the theme-aware liquid loader. */
+     Shown from the first moment of a page load until the page is ready. A soft blob with three smaller ones
+     circling it; a "goo" filter makes them merge and separate like drops of liquid. Colours follow the theme.
+     In an installed standalone PWA, skipped only on the initial cold launch (where the OS already showed the
+     launch splash) so there are never two successive logos, then plays between every page transition. */
   (function loader() {
-    if (isStandaloneMode() || root.getAttribute("data-loader") === "off") return;
+    if (root.getAttribute("data-loader") === "off") return;
+    if (isStandaloneMode() && !inAppFrame) {
+      var launched = false;
+      try { launched = sessionStorage.getItem("forlab:launched") === "1"; } catch (e) {}
+      if (!launched) {
+        try { sessionStorage.setItem("forlab:launched", "1"); } catch (e) {}
+        return;
+      }
+    }
     var BG = "var(--t-bg,var(--paper,var(--bg,#f7f9fc)))", INK = "var(--t-text,var(--ink,var(--text,#122033)))";
     var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var el = document.createElement("div");
