@@ -136,9 +136,11 @@
       if (phase === 1 && allRev) {
         foot.innerHTML = "<span class='cr-ok'>✓ " + it.val + "<sub>" + it.from + "</sub> = <b>" + targetStr + "<sub>" + it.to + "</sub></b> — Decimal check: both equal <b>" + dec.toLocaleString("en-US") + "</b>!</span>";
       } else if (phase === 1) {
-        foot.innerHTML = "<span class='cr-hint'>Tap each " + toSz + "-bit bracket to read its base-" + it.to + " digit (dashed zeros were added on the left).</span>";
+        foot.innerHTML = "<span class='cr-hint'>Tap each " + toSz + "-bit bracket to read its base-" + it.to + " digit" + (pg.pad ? " (dashed zeros were added on the left)." : ".") + "</span>";
+      } else if (allUnfolded) {
+        foot.innerHTML = "<span class='cr-hint'>All digits expanded! Now press <b>Slice into " + toSz + "-bit groups from right</b> above.</span>";
       } else {
-        foot.innerHTML = "<span class='cr-hint'>Tap each digit above to expand it into " + fromSz + " bits, or press <b>Unfold all</b>.</span>";
+        foot.innerHTML = "<span class='cr-hint'>Tap each digit above to expand it into " + fromSz + " bits, or press <b>Unfold all digits</b>.</span>";
       }
     }
 
