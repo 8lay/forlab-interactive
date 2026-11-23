@@ -48,12 +48,63 @@
 
     var stage = h("div", "vl-stage");
     var nCount = Math.max(2, nodes.length);
-    var W = 760, H = 176, padX = 84;
+    var boxW = nCount <= 3 ? 176 : nCount === 4 ? 152 : nCount === 5 ? 130 : 124;
+    var halfW = boxW / 2;
+    var W = nCount <= 4 ? 760 : nCount === 5 ? 800 : Math.max(800, nCount * 160);
+    var padX = Math.max(halfW + 14, nCount <= 4 ? 88 : 78);
     var xs = nodes.map(function (_, i) {
       return nCount === 1 ? W / 2 : padX + (i * (W - padX * 2)) / (nCount - 1);
     });
-    var cy = 82;
+    var stepX = nCount > 1 ? (W - padX * 2) / (nCount - 1) : W;
+    var maxLabPx = boxW - 30;
+    var hardBoxPx = boxW - 16;
+    var cy = 55;
+    var H = 148;
     var pktX = xs[0] || padX;
+
+    function estTextW(str, charPx) {
+      var w = 0;
+      for (var ci = 0; ci < str.length; ci++) {
+        var ch = str.charAt(ci);
+        if (ch === " ") w += 0.42;
+        else if ("iltfrjI1.,:;'|/!()[]".indexOf(ch) !== -1) w += 0.56;
+        else if ("MWmw@&%#".indexOf(ch) !== -1) w += 1.28;
+        else if (ch >= "A" && ch <= "Z") w += 1.1;
+        else w += 0.94;
+      }
+      return w * charPx;
+    }
+
+    function wrapBalanced(text, maxPx, measureFn, maxLines) {
+      var raw = String(text || "").trim().replace(/\s+/g, " ");
+      if (!raw) return [""];
+      if (measureFn(raw) <= maxPx) return [raw];
+      var words = raw.split(" ");
+      if (words.length === 1) return [raw];
+
+      var best2 = null, bestMax = Infinity;
+      for (var wi = 1; wi < words.length; wi++) {
+        var a = words.slice(0, wi).join(" ");
+        var b = words.slice(wi).join(" ");
+        var m = Math.max(measureFn(a), measureFn(b));
+        if (m < bestMax) { bestMax = m; best2 = [a, b]; }
+      }
+      if (best2 && (bestMax <= maxPx || (maxLines || 3) <= 2)) return best2;
+
+      var lines = [], cur = words[0];
+      for (var k = 1; k < words.length; k++) {
+        var next = cur + " " + words[k];
+        if (measureFn(next) <= maxPx) cur = next;
+        else { lines.push(cur); cur = words[k]; }
+      }
+      lines.push(cur);
+      return lines;
+    }
+
+    function maxSubPxFor(i) {
+      var edgeMax = (i === 0 || i === nCount - 1) ? (padX * 2 - 12) : stepX - 12;
+      return Math.max(88, Math.min(stepX - 12, edgeMax));
+    }
 
     var svgNS = "http://www.w3.org/2000/svg";
     var svgEl = document.createElementNS(svgNS, "svg");
@@ -63,20 +114,22 @@
     svgEl.setAttribute("aria-label", b.title || "Interactive system flow");
 
     var wireGroup = document.createElementNS(svgNS, "g");
+    var bgWires = [];
     var wires = [];
     for (var wi = 0; wi < nCount - 1; wi++) {
       var bgLine = document.createElementNS(svgNS, "line");
-      bgLine.setAttribute("x1", xs[wi] + 54);
+      bgLine.setAttribute("x1", (xs[wi] + halfW).toFixed(1));
       bgLine.setAttribute("y1", cy);
-      bgLine.setAttribute("x2", xs[wi + 1] - 54);
+      bgLine.setAttribute("x2", (xs[wi + 1] - halfW).toFixed(1));
       bgLine.setAttribute("y2", cy);
       bgLine.setAttribute("class", "vl-wire-bg");
       wireGroup.appendChild(bgLine);
+      bgWires.push(bgLine);
 
       var fgLine = document.createElementNS(svgNS, "line");
-      fgLine.setAttribute("x1", xs[wi] + 54);
+      fgLine.setAttribute("x1", (xs[wi] + halfW).toFixed(1));
       fgLine.setAttribute("y1", cy);
-      fgLine.setAttribute("x2", xs[wi + 1] - 54);
+      fgLine.setAttribute("x2", (xs[wi + 1] - halfW).toFixed(1));
       fgLine.setAttribute("y2", cy);
       fgLine.setAttribute("class", "vl-wire-fg");
       wireGroup.appendChild(fgLine);
@@ -97,6 +150,7 @@
     svgEl.appendChild(packet);
 
     var nodeEls = [];
+    var nodeParts = [];
     nodes.forEach(function (nd, i) {
       var g = document.createElementNS(svgNS, "g");
       g.setAttribute("class", "vl-node");
@@ -104,30 +158,26 @@
       g.style.cursor = "pointer";
 
       var rect = document.createElementNS(svgNS, "rect");
-      rect.setAttribute("x", "-54");
-      rect.setAttribute("y", "-36");
-      rect.setAttribute("width", "108");
-      rect.setAttribute("height", "72");
+      rect.setAttribute("x", String(-halfW));
+      rect.setAttribute("y", "-37");
+      rect.setAttribute("width", String(boxW));
+      rect.setAttribute("height", "74");
       rect.setAttribute("rx", "14");
       rect.setAttribute("class", "vl-nbox");
 
       var tag = document.createElementNS(svgNS, "text");
-      tag.setAttribute("y", "-10");
+      tag.setAttribute("y", "-11");
       tag.setAttribute("text-anchor", "middle");
       tag.setAttribute("class", "vl-ntag");
       tag.textContent = nd.tag || ("0" + (i + 1));
 
       var lab = document.createElementNS(svgNS, "text");
-      lab.setAttribute("y", "13");
       lab.setAttribute("text-anchor", "middle");
       lab.setAttribute("class", "vl-nlab");
-      lab.textContent = nd.label || "";
 
       var sub = document.createElementNS(svgNS, "text");
-      sub.setAttribute("y", "55");
       sub.setAttribute("text-anchor", "middle");
       sub.setAttribute("class", "vl-nsub");
-      sub.textContent = nd.sub || "";
 
       g.appendChild(rect);
       g.appendChild(tag);
@@ -144,7 +194,171 @@
       });
       svgEl.appendChild(g);
       nodeEls.push(g);
+      nodeParts.push({ g: g, rect: rect, tag: tag, lab: lab, sub: sub, nd: nd });
     });
+
+    function setLines(textEl, lines, ys) {
+      textEl.textContent = "";
+      textEl.style.fontSize = "";
+      textEl.removeAttribute("textLength");
+      textEl.removeAttribute("lengthAdjust");
+      if (lines.length === 1) {
+        textEl.setAttribute("y", String(ys[0]));
+        textEl.textContent = lines[0];
+        return;
+      }
+      textEl.removeAttribute("y");
+      lines.forEach(function (ln, li) {
+        var ts = document.createElementNS(svgNS, "tspan");
+        ts.setAttribute("x", "0");
+        ts.setAttribute("y", String(ys[li]));
+        ts.textContent = ln;
+        textEl.appendChild(ts);
+      });
+    }
+
+    function applyLayout(labLinesArr, subLinesArr) {
+      var maxLabLines = 1, maxSubLines = 1;
+      labLinesArr.forEach(function (ls) { if (ls.length > maxLabLines) maxLabLines = ls.length; });
+      subLinesArr.forEach(function (ls) { if (ls.length > maxSubLines) maxSubLines = ls.length; });
+
+      var boxH = maxLabLines === 1 ? 74 : 88 + (maxLabLines - 2) * 16;
+      var halfH = boxH / 2;
+      cy = Math.round(halfH) + 18;
+      var subY = Math.round(halfH) + 20;
+      H = cy + subY + 14 + (maxSubLines - 1) * 14;
+      svgEl.setAttribute("viewBox", "0 0 " + W + " " + H);
+
+      bgWires.forEach(function (ln) { ln.setAttribute("y1", cy); ln.setAttribute("y2", cy); });
+      wires.forEach(function (ln) { ln.setAttribute("y1", cy); ln.setAttribute("y2", cy); });
+      packet.setAttribute("transform", "translate(" + pktX.toFixed(1) + "," + cy + ")");
+
+      var tagY = maxLabLines === 1 ? -11 : Math.round(-halfH + 23);
+      var lineH = 16;
+      var zoneCenter = 12;
+
+      nodeParts.forEach(function (p, i) {
+        p.g.setAttribute("transform", "translate(" + xs[i].toFixed(1) + "," + cy + ")");
+        p.rect.setAttribute("x", String(-halfW));
+        p.rect.setAttribute("y", String(-halfH));
+        p.rect.setAttribute("width", String(boxW));
+        p.rect.setAttribute("height", String(boxH));
+        p.tag.setAttribute("y", String(tagY));
+
+        var lLines = labLinesArr[i];
+        var lYs = [];
+        if (maxLabLines === 1) {
+          lYs.push(14);
+        } else {
+          var startY = zoneCenter - ((lLines.length - 1) * lineH) / 2 + 4;
+          for (var li = 0; li < lLines.length; li++) lYs.push(Math.round(startY + li * lineH));
+        }
+        setLines(p.lab, lLines, lYs);
+
+        var sLines = subLinesArr[i];
+        var sYs = [];
+        for (var si = 0; si < sLines.length; si++) sYs.push(subY + si * 14);
+        setLines(p.sub, sLines, sYs);
+      });
+    }
+
+    var curLabLines = nodes.map(function (nd) {
+      return wrapBalanced(nd.label || "", maxLabPx, function (s) { return estTextW(s, 8.1); }, 3);
+    });
+    var curSubLines = nodes.map(function (nd, i) {
+      return wrapBalanced(nd.sub || "", maxSubPxFor(i), function (s) { return estTextW(s, 6.4); }, 2);
+    });
+    applyLayout(curLabLines, curSubLines);
+
+    function shrinkToFit(el, maxW, baseSize, minSize) {
+      if (!el || !el.textContent) return;
+      el.style.fontSize = "";
+      el.removeAttribute("textLength");
+      el.removeAttribute("lengthAdjust");
+      var w = 0;
+      try { w = el.getComputedTextLength(); } catch (_) { return; }
+      if (!w || w <= maxW) return;
+      var nextSize = Math.max(minSize, Math.floor((baseSize * (maxW / w)) * 10) / 10);
+      el.style.fontSize = nextSize + "px";
+      try {
+        if (el.getComputedTextLength() > maxW) {
+          el.setAttribute("textLength", String(Math.floor(maxW)));
+          el.setAttribute("lengthAdjust", "spacingAndGlyphs");
+        }
+      } catch (_) {}
+    }
+
+    function fitSvgNodes() {
+      if (!svgEl.isConnected) return;
+      var r = svgEl.getBoundingClientRect();
+      if (!r || r.width < 10) return;
+      try {
+        var probe = document.createElementNS(svgNS, "text");
+        probe.setAttribute("visibility", "hidden");
+        probe.setAttribute("aria-hidden", "true");
+        svgEl.appendChild(probe);
+
+        function measureCls(cls, text) {
+          probe.setAttribute("class", cls);
+          probe.textContent = text;
+          return probe.getComputedTextLength();
+        }
+
+        var nextLab = curLabLines.slice();
+        var nextSub = curSubLines.slice();
+        var changed = false;
+
+        nodeParts.forEach(function (p, i) {
+          var rawLab = p.nd.label || "";
+          var wrappedLab = wrapBalanced(rawLab, maxLabPx, function (s) { return measureCls("vl-nlab", s); }, 3);
+          if (wrappedLab.join("\n") !== curLabLines[i].join("\n")) {
+            nextLab[i] = wrappedLab;
+            changed = true;
+          }
+          var rawSub = p.nd.sub || "";
+          var wrappedSub = wrapBalanced(rawSub, maxSubPxFor(i), function (s) { return measureCls("vl-nsub", s); }, 2);
+          if (wrappedSub.join("\n") !== curSubLines[i].join("\n")) {
+            nextSub[i] = wrappedSub;
+            changed = true;
+          }
+        });
+
+        svgEl.removeChild(probe);
+
+        if (changed) {
+          curLabLines = nextLab;
+          curSubLines = nextSub;
+          applyLayout(curLabLines, curSubLines);
+        }
+
+        nodeParts.forEach(function (p, i) {
+          shrinkToFit(p.tag, hardBoxPx, 10.5, 8);
+
+          var labSpans = p.lab.querySelectorAll("tspan");
+          if (labSpans.length) {
+            each(labSpans, function (ts) { shrinkToFit(ts, hardBoxPx, 13.5, 10); });
+          } else {
+            shrinkToFit(p.lab, hardBoxPx, 13.5, 10);
+          }
+
+          var subMax = maxSubPxFor(i);
+          var subSpans = p.sub.querySelectorAll("tspan");
+          if (subSpans.length) {
+            each(subSpans, function (ts) { shrinkToFit(ts, subMax, 11, 8.5); });
+          } else {
+            shrinkToFit(p.sub, subMax, 11, 8.5);
+          }
+        });
+      } catch (_) {}
+    }
+
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(fitSvgNodes);
+    }
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(fitSvgNodes);
+    }
+
     stage.appendChild(svgEl);
     add(root, stage);
 
