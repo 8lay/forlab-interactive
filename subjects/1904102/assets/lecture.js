@@ -3311,6 +3311,371 @@
     w._play = function () { if (!reduce && player) player.play("auto"); };
     return w;
   };
+
+  /* ---- 4. Worked Flowchart + Synchronized Pseudocode + Live Trace Table Lab (5.2) */
+  function tlTerm(id, x, y, w, h, txt) {
+    return "<g class='fn tl-n' data-node='" + id + "'><rect class='fn-box fn-term' x='" + (x - w / 2) + "' y='" + (y - h / 2) + "' width='" + w + "' height='" + h + "' rx='" + (h / 2) + "'/><text class='fn-t fn-t-inv' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
+  }
+  function tlIO(id, x, y, w, h, txt) {
+    var x1 = x - w / 2, y1 = y - h / 2, sk = 12;
+    var pts = (x1 + sk) + "," + y1 + " " + (x1 + w) + "," + y1 + " " + (x1 + w - sk) + "," + (y1 + h) + " " + x1 + "," + (y1 + h);
+    return "<g class='fn tl-n' data-node='" + id + "'><polygon class='fn-box fn-io' points='" + pts + "'/><text class='fn-t' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
+  }
+  function tlProc(id, x, y, w, h, txt) {
+    return "<g class='fn tl-n' data-node='" + id + "'><rect class='fn-box fn-proc' x='" + (x - w / 2) + "' y='" + (y - h / 2) + "' width='" + w + "' height='" + h + "' rx='6'/><text class='fn-t' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
+  }
+  function tlDec(id, x, y, w, h, txt) {
+    var pts = x + "," + (y - h / 2) + " " + (x + w / 2) + "," + y + " " + x + "," + (y + h / 2) + " " + (x - w / 2) + "," + y;
+    return "<g class='fn tl-n' data-node='" + id + "'><polygon class='fn-box fn-dec' points='" + pts + "'/><text class='fn-t' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
+  }
+  function tlEdge(id, d, lbl, lx, ly, cls) {
+    return "<path class='fe tl-e" + (cls ? " " + cls : "") + "' data-edge='" + id + "' d='" + d + "' marker-end='url(#tl-arr)'/>" +
+      (lbl ? "<text class='tl-elbl" + (cls ? " " + cls : "") + "' x='" + lx + "' y='" + ly + "'>" + esc(lbl) + "</text>" : "");
+  }
+  function tlSvg(w, h, body) {
+    return "<svg class='tl-svg' viewBox='0 0 " + w + " " + h + "' role='img' aria-label='Algorithm flowchart'>" +
+      "<defs><marker id='tl-arr' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M1 1.5 L8.5 5 L1 8.5 Z' fill='currentColor'/></marker></defs>" +
+      body + "</svg>";
+  }
+  function tlKw(line) {
+    return esc(line).replace(/\b(START|END WHILE|END IF|END|INPUT|SET|PRINT|WHILE|DO|IF|THEN|ELSE)\b/g, "<em class='ps-kw'>$1</em>");
+  }
+  function tlRound(v) { return Math.round(v * 100) / 100; }
+
+  var TL_PROBS = {
+    circle: {
+      name: "1. Area of a circle",
+      tag: "SEQUENCE",
+      cols: ["r (input)", "AREA = 3.14 × r × r", "PRINT AREA"],
+      code: ["START", "INPUT r", "AREA = 3.14 * r * r", "PRINT AREA", "END"],
+      svg: tlSvg(240, 290,
+        tlEdge("e1", "M120 40 V62") + tlEdge("e2", "M120 96 V120") + tlEdge("e3", "M120 156 V180") + tlEdge("e4", "M120 214 V238") +
+        tlTerm("n0", 120, 24, 92, 30, "START") + tlIO("n1", 120, 79, 134, 34, "READ r") +
+        tlProc("n2", 120, 138, 178, 36, "AREA = 3.14 × r × r") + tlIO("n3", 120, 197, 146, 34, "PRINT AREA") +
+        tlTerm("n4", 120, 254, 92, 30, "END")
+      ),
+      presets: [
+        { label: "r = 5", val: 5 },
+        { label: "r = 1", val: 1 },
+        { label: "r = 10", val: 10 }
+      ],
+      steps: function (r) {
+        var area = tlRound(3.14 * r * r);
+        return [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Every step runs once, in order — this is a <b>sequence</b>." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(r), "—", "—"]], out: "—", text: "<b>INPUT r:</b> The user enters the radius <b>r = " + r + "</b>." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(r), "3.14 × " + r + " × " + r + " = " + area, "—"]], out: "—", text: "<b>AREA = 3.14 × r × r:</b> The area is calculated: 3.14 × " + r + " × " + r + " = <b>" + area + "</b>." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>PRINT AREA:</b> The result <b>" + area + "</b> is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>END:</b> <i>Say:</i> The algorithm reads the radius, calculates the area of the circle and prints it." }
+        ];
+      }
+    },
+    temp: {
+      name: "2. Fahrenheit → Celsius",
+      tag: "SEQUENCE",
+      cols: ["F (input)", "C = 5/9 × (F − 32)", "PRINT C"],
+      code: ["START", "INPUT F", "C = 5 / 9 * (F - 32)", "PRINT C", "END"],
+      svg: tlSvg(240, 290,
+        tlEdge("e1", "M120 40 V62") + tlEdge("e2", "M120 96 V120") + tlEdge("e3", "M120 156 V180") + tlEdge("e4", "M120 214 V238") +
+        tlTerm("n0", 120, 24, 92, 30, "START") + tlIO("n1", 120, 79, 134, 34, "READ F") +
+        tlProc("n2", 120, 138, 178, 36, "C = 5/9 × (F − 32)") + tlIO("n3", 120, 197, 138, 34, "PRINT C") +
+        tlTerm("n4", 120, 254, 92, 30, "END")
+      ),
+      presets: [
+        { label: "212 °F (boils)", val: 212 },
+        { label: "98.6 °F (body)", val: 98.6 },
+        { label: "32 °F (freezes)", val: 32 },
+        { label: "−40 °F (same)", val: -40 }
+      ],
+      steps: function (f) {
+        var c = tlRound((5 / 9) * (f - 32));
+        return [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A three-step sequence converts Fahrenheit (F) into Celsius (C)." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(f), "—", "—"]], out: "—", text: "<b>INPUT F:</b> The user enters a temperature in Fahrenheit: <b>" + f + " °F</b>." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(f), "5/9 × (" + f + " − 32) = " + c, "—"]], out: "—", text: "<b>C = 5/9 × (F − 32):</b> 32 is subtracted from " + f + ", and the result is multiplied by 5/9 to get <b>" + c + " °C</b>." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>PRINT C:</b> The temperature in Celsius (<b>" + c + "</b>) is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>END:</b> <i>Say:</i> The algorithm converts a temperature from Fahrenheit to Celsius." }
+        ];
+      }
+    },
+    sum: {
+      name: "3. Sum of two numbers",
+      tag: "SEQUENCE",
+      cols: ["A", "B", "C = A + B", "PRINT C"],
+      code: ["START", "INPUT A, B", "C = A + B", "PRINT C", "END"],
+      svg: tlSvg(240, 290,
+        tlEdge("e1", "M120 40 V62") + tlEdge("e2", "M120 96 V120") + tlEdge("e3", "M120 156 V180") + tlEdge("e4", "M120 214 V238") +
+        tlTerm("n0", 120, 24, 92, 30, "START") + tlIO("n1", 120, 79, 140, 34, "READ A, B") +
+        tlProc("n2", 120, 138, 152, 36, "C = A + B") + tlIO("n3", 120, 197, 138, 34, "PRINT C") +
+        tlTerm("n4", 120, 254, 92, 30, "END")
+      ),
+      presets: [
+        { label: "7 and 5", val: [7, 5] },
+        { label: "−3 and 10", val: [-3, 10] },
+        { label: "2.5 and 4.5", val: [2.5, 4.5] }
+      ],
+      steps: function (pair) {
+        var a = pair[0], bVal = pair[1], c = tlRound(a + bVal);
+        return [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test with positive, negative and decimal values." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> The user enters two numbers: A = <b>" + a + "</b> and B = <b>" + bVal + "</b>." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), a + " + " + bVal + " = " + c, "—"]], out: "—", text: "<b>C = A + B:</b> Their sum (<b>" + c + "</b>) is stored in C." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>PRINT C:</b> C (<b>" + c + "</b>) is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>END:</b> <i>Say:</i> The algorithm reads two numbers, adds them and prints their sum." }
+        ];
+      }
+    },
+    greater: {
+      name: "4. Greater of two numbers",
+      tag: "SELECTION (DECISION)",
+      cols: ["A", "B", "A > B ?", "Output"],
+      code: ["START", "INPUT A, B", "IF A > B THEN", "  PRINT A", "ELSE", "  PRINT B", "END IF", "END"],
+      svg: tlSvg(268, 302,
+        tlEdge("e1", "M134 38 V58") + tlEdge("e2", "M134 90 V112") +
+        tlEdge("et", "M84 140 H58 V176", "True", 62, 132, "yes") +
+        tlEdge("ef", "M184 140 H210 V176", "False", 204, 132, "no") +
+        tlEdge("et2", "M58 210 V248 H88") + tlEdge("ef2", "M210 210 V248 H180") +
+        tlTerm("n0", 134, 22, 88, 28, "START") + tlIO("n1", 134, 74, 136, 32, "READ A, B") +
+        tlDec("n2", 134, 140, 102, 54, "A > B ?") +
+        tlIO("nA", 58, 193, 98, 32, "PRINT A") + tlIO("nB", 210, 193, 98, 32, "PRINT B") +
+        tlTerm("n4", 134, 248, 88, 28, "END")
+      ),
+      presets: [
+        { label: "A = 8, B = 3 (True)", val: [8, 3] },
+        { label: "A = 2, B = 9 (False)", val: [2, 9] },
+        { label: "A = 4, B = 4 (Equal!)", val: [4, 4] }
+      ],
+      steps: function (pair) {
+        var a = pair[0], bVal = pair[1], gt = a > bVal;
+        var outStr = gt ? ("A = " + a) : ("B = " + bVal);
+        return [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A decision diamond splits execution into two branches — only <b>one</b> branch runs." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> Reads A = <b>" + a + "</b> and B = <b>" + bVal + "</b>." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), gt ? "True" : "False", "—"]], out: "—", text: "<b>IF A &gt; B THEN:</b> Is " + a + " &gt; " + bVal + "? <b>" + (gt ? "True" : "False") + "</b>" + (a === bVal ? " (boundary case: they are equal, so the False branch runs!)." : ".") },
+          gt
+            ? { node: "nA", edges: ["et"], ln: [3], rows: [[String(a), String(bVal), "True", outStr]], out: outStr, text: "<b>PRINT A:</b> Because A &gt; B is True, A (<b>" + a + "</b>) is printed and the ELSE branch is skipped." }
+            : { node: "nB", edges: ["ef"], ln: [4, 5], rows: [[String(a), String(bVal), "False", outStr]], out: outStr, text: "<b>ELSE → PRINT B:</b> Because A &gt; B is False, B (<b>" + bVal + "</b>) is printed." },
+          { node: "n4", edges: [gt ? "et2" : "ef2"], ln: [6, 7], rows: [[String(a), String(bVal), gt ? "True" : "False", outStr]], out: outStr, text: "<b>END:</b> Both branches meet again at END. <i>Say:</i> If A is greater than B, the algorithm prints A; otherwise, it prints B." }
+        ];
+      }
+    },
+    evens: {
+      name: "5. Even numbers (9–100)",
+      tag: "ITERATION (LOOP)",
+      cols: ["Pass", "WRITE I", "I = I + 2", "I <= 98 ?"],
+      code: ["START", "SET I = 10", "WHILE I <= 98 DO", "  PRINT I", "  I = I + 2", "END WHILE", "END"],
+      svg: tlSvg(260, 326,
+        tlEdge("e1", "M112 36 V54") + tlEdge("e2", "M112 86 V112") + tlEdge("e3", "M112 146 V168") + tlEdge("e4", "M112 200 V218") +
+        tlEdge("eloop", "M166 246 H226 V99 H115", "Yes", 198, 238, "yes") +
+        tlEdge("eend", "M112 274 V290", "No", 126, 286, "no") +
+        tlTerm("n0", 112, 22, 86, 28, "START") + tlProc("n1", 112, 70, 114, 30, "I = 10") +
+        tlIO("n2", 112, 129, 126, 32, "WRITE I") + tlProc("n3", 112, 184, 126, 30, "I = I + 2") +
+        tlDec("n4", 112, 246, 108, 54, "I <= 98 ?") + tlTerm("n5", 112, 304, 86, 28, "END")
+      ),
+      presets: [
+        { label: "10..98 (Slide 13 · 45 passes)", val: 98 },
+        { label: "10..16 (Short trace · 4 passes)", val: 16 }
+      ],
+      steps: function (limit) {
+        var rows = [], st = [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> We want every even number strictly between 9 and 100 (10, 12, 14 … 98)." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>SET I = 10:</b> I starts at <b>10</b>, the first even number after 9." }
+        ];
+        var seq = limit === 98 ? [10, 12, 14, -1, 96, 98] : [10, 12, 14, 16];
+        var passMap = { 10: 1, 12: 2, 14: 3, 16: 4, 96: 44, 98: 45 };
+        seq.forEach(function (v) {
+          if (v === -1) {
+            rows = rows.concat([["…", "…", "…", "…"]]);
+            st.push({ node: "n2", edges: ["eloop"], ln: [2, 3, 4], rows: rows.slice(), out: "10, 12, 14 …", text: "<b>Passes 4–43:</b> The loop keeps printing I and increasing I by 2 each pass." });
+            return;
+          }
+          var nxt = v + 2, keep = nxt <= limit, pNum = passMap[v];
+          rows = rows.concat([[String(pNum), String(v), String(nxt), keep ? "Yes (repeat)" : "No (stop)"]]);
+          st.push({
+            node: keep ? "n4" : "n4", edges: pNum === 1 ? ["e2", "e3", "e4"] : ["eloop", "e3", "e4"],
+            ln: [2, 3, 4], rows: rows.slice(), out: limit === 98 ? "10..98 (45 nums)" : "10, 12, 14, 16",
+            text: "<b>Pass " + pNum + ":</b> Prints <b>" + v + "</b>, then I = I + 2 becomes <b>" + nxt + "</b>. Is " + nxt + " ≤ " + limit + "? <b>" + (keep ? "Yes — loop back!" : "No — stop!") + "</b>"
+          });
+        });
+        st.push({ node: "n5", edges: ["eend"], ln: [5, 6], rows: rows.slice(), out: limit === 98 ? "45 even numbers" : "10, 12, 14, 16", text: "<b>END:</b> When I becomes " + (limit + 2) + ", the loop stops. Count = (" + limit + " − 10) ÷ 2 + 1 = <b>" + ((limit - 10) / 2 + 1) + "</b> numbers." });
+        return st;
+      }
+    },
+    odds: {
+      name: "6. Odd numbers < n, sum & count",
+      tag: "ITERATION + COUNTER + TOTAL",
+      cols: ["I", "I < n ?", "PRINT I", "S", "W", "I = I + 2"],
+      code: ["START", "INPUT n", "SET S = 0", "SET W = 0", "SET I = 1", "WHILE I < n DO", "  PRINT I", "  S = S + I", "  W = W + 1", "  I = I + 2", "END WHILE", "PRINT S", "PRINT W", "END"],
+      svg: tlSvg(286, 356,
+        tlEdge("e1", "M112 32 V48") + tlEdge("e2", "M112 78 V94") + tlEdge("e3", "M112 122 V142") +
+        tlEdge("ey", "M112 192 V208", "Yes", 126, 203, "yes") +
+        tlEdge("en", "M164 167 H224 V216", "No", 196, 160, "no") +
+        tlEdge("e4", "M112 238 V252") + tlEdge("e5", "M112 278 V292") +
+        tlEdge("eloop", "M48 306 H18 V132 H109") +
+        tlEdge("eout", "M224 248 V270") +
+        tlTerm("n0", 112, 18, 82, 26, "START") + tlIO("n1", 112, 63, 118, 28, "READ n") +
+        tlProc("n2", 112, 108, 134, 28, "S=0, W=0, I=1") +
+        tlDec("n3", 112, 167, 104, 50, "I < n ?") +
+        tlIO("n4", 112, 223, 118, 28, "WRITE I") +
+        tlProc("n5", 112, 265, 128, 26, "S=S+I, W=W+1") +
+        tlProc("n6", 112, 306, 128, 26, "I = I + 2") +
+        tlIO("n7", 224, 232, 110, 30, "WRITE S, W") + tlTerm("n8", 224, 284, 82, 26, "END")
+      ),
+      presets: [
+        { label: "n = 10 (Slide 15)", val: 10 },
+        { label: "n = 9 (boundary)", val: 9 },
+        { label: "n = 6", val: 6 }
+      ],
+      steps: function (n) {
+        var rows = [], s = 0, wCount = 0, iVal = 1, printed = [];
+        var st = [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Prints odd numbers below n, their running total <b>S</b> and their count <b>W</b>." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>INPUT n:</b> Reads <b>n = " + n + "</b>." },
+          { node: "n2", edges: ["e2"], ln: [2, 3, 4], rows: [], out: "—", text: "<b>Initialise:</b> SET S = 0, SET W = 0, SET I = 1. S and W must start at 0 so the total and count stay accurate." }
+        ];
+        while (iVal < n) {
+          var nextS = s + iVal, nextW = wCount + 1, nextI = iVal + 2;
+          printed.push(iVal);
+          rows = rows.concat([[String(iVal), iVal + " < " + n + ": Yes", String(iVal), String(nextS), String(nextW), String(nextI)]]);
+          st.push({
+            node: "n5", edges: rows.length === 1 ? ["e3", "ey", "e4", "e5"] : ["eloop", "ey", "e4", "e5"],
+            ln: [5, 6, 7, 8, 9], rows: rows.slice(), out: printed.join(", "),
+            text: "<b>I = " + iVal + " (&lt; " + n + "):</b> Prints <b>" + iVal + "</b>, adds it to S (" + s + " + " + iVal + " = <b>" + nextS + "</b>), increments W to <b>" + nextW + "</b>, and advances I to <b>" + nextI + "</b>."
+          });
+          s = nextS; wCount = nextW; iVal = nextI;
+        }
+        rows = rows.concat([[String(iVal), iVal + " < " + n + ": No", "—", String(s), String(wCount), "stop"]]);
+        st.push({
+          node: "n3", edges: ["eloop"], ln: [5, 10], rows: rows.slice(), out: "S=" + s + ", W=" + wCount,
+          text: "<b>Condition False:</b> I = " + iVal + ", and " + iVal + " &lt; " + n + " is <b>No</b> — exit the loop!"
+        });
+        st.push({
+          node: "n7", edges: ["en"], ln: [11, 12], rows: rows.slice(), out: "S = " + s + ", W = " + wCount,
+          text: "<b>PRINT S, PRINT W:</b> Displays total <b>S = " + s + "</b> (= " + wCount + "²) and count <b>W = " + wCount + "</b>."
+        });
+        st.push({
+          node: "n8", edges: ["eout"], ln: [13], rows: rows.slice(), out: "S = " + s + ", W = " + wCount,
+          text: "<b>END:</b> <i>Pattern:</i> The sum of the first " + wCount + " odd numbers is " + wCount + "² = <b>" + s + "</b>."
+        });
+        return st;
+      }
+    },
+    scores: {
+      name: "7. Average of exam scores",
+      tag: "ITERATION (COUNTED LOOP)",
+      cols: ["S (input)", "Sum = Sum + S", "C = C + 1", "C = N ?"],
+      code: ["START", "SET Sum = 0", "SET C = 0", "WHILE C < N DO", "  INPUT S", "  Sum = Sum + S", "  C = C + 1", "END WHILE", "Av = Sum / N", "PRINT Av", "END"],
+      svg: tlSvg(286, 344,
+        tlEdge("e1", "M108 32 V48") + tlEdge("e2", "M108 78 V100") + tlEdge("e3", "M108 130 V146") + tlEdge("e4", "M108 174 V190") + tlEdge("e5", "M108 218 V234") +
+        tlEdge("eloop", "M54 260 H18 V89 H105", "No", 36, 252, "no") +
+        tlEdge("eyes", "M162 260 H180", "Yes", 171, 252, "yes") +
+        tlEdge("e6", "M228 274 V290") + tlEdge("e7", "M228 318 V332") +
+        tlTerm("n0", 108, 18, 82, 26, "START") + tlProc("n1", 108, 63, 128, 28, "Sum = 0, C = 0") +
+        tlIO("n2", 108, 115, 130, 28, "INPUT score S") + tlProc("n3", 108, 160, 132, 26, "Sum = Sum + S") +
+        tlProc("n4", 108, 204, 114, 26, "C = C + 1") + tlDec("n5", 108, 260, 108, 50, "C = N ?") +
+        tlProc("n6", 228, 260, 96, 28, "Av = Sum / N") + tlIO("n7", 228, 304, 96, 28, "PRINT Av") +
+        tlTerm("n8", 228, 336, 70, 20, "END")
+      ),
+      presets: [
+        { label: "70, 85, 90 (Slide 17 · N=3)", val: [70, 85, 90] },
+        { label: "60, 80, 100 (N=3)", val: [60, 80, 100] },
+        { label: "45, 80, 62, 30 (Task 6 · N=4)", val: [45, 80, 62, 30] }
+      ],
+      steps: function (arr) {
+        var n = arr.length, rows = [], sum = 0;
+        var st = [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test small with <b>" + n + " scores</b> (same logic as 25 scores — just change N back to 25!)." },
+          { node: "n1", edges: ["e1"], ln: [1, 2], rows: [], out: "—", text: "<b>SET Sum = 0, SET C = 0:</b> Initialise both the running total Sum and counter C to 0." }
+        ];
+        arr.forEach(function (sc, idx) {
+          var c = idx + 1, nextSum = sum + sc, done = c === n;
+          rows = rows.concat([[String(sc), String(nextSum), String(c), done ? "Yes" : "No (repeat)"]]);
+          st.push({
+            node: "n5", edges: idx === 0 ? ["e2", "e3", "e4", "e5"] : ["eloop", "e3", "e4", "e5"],
+            ln: [3, 4, 5, 6], rows: rows.slice(), out: "Sum = " + nextSum,
+            text: "<b>Score " + c + " (" + sc + "):</b> Sum becomes " + sum + " + " + sc + " = <b>" + nextSum + "</b>; C becomes <b>" + c + "</b>. Is C = " + n + "? <b>" + (done ? "Yes — exit loop!" : "No — repeat!") + "</b>"
+          });
+          sum = nextSum;
+        });
+        var av = tlRound(sum / n);
+        rows = rows.concat([["", "Av = " + sum + " / " + n, "", "PRINT " + av]]);
+        st.push({
+          node: "n6", edges: ["eyes"], ln: [7, 8], rows: rows.slice(), out: String(av),
+          text: "<b>Av = Sum / " + n + ":</b> Computes " + sum + " ÷ " + n + " = <b>" + av + "</b>."
+        });
+        st.push({
+          node: "n7", edges: ["e6"], ln: [9, 10], rows: rows.slice(), out: String(av),
+          text: "<b>PRINT Av → END:</b> Prints average <b>" + av + "</b>. <i>Say:</i> The algorithm reads the scores, adds them up and prints their average."
+        });
+        return st;
+      }
+    }
+  };
+
+  B.tracelab = function (b) {
+    var ids = (b.problems || ["circle", "temp", "sum"]).filter(function (id) { return TL_PROBS[id]; });
+    var w = h("div", "fc-sim tl rv"), tabs = h("div", "fc-tabs"), pBar = h("div", "tl-presets");
+    var grid = h("div", "tl-grid"), fcWrap = h("div", "tl-fc"), right = h("div", "tl-right");
+    var codeWrap = h("div", "ps-code tl-code"), tblWrap = h("div", "tl-tbl-wrap");
+    var say = h("p", "fc-say"), ctl = h("div", "fc-ctl");
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", "Worked flowchart and trace table lab");
+    say.setAttribute("aria-live", "polite");
+
+    var curId = ids[0], curPreset = 0, steps = [], player = null, tabBtns = {};
+    ids.forEach(function (id) {
+      var bt = button("fc-tab", TL_PROBS[id].name);
+      bt.setAttribute("aria-pressed", "false");
+      bt.addEventListener("click", function () { choose(id, 0, false); });
+      tabBtns[id] = bt; add(tabs, bt);
+    });
+
+    function show(i) {
+      var st = steps[i], P = TL_PROBS[curId];
+      each(fcWrap.querySelectorAll(".tl-n"), function (el) { el.classList.toggle("now", el.dataset.node === st.node); });
+      each(fcWrap.querySelectorAll(".tl-e"), function (el) { el.classList.toggle("now", st.edges.indexOf(el.dataset.edge) !== -1); });
+      each(codeWrap.querySelectorAll(".ps-ln"), function (el) { el.classList.toggle("now", st.ln.indexOf(+el.dataset.ln) !== -1); });
+      var head = "<tr>" + P.cols.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr>";
+      var body = st.rows.length
+        ? st.rows.map(function (r, ri) { return "<tr class='" + (ri === st.rows.length - 1 ? "now" : "") + "'>" + r.map(function (c) { return "<td>" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("")
+        : "<tr><td colspan='" + P.cols.length + "' class='tl-empty'>Step through to populate the trace table…</td></tr>";
+      tblWrap.innerHTML = "<div class='tl-tbar'><span>Trace table</span><b class='tl-out-pill'>Output: " + esc(st.out) + "</b></div><table class='tl-tbl'><thead>" + head + "</thead><tbody>" + body + "</tbody></table>";
+      say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+    }
+
+    function choose(id, pi, autoPlay) {
+      curId = id; curPreset = pi || 0;
+      var P = TL_PROBS[id];
+      ids.forEach(function (x) { if (tabBtns[x]) tabBtns[x].setAttribute("aria-pressed", String(x === id)); });
+      pBar.innerHTML = "<span class='tl-tag'>" + esc(P.tag) + "</span><span class='tl-plbl'>Test data:</span>";
+      P.presets.forEach(function (pr, idx) {
+        var chip = button("fc-pchip", pr.label);
+        chip.setAttribute("aria-pressed", String(idx === curPreset));
+        chip.addEventListener("click", function () { choose(id, idx, true); });
+        add(pBar, chip);
+      });
+      fcWrap.innerHTML = P.svg;
+      codeWrap.innerHTML = P.code.map(function (ln, li) {
+        return "<div class='ps-ln' data-ln='" + li + "'><span class='ps-num'>" + (li + 1) + "</span><code>" + tlKw(ln) + "</code></div>";
+      }).join("");
+      steps = P.steps(P.presets[curPreset].val);
+      if (player) player.stop();
+      ctl.innerHTML = "";
+      player = stepper(steps.length, show, 2300, function (i) { return steps[i].text; });
+      add(ctl, player.rail, player.nav);
+      player.go(0);
+      if (autoPlay && !reduce) player.play(true);
+    }
+
+    add(right, codeWrap, tblWrap);
+    add(grid, fcWrap, right);
+    if (ids.length > 1) add(w, tabs);
+    add(w, pBar, grid, say, ctl);
+    choose(curId, 0, false);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce && player) player.play("auto"); };
+    return w;
+  };
+
   /* ---- RAM fills up: open apps and watch memory spill over to the much slower drive (2.1) */
   B.ramsim = function (b) {
     var w = h("div", "ramsim rv"), ram = b.ram, on = {};
@@ -4347,7 +4712,7 @@
      - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
        taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
      - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
-  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith" };
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace" };
   var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
   var SC = {};
 
@@ -4988,6 +5353,61 @@
     return { art: art, html: html, focus: [400, 132], zoom: 2.4, tc: 2.0, bg: "rain" };
   };
 
+  /* ---- 5.2 worked flowcharts, pseudocode & trace tables: three synced cards — flowchart shapes on the left,
+     pseudocode lines in the center, and a glowing trace table on the right — linked by live arrows */
+  SC.trace = function (W, code) {
+    var wSeq = W.take(/^sequence$/i);
+    var wSel = W.take(/^selection$/i);
+    var wIter = W.take(/^iteration$/i) || W.take(/loop|while/i);
+    var wTrace = W.take(/^trace/i);
+    var wCount = W.take(/^counter$/i) || W.take(/total/i);
+    var wBound = W.take(/^boundary$/i) || W.take(/initial/i);
+    var art =
+      "<defs><radialGradient id='opg-tr'><stop offset='0' stop-color='#6ee7b7' stop-opacity='.28'/><stop offset='1' stop-color='#6ee7b7' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='136' rx='260' ry='124' fill='url(#opg-tr)'/>" +
+      /* Left: miniature flowchart */
+      "<path class='op-tr-box' pathLength='1' style='--d:.35s' d='" + rp(174, 62, 114, 136, 12) + "'/>" +
+      "<path class='op-tr-sh' pathLength='1' style='--d:.52s' d='" + rp(204, 74, 54, 18, 9) + "'/>" +
+      "<path class='op-tr-sh' pathLength='1' style='--d:.65s' d='M231 102 L262 122 L231 142 L200 122 Z'/>" +
+      "<path class='op-tr-sh' pathLength='1' style='--d:.78s' d='" + rp(198, 154, 66, 22, 4) + "'/>" +
+      "<path class='op-tr-ln' pathLength='1' style='--d:.85s' d='M231 92 V102 M231 142 V154'/>" +
+      /* Center: pseudocode panel */
+      "<path class='op-tr-box op-tr-mid' pathLength='1' style='--d:.42s' d='" + rp(326, 56, 148, 148, 12) + "'/>" +
+      /* Right: trace table panel */
+      "<path class='op-tr-box' pathLength='1' style='--d:.5s' d='" + rp(512, 62, 114, 136, 12) + "'/>" +
+      "<path class='op-tr-ln' pathLength='1' style='--d:.88s' d='M512 96 H626 M512 128 H626 M512 160 H626 M569 62 V198'/>" +
+      /* Connecting sync arrows */
+      "<path class='op-tr-sync' pathLength='1' style='--d:.95s' d='M288 130 H326 M474 130 H512'/>" +
+      "<g class='op-tr-txt'>" +
+        "<text class='op-tr-kw' x='344' y='88'>WHILE I &lt; n</text>" +
+        "<text x='352' y='114'>PRINT I</text>" +
+        "<text x='352' y='138'>S = S + I</text>" +
+        "<text x='352' y='162'>W = W + 1</text>" +
+        "<text class='op-tr-kw' x='344' y='186'>END WHILE</text>" +
+        "<text class='op-tr-th' x='540' y='85'>I</text><text class='op-tr-th' x='597' y='85'>S</text>" +
+        "<text class='op-tr-td' x='540' y='118'>1</text><text class='op-tr-td' x='597' y='118'>1</text>" +
+        "<text class='op-tr-td' x='540' y='150'>3</text><text class='op-tr-td' x='597' y='150'>4</text>" +
+        "<text class='op-tr-ok' x='540' y='184'>9</text><text class='op-tr-ok' x='597' y='184'>25</text>" +
+      "</g>";
+
+    var html = "";
+    if (wSeq) html += slot("op-num op-burst", 230, 32, .68, "<span class='op-w'><i>1–3</i><b>" + tx(wSeq) + "</b></span>", from(230, 32, 400, 132));
+    if (wSel) html += slot("op-num op-burst", 400, 30, .8, "<span class='op-w'><i>IF</i><b>" + tx(wSel) + "</b></span>", from(400, 30, 400, 132));
+    if (wIter) html += slot("op-num op-burst", 570, 32, .92, "<span class='op-w'><i>↻</i><b>" + tx(wIter) + "</b></span>", from(570, 32, 400, 132));
+    if (wTrace) html += slot("op-num op-burst", 224, 224, 1.15, "<span class='op-w'><i>✓</i><b>" + tx(wTrace) + "</b></span>", from(224, 224, 400, 132));
+    if (wCount) html += slot("op-num op-burst", 576, 224, 1.25, "<span class='op-w'><i>+1</i><b>" + tx(wCount) + "</b></span>", from(576, 224, 400, 132));
+    if (wBound) html += slot("op-num op-burst", 224, 274, 1.38, "<span class='op-w'><b>" + tx(wBound) + "</b></span>", from(224, 274, 400, 132));
+
+    var free = [[576, 274], [400, 220], [160, 130], [640, 130]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i];
+      if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.45 + i * .12, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 132));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.0, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 132], zoom: 2.35, tc: 2.0, bg: "rain" };
+  };
+
   /* ================================================================ the stage */
   function opening(hero) {
     /* a copy of lecture.css from before the openings (still in the browser's cache) cannot draw one: leave the page as it was */
@@ -5300,7 +5720,7 @@
   /* ------------------------------------------------------------------ find
      Searches the text of this lecture and steps through the matches. A term that is not here is looked up
      in the other lectures, whose content files are fetched once and read without being rendered. */
-  var LECTURE_CODES = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3", "5.1"];
+  var LECTURE_CODES = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3", "5.1", "5.2"];
   /* "Start the lecture", "Continue", "Next section" and the contents can point at a section that is hidden while
      "Show lecture instructions" is off; they then go to the nearest section that is shown, after it if possible. */
   function shownFrom(n, onward) {

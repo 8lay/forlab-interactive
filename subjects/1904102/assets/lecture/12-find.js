@@ -1,7 +1,7 @@
   /* ------------------------------------------------------------------ find
      Searches the text of this lecture and steps through the matches. A term that is not here is looked up
      in the other lectures, whose content files are fetched once and read without being rendered. */
-  var LECTURE_CODES = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3", "5.1"];
+  var LECTURE_CODES = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3", "5.1", "5.2"];
   /* "Start the lecture", "Continue", "Next section" and the contents can point at a section that is hidden while
      "Show lecture instructions" is off; they then go to the nearest section that is shown, after it if possible. */
   function shownFrom(n, onward) {

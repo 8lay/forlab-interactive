@@ -235,6 +235,24 @@
           "3A7 + 1C9"
         ]
       }
+    },
+    {
+      "code": "5.2",
+      "week": 5,
+      "short": "Worked examples: flowcharts and pseudocode",
+      "title": "Worked examples: flowcharts and pseudocode",
+      "blurb": "Seven worked problems across sequence, selection and iteration, matched symbol-for-symbol to pseudocode, traced with test data, enriched with boundary checks, and explained in clear English.",
+      "requiredSections": 8,
+      "summarySection": 9,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "TRACE",
+        "screen": [
+          "WHILE I<n",
+          "S = S + I",
+          "W = W + 1"
+        ]
+      }
     }
   ]
 }
