@@ -10,19 +10,139 @@
     return d;
   };
 
+  function cardPlain(s) {
+    return String(s || "")
+      .replace(/\[\[([\s\S]+?)::([\s\S]+?)\]\]/g, "$1")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function makeCard(c) {
+    var card = h("div", "card" + (c.tone ? " t-" + c.tone : ""));
+    var head = h("div", "card-head");
+    if (c.icon) add(head, h("div", "ico", ico(c.icon)));
+    add(head, h("h3", null, c.title));
+    add(card, head);
+    if (c.html) add(card, h("p", null, c.html));
+    if (c.list) add(card, bullets(c.list));
+    if (c.foot) add(card, h("p", null, c.foot));
+    return card;
+  }
+
   B.cards = function (b) {
-    var g = h("div", "cards c" + (b.cols || 3));
-    b.items.forEach(function (c) {
-      var card = h("div", "card" + (c.tone ? " t-" + c.tone : ""));
-      var head = h("div", "card-head");
-      if (c.icon) add(head, h("div", "ico", ico(c.icon)));
-      add(head, h("h3", null, c.title));
-      add(card, head);
-      if (c.html) add(card, h("p", null, c.html));
-      if (c.list) add(card, bullets(c.list));
-      if (c.foot) add(card, h("p", null, c.foot));
-      add(g, card);
-    });
+    var cols = b.cols || 3;
+    var items = b.items || [];
+    var hasList = items.some(function (c) { return c.list && c.list.length; });
+    var maxLen = items.reduce(function (m, c) {
+      var len = cardPlain(c.html).length +
+        (c.list ? c.list.reduce(function (s, li) { return s + cardPlain(li).length; }, 0) : 0) +
+        cardPlain(c.foot).length;
+      return Math.max(m, len);
+    }, 0);
+
+    /* Dense 3+ column groups render as a full-width Tabbed Spotlight Deck with a
+       "Show all" stacked view toggle so cards never collapse into narrow columns.
+       All card <p>/<li> nodes stay in the DOM in original order for trace parity. */
+    if (cols >= 3 && items.length >= 2 && items.length <= 5 && (hasList || maxLen >= 115)) {
+      var deck = h("div", "cards-deck rv");
+      var bar = h("div", "cards-deck-bar");
+      var tabs = h("div", "cards-tabs");
+      tabs.setAttribute("role", "tablist");
+      var allBtn = button("cards-all-btn", "Show all");
+      allBtn.setAttribute("aria-pressed", "false");
+      add(bar, tabs, allBtn);
+
+      var stage = h("div", "cards-deck-stage");
+      var cards = [];
+      var tabBtns = [];
+
+      items.forEach(function (c, i) {
+        var tab = button("cards-tab" + (c.tone ? " t-" + c.tone : ""));
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-selected", i === 0 ? "true" : "false");
+        tab.tabIndex = i === 0 ? 0 : -1;
+        add(tab, h("span", "cards-tab-dot"), h("span", "cards-tab-lbl", esc(cardPlain(c.title))));
+        tab.addEventListener("click", function () { activate(i); });
+        tab.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+            e.preventDefault();
+            var next = (i + 1) % items.length;
+            activate(next);
+            tabBtns[next].focus();
+          } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+            e.preventDefault();
+            var prev = (i - 1 + items.length) % items.length;
+            activate(prev);
+            tabBtns[prev].focus();
+          }
+        });
+        add(tabs, tab);
+        tabBtns.push(tab);
+
+        var card = makeCard(c);
+        card.dataset.idx = String(i);
+        card.setAttribute("role", "tabpanel");
+        if (i === 0) card.classList.add("is-active");
+        add(stage, card);
+        cards.push(card);
+      });
+
+      var foot = h("div", "cards-deck-foot");
+      var count = h("span", "cards-deck-count");
+      var nav = h("div", "cards-deck-nav");
+      var prevBtn = button("cards-step-btn", "← Prev");
+      var nextBtn = button("cards-step-btn", "Next →");
+      add(nav, prevBtn, nextBtn);
+      add(foot, count, nav);
+
+      var cur = 0;
+      function syncNav() {
+        count.textContent = (cur + 1) + " of " + items.length;
+        prevBtn.disabled = cur === 0;
+        nextBtn.disabled = cur === items.length - 1;
+      }
+      function activate(i) {
+        cur = i;
+        if (deck.classList.contains("is-all")) {
+          deck.classList.remove("is-all");
+          allBtn.setAttribute("aria-pressed", "false");
+          allBtn.textContent = "Show all";
+        }
+        tabBtns.forEach(function (t, j) {
+          var on = j === i;
+          t.classList.toggle("on", on);
+          t.setAttribute("aria-selected", on ? "true" : "false");
+          t.tabIndex = on ? 0 : -1;
+        });
+        cards.forEach(function (card, j) {
+          card.classList.toggle("is-active", j === i);
+        });
+        syncNav();
+      }
+      tabBtns[0].classList.add("on");
+      syncNav();
+
+      prevBtn.addEventListener("click", function () { if (cur > 0) activate(cur - 1); });
+      nextBtn.addEventListener("click", function () { if (cur < items.length - 1) activate(cur + 1); });
+      allBtn.addEventListener("click", function () {
+        var on = deck.classList.toggle("is-all");
+        allBtn.setAttribute("aria-pressed", on ? "true" : "false");
+        allBtn.textContent = on ? "One at a time" : "Show all";
+        tabBtns.forEach(function (t, j) {
+          t.classList.toggle("on", !on && j === cur);
+          t.setAttribute("aria-selected", !on && j === cur ? "true" : "false");
+        });
+      });
+
+      deck._activate = activate;
+      add(deck, bar, stage, foot);
+      return deck;
+    }
+
+    var effCols = cols >= 4 ? 2 : cols;
+    var g = h("div", "cards c" + effCols + (effCols === 2 && (maxLen >= 210 || hasList) ? " is-dense" : ""));
+    items.forEach(function (c) { add(g, makeCard(c)); });
     stagger(g.children, 70);
     return g;
   };
