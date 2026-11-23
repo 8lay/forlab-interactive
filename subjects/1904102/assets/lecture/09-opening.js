@@ -654,7 +654,7 @@
         if (first) {
           hero.classList.remove("op-wait");
           hero.classList.add("op-in");
-          later(function () { hero.classList.remove("op-in"); }, 4800);
+          later(function () { hero.classList.remove("op-in"); }, 1800);
         }
         later(function () { box.classList.add("done"); ended = true; }, (sc.tc + 1.4) * 1000);
       } catch (err) { bare(); }
@@ -666,27 +666,31 @@
       hero.classList.add("op-wait");
       /* it starts once the fonts are in, the site's loading screen (theme.js) is fading away, and the stage is on
          screen (not while the reader is further down the page) */
-      var fontsIn = !(document.fonts && document.fonts.ready) ? Promise.resolve() : Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 900); })]);
+      var fontsIn = !(document.fonts && document.fonts.ready) ? Promise.resolve() : Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 250); })]);
       var loaderGone = new Promise(function (r) {
         var t0 = Date.now();
         (function check() {
           var l = document.getElementById("forlab-loader");
-          if (!l || !l.parentNode || Date.now() - t0 > 7000) r();
-          else if (l.classList.contains("fl-out")) setTimeout(r, 260);
-          else setTimeout(check, 50);
+          if (!l || !l.parentNode || Date.now() - t0 > 3000) r();
+          else if (l.classList.contains("fl-out")) setTimeout(r, 80);
+          else setTimeout(check, 40);
         })();
       });
       Promise.all([fontsIn, loaderGone]).then(function () {
-        /* a safety net: if it has not started soon after but is on screen, start it then */
-        setTimeout(function () { if (!started && inView()) start(); }, 1500);
-        if (!("IntersectionObserver" in window)) { start(); return; }
-        var seen = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { seen.disconnect(); start(); } }); }, { threshold: .15 });
-        seen.observe(stage);
-        /* while it is scrolled away, its motion rests */
-        new IntersectionObserver(function (es) { stage.classList.toggle("away", !es[es.length - 1].isIntersecting); }).observe(stage);
+        if (inView() || !("IntersectionObserver" in window)) { start(); }
+        else {
+          /* reader already scrolled past the opening stage: show the hero immediately */
+          if (stage.getBoundingClientRect().bottom <= 0) { bare(); }
+          var seen = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { seen.disconnect(); start(); } }); }, { threshold: .1 });
+          seen.observe(stage);
+        }
+        if ("IntersectionObserver" in window) {
+          /* while it is scrolled away, its motion rests */
+          new IntersectionObserver(function (es) { stage.classList.toggle("away", !es[es.length - 1].isIntersecting); }).observe(stage);
+        }
       }).catch(function () { start(); });
       /* and if all of that never happens, never leave the title hidden */
-      setTimeout(function () { if (!started) bare(); }, 9000);
+      setTimeout(function () { if (!started) bare(); }, 2500);
     } catch (err) { bare(); return; }
 
     /* once it has played, the scene follows the pointer a little: the wall moves less than what stands in front of it */

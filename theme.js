@@ -418,7 +418,7 @@
     el.setAttribute("aria-label", "Loading");
     el.innerHTML =
       "<style>" +
-      "#forlab-loader{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;align-content:center;gap:26px;background:" + BG + ";transition:opacity .45s ease,visibility .45s}" +
+      "#forlab-loader{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;align-content:center;gap:26px;background:" + BG + ";transition:opacity .24s ease,visibility .24s}" +
       "#forlab-loader.fl-out{opacity:0;visibility:hidden;pointer-events:none}" +
       "#forlab-loader svg{position:absolute;width:0;height:0}" +
       ".fl-stage{position:relative;width:150px;height:150px;filter:url(#fl-goo)}" +
@@ -444,8 +444,8 @@
       gone = true;
       setTimeout(function () {
         el.classList.add("fl-out");
-        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 500);
-      }, Math.max(0, (still ? 150 : 650) - (Date.now() - started)));
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
+      }, Math.max(0, (still ? 100 : 250) - (Date.now() - started)));
     }
     if (document.readyState === "complete") hide(); else window.addEventListener("load", hide);
     setTimeout(hide, 6000); /* never leave it up if something on the page is slow */
