@@ -10,7 +10,7 @@
     var root = h("div", "vlab conceptsim rv");
     var scenarios = Array.isArray(b.scenarios) && b.scenarios.length ? b.scenarios : [{ label: b.title || "Trace", steps: b.steps || [] }];
     var nodes = Array.isArray(b.nodes) ? b.nodes : [];
-    var scIdx = 0, stepIdx = 0, playing = false, timer = null;
+    var scIdx = 0, stepIdx = 0, curAt = null, playing = false, timer = null, animId = null;
 
     var head = h("div", "vl-head");
     var titleBox = h("div", "vl-titles");
@@ -19,11 +19,12 @@
     add(head, titleBox);
 
     var ctrl = h("div", "vl-ctrl");
+    var prevBtn = button("vl-btn", "← Prev");
     var playBtn = button("vl-btn primary", "▶ Play");
-    var stepBtn = button("vl-btn", "Step →");
+    var stepBtn = button("vl-btn", "Next →");
     var resetBtn = button("vl-btn", "↺");
     resetBtn.setAttribute("aria-label", "Reset animation");
-    add(ctrl, playBtn, stepBtn, resetBtn);
+    add(ctrl, prevBtn, playBtn, stepBtn, resetBtn);
     add(head, ctrl);
     add(root, head);
 
@@ -36,8 +37,9 @@
           stopPlay();
           scIdx = i;
           stepIdx = 0;
+          curAt = null;
           each(tabs.children, function (x, xi) { x.classList.toggle("on", xi === i); });
-          render(true);
+          render(false);
         });
         add(tabs, tb);
       });
@@ -51,6 +53,7 @@
       return nCount === 1 ? W / 2 : padX + (i * (W - padX * 2)) / (nCount - 1);
     });
     var cy = 82;
+    var pktX = xs[0] || padX;
 
     var svgNS = "http://www.w3.org/2000/svg";
     var svgEl = document.createElementNS(svgNS, "svg");
@@ -158,6 +161,35 @@
     var dots = h("div", "vl-dots");
     add(root, dots);
 
+    function setPacketX(x) {
+      pktX = x;
+      packet.setAttribute("transform", "translate(" + x.toFixed(1) + "," + cy + ")");
+    }
+
+    function animatePacketTo(targetX, shouldAnimate) {
+      if (animId) { cancelAnimationFrame(animId); animId = null; }
+      if (!shouldAnimate || reduce || Math.abs(targetX - pktX) < 0.5) {
+        setPacketX(targetX);
+        return;
+      }
+      var startX = pktX;
+      var delta = targetX - startX;
+      var dur = 480;
+      var t0 = performance.now();
+      function tick(now) {
+        var p = Math.min(1, (now - t0) / dur);
+        var ease = 1 - Math.pow(1 - p, 3);
+        setPacketX(startX + delta * ease);
+        if (p < 1) {
+          animId = requestAnimationFrame(tick);
+        } else {
+          animId = null;
+          setPacketX(targetX);
+        }
+      }
+      animId = requestAnimationFrame(tick);
+    }
+
     function stopPlay() {
       playing = false;
       if (timer) { clearTimeout(timer); timer = null; }
@@ -169,9 +201,10 @@
       var steps = sc.steps || [];
       if (!steps.length) return;
       if (stepIdx >= steps.length) stepIdx = 0;
+      if (stepIdx < 0) stepIdx = 0;
       var st = steps[stepIdx];
       var at = Math.max(0, Math.min(nCount - 1, Number(st.at) || 0));
-      var from = typeof st.from === "number" ? Math.max(0, Math.min(nCount - 1, st.from)) : at;
+      var from = (curAt !== null) ? curAt : at;
       var tone = st.tone || "ok";
 
       var isErr = tone === "bad";
@@ -181,25 +214,21 @@
         g.classList.toggle("err", i === at && isErr);
       });
       wires.forEach(function (line, i) {
-        var lo = Math.min(from, at), hi = Math.max(from, at);
-        var activeWire = (from !== at && i >= lo && i < hi) || (i < at && !isErr);
+        var activeWire = i < at && !(isErr && i === at - 1);
         line.classList.toggle("lit", activeWire);
         line.classList.toggle("err", isErr && i === Math.max(0, at - 1));
       });
 
       packet.classList.toggle("err", isErr);
-      var xTo = xs[at];
-      if (animate && from !== at) {
-        packet.style.transition = "none";
-        packet.setAttribute("transform", "translate(" + xs[from].toFixed(1) + "," + cy + ")");
-        void packet.getBoundingClientRect();
-        packet.style.transition = "transform 520ms cubic-bezier(.22,1,.36,1)";
-        packet.setAttribute("transform", "translate(" + xTo.toFixed(1) + "," + cy + ")");
+      if (!animate || curAt === null) {
+        if (animId) { cancelAnimationFrame(animId); animId = null; }
+        setPacketX(xs[at]);
       } else {
-        packet.style.transition = "transform 360ms cubic-bezier(.22,1,.36,1)";
-        packet.setAttribute("transform", "translate(" + xTo.toFixed(1) + "," + cy + ")");
+        animatePacketTo(xs[at], from !== at);
       }
+      curAt = at;
 
+      prevBtn.disabled = stepIdx === 0;
       badge.textContent = "Step " + (stepIdx + 1) + " of " + steps.length;
       stateTag.textContent = st.badge || "";
       stateTag.className = "vl-state " + (isErr ? "err" : tone);
@@ -218,7 +247,8 @@
       var steps = scenarios[scIdx].steps || [];
       if (!steps.length) return;
       stepIdx = (stepIdx + 1) % steps.length;
-      render(true);
+      if (stepIdx === 0) curAt = null;
+      render(stepIdx !== 0);
       if (playing) {
         if (stepIdx === steps.length - 1) {
           timer = setTimeout(function () { stopPlay(); }, 1800);
@@ -228,10 +258,17 @@
       }
     }
 
+    prevBtn.addEventListener("click", function () {
+      stopPlay();
+      if (stepIdx > 0) {
+        stepIdx--;
+        render(true);
+      }
+    });
     playBtn.addEventListener("click", function () {
       if (playing) { stopPlay(); return; }
       var steps = scenarios[scIdx].steps || [];
-      if (stepIdx >= steps.length - 1) { stepIdx = 0; render(false); }
+      if (stepIdx >= steps.length - 1) { stepIdx = 0; curAt = null; render(false); }
       playing = true;
       playBtn.textContent = "❚❚ Pause";
       timer = setTimeout(advance, 1250);
@@ -239,12 +276,15 @@
     stepBtn.addEventListener("click", function () {
       stopPlay();
       var steps = scenarios[scIdx].steps || [];
-      stepIdx = (stepIdx + 1) % Math.max(1, steps.length);
-      render(true);
+      var nextIdx = (stepIdx + 1) % Math.max(1, steps.length);
+      stepIdx = nextIdx;
+      if (nextIdx === 0) { curAt = null; render(false); }
+      else render(true);
     });
     resetBtn.addEventListener("click", function () {
       stopPlay();
       stepIdx = 0;
+      curAt = null;
       render(false);
     });
 
