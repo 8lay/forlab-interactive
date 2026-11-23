@@ -14,6 +14,16 @@
     try { window.top.location.replace(window.self.location.href); } catch (e) { /* the frame blocks it */ }
   }
 
+  /* Ensure the ForLab tab logo is present on every page */
+  if (document.head && !document.head.querySelector('link[rel~="icon"]')) {
+    var icoSvg = document.createElement("link");
+    icoSvg.rel = "icon"; icoSvg.type = "image/svg+xml"; icoSvg.href = "/favicon.svg";
+    var icoPng = document.createElement("link");
+    icoPng.rel = "icon"; icoPng.type = "image/png"; icoPng.href = "/favicon.png";
+    document.head.appendChild(icoSvg);
+    document.head.appendChild(icoPng);
+  }
+
   /* ---------------------------------------------------------------- colour helpers */
   function rgb(hex) {
     hex = hex.replace("#", "");
