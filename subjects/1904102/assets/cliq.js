@@ -80,12 +80,50 @@
     document.head.appendChild(st);
   }
 
+  function autoFavSubject(sid) {
+    if (!sid) return;
+    var ACC = window.ForlabAccount;
+    var uname = (ACC && ACC.user && ACC.user()) ? String(ACC.user()).toLowerCase() : "";
+    var autoKey = "forlab:paid_autofav:" + (uname || "guest");
+    var autoDone = [];
+    try { autoDone = JSON.parse(localStorage.getItem(autoKey) || "[]") || []; } catch (_) { autoDone = []; }
+    if (autoDone.indexOf(sid) !== -1) return;
+    autoDone.push(sid);
+    try { localStorage.setItem(autoKey, JSON.stringify(autoDone)); } catch (_) {}
+    var cur = [];
+    if (ACC && ACC.getPref) {
+      var p = ACC.getPref("favSubjects", null);
+      if (Array.isArray(p)) cur = p.slice();
+    }
+    if (!cur.length) {
+      try {
+        var raw = localStorage.getItem("forlab:fav_subjects");
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) cur = parsed.slice();
+        }
+      } catch (_) {}
+    }
+    if (cur.indexOf(sid) === -1) {
+      cur.push(sid);
+      try { localStorage.setItem("forlab:fav_subjects", JSON.stringify(cur)); } catch (_) {}
+      if (ACC && ACC.setPref) ACC.setPref("favSubjects", cur);
+    }
+  }
+
   function fetchStatus() {
     var ACC = window.ForlabAccount;
     if (!ACC || !ACC.call || !ACC.user || !ACC.user()) return Promise.resolve(null);
     return ACC.call("GET", "/api/payments/status").then(function (r) {
       if (!r.ok) return null;
-      return r.json;
+      var st = r.json;
+      if (st) {
+        (st.entitlements || []).forEach(function (e) { if (e && e.subjectId) autoFavSubject(e.subjectId); });
+        (st.orders || []).forEach(function (o) {
+          if (o && o.subjectId && (o.status === "APPROVED" || o.status === "SUBMITTED")) autoFavSubject(o.subjectId);
+        });
+      }
+      return st;
     }).catch(function () { return null; });
   }
 
@@ -403,6 +441,7 @@
     }
 
     function drawSubmitted(order) {
+      autoFavSubject((order && order.subjectId) || subjectId);
       root.innerHTML =
         "<div class='cq-alert'>" +
         "<span class='cq-pill warn' style='margin-bottom:8px'>Pending Admin Verification</span>" +
