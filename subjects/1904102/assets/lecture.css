@@ -759,18 +759,34 @@ mark.find-hit.find-now.fh-z { box-shadow:2px 0 0 var(--accent), 0 -2px 0 var(--a
 .un { background:color-mix(in srgb, var(--accent) 18%, transparent); border-bottom:2px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius:2px; cursor:pointer; }
 .un.has-note { border-bottom-color:var(--accent); }
 .un:hover, .un:focus-visible { background:color-mix(in srgb, var(--accent) 30%, transparent); outline:none; }
-.ntool { position:absolute; z-index:45; max-width:min(320px, calc(100vw - 16px)); padding:6px; border:1px solid var(--line-strong); border-radius:10px; background:var(--surface); color:var(--ink); box-shadow:0 10px 30px rgba(27,36,48,.2); font-size:.88rem; }
+.ntool { position:absolute; z-index:45; max-width:min(460px, calc(100vw - 16px)); padding:6px; border:1px solid var(--line-strong); border-radius:10px; background:var(--surface); color:var(--ink); box-shadow:0 10px 30px rgba(27,36,48,.2); font-size:.88rem; }
 .ntool[hidden] { display:none !important; }
-.ntool[data-kind=bar] { display:flex; gap:2px; }
+.ntool[data-kind=bar] { display:flex; flex-wrap:wrap; gap:3px; }
 .ntool button { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:0; border-radius:7px; background:none; color:var(--ink); font:inherit; font-weight:600; cursor:pointer; white-space:nowrap; }
 .ntool button:hover { background:var(--sunk); }
 .ntool button svg.i { width:15px; height:15px; color:var(--accent-ink); }
+.ntool button.ntool-sn { background:color-mix(in srgb, var(--hl) 65%, transparent); color:var(--ink); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--sun) 42%, transparent); }
+.ntool button.ntool-sn svg.i { color:var(--sun); }
+.ntool button.ntool-sn:hover { background:var(--hl); }
+@media (max-width:480px) { .ntool[data-kind=bar] { gap:1px; padding:4px; } .ntool[data-kind=bar] button { gap:4px; padding:6px 7px; font-size:.84rem; } .ntool[data-kind=bar] button svg.i { width:13px; height:13px; } }
 .ntool button.pri { background:var(--accent); color:var(--on-accent); }
+.ntool button.pri.pri-sn { background:var(--sun); color:#fff; }
+.ntool button:disabled { opacity:.6; cursor:default; }
+.ntool-sn-head { display:flex; align-items:center; gap:6px; padding:4px 6px 2px; font:700 .72rem/1.3 var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--sun); }
+.ntool-sn-head svg.i { width:14px; height:14px; color:var(--sun); }
+.ntool-sn-quote { margin:4px 6px 2px; padding:5px 8px; border-radius:7px; background:color-mix(in srgb, var(--hl) 55%, var(--paper)); border-left:3px solid var(--sun); font-size:.82rem; color:var(--ink); line-height:1.4; }
 .ntool p { margin:4px 8px 8px; line-height:1.5; overflow-wrap:anywhere; } .ntool p.muted { color:var(--muted); }
 .ntool label { display:grid; gap:6px; padding:6px 6px 0; font-weight:650; font-size:.8rem; color:var(--muted); }
-.ntool textarea { width:min(280px, calc(100vw - 44px)); padding:8px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--paper); color:var(--ink); font:inherit; font-size:.92rem; resize:vertical; }
+.ntool textarea { width:min(300px, calc(100vw - 44px)); padding:8px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--paper); color:var(--ink); font:inherit; font-size:.92rem; resize:vertical; }
 .ntool textarea:focus { outline:none; border-color:var(--accent); }
+.ntool[data-kind=sn-edit] textarea:focus { border-color:var(--sun); }
 .ntool-row { display:flex; gap:4px; padding:6px 2px 0; }
+.pop-admin { display:flex; gap:6px; margin-top:9px; padding-top:8px; border-top:1px solid var(--note-line); }
+.pop-admin button { display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border:1px solid var(--note-line); border-radius:7px; background:var(--surface); color:var(--ink); font:600 .78rem/1.2 var(--sans); cursor:pointer; }
+.pop-admin button svg.i { width:13px; height:13px; color:var(--sun); }
+.pop-admin button:hover { border-color:var(--sun); background:var(--hl); }
+.pop-admin button.danger:hover { border-color:var(--bad); background:var(--bad-soft); color:var(--bad); }
+.pop-admin button.danger:hover svg.i { color:var(--bad); }
 .my-notes { margin-top:22px; padding-top:18px; border-top:1px solid var(--line); }
 .my-notes[hidden] { display:none; }
 .my-notes ul { list-style:none; margin:0; padding:0; display:grid; gap:4px; max-height:240px; overflow:auto; }
