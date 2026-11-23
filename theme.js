@@ -992,6 +992,16 @@
         if (ui) ui.account();
       });
     },
+    changeUsername: function (next) {
+      return request("POST", "/api/account/username", { username: next }).then(function (r) {
+        if (!r.ok) throw new Error((r.json && r.json.error) || "Could not change the username.");
+        session.username = r.json.username;
+        lsSet(OWNER, session.username.toLowerCase());
+        saveSession();
+        setNote("Username changed to " + session.username + ".");
+        fire("forlab:account");
+      });
+    },
     changePassword: function (current, next) {
       return request("POST", "/api/account/password", { currentPassword: current, newPassword: next }).then(function (r) {
         if (!r.ok) throw new Error(r.json.error || "Could not change the password.");
@@ -1035,7 +1045,9 @@
   if (session) {
     request("GET", "/api/account").then(function (r) {
       if (r.ok) {
+        var renamed = r.json.username && session.username !== r.json.username;
         session.username = r.json.username; note = "All changes saved";
+        if (renamed) { lsSet(OWNER, session.username.toLowerCase()); saveSession(); fire("forlab:account"); if (ui) ui.account(); }
         if (r.json.role && session.role !== r.json.role) { session.role = r.json.role; saveSession(); fire("forlab:account"); if (ui) ui.account(); }
         if ((r.json.mark && session.mark !== r.json.mark) || (r.json.ref && session.ref !== r.json.ref)) { session.mark = r.json.mark || session.mark; session.ref = r.json.ref || session.ref; saveSession(); fire("forlab:mark"); }
         adopt(r.json.data, r.json.progressResetAt);
@@ -1336,7 +1348,7 @@
       ".fl-role-admin{color:var(--t-accent,#2457d6);background:color-mix(in srgb,var(--t-accent,#2457d6) 8%,transparent);border-color:color-mix(in srgb,var(--t-accent,#2457d6) 30%,transparent)}" +
       ".fl-role-qa{color:color-mix(in srgb,#b8730f 82%,var(--t-text,#1b2230));background:color-mix(in srgb,#d89a2b 9%,transparent);border-color:color-mix(in srgb,#d89a2b 38%,transparent)}" +
       ".fl-role-student{color:var(--t-muted,#667085);background:transparent;border-color:var(--t-line,rgba(18,32,51,.16))}" +
-      ".act-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}" +
+      ".act-pills{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}" +
       ".act-pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 8px;border:1px solid var(--t-line,rgba(18,32,51,.14));border-radius:9px;background:var(--t-surface,#fff);color:inherit;font-weight:600;font-size:11.5px;font-family:inherit;cursor:pointer;transition:border-color .15s}" +
       ".act-pill:hover{border-color:var(--t-muted,#64748b)}" +
       ".act-pill.danger:hover{border-color:var(--t-bad,#b93a48);color:var(--t-bad,#b93a48)}" +
@@ -1408,7 +1420,7 @@
     function drawAccount() {
       var user = account.user(), html = "";
       sh.querySelector(".fab .on").hidden = !user;
-      if (!user && (view === "password" || view === "delete" || view === "notices")) view = "home";
+      if (!user && (view === "username" || view === "password" || view === "delete" || view === "notices")) view = "home";
       if (user && (view === "login" || view === "register")) view = "home";
       var field = function (name, labelText, type, auto) { return "<label>" + labelText + "<input name='" + name + "' type='" + type + "' autocomplete='" + auto + "' required" + (type === "password" ? " minlength='8' maxlength='128'" : " minlength='3' maxlength='24' autocapitalize='none' spellcheck='false'") + "></label>"; };
       var actions = function (go) { return "<div class='row'><button class='btn pri' type='submit'" + (working ? " disabled" : "") + ">" + (working ? "Please wait…" : go) + "</button><button class='btn' type='button' data-view='home'>Cancel</button></div>"; };
@@ -1419,6 +1431,7 @@
         "<div class='xp-sub'><span>" + xpInfo.xp + " XP</span><span>" + xpInfo.current + " / " + xpInfo.need + " to Lv." + (xpInfo.level + 1) + "</span></div></div>";
       if (view === "login") html = "<form data-form='login'>" + field("username", "Username", "text", "username") + field("password", "Password", "password", "current-password") + actions("Sign in") + "</form>";
       else if (view === "register") html = "<form data-form='register'>" + field("username", "Choose a username", "text", "username") + field("password", "Choose a password (8 or more characters)", "password", "new-password") + field("confirm", "Repeat the password", "password", "new-password") + actions("Create account") + "</form><p class='note'>There is no email on the account, so a forgotten password cannot be recovered.</p>";
+      else if (view === "username") html = "<form data-form='username'>" + field("username", "New username (3–24 characters)", "text", "username") + actions("Save username") + "</form><p class='note'>Your progress, XP, and course access stay with your account.</p>";
       else if (view === "password") html = "<form data-form='password'>" + field("current", "Current password", "password", "current-password") + field("password", "New password", "password", "new-password") + actions("Change password") + "</form>";
       else if (view === "delete") html = "<form data-form='delete'><p>This permanently deletes the account <b>" + text(user) + "</b> and its saved progress.</p>" + field("password", "Password", "password", "current-password") + actions("Delete account") + "</form>";
       else if (view === "notices" && user) html = drawNotices();
@@ -1437,6 +1450,7 @@
           xpHtml +
           "<div class='act-pills'>" +
             "<button class='act-pill' type='button' data-view='notices'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z'/><path d='M10 19a2 2 0 0 0 4 0'/></svg><span>Notices</span>" + (noticeUnread ? "<span class='nb'>" + noticeUnread + "</span>" : "") + "</button>" +
+            "<button class='act-pill' type='button' data-view='username'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 20h9'/><path d='M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z'/></svg><span>Username</span></button>" +
             "<button class='act-pill' type='button' data-view='password'>Password</button>" +
             "<button class='act-pill danger' type='button' data-view='delete'>Delete</button>" +
           "</div>";
@@ -1454,21 +1468,28 @@
         loadNotices().then(function () { if (view === "notices") drawAccount(); }).catch(function (e) { if (view === "notices") { error = e.message; drawAccount(); } });
       }
       drawAccount();
-      var first = acct.querySelector("input"); if (first) first.focus();
+      var first = acct.querySelector("input");
+      if (first) {
+        if (v === "username" && account.user()) { first.value = account.user(); first.select(); }
+        first.focus();
+      }
       else if (v === "notices") { var back = acct.querySelector("[data-view=home]"); if (back) back.focus(); }
     }
-    /* the inbox: the strike count, then every notice, newest first; new ones are marked */
+    /* the inbox: the strike count, then up to 5 recent notices from the last 30 days, newest first */
     function drawNotices() {
       var head = "<div class='nhead'><button class='link' type='button' data-view='home'>‹ Back</button><b>Notices</b></div>";
       if (!noticeList) return head + "<p class='note'>Loading…</p>";
       var lim = +noticeList.limit || 3, n = +noticeList.strikes || 0;
       var count = "<div class='ncount'><span>Strikes: <b>" + n + " of " + lim + "</b></span><span class='ndots' aria-hidden='true'>" + Array.apply(null, Array(lim)).map(function (x, i) { return "<i" + (i < n ? " class='on'" : "") + "></i>"; }).join("") + "</span></div>";
-      var items = (noticeList.notices || []).map(function (x) {
+      var cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      var recent = (noticeList.notices || []).filter(function (x) { return !x.at || +x.at >= cutoff; }).slice(0, 5);
+      var items = recent.map(function (x) {
         var when = new Date(+x.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
         var bad = x.kind === "strike" || x.kind === "blocked" || x.kind === "payment_rejected" || x.kind === "access_revoked";
         return "<li class='ni" + (x.read ? "" : " new") + (bad ? " bad" : "") + "'><b>" + text(x.title || "Notice") + "</b><p>" + text(x.text || "") + "</p><time>" + text(when) + "</time></li>";
       }).join("");
-      return head + count + (items ? "<ul class='nl'>" + items + "</ul>" : "<p class='note'>No notices yet.</p>");
+      var foot = "<p class='note'>Shows up to 5 recent notices from the last 30 days.</p>";
+      return head + count + (items ? "<ul class='nl'>" + items + "</ul>" + foot : "<p class='note'>No recent notices.</p>");
     }
 
     /* "Create account" or "Sign in": anyone who has signed in on this browser, or a network the API knows, gets "Sign in" */
@@ -1567,6 +1588,7 @@
       var val = function (n) { return f.elements[n] ? f.elements[n].value : ""; };
       if (kind === "register" && val("password") !== val("confirm")) { error = "The two passwords are not the same."; drawAccount(); return; }
       if (kind === "login" || kind === "register") run(account.start(kind, val("username").trim(), val("password")));
+      else if (kind === "username") run(account.changeUsername(val("username").trim()));
       else if (kind === "password") run(account.changePassword(val("current"), val("password")));
       else if (kind === "delete") run(account.remove(val("password")));
     });
