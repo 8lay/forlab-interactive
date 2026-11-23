@@ -217,6 +217,24 @@
           "UNTIL 5"
         ]
       }
+    },
+    {
+      "code": "5.1",
+      "week": 5,
+      "short": "Number conversions, addition and subtraction",
+      "title": "Worked examples: number conversions, addition and subtraction",
+      "blurb": "Worked step-by-step conversions across binary, octal, decimal and hexadecimal, plus addition and subtraction with carries, borrows and decimal checks.",
+      "requiredSections": 9,
+      "summarySection": 10,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "CALCULATE",
+        "screen": [
+          "1011+0111",
+          "724 - 356",
+          "3A7 + 1C9"
+        ]
+      }
     }
   ]
 }

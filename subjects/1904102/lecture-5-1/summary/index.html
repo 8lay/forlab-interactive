@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-loader="off" data-week="1">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Visual summary of Lecture 5.1 (Number conversions, addition and subtraction) — English for Computing on ForLab.">
+  <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/lecture-5-1/summary/">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ForLab">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <script src="/theme.js"></script>
+  <title>Lecture 5.1 summary — ForLab</title>
+  <link rel="stylesheet" href="../../assets/summary.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://forlab.me" aria-label="Forlab home"><span class="logo">For<i>Lab</i>.</span></a>
+    <span class="brand" aria-hidden="false"><i class="sep" aria-hidden="true"></i><span class="what">Lecture 5.1 <small>summary</small></span><i class="rd" aria-hidden="true"></i></span>
+    <a class="back" href="../"><span class="long">Back to the lecture</span><span class="short">Lecture</span></a>
+  </header>
+
+  <section class="hero" id="hero" aria-label="Lecture 5.1 summary: Number conversions, addition and subtraction">
+    <!-- letters drifting on the wall -->
+    <div class="decor glyphs serif" data-depth="4" aria-hidden="true">
+      <span style="--x:7%;--y:34%;--s:64px;--d:0s">A</span><span style="--x:20%;--y:56%;--s:40px;--d:-3s">e</span>
+      <span style="--x:33%;--y:40%;--s:34px;--d:-7s">?</span><span style="--x:70%;--y:44%;--s:46px;--d:-2s">&amp;</span>
+      <span style="--x:86%;--y:37%;--s:58px;--d:-5s">b</span><span style="--x:92%;--y:58%;--s:36px;--d:-9s">Z</span>
+      <span style="--x:12%;--y:70%;--s:30px;--d:-11s">r</span><span style="--x:62%;--y:64%;--s:34px;--d:-6s">“</span>
+    </div>
+    <div class="floor" aria-hidden="true"></div>
+
+    <h1 class="title" aria-label="Calculate, Lecture 5.1">
+      <span class="word" aria-hidden="true" style="--len:9"><span class="ch" style="--i:0">C</span><span class="ch" style="--i:1">A</span><span class="ch" style="--i:2">L</span><span class="ch flat" style="--i:3">C</span><span class="ch" style="--i:11">U</span><span class="ch" style="--i:12">L</span><span class="ch" style="--i:13">A</span><span class="ch" style="--i:14">T</span><span class="ch" style="--i:15">E</span></span>
+      <span class="sfx" aria-hidden="true"><i class="tdot"></i><span>5.1</span></span>
+    </h1>
+
+    <!-- a pile of books with a cup of tea on top -->
+    <div class="layer stool" data-depth="14" aria-hidden="true">
+      <svg viewBox="0 0 220 300">
+        <ellipse cx="110" cy="295" rx="100" ry="6" fill="rgba(40,25,5,.2)"/>
+        <rect x="14" y="246" width="192" height="44" rx="6" fill="#ef6a4c"/>
+        <rect x="14" y="246" width="192" height="7" rx="3.5" fill="#ff8b70"/>
+        <rect x="32" y="246" width="8" height="44" fill="#ffd977"/><rect x="180" y="246" width="8" height="44" fill="#ffd977"/>
+        <rect x="80" y="259" width="60" height="20" rx="3" fill="#ffe9b8"/>
+        <rect x="26" y="206" width="170" height="40" rx="6" fill="#fbf1dc"/>
+        <rect x="26" y="206" width="170" height="6" rx="3" fill="#fffaf0"/>
+        <rect x="42" y="206" width="6" height="40" fill="#1d6a50"/><rect x="174" y="206" width="6" height="40" fill="#1d6a50"/>
+        <text x="111" y="234" text-anchor="middle" fill="#1d6a50" style="font: 700 19px var(--serif); letter-spacing: .04em">A–Z</text>
+        <rect x="20" y="174" width="180" height="32" rx="5" fill="#2f7fa0"/>
+        <rect x="20" y="174" width="180" height="5" rx="2.5" fill="#53a3c4"/>
+        <rect x="38" y="174" width="5" height="32" fill="#ffd977"/><rect x="176" y="174" width="5" height="32" fill="#ffd977"/>
+        <rect x="38" y="150" width="150" height="24" rx="5" fill="#ffd977"/>
+        <rect x="38" y="150" width="150" height="5" rx="2.5" fill="#ffe9a8"/>
+        <rect x="56" y="150" width="5" height="24" fill="#ef6a4c"/><rect x="166" y="150" width="5" height="24" fill="#ef6a4c"/>
+        <!-- the cup -->
+        <path d="M172 118 h6 a13 13 0 0 1 0 26 h-6" fill="none" stroke="#fff4e0" stroke-width="7"/>
+        <rect x="128" y="106" width="46" height="44" rx="9" fill="#fff4e0"/>
+        <rect x="128" y="124" width="46" height="8" fill="#1d6a50"/>
+        <ellipse cx="151" cy="108" rx="19" ry="4" fill="#8a5a33"/>
+        <g class="steam" fill="none" stroke="#fff4e0" stroke-width="4" stroke-linecap="round">
+          <path style="--s:0" d="M142 96 q-7 -9 0 -18 t0 -18"/>
+          <path style="--s:1" d="M156 94 q-7 -9 0 -18 t0 -18"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- a typewriter on a side table, the lecture's lines on its paper; its red key is the dot the scene grows from -->
+    <div class="layer terminal" id="terminal" data-depth="7" data-led="100,246" aria-hidden="true">
+      <svg viewBox="0 0 200 420">
+        <defs>
+          <linearGradient id="tw-body" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffc94f"/><stop offset="1" stop-color="#e99a1c"/></linearGradient>
+          <linearGradient id="tw-wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d79a5c"/><stop offset="1" stop-color="#b47538"/></linearGradient>
+        </defs>
+        <ellipse cx="100" cy="414" rx="84" ry="6" fill="rgba(40,25,5,.22)"/>
+        <!-- the table: splayed legs, a shelf with two books, brass feet -->
+        <path d="M36 276 H50 L35 404 H24 Z" fill="#a86a30"/>
+        <path d="M150 276 H164 L176 404 H165 Z" fill="#a86a30"/>
+        <rect x="38" y="344" width="124" height="8" rx="3" fill="#a86a30"/>
+        <rect x="58" y="332" width="66" height="12" rx="2" fill="#ef6a4c"/>
+        <rect x="64" y="322" width="56" height="10" rx="2" fill="#fbf1dc"/>
+        <rect x="21" y="401" width="16" height="9" rx="2" fill="#e2a83c"/><rect x="163" y="401" width="16" height="9" rx="2" fill="#e2a83c"/>
+        <rect x="8" y="262" width="184" height="16" rx="6" fill="url(#tw-wood)"/>
+        <rect x="8" y="262" width="184" height="5" rx="2.5" fill="#ecc08a"/>
+        <!-- the paper -->
+        <rect x="38" y="22" width="124" height="150" rx="3" fill="#fffaf0"/>
+        <path d="M148 22 H162 V36 Z" fill="#eadcbd"/>
+        <text class="screen-text typed" x="52" y="64" fill="#2c2620"><tspan style="--k:0">1</tspan><tspan style="--k:1">0</tspan><tspan style="--k:2">1</tspan><tspan style="--k:3">1</tspan><tspan style="--k:4">+</tspan><tspan style="--k:5">0</tspan><tspan style="--k:6">1</tspan><tspan style="--k:7">1</tspan><tspan style="--k:8">1</tspan></text>
+        <text class="screen-text typed" x="52" y="94" fill="#2c2620"><tspan style="--k:9">7</tspan><tspan style="--k:10">2</tspan><tspan style="--k:11">4</tspan><tspan style="--k:12"> </tspan><tspan style="--k:13">-</tspan><tspan style="--k:14"> </tspan><tspan style="--k:15">3</tspan><tspan style="--k:16">5</tspan><tspan style="--k:17">6</tspan></text>
+        <text class="screen-text typed" x="52" y="124" fill="#2c2620"><tspan style="--k:18">3</tspan><tspan style="--k:19">A</tspan><tspan style="--k:20">7</tspan><tspan style="--k:21"> </tspan><tspan style="--k:22">+</tspan><tspan style="--k:23"> </tspan><tspan style="--k:24">1</tspan><tspan style="--k:25">C</tspan><tspan style="--k:26">9</tspan></text>
+        <!-- the roller, its knobs and the carriage lever -->
+        <rect x="22" y="158" width="156" height="18" rx="9" fill="#2a2b33"/>
+        <rect x="26" y="160" width="148" height="5" rx="2.5" fill="#4a4c57"/>
+        <circle cx="16" cy="167" r="10" fill="#33343d"/><circle cx="16" cy="167" r="4" fill="#5a5c68"/>
+        <circle cx="184" cy="167" r="10" fill="#33343d"/><circle cx="184" cy="167" r="4" fill="#5a5c68"/>
+        <path d="M180 156 L193 134" stroke="#d6dbe2" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="194" cy="132" r="5" fill="#d6dbe2"/>
+        <!-- the body and the keys -->
+        <path d="M40 174 H160 Q168 174 170 182 L176 206 H24 L30 182 Q32 174 40 174 Z" fill="#f0ae33"/>
+        <rect x="84" y="180" width="32" height="14" rx="4" fill="#2a2b33"/>
+        <rect x="89" y="184" width="22" height="6" rx="2" fill="#ef6a4c"/>
+        <path d="M24 206 H176 L188 262 H12 Z" fill="url(#tw-body)"/>
+        <path d="M24 206 H176 L177 210 H23 Z" fill="#ffd77a"/>
+        <circle cx="46" cy="218" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="58" cy="218" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="70" cy="218" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="82" cy="218" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="94" cy="218" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="106" cy="218" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="118" cy="218" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="130" cy="218" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="142" cy="218" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="154" cy="218" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="40" cy="232" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="52" cy="232" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="64" cy="232" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="76" cy="232" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="88" cy="232" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="100" cy="232" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="112" cy="232" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="124" cy="232" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="136" cy="232" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="148" cy="232" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="160" cy="232" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="52" cy="246" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="64" cy="246" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="76" cy="246" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="88" cy="246" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="112" cy="246" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="124" cy="246" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="136" cy="246" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/><circle cx="148" cy="246" r="4.6" fill="#2a2b33" stroke="#fff1d6" stroke-width="1.4"/>
+        <rect x="66" y="253" width="68" height="5" rx="2.5" fill="#2a2b33"/>
+        <circle id="led" cx="100" cy="246" r="6.5" fill="#ff6a4d"/>
+        <circle cx="98.4" cy="244.4" r="2" fill="#ffc6b8"/>
+      </svg>
+    </div>
+
+    <!-- a tall plant in a clay pot; its leaves sway -->
+    <div class="layer lamp" data-depth="20" aria-hidden="true">
+      <svg viewBox="0 0 160 520">
+        <ellipse cx="80" cy="512" rx="54" ry="6" fill="rgba(40,25,5,.2)"/>
+        <g class="sway a"><g transform="translate(80 424) rotate(-34)"><path d="M0 0 V-70" stroke="#3f8f4f" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M0 -70 C30 -103 31.5 -178 0 -220 C-31.5 -178 -30 -103 0 -70 Z" fill="#7cc96b"/><path d="M0 -70 V-208" stroke="#4f9f52" stroke-width="2.2" stroke-linecap="round" fill="none"/></g></g>
+        <g class="sway b"><g transform="translate(80 424) rotate(30)"><path d="M0 0 V-60" stroke="#3f8f4f" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M0 -60 C28 -90.8 29.400000000000002 -160.8 0 -200 C-29.400000000000002 -160.8 -28 -90.8 0 -60 Z" fill="#a5d86a"/><path d="M0 -60 V-188.8" stroke="#74ad49" stroke-width="2.2" stroke-linecap="round" fill="none"/></g></g>
+        <g class="sway c"><g transform="translate(80 424) rotate(-14)"><path d="M0 0 V-130" stroke="#3f8f4f" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M0 -130 C34 -167.4 35.7 -252.4 0 -300 C-35.7 -252.4 -34 -167.4 0 -130 Z" fill="#5fb46a"/><path d="M0 -130 V-286.4" stroke="#3c8a4a" stroke-width="2.2" stroke-linecap="round" fill="none"/></g></g>
+        <g class="sway a"><g transform="translate(80 424) rotate(12)"><path d="M0 0 V-110" stroke="#3f8f4f" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M0 -110 C32 -145.2 33.6 -225.2 0 -270 C-33.6 -225.2 -32 -145.2 0 -110 Z" fill="#8fd07a"/><path d="M0 -110 V-257.2" stroke="#5ea353" stroke-width="2.2" stroke-linecap="round" fill="none"/></g></g>
+        <g class="sway b"><g transform="translate(80 424) rotate(-2)"><path d="M0 0 V-40" stroke="#3f8f4f" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M0 -40 C26 -66.4 27.3 -126.4 0 -160 C-27.3 -126.4 -26 -66.4 0 -40 Z" fill="#b8e07c"/><path d="M0 -40 V-150.4" stroke="#86b552" stroke-width="2.2" stroke-linecap="round" fill="none"/></g></g>
+        <path d="M38 430 H122 L112 504 Q111 512 103 512 H57 Q49 512 48 504 Z" fill="#d9663a"/>
+        <rect x="32" y="418" width="96" height="18" rx="5" fill="#e97c4b"/>
+        <rect x="45" y="458" width="70" height="5" rx="2.5" fill="#c2552d"/>
+      </svg>
+    </div>
+
+    <div class="seed" id="seed" aria-hidden="true"></div>
+    <a class="hint" href="#summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>The summary</a>
+    <div class="cover" aria-hidden="true"></div>
+  </section>
+
+  <main class="sum" id="summary">
+    <p class="kicker reveal">Lecture 5.1 · Number conversions, addition and subtraction</p>
+    <p class="intro reveal">The whole lecture in a few short stops, each one moving. Start at the top, or jump to one.</p>
+    <nav class="jump reveal" id="jump" aria-label="Parts of the summary"></nav>
+    <div id="content"><p class="gatebox">Loading the summary…</p></div>
+  </main>
+  <footer>Forlab · English for Computing (1904102)</footer>
+
+  <script>window.SUMMARY_META = {"code":"5.1"};</script>
+  <script src="../../assets/cliq.js"></script>
+  <script src="../../assets/summary.js"></script>
+</body>
+</html>
