@@ -418,10 +418,62 @@
       font: 800 34px/1 var(--mono);
       letter-spacing: -.06em;
     }
+    .fav-btn {
+      position: absolute;
+      top: 11px;
+      right: 11px;
+      z-index: 4;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+      background: color-mix(in srgb, var(--card) 86%, transparent);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      transition: transform .16s var(--ease), border-color .16s ease, color .16s ease, background .16s ease;
+    }
+    .fav-btn:hover {
+      transform: scale(1.06);
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+    .fav-btn.is-fav {
+      color: #f59e0b;
+      border-color: color-mix(in srgb, #f59e0b 48%, var(--line));
+      background: color-mix(in srgb, #f59e0b 14%, var(--card));
+    }
+    .fav-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: fill .16s ease;
+    }
+    .fav-btn.is-fav svg {
+      fill: currentColor;
+    }
+    .fav-empty {
+      border: 1px dashed var(--line);
+      border-radius: var(--r);
+      background: var(--card);
+      padding: 28px 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .fav-empty p { margin: 0 0 12px; }
     .art-grid {
       position: absolute;
       inset: 0;
       opacity: .2;
+      pointer-events: none;
       background-image: linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px);
       background-size: 22px 22px;
       mask-image: linear-gradient(to right, transparent, black 35%, black 65%, transparent);
@@ -434,6 +486,7 @@
       border: 2px solid currentColor;
       transform: rotate(22deg);
       opacity: .16;
+      pointer-events: none;
     }
     .shape-0 { border-radius: 18px; right: 11%; top: 30%; }
     .shape-1 { border-radius: 50%; left: 10%; top: 18%; }
@@ -613,64 +666,264 @@
     .goal-footer span { display: inline-flex; align-items: center; gap: 5px; color: var(--spark); font-weight: 700; }
     .goal-footer strong { font-family: var(--mono); }
 
-    /* ---- Secondary Views (Progress Matrix) ---- */
-    .panel-card {
-      border: 1px solid var(--line);
-      border-radius: var(--r);
-      background: var(--card);
-      padding: 24px 26px;
-      margin-bottom: 18px;
+    /* ---- Secondary Views (Monthly Leaderboard) ---- */
+    .lb-meta-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    .cta-primary {
+    .lb-reset-pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 12px 20px;
-      border-radius: 10px;
-      background: var(--accent);
-      color: var(--on-accent);
-      font-size: 13.5px;
-      font-weight: 700;
-      white-space: nowrap;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--muted);
+      font: 600 11.5px/1.2 var(--mono);
     }
-    .cta-primary:hover { filter: brightness(.93); }
-
-    .prog-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .prog-row {
+    .lb-Reset-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    .lb-my-card {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 14px 16px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--card);
-      transition: border-color .16s ease;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 18px 22px;
+      margin-bottom: 22px;
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+      border-radius: var(--r);
+      background: color-mix(in srgb, var(--accent) 5%, var(--card));
     }
-    .prog-row:hover { border-color: var(--accent); }
-    .prog-code {
-      width: 40px;
+    .lb-my-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .lb-rank-chip {
+      min-width: 44px;
       height: 36px;
-      border-radius: 9px;
+      padding: 0 10px;
+      border-radius: 10px;
       display: grid;
       place-items: center;
+      background: var(--accent);
+      color: var(--on-accent);
+      font: 800 13px/1 var(--mono);
+      flex: none;
+    }
+    .lb-my-info strong {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+    }
+    .lb-my-info span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+    .lb-you-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent-ink);
-      font: 700 12.5px/1 var(--mono);
-      flex: none;
+      font: 700 10px/1.3 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: .05em;
     }
-    .prog-info { min-width: 0; flex: 1; }
-    .prog-info b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .prog-info small { color: var(--muted); font-size: 11.5px; }
-    .prog-badge {
-      padding: 4px 9px;
+    .lb-my-stats {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .lb-stat {
+      text-align: right;
+    }
+    .lb-stat strong {
+      display: block;
+      font: 800 18px/1.1 var(--mono);
+      color: var(--ink);
+    }
+    .lb-stat small {
+      color: var(--muted);
+      font: 600 10.5px/1.2 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .lb-podium {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .lb-pod-card {
+      position: relative;
+      padding: 20px 18px 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: transform .2s var(--ease), border-color .2s ease;
+    }
+    .lb-pod-card.rank-1 {
+      border-color: color-mix(in srgb, #f59e0b 55%, var(--line));
+      background: linear-gradient(180deg, color-mix(in srgb, #f59e0b 9%, var(--card)), var(--card) 65%);
+    }
+    .lb-pod-card.rank-2 {
+      border-color: color-mix(in srgb, #94a3b8 55%, var(--line));
+      background: linear-gradient(180deg, color-mix(in srgb, #94a3b8 9%, var(--card)), var(--card) 65%);
+    }
+    .lb-pod-card.rank-3 {
+      border-color: color-mix(in srgb, #d97706 45%, var(--line));
+      background: linear-gradient(180deg, color-mix(in srgb, #d97706 8%, var(--card)), var(--card) 65%);
+    }
+    .lb-medal {
+      padding: 3px 10px;
       border-radius: 999px;
-      font: 700 10.5px/1 var(--mono);
+      font: 800 10.5px/1.3 var(--mono);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
       background: var(--sunk);
       color: var(--muted);
+    }
+    .rank-1 .lb-medal { background: color-mix(in srgb, #f59e0b 18%, var(--card)); color: #b45309; }
+    .rank-2 .lb-medal { background: color-mix(in srgb, #64748b 16%, var(--card)); color: #475569; }
+    .rank-3 .lb-medal { background: color-mix(in srgb, #d97706 16%, var(--card)); color: #9a3412; }
+    .lb-pod-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--ink);
+      color: var(--card);
+      font: 700 14px/1 var(--mono);
+      margin-bottom: 10px;
+    }
+    .rank-1 .lb-pod-avatar { background: #f59e0b; color: #fff; }
+    .lb-pod-name {
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      max-width: 100%;
+    }
+    .lb-pod-sub {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 3px 0 12px;
+    }
+    .lb-pod-xp {
+      margin-top: auto;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--sunk);
+      color: var(--ink);
+      font: 800 13px/1.2 var(--mono);
+    }
+    .rank-1 .lb-pod-xp { background: var(--accent-soft); color: var(--accent-ink); }
+
+    .lb-board {
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      background: var(--card);
+      overflow: hidden;
+    }
+    .lb-head-row, .lb-row {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr) 120px 120px;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 20px;
+    }
+    .lb-head-row {
+      border-bottom: 1px solid var(--line);
+      background: var(--sunk);
+      color: var(--muted);
+      font: 700 10.5px/1 var(--mono);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .lb-row + .lb-row {
+      border-top: 1px solid var(--line);
+    }
+    .lb-row.is-me {
+      background: color-mix(in srgb, var(--accent) 7%, var(--card));
+    }
+    .lb-pos {
+      font: 700 13px/1 var(--mono);
+      color: var(--muted);
+    }
+    .lb-pos.top-1 { color: #d97706; font-weight: 800; }
+    .lb-pos.top-2 { color: #64748b; font-weight: 800; }
+    .lb-pos.top-3 { color: #b45309; font-weight: 800; }
+    .lb-user {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .lb-user .avatar {
+      width: 34px;
+      height: 34px;
+      font-size: 11px;
       flex: none;
     }
-    .prog-badge.done { background: var(--ok-soft); color: var(--ok); }
+    .lb-user-meta {
+      min-width: 0;
+    }
+    .lb-user-meta b {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lb-user-meta small {
+      display: block;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    .lb-streak {
+      font: 600 12px/1 var(--mono);
+      color: var(--spark);
+      text-align: right;
+    }
+    .lb-streak.muted {
+      color: var(--muted);
+      opacity: .65;
+    }
+    .lb-xp {
+      font: 800 13.5px/1 var(--mono);
+      color: var(--ink);
+      text-align: right;
+    }
+    .lb-empty {
+      padding: 36px 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
 
     /* ---- Responsive (Tablet Icon Rail + Mobile Bottom Bar) ---- */
     @media (max-width: 1080px) {
@@ -710,7 +963,9 @@
       .content { padding: 24px 16px 92px; }
       .welcome { gap: 18px; margin-bottom: 24px; }
       .level-progress { width: 100%; }
-      .course-grid, .prog-list, .answers { grid-template-columns: 1fr; }
+      .course-grid, .lb-podium, .answers { grid-template-columns: 1fr; }
+      .lb-head-row, .lb-row { grid-template-columns: 44px minmax(0, 1fr) 92px; padding: 12px 14px; }
+      .lb-head-row > span:nth-child(3), .lb-row > .lb-streak { display: none; }
       .daily-card { grid-template-columns: 1fr; }
       .quiz-reward { min-height: 110px; }
       .notification-popover { right: 12px; }
@@ -733,9 +988,9 @@
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
           <span>All subjects</span>
         </button>
-        <button type="button" class="nav-item" data-view="progress">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
-          <span>Progress</span>
+        <button type="button" class="nav-item" data-view="leaderboard">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <span>Leaderboard</span>
         </button>
       </nav>
 
@@ -815,81 +1070,16 @@
           <section>
             <div class="section-heading">
               <div>
-                <h2>Continue learning</h2>
-                <p>Your active workspace &amp; upcoming labs</p>
+                <h2>Favourite subjects</h2>
+                <p>Your pinned subjects</p>
               </div>
               <button type="button" class="head-link" data-jump="courses">View all subjects →</button>
             </div>
 
-            <div class="course-grid">
-              <!-- Card 1: English for Computing (1904102) — Live & Theme-Synced -->
-              <article class="course-card">
-                <div class="course-art" style="--c:var(--accent);--tint:var(--accent-soft)">
-                  <span class="art-grid" aria-hidden="true"></span>
-                  <strong>01</strong>
-                  <span class="shape shape-0" aria-hidden="true"></span>
-                </div>
-                <div class="course-body">
-                  <div class="course-cat-row">
-                    <p class="course-category">COMPUTING · 1904102</p>
-                    <span class="live-pill"><i></i> Live</span>
-                  </div>
-                  <h3>English for Computing</h3>
-                  <p class="course-desc">IT vocabulary, hardware specs, software &amp; UI language, number systems, and algorithms with live simulators.</p>
-                  <div class="course-meta">
-                    <span id="efcDetail">0 of 12 lectures</span>
-                    <strong id="efcPct">0%</strong>
-                  </div>
-                  <div class="progress-track course-progress"><div id="efcBar" style="width:0%"></div></div>
-                  <a class="continue-button" id="efcCta" href="1904102/">Continue learning →</a>
-                </div>
-              </article>
-
-              <!-- Card 2: Upcoming Lab Subject -->
-              <article class="course-card muted-card">
-                <div class="course-art" style="--c:#6e5ad6;--tint:color-mix(in srgb,#6e5ad6 11%,var(--card))">
-                  <span class="art-grid" aria-hidden="true"></span>
-                  <strong>Σ</strong>
-                  <span class="shape shape-1" aria-hidden="true"></span>
-                </div>
-                <div class="course-body">
-                  <div class="course-cat-row">
-                    <p class="course-category" style="--c:#6e5ad6">MATHEMATICS</p>
-                    <span class="lab-pill">In the lab</span>
-                  </div>
-                  <h3>Discrete Mathematics</h3>
-                  <p class="course-desc">Interactive truth tables, logic gates, set proofs, and graph theory playgrounds.</p>
-                  <div class="course-meta">
-                    <span>Coming next</span>
-                    <strong>Soon</strong>
-                  </div>
-                  <div class="progress-track course-progress"><div style="width:0%"></div></div>
-                  <a class="continue-button alt" href="https://forlab.me/#contact">Notify me</a>
-                </div>
-              </article>
-
-              <!-- Card 3: Upcoming Lab Subject -->
-              <article class="course-card muted-card">
-                <div class="course-art" style="--c:#d96b38;--tint:color-mix(in srgb,#d96b38 11%,var(--card))">
-                  <span class="art-grid" aria-hidden="true"></span>
-                  <strong>&lt;/&gt;</strong>
-                  <span class="shape shape-2" aria-hidden="true"></span>
-                </div>
-                <div class="course-body">
-                  <div class="course-cat-row">
-                    <p class="course-category" style="--c:#d96b38">COMPUTER SCIENCE</p>
-                    <span class="lab-pill">In the lab</span>
-                  </div>
-                  <h3>Data Structures &amp; Algorithms</h3>
-                  <p class="course-desc">Step-by-step interactive visualizations of linked lists, trees, sorting, and graph traversals.</p>
-                  <div class="course-meta">
-                    <span>Coming next</span>
-                    <strong>Soon</strong>
-                  </div>
-                  <div class="progress-track course-progress"><div style="width:0%"></div></div>
-                  <a class="continue-button alt" href="https://forlab.me/#contact">Request early access</a>
-                </div>
-              </article>
+            <div class="course-grid" id="favCourseGrid"></div>
+            <div class="fav-empty" id="favEmptyState" hidden>
+              <p>No subjects in your favourites yet. Click the star button in the upper-right corner of any subject to pin it here.</p>
+              <button type="button" class="head-link" data-jump="courses">Browse all subjects →</button>
             </div>
           </section>
 
@@ -916,7 +1106,7 @@
                   <h2>Course mastery</h2>
                   <p>English for Computing (1904102)</p>
                 </div>
-                <button type="button" class="head-link" data-jump="progress">Details</button>
+                <button type="button" class="head-link" data-jump="leaderboard">Leaderboard →</button>
               </div>
               <div class="goal-main">
                 <div class="goal-ring" id="goalRing" style="--pct:0%">
@@ -944,75 +1134,26 @@
               <p class="welcome-sub">Interactive courses built for deep visual understanding and exam confidence.</p>
             </div>
           </section>
-          <div class="course-grid">
-            <article class="course-card">
-              <div class="course-art" style="--c:var(--accent);--tint:var(--accent-soft)">
-                <span class="art-grid" aria-hidden="true"></span><strong>01</strong><span class="shape shape-0" aria-hidden="true"></span>
-              </div>
-              <div class="course-body">
-                <div class="course-cat-row"><p class="course-category">COMPUTING · 1904102</p><span class="live-pill"><i></i> Live</span></div>
-                <h3>English for Computing</h3>
-                <p class="course-desc">12 visual lectures covering IT English, hardware architecture, software &amp; UI, binary/hex conversions, and flowcharts.</p>
-                <a class="continue-button" href="1904102/" style="margin-top:auto">Open course →</a>
-              </div>
-            </article>
-            <article class="course-card muted-card">
-              <div class="course-art" style="--c:#d96b38;--tint:color-mix(in srgb,#d96b38 11%,var(--card))">
-                <span class="art-grid" aria-hidden="true"></span><strong>&lt;/&gt;</strong><span class="shape shape-1" aria-hidden="true"></span>
-              </div>
-              <div class="course-body">
-                <div class="course-cat-row"><p class="course-category" style="--c:#d96b38">COMPUTER SCIENCE</p><span class="lab-pill">In the lab</span></div>
-                <h3>Data Structures &amp; Algorithms</h3>
-                <p class="course-desc">Visual pointer manipulation, heaps, balanced trees, and complexity comparisons.</p>
-                <a class="continue-button alt" href="https://forlab.me/#contact" style="margin-top:auto">Notify me</a>
-              </div>
-            </article>
-            <article class="course-card muted-card">
-              <div class="course-art" style="--c:#6e5ad6;--tint:color-mix(in srgb,#6e5ad6 11%,var(--card))">
-                <span class="art-grid" aria-hidden="true"></span><strong>Σ</strong><span class="shape shape-2" aria-hidden="true"></span>
-              </div>
-              <div class="course-body">
-                <div class="course-cat-row"><p class="course-category" style="--c:#6e5ad6">MATHEMATICS</p><span class="lab-pill">In the lab</span></div>
-                <h3>Discrete Mathematics</h3>
-                <p class="course-desc">Interactive truth tables, logic gates, set proofs, and graph theory playgrounds.</p>
-                <a class="continue-button alt" href="https://forlab.me/#contact" style="margin-top:auto">Notify me</a>
-              </div>
-            </article>
-            <article class="course-card muted-card">
-              <div class="course-art" style="--c:#2e9d78;--tint:color-mix(in srgb,#2e9d78 11%,var(--card))">
-                <span class="art-grid" aria-hidden="true"></span><strong>DB</strong><span class="shape shape-0" aria-hidden="true"></span>
-              </div>
-              <div class="course-body">
-                <div class="course-cat-row"><p class="course-category" style="--c:#2e9d78">SYSTEMS</p><span class="lab-pill">In the lab</span></div>
-                <h3>Database Systems &amp; SQL</h3>
-                <p class="course-desc">Visual ER diagrams, normalization steps, and live query execution plans.</p>
-                <a class="continue-button alt" href="https://forlab.me/#contact" style="margin-top:auto">Notify me</a>
-              </div>
-            </article>
-            <article class="course-card">
-              <div class="course-art" style="--c:var(--ink);--tint:var(--sunk)">
-                <span class="art-grid" aria-hidden="true"></span><strong>+</strong>
-              </div>
-              <div class="course-body">
-                <div class="course-cat-row"><p class="course-category" style="--c:var(--muted)">COMMUNITY</p></div>
-                <h3>Suggest a subject</h3>
-                <p class="course-desc">Studying a tough university course that deserves interactive visual lectures? Tell us what to build next.</p>
-                <a class="continue-button alt" href="https://forlab.me/#contact" style="margin-top:auto">Send suggestion ↗</a>
-              </div>
-            </article>
-          </div>
+          <div class="course-grid" id="allCourseGrid"></div>
         </div>
 
-        <!-- VIEW 3: PROGRESS BREAKDOWN -->
-        <div class="view" id="view-progress" hidden>
+        <!-- VIEW 3: MONTHLY LEADERBOARD -->
+        <div class="view" id="view-leaderboard" hidden>
           <section class="welcome" style="margin-bottom:24px">
             <div>
-              <p class="eyebrow">PROGRESS &amp; MASTERY</p>
-              <h1>Your lecture breakdown</h1>
-              <p class="welcome-sub">Live completion status synced with your account and browser across all 12 lectures.</p>
+              <p class="eyebrow" id="lbMonthEyebrow">MONTHLY LEADERBOARD</p>
+              <h1>Monthly leaderboard</h1>
+              <p class="welcome-sub">Top learners ranked by XP earned this calendar month across lectures, practice labs, daily challenges, and final quizzes.</p>
+            </div>
+            <div class="lb-meta-box">
+              <span class="lb-reset-pill" id="lbResetTimer">Resets on the 1st</span>
+              <button type="button" class="profile-act" id="lbRefreshBtn">Refresh</button>
             </div>
           </section>
-          <div class="prog-list" id="progressList"></div>
+
+          <div class="lb-my-card" id="lbMyStanding"></div>
+          <div class="lb-podium" id="lbPodium" hidden></div>
+          <div class="lb-board" id="lbBoard"></div>
         </div>
       </div>
     </main>
@@ -1119,7 +1260,7 @@
       /* ---- Live Search (⌘K / instant lecture & subject filter) ---- */
       var sIn = $("searchInput"), sPop = $("searchPop");
       var SEARCH_INDEX = [
-        { title: "English for Computing (1904102)", tag: "Course", kw: "1904102 computing english mock exam", href: "1904102/" }
+        { title: "English for Computing (1904102)", tag: "Course", kw: "1904102 computing english", href: "1904102/" }
       ].concat(LECTURES.map(function (l) {
         return { title: "Lecture " + l.code + " · " + l.short, tag: "Week " + l.week, kw: l.kw || "", href: "1904102/lecture-" + l.code.replace(".", "-") + "/" };
       }));
@@ -1154,6 +1295,135 @@
           }
         });
       }
+
+      /* ---- Favourite subjects (upper-right star button on every course card) ---- */
+      var FAV_KEY = "forlab:fav_subjects";
+      var SUBJECT_CATALOG = [
+        {
+          id: "1904102",
+          live: true,
+          art: "01",
+          artStyle: "--c:var(--accent);--tint:var(--accent-soft)",
+          shape: "shape-0",
+          category: "COMPUTING · 1904102",
+          catStyle: "",
+          title: "English for Computing",
+          desc: "IT vocabulary, hardware specs, software &amp; UI language, number systems, and algorithms with live simulators.",
+          href: "1904102/"
+        },
+        {
+          id: "discrete-math",
+          live: false,
+          art: "Σ",
+          artStyle: "--c:#6e5ad6;--tint:color-mix(in srgb,#6e5ad6 11%,var(--card))",
+          shape: "shape-1",
+          category: "MATHEMATICS",
+          catStyle: "--c:#6e5ad6",
+          title: "Discrete Mathematics",
+          desc: "Interactive truth tables, logic gates, set proofs, and graph theory playgrounds.",
+          href: "https://forlab.me/#contact",
+          cta: "Notify me"
+        },
+        {
+          id: "dsa",
+          live: false,
+          art: "&lt;/&gt;",
+          artStyle: "--c:#d96b38;--tint:color-mix(in srgb,#d96b38 11%,var(--card))",
+          shape: "shape-2",
+          category: "COMPUTER SCIENCE",
+          catStyle: "--c:#d96b38",
+          title: "Data Structures &amp; Algorithms",
+          desc: "Step-by-step interactive visualizations of linked lists, trees, sorting, and graph traversals.",
+          href: "https://forlab.me/#contact",
+          cta: "Notify me"
+        },
+        {
+          id: "databases",
+          live: false,
+          art: "DB",
+          artStyle: "--c:#2e9d78;--tint:color-mix(in srgb,#2e9d78 11%,var(--card))",
+          shape: "shape-0",
+          category: "SYSTEMS",
+          catStyle: "--c:#2e9d78",
+          title: "Database Systems &amp; SQL",
+          desc: "Visual ER diagrams, normalization steps, and live query execution plans.",
+          href: "https://forlab.me/#contact",
+          cta: "Notify me"
+        }
+      ];
+
+      function getFavs() {
+        var acct = window.ForlabAccount;
+        if (acct && acct.getPref) {
+          var p = acct.getPref("favSubjects", null);
+          if (Array.isArray(p)) return p;
+        }
+        try {
+          var raw = localStorage.getItem(FAV_KEY);
+          if (raw !== null) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (_) {}
+        return ["1904102"];
+      }
+
+      function setFavs(list) {
+        try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch (_) {}
+        if (window.ForlabAccount && window.ForlabAccount.setPref) {
+          window.ForlabAccount.setPref("favSubjects", list);
+        }
+      }
+
+      function toggleFav(id) {
+        var cur = getFavs().slice();
+        var idx = cur.indexOf(id);
+        if (idx === -1) cur.push(id);
+        else cur.splice(idx, 1);
+        setFavs(cur);
+        paintAll();
+      }
+
+      function renderCourseCard(sub, isFav, efcStats, isOverview) {
+        var favTitle = isFav ? "Remove from favourites" : "Add to favourites";
+        var favBtn = "<button type='button' class='fav-btn" + (isFav ? " is-fav" : "") + "' data-fav='" + sub.id + "' aria-label='" + favTitle + "' aria-pressed='" + (isFav ? "true" : "false") + "' title='" + favTitle + "'>" +
+          "<svg viewBox='0 0 24 24' aria-hidden='true'><polygon points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2'/></svg></button>";
+        var pill = sub.live ? "<span class='live-pill'><i></i> Live</span>" : "<span class='lab-pill'>In the lab</span>";
+        var metaAndCta = "";
+        if (sub.live) {
+          var ctaHref = isOverview ? efcStats.ctaHref : sub.href;
+          var ctaText = isOverview ? efcStats.ctaText : "Open course →";
+          metaAndCta = "<div class='course-meta'><span>" + efcStats.detail + "</span><strong>" + efcStats.pct + "%</strong></div>" +
+            "<div class='progress-track course-progress'><div style='width:" + efcStats.pct + "%'></div></div>" +
+            "<a class='continue-button' href='" + ctaHref + "'>" + ctaText + "</a>";
+        } else {
+          metaAndCta = "<div class='course-meta'><span>Coming next</span><strong>Soon</strong></div>" +
+            "<div class='progress-track course-progress'><div style='width:0%'></div></div>" +
+            "<a class='continue-button alt' href='" + sub.href + "'>" + (sub.cta || "Notify me") + "</a>";
+        }
+        return "<article class='course-card" + (sub.live ? "" : " muted-card") + "'>" +
+          "<div class='course-art' style='" + sub.artStyle + "'>" +
+          favBtn +
+          "<span class='art-grid' aria-hidden='true'></span>" +
+          "<strong>" + sub.art + "</strong>" +
+          "<span class='shape " + sub.shape + "' aria-hidden='true'></span>" +
+          "</div>" +
+          "<div class='course-body'>" +
+          "<div class='course-cat-row'><p class='course-category'" + (sub.catStyle ? " style='" + sub.catStyle + "'" : "") + ">" + sub.category + "</p>" + pill + "</div>" +
+          "<h3>" + sub.title + "</h3>" +
+          "<p class='course-desc'>" + sub.desc + "</p>" +
+          metaAndCta +
+          "</div></article>";
+      }
+
+      document.addEventListener("click", function (e) {
+        var fb = e.target.closest ? e.target.closest("[data-fav]") : null;
+        if (fb) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleFav(fb.getAttribute("data-fav"));
+        }
+      });
 
       /* ---- Daily Scenario Challenge (+50 XP when signed in) ---- */
       var dayKey = new Date().toISOString().slice(0, 10);
@@ -1269,11 +1539,9 @@
         /* Real lecture completion across CODES */
         var completed = 0, nextSlug = "1904102/";
         var foundNext = false;
-        var progHtml = "";
         LECTURES.forEach(function (lec) {
           var s = readLectureState(lec.code);
           var items = (s && s.items) || {};
-          var secDone = Object.keys(items).filter(function (k) { return k.indexOf("s:") === 0; }).length;
           var qv = items.q && items.q.v;
           var passed = !!(qv && qv.total && (qv.best / qv.total) >= 0.7);
           if (passed) completed++;
@@ -1281,21 +1549,38 @@
             foundNext = true;
             nextSlug = "1904102/lecture-" + lec.code.replace(".", "-") + "/";
           }
-          var href = "1904102/lecture-" + lec.code.replace(".", "-") + "/";
-          var statusTxt = passed ? ("Quiz " + qv.best + "/" + qv.total) : (secDone > 0 ? (secDone + " sections") : "Not started");
-          progHtml += "<a class='prog-row' href='" + href + "'>" +
-            "<span class='prog-code'>" + lec.code + "</span>" +
-            "<div class='prog-info'><b>" + lec.short + "</b><small>Week " + lec.week + " · " + statusTxt + "</small></div>" +
-            "<span class='prog-badge " + (passed ? "done" : "") + "'>" + (passed ? "Mastered" : "Open →") + "</span></a>";
         });
 
         var cPct = Math.round((completed / Math.max(1, CODES.length)) * 100);
-        $("efcDetail").textContent = completed + " of " + CODES.length + " lectures";
-        $("efcPct").textContent = cPct + "%";
-        $("efcBar").style.width = cPct + "%";
         var last = window.ForlabCookies && window.ForlabCookies.getLast ? window.ForlabCookies.getLast() : null;
-        $("efcCta").href = (last && last.url) ? last.url : nextSlug;
-        $("efcCta").textContent = completed > 0 || last ? "Continue learning →" : "Start Lecture 1.1 →";
+        var efcStats = {
+          detail: completed + " of " + CODES.length + " lectures",
+          pct: cPct,
+          ctaHref: (last && last.url) ? last.url : nextSlug,
+          ctaText: completed > 0 || last ? "Continue learning →" : "Start Lecture 1.1 →"
+        };
+
+        /* Render Favourite Subjects on Tab 1 (Overview) and All Courses on Tab 2 (All subjects) */
+        var favs = getFavs();
+        var favCards = SUBJECT_CATALOG.filter(function (sub) { return favs.indexOf(sub.id) !== -1; });
+        var favGrid = $("favCourseGrid"), favEmpty = $("favEmptyState");
+        if (favGrid) {
+          favGrid.innerHTML = favCards.map(function (sub) { return renderCourseCard(sub, true, efcStats, true); }).join("");
+          favGrid.hidden = favCards.length === 0;
+        }
+        if (favEmpty) favEmpty.hidden = favCards.length > 0;
+
+        var allGrid = $("allCourseGrid");
+        if (allGrid) {
+          var suggestCard = "<article class='course-card'>" +
+            "<div class='course-art' style='--c:var(--ink);--tint:var(--sunk)'><span class='art-grid' aria-hidden='true'></span><strong>+</strong></div>" +
+            "<div class='course-body'><div class='course-cat-row'><p class='course-category' style='--c:var(--muted)'>COMMUNITY</p></div>" +
+            "<h3>Suggest a subject</h3><p class='course-desc'>Studying a tough university course that deserves interactive visual lectures? Tell us what to build next.</p>" +
+            "<a class='continue-button alt' href='https://forlab.me/#contact' style='margin-top:auto'>Send suggestion ↗</a></div></article>";
+          allGrid.innerHTML = SUBJECT_CATALOG.map(function (sub) {
+            return renderCourseCard(sub, favs.indexOf(sub.id) !== -1, efcStats, false);
+          }).join("") + suggestCard;
+        }
 
         $("goalRing").style.setProperty("--pct", cPct + "%");
         $("goalDone").textContent = String(completed);
@@ -1304,17 +1589,194 @@
           : completed > 0 ? "You're making steady progress"
           : "Ready for your first lecture";
         $("goalCopy").textContent = completed === CODES.length
-          ? "All 12 lectures cleared. Take the course mock exam from the English for Computing hub."
+          ? "All 12 lectures and final quizzes completed."
           : (CODES.length - completed) + " lecture" + (CODES.length - completed === 1 ? "" : "s") + " left to reach 100% mastery.";
 
-        $("progressList").innerHTML = progHtml;
+        paintLeaderboard(uname, xp);
+      }
+
+      /* ---- Monthly Leaderboard (Tab 3: live API + real-time local XP sync) ---- */
+      var lbRemote = null, lbLoading = false;
+      function escHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function getLocalMonthlyXp(totalFallback) {
+        if (!isSignedIn()) return 0;
+        var now = new Date();
+        var monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        try {
+          var rec = JSON.parse(localStorage.getItem("forlab:efc:xp:state") || "null");
+          if (!rec || !rec.items) return totalFallback || 0;
+          var cut = +rec.resetAt || 0, sum = 0, anyItem = false;
+          Object.keys(rec.items).forEach(function (k) {
+            var it = rec.items[k];
+            if (!it || !(+it.at > cut) || !(Number(it.v) > 0)) return;
+            anyItem = true;
+            if (+it.at >= monthStart) sum += Math.floor(Number(it.v));
+          });
+          if (!anyItem && totalFallback > 0) return totalFallback;
+          return sum;
+        } catch (_) {
+          return totalFallback || 0;
+        }
+      }
+
+      function fetchLeaderboard() {
+        if (lbLoading) return;
+        lbLoading = true;
+        var btn = $("lbRefreshBtn");
+        if (btn) btn.textContent = "Syncing…";
+        var req = (window.ForlabAccount && window.ForlabAccount.call)
+          ? window.ForlabAccount.call("GET", "/api/leaderboard")
+          : fetch("https://forlab-api-8lay.azurewebsites.net/api/leaderboard", { credentials: "include" })
+              .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, json: j }; }); })
+              .catch(function () { return { ok: false, json: {} }; });
+        Promise.resolve(req).then(function (r) {
+          lbLoading = false;
+          if (btn) btn.textContent = "Refresh";
+          if (r && r.ok && r.json && Array.isArray(r.json.leaders)) {
+            lbRemote = r.json;
+            paintAll();
+          }
+        }).catch(function () {
+          lbLoading = false;
+          if (btn) btn.textContent = "Refresh";
+        });
+      }
+
+      var lbRefBtn = $("lbRefreshBtn");
+      if (lbRefBtn) lbRefBtn.addEventListener("click", fetchLeaderboard);
+
+      function paintLeaderboard(uname, xp) {
+        var now = new Date();
+        var monthLabel = (lbRemote && lbRemote.month) || now.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+        var endsAt = (lbRemote && lbRemote.endsAt) || new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+        var msLeft = Math.max(0, endsAt - now.getTime());
+        var daysLeft = Math.floor(msLeft / 86400000);
+        var hrsLeft = Math.floor((msLeft % 86400000) / 3600000);
+
+        var eye = $("lbMonthEyebrow"), timerEl = $("lbResetTimer");
+        if (eye) eye.textContent = ("MONTHLY LEADERBOARD · " + monthLabel).toUpperCase();
+        if (timerEl) timerEl.textContent = daysLeft > 0 ? ("Resets in " + daysLeft + "d " + hrsLeft + "h") : ("Resets in " + Math.max(1, hrsLeft) + "h");
+
+        var byUser = {};
+        var remoteLeaders = (lbRemote && Array.isArray(lbRemote.leaders)) ? lbRemote.leaders : [];
+        remoteLeaders.forEach(function (item) {
+          if (!item || !item.username) return;
+          byUser[item.username.toLowerCase()] = {
+            username: item.username,
+            monthlyXp: Math.max(0, Number(item.monthlyXp) || 0),
+            totalXp: Math.max(0, Number(item.totalXp) || 0),
+            level: Math.max(1, Number(item.level) || 1),
+            title: item.title || "Curious Spark",
+            streak: Math.max(0, Number(item.streak) || 0)
+          };
+        });
+
+        var myEntry = null;
+        if (uname) {
+          var key = uname.toLowerCase();
+          var locMonthXp = getLocalMonthlyXp(xp.xp || 0);
+          var prev = byUser[key];
+          myEntry = {
+            username: prev ? prev.username : uname,
+            monthlyXp: Math.max(locMonthXp, prev ? prev.monthlyXp : 0),
+            totalXp: Math.max(xp.xp || 0, prev ? prev.totalXp : 0),
+            level: Math.max(xp.level || 1, prev ? prev.level : 1),
+            title: xp.rank || (prev && prev.title) || "Curious Spark",
+            streak: Math.max(xp.streak || 0, prev ? prev.streak : 0)
+          };
+          if (myEntry.monthlyXp > 0 || myEntry.totalXp > 0 || prev) {
+            byUser[key] = myEntry;
+          }
+        }
+
+        var list = Object.keys(byUser).map(function (k) { return byUser[k]; });
+        list.sort(function (a, b) {
+          return (b.monthlyXp - a.monthlyXp) || (b.totalXp - a.totalXp) || (b.streak - a.streak) || a.username.localeCompare(b.username);
+        });
+        list.forEach(function (it, idx) { it.rank = idx + 1; });
+        if (uname && byUser[uname.toLowerCase()]) myEntry = byUser[uname.toLowerCase()];
+
+        var myBox = $("lbMyStanding");
+        if (myBox) {
+          if (!uname) {
+            myBox.innerHTML = "<div class='lb-my-left'>" +
+              "<div class='lb-rank-chip'>★</div>" +
+              "<div class='lb-my-info'><strong>Compete on the monthly leaderboard</strong><span>Sign in to track your monthly XP, climb the ranks, and keep your streak synced across devices.</span></div>" +
+              "</div>" +
+              "<button type='button' class='continue-button' id='lbSignInBtn' style='width:auto;padding:10px 18px'>Sign in to join →</button>";
+            var sb = $("lbSignInBtn");
+            if (sb) sb.onclick = function () { if (window.ForlabUI) window.ForlabUI.signIn("Sign in to appear on the monthly leaderboard."); };
+          } else {
+            var myRankTxt = (myEntry && myEntry.rank) ? ("#" + myEntry.rank) : "—";
+            var myMonthVal = myEntry ? myEntry.monthlyXp : 0;
+            myBox.innerHTML = "<div class='lb-my-left'>" +
+              "<div class='lb-rank-chip'>" + myRankTxt + "</div>" +
+              "<div class='lb-my-info'><strong>" + escHtml(uname) + " <span class='lb-you-pill'>You</span></strong>" +
+              "<span>Level " + xp.level + " · " + escHtml(xp.rank) + (myEntry && myEntry.rank ? (" · Ranked #" + myEntry.rank + " in " + escHtml(monthLabel)) : " · Earn XP to rank this month") + "</span></div>" +
+              "</div>" +
+              "<div class='lb-my-stats'>" +
+              "<div class='lb-stat'><strong>" + (xp.streak || 0) + "d</strong><small>Streak</small></div>" +
+              "<div class='lb-stat'><strong>" + myMonthVal.toLocaleString() + " XP</strong><small>This month</small></div>" +
+              "</div>";
+          }
+        }
+
+        var pod = $("lbPodium");
+        if (pod) {
+          var top3 = list.slice(0, 3);
+          if (top3.length) {
+            var medals = ["1st · Gold", "2nd · Silver", "3rd · Bronze"];
+            pod.innerHTML = top3.map(function (u, i) {
+              var isMe = uname && u.username.toLowerCase() === uname.toLowerCase();
+              var ini = escHtml(u.username.slice(0, 2).toUpperCase());
+              return "<article class='lb-pod-card rank-" + (i + 1) + "'>" +
+                "<span class='lb-medal'>" + medals[i] + "</span>" +
+                "<div class='lb-pod-avatar'>" + ini + "</div>" +
+                "<div class='lb-pod-name'><span>" + escHtml(u.username) + "</span>" + (isMe ? "<span class='lb-you-pill'>You</span>" : "") + "</div>" +
+                "<p class='lb-pod-sub'>Level " + u.level + " · " + escHtml(u.title) + (u.streak > 0 ? (" · " + u.streak + "d streak") : "") + "</p>" +
+                "<div class='lb-pod-xp'>" + u.monthlyXp.toLocaleString() + " XP</div>" +
+                "</article>";
+            }).join("");
+            pod.hidden = false;
+          } else {
+            pod.innerHTML = "";
+            pod.hidden = true;
+          }
+        }
+
+        var board = $("lbBoard");
+        if (board) {
+          var headHtml = "<div class='lb-head-row'><span>Rank</span><span>Learner</span><span style='text-align:right'>Streak</span><span style='text-align:right'>Monthly XP</span></div>";
+          if (!list.length) {
+            board.innerHTML = headHtml + "<div class='lb-empty'>No monthly XP recorded yet for " + escHtml(monthLabel) + ". Solve today's scenario challenge or complete a lecture section to claim #1!</div>";
+          } else {
+            board.innerHTML = headHtml + list.map(function (u) {
+              var isMe = uname && u.username.toLowerCase() === uname.toLowerCase();
+              var ini = escHtml(u.username.slice(0, 2).toUpperCase());
+              var posCls = u.rank <= 3 ? (" top-" + u.rank) : "";
+              return "<div class='lb-row" + (isMe ? " is-me" : "") + "'>" +
+                "<span class='lb-pos" + posCls + "'>#" + u.rank + "</span>" +
+                "<div class='lb-user'><div class='avatar'>" + ini + "</div>" +
+                "<div class='lb-user-meta'><b><span>" + escHtml(u.username) + "</span>" + (isMe ? "<span class='lb-you-pill'>You</span>" : "") + "</b>" +
+                "<small>Level " + u.level + " · " + escHtml(u.title) + "</small></div></div>" +
+                "<span class='lb-streak" + (u.streak > 0 ? "" : " muted") + "'>" + (u.streak > 0 ? (u.streak + "d streak") : "—") + "</span>" +
+                "<span class='lb-xp'>" + u.monthlyXp.toLocaleString() + " XP</span>" +
+                "</div>";
+            }).join("");
+          }
+        }
       }
 
       paintAll();
+      fetchLeaderboard();
       window.addEventListener("forlab:xp", paintAll);
       window.addEventListener("forlab:progress", paintAll);
-      window.addEventListener("forlab:account", paintAll);
-      window.addEventListener("forlab:account", paintAll);
+      window.addEventListener("forlab:account", function () { paintAll(); fetchLeaderboard(); });
+      window.addEventListener("forlab:prefs", paintAll);
     })();
   </script>
 </body>
