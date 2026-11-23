@@ -521,17 +521,44 @@
     t = t.replace(/(\S+)\s*≤\s*(\S+)(?=\s+is\b)/gi, "$1 less than or equal to $2");
     t = t.replace(/\s*≥\s*/g, " is greater than or equal to ").replace(/\s*≤\s*/g, " is less than or equal to ").replace(/\s*≠\s*/g, " is not equal to ");
     t = t.replace(/(\w)\s+>\s+(?=\w)/g, "$1 is greater than ").replace(/(\w)\s+<\s+(?=\w)/g, "$1 is less than ");
-    /* arithmetic said in words: 12 × 16 + 8 = 200, total + mark, balance − amount, total / 5 */
-    t = t.replace(/(\w|\))\s=\s(?=[\w(#])/g, "$1 equals ").replace(/(\d)\s?\+\s?(?=\d)/g, "$1 plus ").replace(/(\w)\s+\+\s+(?=\w)/g, "$1 plus ").replace(/(\w|\))\s*−\s*(?=\w)/g, "$1 minus ").replace(/([A-Za-z]+)\s*\/\s*(\d+)/g, "$1 divided by $2");
-    t = t.replace(/\bis (\d+) equals\b/g, "is $1, which is");                    /* A is 10 = 1010 */
+    /* arithmetic said in words: keep "equals" for math expressions (both sides numeric), use "is" for definitions & terms */
+    t = t.replace(/\(U\)\s*=\s*/g, "U means ").replace(/\(C\)\s*=\s*/g, "C means ");
+    t = t.replace(/(\d|squared|cubed|power of \d+)\s=\s(?=\d|(?:zero|one|two|three|four|five|six|seven|eight|nine|minus)\b)/gi, "$1 equals ");
+    t = t.replace(/([\w)\-])\s=\s(?=[\w(#“"‘'])/g, "$1 is ");
+    t = t.replace(/(\d)\s?\+\s?(?=\d)/g, "$1 plus ").replace(/(\w)\s+\+\s+(?=\w)/g, "$1 plus ").replace(/(\w|\))\s*−\s*(?=\w)/g, "$1 minus ").replace(/([A-Za-z]+)\s*\/\s*(\d+)/g, "$1 divided by $2");
+    t = t.replace(/\bis (\d+) (?:equal to|equals|is)\b/g, "is $1, which is");         /* A is 10 = 1010 */
     /* letters a voice would read as a word, or not at all */
     t = t.replace(/\bIoT\b/g, "I O T").replace(/\bQ&A\b/g, "Q and A").replace(/\bICT\b/g, "I C T").replace(/\bPEU\b/g, "P E U").replace(/\bLSB\b/g, "L S B").replace(/\bMSB\b/g, "M S B");
     t = t.replace(/\be\.g\.,?/gi, "for example,").replace(/\bi\.e\.,?/gi, "that is,").replace(/\betc\./gi, "and so on.").replace(/\bvs\.?(?=\s)/gi, "versus");
     t = t.replace(/(\d)\s?[–-]\s?(\d)/g, "$1 to $2").replace(/\b(\d+)\s?min\b/g, "$1 minutes").replace(/\b1 minutes\b/g, "1 minute");
     t = t.replace(/\(U\)/g, ", uncountable,").replace(/\(C\)/g, ", countable,");
     t = t.replace(/\s&\s/g, " and ").replace(/\s[→⇒]\s?/g, ", so ").replace(/[←]/g, " the left arrow ").replace(/\s[·•|]\s/g, ", ").replace(/×/g, " times ");
-    t = t.replace(/([a-z]+)\/([a-z]+)/g, "$1 or $2");                            /* a/an, input/output */
+    t = t.replace(/([a-z]+)\s*\/\s*([a-z]+)/g, "$1 or $2");                      /* a/an, version / release */
     t = t.replace(/\bIT\b/g, "I T").replace(/\bUI\b/g, "U I").replace(/\bGUI\b/g, "gooey").replace(/\bOS\b/g, "O S").replace(/\bSaaS\b/g, "sass").replace(/\bFAQ\b/g, "F A Q");
+    /* turn parenthetical asides into natural spoken flow ("... , or an action", "... , such as ...") instead of abruptly jumping in */
+    t = t.replace(/\s*\(([^()]+)\)/g, function (m, raw, offset, str) {
+      var inner = raw.trim();
+      if (!inner) return "";
+      var before = str.slice(0, offset);
+      var after = str.slice(offset + m.length);
+      var tail = /^\s*(?:$|[.,;:!?])/.test(after) ? "" : ",";
+      if (/\b(?:if|while)\s*$/i.test(before)) return " " + inner;
+      if (/⟦ipa:/.test(inner)) return ", " + inner + tail;
+      if (/^(?:or|and|but|so|for example|that is|such as|which|who|where|when|why|how|not|no|never|from|to|in|on|at|by|with|without|under|after|before|see|compare|about|up to|page|pages|paragraph|paragraphs|week|weeks|version|hard|soft|bonus|supplementary|original|like|versus|meaning|short for|both|either|also|sometimes|usually|often|measured|used|written|spoken|called|e\.g\.|i\.e\.)\b/i.test(inner)) {
+        return ", " + inner + tail;
+      }
+      if (/^\d/.test(inner) || /\b(?:equals|plus|minus|times|divided by|squared|cubed|to the power of|base two|base eight|base ten|base sixteen)\b/i.test(inner) || /^[\d\s.,:%+-]+$/.test(inner)) {
+        return ", " + inner + tail;
+      }
+      if (inner.indexOf(",") !== -1 && inner.split(",").length >= 2 && !/\b(?:is|are|was|were|has|have|can|will|does|do)\b/i.test(inner)) {
+        return ", such as " + inner + tail;
+      }
+      if (/:/.test(inner) || /\b(?:is|are|was|were|has|have|had|can|could|will|would|should|may|might|does|do|did|runs|uses|labels|varies|records|means|comes|takes|gives|shows|needs|makes)\b/i.test(inner)) {
+        return ", " + inner + tail;
+      }
+      if (inner.split(/\s+/).length <= 6) return ", or " + inner + tail;
+      return ", " + inner + tail;
+    });
     t = t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\u{FE0F}?/gu, "");
     return t.replace(/\s+([.,;:!?])/g, "$1").replace(/([,.])\s*,/g, "$1").replace(/^[\s,]+/, "").replace(/\s+/g, " ").trim();
   }
