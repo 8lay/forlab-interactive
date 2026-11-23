@@ -1812,8 +1812,18 @@
      examples ({ b2d: ["10110"], d2b: [45], b2h: ["101101"], h2b: ["3A"] }; the first of each is shown first).
      Built from parts that appear at a step (data-at), light up at one (data-hi) or stay lit from one (data-on); with
      less motion the parts simply appear. */
-  var CL_NAMES = { b2d: "Binary → decimal", d2b: "Decimal → binary", b2h: "Binary → hex", h2b: "Hex → binary" };
-  var CL_ASK = { b2d: "A binary number (up to 8 bits)", d2b: "A decimal number from 1 to 255", b2h: "A binary number (up to 12 bits)", h2b: "A hex number (1 to 3 digits)" };
+  var CL_NAMES = {
+    b2d: "Binary → decimal", d2b: "Decimal → binary", b2h: "Binary → hex", h2b: "Hex → binary",
+    b2o: "Binary → octal", o2b: "Octal → binary", o2d: "Octal → decimal", o2h: "Octal → hex",
+    h2d: "Hex → decimal", h2o: "Hex → octal"
+  };
+  var CL_ASK = {
+    b2d: "A binary number (up to 8 bits)", d2b: "A decimal number from 1 to 255",
+    b2h: "A binary number (up to 12 bits)", h2b: "A hex number (1 to 3 digits)",
+    b2o: "A binary number (up to 12 bits)", o2b: "An octal number (1 to 4 digits, 0–7)",
+    o2d: "An octal number (1 to 4 digits, 0–7)", o2h: "An octal number (1 to 4 digits, 0–7)",
+    h2d: "A hex number (1 to 3 digits, 0–F)", h2o: "A hex number (1 to 3 digits, 0–F)"
+  };
   var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
   var TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
   /* a number in words, as the lecture says them (forty-five, one hundred and twenty-eight) */
@@ -1829,7 +1839,12 @@
   }
   function clList(parts, joiner) { return parts.length > 1 ? parts.slice(0, -1).join(", ") + " " + joiner + " " + parts[parts.length - 1] : parts[0]; }
   var HEXD = "0123456789ABCDEF";
+  var SUPD = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  function supNum(n) { return String(n).split("").map(function (c) { return SUPD[+c] || c; }).join(""); }
   function nib(v) { return ("0000" + v.toString(2)).slice(-4); }
+  function tri(v) { return ("000" + v.toString(2)).slice(-3); }
+  function trimBin(s) { return s.replace(/^0+(?=.)/, ""); }
+  function fmtNum(n) { return Number(n).toLocaleString("en-US"); }
 
   /* each method: read(text) → a value or null; plan(value) → { html of the stage, steps: [sentence, …] } */
   var CL = {
@@ -1885,6 +1900,33 @@
         };
       }
     },
+    b2o: {
+      read: function (t) { t = t.replace(/^0b/i, "").replace(/[\s₂]/g, ""); return /^[01]{1,12}$/.test(t) ? t : null; },
+      plan: function (bits) {
+        var pad = (3 - bits.length % 3) % 3, full = "000".slice(0, pad) + bits, groups = full.match(/.{3}/g), oct = "", tris = "";
+        groups.forEach(function (g, gi) {
+          var v = parseInt(g, 2), cells = "";
+          g.split("").forEach(function (bit, i) {
+            var lead = gi === 0 && i < pad;
+            cells += "<span class='cl-bit" + (lead ? " cl-lead" : "") + "'" + (lead ? " data-at='2'" : "") + ">" + bit + "<small data-at='3'>" + [4, 2, 1][i] + "</small></span>";
+          });
+          oct += String(v);
+          tris += "<div class='cl-nib'><div class='cl-nibbits'>" + cells + "</div><span class='cl-arrow' data-at='3'>↓</span><span class='cl-hex' data-at='3' style='--i:" + gi + "'>" + v + "<small>octal</small></span></div>";
+        });
+        var dec = parseInt(bits, 2);
+        return {
+          html: "<div class='cl-row cl-nibs' data-split='1'>" + tris + "</div><p class='cl-eq' data-at='4'><b>" + oct + "₈</b> <span>(= " + fmtNum(dec) + ")</span></p>" +
+            "<p class='cl-check' data-at='4'>Check: both numbers equal " + fmtNum(dec) + " in decimal. ✓</p>",
+          steps: [
+            "Here is the binary number <b>" + bits + "₂</b>.",
+            "Split the bits into <b>groups of 3</b>, starting from the <b>right</b>.",
+            pad ? "Add leading zeros on the left: " + bits + " → <b>" + groups.join(" ") + "</b>." : "No leading zeros are needed: every group already has 3 bits.",
+            "Convert each group (4-2-1): " + groups.map(function (g) { return g + " = " + parseInt(g, 2); }).join(", ") + ".",
+            "Answer: <b>" + oct + "₈</b>. Check: both numbers equal <b>" + fmtNum(dec) + "</b> in decimal. (1 octal digit = 3 bits, because 8 = 2³.)"
+          ]
+        };
+      }
+    },
     b2h: {
       read: function (t) { t = t.replace(/^0b/i, "").replace(/[\s₂]/g, ""); return /^[01]{1,12}$/.test(t) ? t : null; },
       plan: function (bits) {
@@ -1900,19 +1942,103 @@
         });
         var dec = parseInt(bits, 2);
         return {
-          html: "<div class='cl-row cl-nibs' data-split='1'>" + nibs + "</div><p class='cl-eq' data-at='4'><b>" + hx + "</b> <span>(= " + dec + ")</span></p>",
+          html: "<div class='cl-row cl-nibs' data-split='1'>" + nibs + "</div><p class='cl-eq' data-at='4'><b>" + hx + "</b> <span>(= " + fmtNum(dec) + ")</span></p>",
           steps: [
             "Here is the binary number <b>" + bits + "₂</b>.",
             "Split the bits into <b>groups of four</b>, starting from the <b>right</b>.",
             pad ? "Add leading zeros: " + bits + " → <b>" + groups.join(" ") + "</b>." : "No leading zeros are needed: every group already has four bits.",
             "Convert each group: " + groups.map(function (g) { return g + " = " + HEXD[parseInt(g, 2)]; }).join(", ") + ".",
-            "Answer: <b>" + hx + "</b> (= " + dec + "). One hex digit is four bits (one nibble), because 16 = 2⁴."
+            "Answer: <b>" + hx + "</b> (= " + fmtNum(dec) + "). One hex digit is four bits (one nibble), because 16 = 2⁴."
+          ]
+        };
+      }
+    },
+    o2b: {
+      read: function (t) { t = t.replace(/^0o/i, "").replace(/[\s₈]/g, ""); return /^[0-7]{1,4}$/.test(t) ? t : null; },
+      plan: function (oct) {
+        var digits = oct.split(""), cols = "", steps = ["Replace <b>each</b> octal digit with <b>3 bits</b> (4-2-1)."];
+        digits.forEach(function (d, i) {
+          var v = +d, b3 = tri(v), parts = [];
+          [4, 2, 1].forEach(function (w, j) { if (b3[j] === "1") parts.push(w); });
+          cols += "<div class='cl-nib' data-hi='" + (i + 1) + "'><span class='cl-hex'>" + d + "<small>octal</small></span><span class='cl-arrow' data-at='" + (i + 1) + "'>↓</span>" +
+            "<div class='cl-nibbits' data-at='" + (i + 1) + "'>" + b3.split("").map(function (bit, j) { return "<span class='cl-bit' style='--i:" + j + "'>" + bit + "<small>" + [4, 2, 1][j] + "</small></span>"; }).join("") + "</div></div>";
+          steps.push(d + " → <b>" + b3 + "</b>" + (parts.length ? " (" + parts.join(" + ") + ")" : " (zero)") + ".");
+        });
+        var grouped = digits.map(function (d) { return tri(+d); }).join(" ");
+        var clean = trimBin(digits.map(function (d) { return tri(+d); }).join(""));
+        var dec = parseInt(oct, 8);
+        steps.push("Join the groups" + (clean.length < digits.length * 3 ? " and drop the leading zeros: " + grouped + " → " : ": ") + "<b>" + clean + "₂</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal.");
+        return {
+          html: "<div class='cl-row cl-nibs'>" + cols + "</div><p class='cl-eq' data-at='" + (digits.length + 1) + "'><b>" + clean + "₂</b> <span>(= " + fmtNum(dec) + ")</span></p>" +
+            "<p class='cl-check' data-at='" + (digits.length + 1) + "'>Keep inner zeros; drop only leading zeros. Check: " + fmtNum(dec) + " ✓</p>",
+          steps: steps
+        };
+      }
+    },
+    o2d: {
+      read: function (t) { t = t.replace(/^0o/i, "").replace(/[\s₈]/g, ""); return /^[0-7]{1,4}$/.test(t) ? t : null; },
+      plan: function (oct) {
+        var ds = oct.split(""), n = ds.length, dec = parseInt(oct, 8), cols = "", terms = [], prods = [];
+        ds.forEach(function (d, i) {
+          var p = n - 1 - i, pv = Math.pow(8, p), v = +d, pr = v * pv;
+          terms.push(v + " × " + fmtNum(pv));
+          prods.push(fmtNum(pr));
+          cols += "<div class='cl-col" + (v > 0 ? " one" : "") + "'><span class='cl-pv' data-at='1' style='--i:" + p + "'>8" + supNum(p) + "=" + fmtNum(pv) + "</span>" +
+            "<span class='cl-bit' data-hi='2'" + (v > 0 ? " data-on='2'" : "") + ">" + d + "</span>" +
+            "<span class='cl-drop' data-at='3'>" + fmtNum(pr) + "</span></div>";
+        });
+        var pvs = ds.map(function (_, i) { return fmtNum(Math.pow(8, i)); });
+        return {
+          html: "<div class='cl-row'>" + cols + "</div><p class='cl-eq' data-at='3'>" + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b></p>" +
+            "<p class='cl-check' data-at='4'>Answer: " + oct + "₈ = " + fmtNum(dec) + "₁₀ ✓</p>",
+          steps: [
+            "Here is the octal number <b>" + oct + "₈</b>.",
+            "Write the place values (powers of 8) from right to left: " + clList(pvs, "and") + ".",
+            "Multiply each digit by its place value: " + terms.join(" + ") + ".",
+            "Add the results: " + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b>.",
+            "Answer: <b>" + oct + "₈ = " + fmtNum(dec) + "₁₀</b>."
+          ]
+        };
+      }
+    },
+    o2h: {
+      read: function (t) { t = t.replace(/^0o/i, "").replace(/[\s₈]/g, ""); return /^[0-7]{1,4}$/.test(t) ? t : null; },
+      plan: function (oct) {
+        var ds = oct.split(""), rawBin = ds.map(function (d) { return tri(+d); }).join("");
+        var step1 = ds.map(function (d, i) {
+          var b3 = tri(+d);
+          return "<div class='cl-nib'><span class='cl-hex cl-oct'>" + d + "</span><span class='cl-arrow' data-at='1'>↓</span>" +
+            "<div class='cl-nibbits' data-at='1'>" + b3.split("").map(function (b) { return "<span class='cl-bit'>" + b + "</span>"; }).join("") + "</div></div>";
+        }).join("");
+        var trimmed = trimBin(rawBin);
+        var pad = (4 - trimmed.length % 4) % 4, full = "0000".slice(0, pad) + trimmed, groups = full.match(/.{4}/g);
+        var hx = "", step2 = "";
+        groups.forEach(function (g, gi) {
+          var v = parseInt(g, 2);
+          hx += HEXD[v];
+          step2 += "<div class='cl-nib'><div class='cl-nibbits' data-at='2'>" + g.split("").map(function (b, bi) {
+            var lead = gi === 0 && bi < pad;
+            return "<span class='cl-bit" + (lead ? " cl-lead" : "") + "'>" + b + "</span>";
+          }).join("") + "</div><span class='cl-arrow' data-at='3'>↓</span><span class='cl-hex' data-at='3' style='--i:" + gi + "'>" + HEXD[v] + "<small>" + v + "</small></span></div>";
+        });
+        var dec = parseInt(oct, 8);
+        return {
+          html: "<div class='cl-bridge'><div class='cl-bstep'><span class='cl-blbl'>Step 1 · Octal → binary (3 bits)</span><div class='cl-row cl-nibs cl-nibs-open'>" + step1 + "</div></div>" +
+            "<div class='cl-bstep' data-at='2'><span class='cl-blbl'>Step 2 · Regroup in 4s from right → hex</span><div class='cl-row cl-nibs cl-nibs-open'>" + step2 + "</div></div></div>" +
+            "<p class='cl-eq' data-at='4'><b>" + hx + "₁₆</b> <span>(= " + fmtNum(dec) + ")</span></p>" +
+            "<p class='cl-check' data-at='4'>Check: " + oct + "₈ and " + hx + "₁₆ both equal " + fmtNum(dec) + " in decimal. ✓</p>",
+          steps: [
+            "To convert <b>" + oct + "₈</b> to hexadecimal, go <b>through binary</b>.",
+            "Step 1: replace each octal digit with 3 bits: " + ds.map(function (d) { return d + " → " + tri(+d); }).join(", ") + ".",
+            "Step 2: regroup those bits in <b>4s from the right</b>" + (pad ? " (adding leading zeros)" : "") + ": <b>" + groups.join(" ") + "</b>.",
+            "Convert each 4-bit group to hex: " + groups.map(function (g) { return g + " = " + HEXD[parseInt(g, 2)]; }).join(", ") + ".",
+            "Answer: <b>" + oct + "₈ = " + hx + "₁₆</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal."
           ]
         };
       }
     },
     h2b: {
-      read: function (t) { t = t.replace(/^0x/i, "").replace(/\s/g, "").toUpperCase(); return /^[0-9A-F]{1,3}$/.test(t) ? t : null; },
+      read: function (t) { t = t.replace(/^0x/i, "").replace(/[\s₁₆]/g, "").toUpperCase(); return /^[0-9A-F]{1,3}$/.test(t) ? t : null; },
       plan: function (hx) {
         var digits = hx.split(""), cols = "", steps = ["Replace <b>each</b> hex digit with <b>four bits</b>."];
         digits.forEach(function (d, i) {
@@ -1923,8 +2049,71 @@
           steps.push(d + (v > 9 ? " is " + v : "") + " = <b>" + b4 + "</b>" + (parts.length ? " (" + parts.join(" + ") + ")" : "") + ".");
         });
         var all = digits.map(function (d) { return nib(HEXD.indexOf(d)); }).join(" "), dec = parseInt(hx, 16);
-        steps.push("Answer: <b>" + all + "</b> (= " + dec + ").");
-        return { html: "<div class='cl-row cl-nibs'>" + cols + "</div><p class='cl-eq' data-at='" + (digits.length + 1) + "'><b>" + all + "</b> <span>(= " + dec + ")</span></p>", steps: steps };
+        steps.push("Answer: <b>" + all + "</b> (= " + fmtNum(dec) + ").");
+        return { html: "<div class='cl-row cl-nibs'>" + cols + "</div><p class='cl-eq' data-at='" + (digits.length + 1) + "'><b>" + all + "</b> <span>(= " + fmtNum(dec) + ")</span></p>", steps: steps };
+      }
+    },
+    h2d: {
+      read: function (t) { t = t.replace(/^0x/i, "").replace(/[\s₁₆]/g, "").toUpperCase(); return /^[0-9A-F]{1,3}$/.test(t) ? t : null; },
+      plan: function (hx) {
+        var ds = hx.split(""), n = ds.length, dec = parseInt(hx, 16), cols = "", terms = [], prods = [], letters = [];
+        ds.forEach(function (d, i) {
+          var p = n - 1 - i, pv = Math.pow(16, p), v = HEXD.indexOf(d), pr = v * pv;
+          if (v > 9) letters.push(d + " = " + v);
+          terms.push(v + " × " + fmtNum(pv));
+          prods.push(fmtNum(pr));
+          cols += "<div class='cl-col" + (v > 0 ? " one" : "") + "'><span class='cl-pv' data-at='1' style='--i:" + p + "'>16" + supNum(p) + "=" + fmtNum(pv) + "</span>" +
+            "<span class='cl-bit' data-hi='2'" + (v > 0 ? " data-on='2'" : "") + ">" + d + (v > 9 ? "<small>=" + v + "</small>" : "") + "</span>" +
+            "<span class='cl-drop' data-at='3'>" + fmtNum(pr) + "</span></div>";
+        });
+        var pvs = ds.map(function (_, i) { return fmtNum(Math.pow(16, i)); });
+        return {
+          html: "<div class='cl-row'>" + cols + "</div><p class='cl-eq' data-at='3'>" + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b></p>" +
+            "<p class='cl-check' data-at='4'>Answer: " + hx + "₁₆ = " + fmtNum(dec) + "₁₀ ✓</p>",
+          steps: [
+            "Here is the hexadecimal number <b>" + hx + "₁₆</b>.",
+            "Write the place values (powers of 16) from right to left: " + clList(pvs, "and") + ".",
+            (letters.length ? "Change letters to numbers (" + letters.join(", ") + ") and multiply: " : "Multiply each digit by its place value: ") + terms.join(" + ") + ".",
+            "Add the results: " + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b>.",
+            "Answer: <b>" + hx + "₁₆ = " + fmtNum(dec) + "₁₀</b>."
+          ]
+        };
+      }
+    },
+    h2o: {
+      read: function (t) { t = t.replace(/^0x/i, "").replace(/[\s₁₆]/g, "").toUpperCase(); return /^[0-9A-F]{1,3}$/.test(t) ? t : null; },
+      plan: function (hx) {
+        var ds = hx.split(""), rawBin = ds.map(function (d) { return nib(HEXD.indexOf(d)); }).join("");
+        var step1 = ds.map(function (d) {
+          var v = HEXD.indexOf(d), b4 = nib(v);
+          return "<div class='cl-nib'><span class='cl-hex'>" + d + "<small>" + v + "</small></span><span class='cl-arrow' data-at='1'>↓</span>" +
+            "<div class='cl-nibbits' data-at='1'>" + b4.split("").map(function (b) { return "<span class='cl-bit'>" + b + "</span>"; }).join("") + "</div></div>";
+        }).join("");
+        var trimmed = trimBin(rawBin);
+        var pad = (3 - trimmed.length % 3) % 3, full = "000".slice(0, pad) + trimmed, groups = full.match(/.{3}/g);
+        var oct = "", step2 = "";
+        groups.forEach(function (g, gi) {
+          var v = parseInt(g, 2);
+          oct += String(v);
+          step2 += "<div class='cl-nib'><div class='cl-nibbits' data-at='2'>" + g.split("").map(function (b, bi) {
+            var lead = gi === 0 && bi < pad;
+            return "<span class='cl-bit" + (lead ? " cl-lead" : "") + "'>" + b + "</span>";
+          }).join("") + "</div><span class='cl-arrow' data-at='3'>↓</span><span class='cl-hex cl-oct' data-at='3' style='--i:" + gi + "'>" + v + "<small>octal</small></span></div>";
+        });
+        var dec = parseInt(hx, 16);
+        return {
+          html: "<div class='cl-bridge'><div class='cl-bstep'><span class='cl-blbl'>Step 1 · Hex → binary (4 bits)</span><div class='cl-row cl-nibs cl-nibs-open'>" + step1 + "</div></div>" +
+            "<div class='cl-bstep' data-at='2'><span class='cl-blbl'>Step 2 · Regroup in 3s from right → octal</span><div class='cl-row cl-nibs cl-nibs-open'>" + step2 + "</div></div></div>" +
+            "<p class='cl-eq' data-at='4'><b>" + oct + "₈</b> <span>(= " + fmtNum(dec) + ")</span></p>" +
+            "<p class='cl-check' data-at='4'>Check: " + hx + "₁₆ and " + oct + "₈ both equal " + fmtNum(dec) + " in decimal. ✓</p>",
+          steps: [
+            "To convert <b>" + hx + "₁₆</b> to octal, go <b>through binary</b>.",
+            "Step 1: replace each hex digit with 4 bits: " + ds.map(function (d) { return d + " → " + nib(HEXD.indexOf(d)); }).join(", ") + ".",
+            "Step 2: regroup those bits in <b>3s from the right</b>" + (pad ? " (adding leading zeros)" : "") + ": <b>" + groups.join(" ") + "</b>.",
+            "Convert each 3-bit group to octal: " + groups.map(function (g) { return g + " = " + parseInt(g, 2); }).join(", ") + ".",
+            "Answer: <b>" + hx + "₁₆ = " + oct + "₈</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal."
+          ]
+        };
       }
     }
   };
@@ -1997,6 +2186,202 @@
     w._play = function () { if (!reduce && player) player.play("auto"); };
     return w;
   };
+
+  /* ------------------------------------------------------------------ the base arithmetic lab (5.1)
+     Animated column-by-column addition and subtraction in binary (base 2), octal (base 8),
+     hexadecimal (base 16), and decimal (base 10), showing carries / after-borrow values and
+     a decimal check at the end. */
+  var AL_MODES = {
+    bin_add: { name: "Binary +", base: 2, sub: "₂", op: "+", re: /^[01]{1,8}$/, ask: "Two binary numbers (1–8 bits)" },
+    bin_sub: { name: "Binary −", base: 2, sub: "₂", op: "−", re: /^[01]{1,8}$/, ask: "Two binary numbers (top ≥ bottom, 1–8 bits)" },
+    oct_add: { name: "Octal +", base: 8, sub: "₈", op: "+", re: /^[0-7]{1,5}$/, ask: "Two octal numbers (digits 0–7)" },
+    oct_sub: { name: "Octal −", base: 8, sub: "₈", op: "−", re: /^[0-7]{1,5}$/, ask: "Two octal numbers (top ≥ bottom, digits 0–7)" },
+    hex_add: { name: "Hex +", base: 16, sub: "₁₆", op: "+", re: /^[0-9A-F]{1,5}$/, ask: "Two hex numbers (digits 0–9, A–F)" },
+    hex_sub: { name: "Hex −", base: 16, sub: "₁₆", op: "−", re: /^[0-9A-F]{1,5}$/, ask: "Two hex numbers (top ≥ bottom, digits 0–F)" },
+    dec_add: { name: "Decimal +", base: 10, sub: "₁₀", op: "+", re: /^[0-9]{1,5}$/, ask: "Two decimal numbers" },
+    dec_sub: { name: "Decimal −", base: 10, sub: "₁₀", op: "−", re: /^[0-9]{1,5}$/, ask: "Two decimal numbers (top ≥ bottom)" }
+  };
+  function alDig(v, base) {
+    var d = HEXD[v];
+    return base === 16 && v >= 10 ? d + "(" + v + ")" : d;
+  }
+  function alClean(t, base) {
+    t = String(t || "").trim().replace(/[\s,₂₈₁₆₀]/g, "").toUpperCase();
+    if (base === 2) t = t.replace(/^0B/i, "");
+    if (base === 8) t = t.replace(/^0O/i, "");
+    if (base === 16) t = t.replace(/^0X/i, "");
+    return t;
+  }
+  function alPlan(mKey, rawA, rawB) {
+    var cfg = AL_MODES[mKey], base = cfg.base, sub = cfg.sub, isAdd = cfg.op === "+";
+    var decA = parseInt(rawA, base), decB = parseInt(rawB, base);
+    var decRes = isAdd ? decA + decB : decA - decB;
+    var w = Math.max(rawA.length, rawB.length);
+    var padA = new Array(w - rawA.length + 1).join("0") + rawA;
+    var padB = new Array(w - rawB.length + 1).join("0") + rawB;
+    var steps = [];
+    var cols = []; /* left to right */
+
+    if (isAdd) {
+      var carry = 0, stepNum = 1, colData = [];
+      for (var i = w - 1; i >= 0; i--) {
+        var cIdx = w - i;
+        var da = parseInt(padA[i], base), db = parseInt(padB[i], base), cIn = carry;
+        var sum = da + db + cIn, wr = sum % base, nextC = Math.floor(sum / base);
+        var expr = alDig(da, base) + " + " + alDig(db, base) + (cIn ? " + " + cIn + " (carry)" : "") + " = " + sum;
+        var desc;
+        if (nextC) {
+          desc = "Column " + cIdx + ": " + expr + " = " + base + " + " + wr + " → write <b>" + HEXD[wr] + "</b>, carry <b>1</b>.";
+        } else {
+          desc = "Column " + cIdx + ": " + expr + " → write <b>" + HEXD[wr] + "</b>.";
+        }
+        colData.unshift({ a: padA[i], b: padB[i], top: cIn ? String(cIn) : "", topAt: cIn ? stepNum - 1 : 0, res: HEXD[wr], at: stepNum });
+        steps.push(desc);
+        carry = nextC;
+        stepNum++;
+      }
+      if (carry) {
+        colData.unshift({ a: "", b: "", top: String(carry), topAt: stepNum - 1, res: HEXD[carry], at: stepNum });
+        steps.push("The final carry becomes a new leftmost digit: write <b>" + HEXD[carry] + "</b>.");
+        stepNum++;
+      }
+      cols = colData;
+      var ansStr = decRes.toString(base).toUpperCase();
+      steps.unshift("Add <b>" + rawA + sub + " + " + rawB + sub + "</b> column by column from right to left (carry 1 when a sum reaches " + base + ").");
+      steps.push("Answer: <b>" + ansStr + sub + "</b>. Check in decimal: " + fmtNum(decA) + " + " + fmtNum(decB) + " = <b>" + fmtNum(decRes) + "</b>. ✓");
+    } else {
+      var borrow = 0, stepN = 1, subCols = [];
+      for (var j = w - 1; j >= 0; j--) {
+        var cN = w - j;
+        var ta = parseInt(padA[j], base), tb = parseInt(padB[j], base), bIn = borrow;
+        var afterLent = ta - bIn, needBorrow = afterLent < tb;
+        var eff = needBorrow ? afterLent + base : afterLent;
+        var diff = eff - tb, nextB = needBorrow ? 1 : 0;
+        var changed = bIn > 0 || needBorrow;
+        var sText;
+        if (ta === 0 && bIn > 0) {
+          sText = "Column " + cN + ": 0 has lent, borrow " + base + ": 0 + " + base + " − 1 = " + eff + "; " + eff + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
+        } else if (bIn > 0 && needBorrow) {
+          sText = "Column " + cN + ": " + alDig(ta, base) + " − 1 (lent) = " + afterLent + " &lt; " + alDig(tb, base) + ", borrow " + base + ": " + eff + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
+        } else if (needBorrow) {
+          sText = "Column " + cN + ": " + alDig(ta, base) + " &lt; " + alDig(tb, base) + ", borrow " + base + ": " + eff + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
+        } else if (bIn > 0) {
+          sText = "Column " + cN + ": " + alDig(ta, base) + " − 1 (lent) = " + eff + "; " + eff + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
+        } else {
+          sText = "Column " + cN + ": " + alDig(ta, base) + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
+        }
+        subCols.unshift({ a: padA[j], b: padB[j], top: changed ? String(eff) : "", topAt: changed ? stepN : 0, struck: changed, res: HEXD[diff], at: stepN });
+        steps.push(sText);
+        borrow = nextB;
+        stepN++;
+      }
+      cols = subCols;
+      var ansSub = decRes.toString(base).toUpperCase();
+      steps.unshift("Subtract <b>" + rawA + sub + " − " + rawB + sub + "</b> column by column from right to left (borrowing 1 adds " + base + ").");
+      steps.push("Answer: <b>" + ansSub + sub + "</b>. Check in decimal: " + fmtNum(decA) + " − " + fmtNum(decB) + " = <b>" + fmtNum(decRes) + "</b>. ✓");
+    }
+
+    var lastStep = steps.length - 1;
+    var ansFinal = decRes.toString(base).toUpperCase();
+    var topRow = "<span class='al-lbl'>" + (isAdd ? "carry" : "after borrow") + "</span><span class='al-op'></span>";
+    var rowA = "<span class='al-lbl'></span><span class='al-op'></span>";
+    var rowB = "<span class='al-lbl'></span><span class='al-op'>" + cfg.op + "</span>";
+    var rowR = "<span class='al-lbl'>answer</span><span class='al-op'></span>";
+    cols.forEach(function (c) {
+      topRow += "<span class='al-cell al-top" + (c.top ? "" : " al-empty") + "'" + (c.topAt ? " data-at='" + c.topAt + "'" : "") + ">" + (c.top || "·") + "</span>";
+      rowA += "<span class='al-cell al-dig" + (c.struck ? " al-can-strike" : "") + "' data-hi='" + c.at + "'" + (c.struck ? " data-on='" + c.at + "'" : "") + ">" + (c.a || "") + "</span>";
+      rowB += "<span class='al-cell al-dig' data-hi='" + c.at + "'>" + (c.b || "") + "</span>";
+      rowR += "<span class='al-cell al-res' data-at='" + c.at + "' data-hi='" + c.at + "'>" + c.res + "</span>";
+    });
+    var gridStyle = "--cols:" + cols.length;
+    var html = "<div class='al-grid' style='" + gridStyle + "'>" +
+      "<div class='al-line al-carries'>" + topRow + "</div>" +
+      "<div class='al-line'>" + rowA + "</div>" +
+      "<div class='al-line al-bar'>" + rowB + "</div>" +
+      "<div class='al-line al-out'>" + rowR + "</div>" +
+      "</div>" +
+      "<p class='cl-eq' data-at='" + lastStep + "'><b>" + ansFinal + sub + "</b></p>" +
+      "<p class='cl-check' data-at='" + lastStep + "'>Decimal check: " + fmtNum(decA) + " " + cfg.op + " " + fmtNum(decB) + " = " + fmtNum(decRes) + " ✓</p>";
+    return { html: html, steps: steps };
+  }
+
+  B.arithlab = function (b) {
+    var modes = (b.modes || ["bin_add", "bin_sub"]).filter(function (m) { return AL_MODES[m]; }), ex = b.examples || {};
+    var w = h("div", "cl al rv"), mode = modes[0], player = null;
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", "Base arithmetic lab");
+    var tabs = h("div", "cl-tabs"), tabBtns = {};
+    modes.forEach(function (m) {
+      var t = button("cl-tab", AL_MODES[m].name); t.setAttribute("aria-pressed", "false");
+      t.addEventListener("click", function () { choose(m); });
+      tabBtns[m] = t; add(tabs, t);
+    });
+    var form = h("form", "cl-form al-form"), lab = h("label", "cl-lab");
+    var inpA = h("input", "cl-in al-in"), opBadge = h("span", "al-op-badge", "+"), inpB = h("input", "cl-in al-in");
+    var go = button("btn sm", "Show the steps");
+    [inpA, inpB].forEach(function (x) { x.type = "text"; x.autocomplete = "off"; x.spellcheck = false; x.setAttribute("autocapitalize", "characters"); });
+    inpA.setAttribute("aria-label", "First number"); inpB.setAttribute("aria-label", "Second number");
+    go.type = "submit"; lab.appendChild(document.createTextNode(""));
+    add(form, lab, inpA, opBadge, inpB, go);
+    var chips = h("div", "cl-ex"), err = h("p", "cl-err"); err.setAttribute("role", "alert");
+    var stage = h("div", "cl-stage al-stage"), say = h("p", "cl-say"), ctl = h("div", "cl-ctl");
+    say.setAttribute("aria-live", "polite");
+    if (modes.length > 1) add(w, tabs);
+    add(w, form, chips, err, stage, say, ctl);
+
+    var current = null;
+    function show(i) {
+      each(stage.querySelectorAll("[data-at]"), function (e) { e.classList.toggle("in", +e.dataset.at <= i); });
+      each(stage.querySelectorAll("[data-hi]"), function (e) { e.classList.toggle("now", +e.dataset.hi === i); });
+      each(stage.querySelectorAll("[data-on]"), function (e) { e.classList.toggle("on", i >= +e.dataset.on); });
+      say.innerHTML = "<span class='cl-n'>" + (i + 1) + "</span><span>" + current.steps[i] + "</span>";
+    }
+    function load(a, bVal) {
+      current = alPlan(mode, a, bVal);
+      stage.innerHTML = current.html;
+      if (player) player.stop();
+      ctl.innerHTML = "";
+      player = stepper(current.steps.length, show, 2400, function (i) { return current.steps[i]; });
+      add(ctl, player.rail, player.nav);
+      player.go(0);
+    }
+    function choose(m) {
+      mode = m;
+      var cfg = AL_MODES[m];
+      modes.forEach(function (x) { if (tabBtns[x]) tabBtns[x].setAttribute("aria-pressed", String(x === m)); });
+      lab.firstChild.nodeValue = cfg.ask;
+      opBadge.textContent = cfg.op;
+      var list = ex[m] || [];
+      chips.innerHTML = list.length ? "<span>Examples:</span>" : "";
+      list.forEach(function (pair) {
+        var c = button("cl-chip", esc(pair[0] + " " + cfg.op + " " + pair[1]));
+        c.addEventListener("click", function () { inpA.value = pair[0]; inpB.value = pair[1]; submit(); });
+        add(chips, c);
+      });
+      err.textContent = "";
+      if (list[0]) { inpA.value = list[0][0]; inpB.value = list[0][1]; load(alClean(list[0][0], cfg.base), alClean(list[0][1], cfg.base)); }
+    }
+    function submit() {
+      var cfg = AL_MODES[mode];
+      var a = alClean(inpA.value, cfg.base), bVal = alClean(inpB.value, cfg.base);
+      if (!cfg.re.test(a) || !cfg.re.test(bVal)) {
+        err.textContent = "Please enter " + cfg.ask.charAt(0).toLowerCase() + cfg.ask.slice(1) + ".";
+        return;
+      }
+      if (cfg.op === "−" && parseInt(a, cfg.base) < parseInt(bVal, cfg.base)) {
+        err.textContent = "For subtraction here, the first number must be greater than or equal to the second.";
+        return;
+      }
+      err.textContent = "";
+      load(a, bVal);
+      if (!reduce && player) player.play(true);
+    }
+    form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
+    choose(mode);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce && player) player.play("auto"); };
+    return w;
+  };
+
 
   /* ------------------------------------------------------------------ algorithms & flowcharts (4.3)
      Four interactive blocks built for Lecture 4.3:
@@ -3962,7 +4347,7 @@
      - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
        taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
      - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
-  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart" };
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith" };
   var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
   var SC = {};
 
@@ -4551,6 +4936,58 @@
     return { art: art, html: html, focus: [400, 156], zoom: 2.5, tc: 2.05, bg: "rain" };
   };
 
+  /* ---- 5.1 conversions & base arithmetic: three glowing base pillars (2 · 8 · 16) linked by carry/borrow arcs
+     around a live columnar calculation grid; the lecture's own words settle around the grid and 5.1 arrives last */
+  SC.arith = function (W, code) {
+    var wCarry = W.take(/^carry$/i) || W.take(/add/i);
+    var wBorrow = W.take(/^borrow$/i) || W.take(/subtract/i);
+    var wOct = W.take(/^octal$/i) || W.take(/8/);
+    var wHex = W.take(/^hexadecimal$/i) || W.take(/^hex$/i);
+    var wBin = W.take(/^binary$/i);
+    var wCheck = W.take(/check|decimal/i);
+    var art =
+      "<defs><radialGradient id='opg-ar'><stop offset='0' stop-color='#fde68a' stop-opacity='.28'/><stop offset='1' stop-color='#fde68a' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='136' rx='260' ry='120' fill='url(#opg-ar)'/>" +
+      /* Center columnar arithmetic card */
+      "<path class='op-ar-card' pathLength='1' style='--d:.35s' d='" + rp(296, 56, 208, 134, 14) + "'/>" +
+      /* Carry / borrow jump arcs across the top of the card */
+      "<path class='op-ar-arc' pathLength='1' style='--d:.78s' d='M456 88 Q430 56 404 88'/>" +
+      "<path class='op-ar-arc' pathLength='1' style='--d:.95s' d='M404 88 Q378 56 352 88'/>" +
+      "<circle class='op-ar-dot' style='--d:.95s' cx='404' cy='88' r='3.5'/>" +
+      "<circle class='op-ar-dot' style='--d:1.12s' cx='352' cy='88' r='3.5'/>" +
+      /* Divider rule inside the calculation card */
+      "<path class='op-ar-bar' pathLength='1' style='--d:.62s' d='M324 148 H476'/>" +
+      /* Base bridge tracks left (base 8) and right (base 16) */
+      "<path class='op-ar-ln' pathLength='1' style='--d:.84s' d='M296 122 H218'/>" +
+      "<path class='op-ar-ln' pathLength='1' style='--d:.84s' d='M504 122 H582'/>" +
+      "<path class='op-ar-pill' pathLength='1' style='--d:1.0s' d='" + rp(142, 102, 76, 40, 10) + "'/>" +
+      "<path class='op-ar-pill' pathLength='1' style='--d:1.0s' d='" + rp(582, 102, 76, 40, 10) + "'/>" +
+      /* Calculation glyphs inside SVG */
+      "<g class='op-ar-txt'>" +
+        "<text x='352' y='114'>1</text><text x='384' y='114'>0</text><text x='416' y='114'>1</text><text x='448' y='114'>1</text>" +
+        "<text class='op-ar-op' x='326' y='138'>+</text><text x='352' y='138'>0</text><text x='384' y='138'>1</text><text x='416' y='138'>1</text><text x='448' y='138'>1</text>" +
+        "<text class='op-ar-res' x='336' y='174'>1</text><text class='op-ar-res' x='364' y='174'>0</text><text class='op-ar-res' x='392' y='174'>0</text><text class='op-ar-res' x='420' y='174'>1</text><text class='op-ar-res' x='448' y='174'>0</text>" +
+        "<text class='op-ar-base' x='180' y='127'>BASE 8</text><text class='op-ar-base' x='620' y='127'>BASE 16</text>" +
+      "</g>";
+
+    var html = "";
+    if (wBin) html += slot("op-num op-burst", 400, 32, .56, "<span class='op-w'><i>2</i><b>" + tx(wBin) + "</b></span>", from(400, 32, 400, 132));
+    if (wOct) html += slot("op-num op-burst", 180, 68, .92, "<span class='op-w'><i>3 bits</i><b>" + tx(wOct) + "</b></span>", from(180, 68, 400, 132));
+    if (wHex) html += slot("op-num op-burst", 620, 68, .98, "<span class='op-w'><i>4 bits</i><b>" + tx(wHex) + "</b></span>", from(620, 68, 400, 132));
+    if (wCarry) html += slot("op-num op-ar-carry op-burst", 224, 206, 1.18, "<span class='op-w'><i>+1</i><b>" + tx(wCarry) + "</b></span>", from(224, 206, 400, 132));
+    if (wBorrow) html += slot("op-num op-ar-borrow op-burst", 576, 206, 1.28, "<span class='op-w'><i>−base</i><b>" + tx(wBorrow) + "</b></span>", from(576, 206, 400, 132));
+    if (wCheck) html += slot("op-num op-burst", 400, 214, 1.44, "<span class='op-w'><i>✓</i><b>" + tx(wCheck) + "</b></span>", from(400, 214, 400, 132));
+
+    var free = [[206, 266], [594, 266], [238, 34], [562, 34]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i];
+      if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.32 + i * .12, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 132));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.0, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 132], zoom: 2.4, tc: 2.0, bg: "rain" };
+  };
+
   /* ================================================================ the stage */
   function opening(hero) {
     /* a copy of lecture.css from before the openings (still in the browser's cache) cannot draw one: leave the page as it was */
@@ -4863,7 +5300,7 @@
   /* ------------------------------------------------------------------ find
      Searches the text of this lecture and steps through the matches. A term that is not here is looked up
      in the other lectures, whose content files are fetched once and read without being rendered. */
-  var LECTURE_CODES = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3"];
+  var LECTURE_CODES = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3", "5.1"];
   /* "Start the lecture", "Continue", "Next section" and the contents can point at a section that is hidden while
      "Show lecture instructions" is off; they then go to the nearest section that is shown, after it if possible. */
   function shownFrom(n, onward) {

@@ -2594,3 +2594,68 @@ body.recall-mode .scene .rc-open {
 .cl-tok.aux { border-color: color-mix(in srgb, #7c5ce0 55%, var(--line)); background: color-mix(in srgb, #7c5ce0 10%, var(--surface)); }
 @keyframes cl-pop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
 .ry { font-size: .84rem; color: #fca5a5; margin: 4px 0; }
+
+/* ------------------------------------------------------------------ 5.1 conversions & base arithmetic */
+/* prevent comparelab's .cl-row card rules from leaking into convlab stages */
+.cl-stage .cl-row { padding: 0; border: 0; background: none; border-radius: 0; }
+.cl-o2d .cl-col, .cl-h2d .cl-col { min-width: 70px; }
+.cl-o2d .cl-pv, .cl-h2d .cl-pv { font-size: .74rem; white-space: nowrap; }
+.cl-o2b .cl-nibs, .cl-nibs-open { gap: 18px; }
+.cl-o2b .cl-hex, .cl-h2o .cl-bstep:first-child .cl-hex, .cl-o2h .cl-bstep:first-child .cl-hex { background: var(--surface); border: 1.5px solid var(--accent); color: var(--accent-ink); }
+.cl-o2b .cl-nibbits.in .cl-bit, .cl-b2o .cl-hex.in { animation: cl-rise .45s var(--ease) both; animation-delay: calc(var(--i, 0) * 80ms); }
+.cl-bridge { display: grid; gap: 14px; justify-items: center; width: 100%; }
+.cl-bstep { display: grid; gap: 8px; justify-items: center; width: 100%; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--line); }
+.cl-blbl { font: 700 .72rem/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.cl-bridge .cl-nibbits { padding-bottom: 4px; }
+.cl-bridge .cl-nib .cl-bit { width: 32px; height: 40px; font-size: 1.1rem; }
+.cl-bridge .cl-hex { min-width: 46px; padding: 5px 10px 4px; font-size: 1.4rem; }
+
+/* base arithmetic lab (B.arithlab) */
+.al-form { gap: 8px; }
+.al-in { width: 112px; text-align: center; }
+.al-op-badge { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); font: 700 1.2rem/1 var(--mono); }
+.al-stage { gap: 10px; }
+.al-grid { display: grid; gap: 6px; padding: 14px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0, 0, 0, .04); }
+.al-line { display: grid; grid-template-columns: 92px 26px repeat(var(--cols, 4), 40px); align-items: center; justify-items: center; gap: 4px; }
+.al-lbl { justify-self: end; padding-right: 6px; font: 700 .68rem/1.1 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.al-op { font: 700 1.35rem/1 var(--mono); color: var(--accent-ink); }
+.al-cell { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; font: 700 1.28rem/1 var(--mono); transition: background .25s, color .25s, border-color .25s, transform .25s var(--ease); }
+.al-top { height: 28px; font-size: .9rem; color: var(--bad); background: var(--bad-soft); border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent); }
+.al-top.al-empty { opacity: .28 !important; transform: none !important; background: none; border-color: transparent; color: var(--muted); }
+.al-dig { color: var(--ink); background: var(--sunk); border: 1.5px solid var(--line); }
+.al-dig.now { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); transform: translateY(-2px); }
+.al-can-strike.on { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--bad); opacity: .62; }
+.al-bar { padding-bottom: 8px; border-bottom: 2.5px solid var(--ink); }
+.al-out { padding-top: 4px; }
+.al-res { background: var(--ok-soft); border: 1.5px solid color-mix(in srgb, var(--ok) 55%, transparent); color: var(--ok); }
+.al-res.now { background: var(--ok); border-color: var(--ok); color: #fff; transform: scale(1.06); }
+
+/* opening scene for 5.1 (SC.arith) */
+.op-ar-card { fill: rgba(254, 243, 199, .08); stroke: rgba(253, 230, 138, .72); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.op-ar-pill { fill: rgba(147, 197, 253, .1); stroke: rgba(147, 197, 253, .65); stroke-width: 1.8; }
+.op-ar-ln { fill: none; stroke: rgba(147, 197, 253, .55); stroke-width: 2; stroke-dasharray: 4 4; }
+.op-ar-bar { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 2.4; stroke-linecap: round; }
+.op-ar-arc { fill: none; stroke: #fca5a5; stroke-width: 2.2; stroke-linecap: round; }
+.op-ar-dot { fill: #fca5a5; }
+.op.play .op-ar-card, .op.play .op-ar-pill, .op.play .op-ar-bar, .op.play .op-ar-arc { stroke-dasharray: 1; stroke-dashoffset: 1; animation: op-draw .55s var(--ease) var(--d, .4s) both; }
+.op-ar-txt text { fill: rgba(255, 255, 255, .92); font: 700 20px var(--mono); text-anchor: middle; }
+.op-ar-txt .op-ar-op { fill: #fde68a; }
+.op-ar-txt .op-ar-res { fill: #6ee7b7; }
+.op-ar-txt .op-ar-base { fill: #bae6fd; font: 700 12px var(--mono); letter-spacing: .08em; }
+.op-ar-carry .op-w { border-color: rgba(252, 165, 165, .65); background: rgba(127, 29, 29, .78); color: #fee2e2; }
+.op-ar-borrow .op-w { border-color: rgba(253, 230, 138, .65); background: rgba(120, 53, 15, .78); color: #fef3c7; }
+
+@media (max-width: 600px) {
+  .al-in { width: 96px; }
+  .al-grid { padding: 10px 8px; max-width: 100%; overflow-x: auto; }
+  .al-line { grid-template-columns: 46px 16px repeat(var(--cols, 4), 28px); gap: 3px; }
+  .al-lbl { font-size: .54rem; padding-right: 3px; white-space: normal; text-align: right; line-height: 1.15; }
+  .al-op { font-size: 1.05rem; }
+  .al-cell { width: 28px; height: 32px; font-size: 1rem; border-radius: 7px; }
+  .al-top { height: 22px; font-size: .74rem; }
+  .cl-o2d .cl-col, .cl-h2d .cl-col { min-width: 56px; flex: 0 1 64px; }
+  .cl-o2d .cl-pv, .cl-h2d .cl-pv { font-size: .64rem; }
+  .cl-bridge .cl-nib .cl-bit { width: 24px; height: 32px; font-size: .92rem; }
+  .cl-o2b .cl-nibs, .cl-nibs-open { gap: 8px; }
+}
+

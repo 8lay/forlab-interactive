@@ -13,7 +13,7 @@
      - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
        taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
      - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
-  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart" };
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith" };
   var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
   var SC = {};
 
@@ -600,6 +600,58 @@
     });
     html += slot("op-code op-c-big op-c-low", 400, 268, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 272);
     return { art: art, html: html, focus: [400, 156], zoom: 2.5, tc: 2.05, bg: "rain" };
+  };
+
+  /* ---- 5.1 conversions & base arithmetic: three glowing base pillars (2 · 8 · 16) linked by carry/borrow arcs
+     around a live columnar calculation grid; the lecture's own words settle around the grid and 5.1 arrives last */
+  SC.arith = function (W, code) {
+    var wCarry = W.take(/^carry$/i) || W.take(/add/i);
+    var wBorrow = W.take(/^borrow$/i) || W.take(/subtract/i);
+    var wOct = W.take(/^octal$/i) || W.take(/8/);
+    var wHex = W.take(/^hexadecimal$/i) || W.take(/^hex$/i);
+    var wBin = W.take(/^binary$/i);
+    var wCheck = W.take(/check|decimal/i);
+    var art =
+      "<defs><radialGradient id='opg-ar'><stop offset='0' stop-color='#fde68a' stop-opacity='.28'/><stop offset='1' stop-color='#fde68a' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='136' rx='260' ry='120' fill='url(#opg-ar)'/>" +
+      /* Center columnar arithmetic card */
+      "<path class='op-ar-card' pathLength='1' style='--d:.35s' d='" + rp(296, 56, 208, 134, 14) + "'/>" +
+      /* Carry / borrow jump arcs across the top of the card */
+      "<path class='op-ar-arc' pathLength='1' style='--d:.78s' d='M456 88 Q430 56 404 88'/>" +
+      "<path class='op-ar-arc' pathLength='1' style='--d:.95s' d='M404 88 Q378 56 352 88'/>" +
+      "<circle class='op-ar-dot' style='--d:.95s' cx='404' cy='88' r='3.5'/>" +
+      "<circle class='op-ar-dot' style='--d:1.12s' cx='352' cy='88' r='3.5'/>" +
+      /* Divider rule inside the calculation card */
+      "<path class='op-ar-bar' pathLength='1' style='--d:.62s' d='M324 148 H476'/>" +
+      /* Base bridge tracks left (base 8) and right (base 16) */
+      "<path class='op-ar-ln' pathLength='1' style='--d:.84s' d='M296 122 H218'/>" +
+      "<path class='op-ar-ln' pathLength='1' style='--d:.84s' d='M504 122 H582'/>" +
+      "<path class='op-ar-pill' pathLength='1' style='--d:1.0s' d='" + rp(142, 102, 76, 40, 10) + "'/>" +
+      "<path class='op-ar-pill' pathLength='1' style='--d:1.0s' d='" + rp(582, 102, 76, 40, 10) + "'/>" +
+      /* Calculation glyphs inside SVG */
+      "<g class='op-ar-txt'>" +
+        "<text x='352' y='114'>1</text><text x='384' y='114'>0</text><text x='416' y='114'>1</text><text x='448' y='114'>1</text>" +
+        "<text class='op-ar-op' x='326' y='138'>+</text><text x='352' y='138'>0</text><text x='384' y='138'>1</text><text x='416' y='138'>1</text><text x='448' y='138'>1</text>" +
+        "<text class='op-ar-res' x='336' y='174'>1</text><text class='op-ar-res' x='364' y='174'>0</text><text class='op-ar-res' x='392' y='174'>0</text><text class='op-ar-res' x='420' y='174'>1</text><text class='op-ar-res' x='448' y='174'>0</text>" +
+        "<text class='op-ar-base' x='180' y='127'>BASE 8</text><text class='op-ar-base' x='620' y='127'>BASE 16</text>" +
+      "</g>";
+
+    var html = "";
+    if (wBin) html += slot("op-num op-burst", 400, 32, .56, "<span class='op-w'><i>2</i><b>" + tx(wBin) + "</b></span>", from(400, 32, 400, 132));
+    if (wOct) html += slot("op-num op-burst", 180, 68, .92, "<span class='op-w'><i>3 bits</i><b>" + tx(wOct) + "</b></span>", from(180, 68, 400, 132));
+    if (wHex) html += slot("op-num op-burst", 620, 68, .98, "<span class='op-w'><i>4 bits</i><b>" + tx(wHex) + "</b></span>", from(620, 68, 400, 132));
+    if (wCarry) html += slot("op-num op-ar-carry op-burst", 224, 206, 1.18, "<span class='op-w'><i>+1</i><b>" + tx(wCarry) + "</b></span>", from(224, 206, 400, 132));
+    if (wBorrow) html += slot("op-num op-ar-borrow op-burst", 576, 206, 1.28, "<span class='op-w'><i>−base</i><b>" + tx(wBorrow) + "</b></span>", from(576, 206, 400, 132));
+    if (wCheck) html += slot("op-num op-burst", 400, 214, 1.44, "<span class='op-w'><i>✓</i><b>" + tx(wCheck) + "</b></span>", from(400, 214, 400, 132));
+
+    var free = [[206, 266], [594, 266], [238, 34], [562, 34]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i];
+      if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.32 + i * .12, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 132));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.0, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 132], zoom: 2.4, tc: 2.0, bg: "rain" };
   };
 
   /* ================================================================ the stage */
