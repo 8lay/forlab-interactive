@@ -159,14 +159,14 @@
     add(cta, start, deckBtn, toQuiz);
     add(hero, cta);
 
-    var out = h("div", "outcomes rv");
+    var out = h("div", "outcomes");
     add(out, h("h2", null, "By the end, you will be able to"));
     var ol = h("ol");
     L.outcomes.forEach(function (o) { add(ol, h("li", null, "<span>" + o + "</span>")); });
     add(out, ol);
     add(hero, out);
-    if (L.guide) add(hero, h("div", "legend-note rv", svg("pencil") + "<span>Words marked <span class='mn' tabindex='0' role='button' data-note='Like this. Notes come from the Quiz 1 study guide: extra explanations, Arabic meanings and memory tricks.'>like this</span> carry a note from the study guide. Hover over them, tap them, or focus them with the keyboard.</span>"));
-    if (L.guide) add(hero, h("div", "legend-plus rv", plusTag() + "<span>marks material that the study guide adds to the lecture slides.</span>"));
+    if (L.guide) add(hero, h("div", "legend-note", svg("pencil") + "<span>Words marked <span class='mn' tabindex='0' role='button' data-note='Like this. Notes come from the Quiz 1 study guide: extra explanations, Arabic meanings and memory tricks.'>like this</span> carry a note from the study guide. Hover over them, tap them, or focus them with the keyboard.</span>"));
+    if (L.guide) add(hero, h("div", "legend-plus", plusTag() + "<span>marks material that the study guide adds to the lecture slides.</span>"));
     opening(hero); /* the lecture's title sequence, on a stage above its title (09-opening.js) */
     add(main, hero);
 

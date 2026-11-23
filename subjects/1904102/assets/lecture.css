@@ -1668,18 +1668,18 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .hero h1 .op-wd { display:inline-block; clip-path:inset(-.25em -.3em -.16em -.12em); }
 .hero h1 .op-wd > span { display:inline-block; }
 .hero.op-wait .eyebrow, .hero.op-wait h1 .op-wd > span, .hero.op-wait .intro, .hero.op-wait .facts li, .hero.op-wait .cta .btn { opacity:0; }
-.hero.op-in .eyebrow { animation:op-wipe .8s .3s cubic-bezier(.5,0,.2,1) both; }
-.hero.op-in h1 .op-wd > span { animation:op-word .95s cubic-bezier(.2,.9,.25,1) both; animation-delay:calc(.42s + var(--k) * 42ms); }
+.hero.op-in .eyebrow { animation:op-wipe .45s .04s cubic-bezier(.5,0,.2,1) both; }
+.hero.op-in h1 .op-wd > span { animation:op-word .55s cubic-bezier(.2,.9,.25,1) both; animation-delay:calc(.08s + var(--k) * 24ms); }
 @keyframes op-word { from { transform:translateY(118%) rotate(5deg); } }
-.hero.op-in .intro { animation:op-up .9s 1s cubic-bezier(.2,.9,.25,1) both; }
-.hero.op-in .facts li { animation:op-up .6s cubic-bezier(.2,.9,.25,1) both; animation-delay:calc(1.2s + var(--k) * 80ms); }
-.hero.op-in .cta .btn { animation:op-up .7s cubic-bezier(.2,.9,.25,1) both; animation-delay:calc(1.38s + var(--k) * 90ms); }
-@keyframes op-up { from { opacity:0; transform:translateY(16px); filter:blur(6px); } }
-.hero.op-in > .outcomes.rv { transition-delay:1.6s; }
-.hero.op-in > .legend-note.rv, .hero.op-in > .legend-plus.rv { transition-delay:1.8s; }
-.hero.op-in .outcomes li { animation:op-up .55s cubic-bezier(.2,.9,.25,1) both; animation-delay:calc(1.75s + var(--k) * 70ms); }
+.hero.op-in .intro { animation:op-up .45s .2s cubic-bezier(.2,.9,.25,1) both; }
+.hero.op-in .facts li { animation:op-up .38s cubic-bezier(.2,.9,.25,1) both; animation-delay:calc(.26s + var(--k) * 35ms); }
+.hero.op-in .cta .btn { animation:op-up .4s cubic-bezier(.2,.9,.25,1) both; animation-delay:calc(.32s + var(--k) * 40ms); }
+@keyframes op-up { from { opacity:0; transform:translateY(12px); } }
+.hero.op-in > .outcomes { animation:op-up .32s .12s cubic-bezier(.2,.9,.25,1) both; }
+.hero.op-in > .legend-note, .hero.op-in > .legend-plus { animation:op-up .32s .18s cubic-bezier(.2,.9,.25,1) both; }
+.hero.op-in .outcomes li { animation:op-up .28s cubic-bezier(.2,.9,.25,1) both; animation-delay:calc(.14s + var(--k) * 25ms); }
 .hero.has-op #startBtn { position:relative; overflow:hidden; }
-.hero.op-in #startBtn::after { content:""; position:absolute; top:0; bottom:0; left:0; width:60%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent); transform:translateX(-120%); animation:op-shine 1s 2.4s cubic-bezier(.5,0,.3,1) both; pointer-events:none; }
+.hero.op-in #startBtn::after { content:""; position:absolute; top:0; bottom:0; left:0; width:60%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent); transform:translateX(-120%); animation:op-shine .85s .95s cubic-bezier(.5,0,.3,1) both; pointer-events:none; }
 @keyframes op-shine { to { transform:translateX(260%); } }
 @media (max-width:600px) {
   .hero.has-op { padding-top:16px; }
