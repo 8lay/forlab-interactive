@@ -163,9 +163,7 @@
     return contrast("#ffffff", bgHex) >= contrast("#111827", bgHex) ? "#ffffff" : "#111827";
   }
 
-  var chromeBg = "#ffffff", chromeDark = false;
-  function syncChrome(bg, dark, keepLast) {
-    if (!keepLast) { chromeBg = bg; chromeDark = !!dark; }
+  function syncChrome(bg, dark) {
     var head = document.head || document.getElementsByTagName("head")[0];
     if (!head) return;
     var tc = head.querySelector('meta[name="theme-color"]');
@@ -398,67 +396,17 @@
   (document.head || root).appendChild(fix);
 
   /* ---------------------------------------------------------------- loading screen
-     On a standalone app cold launch, shows a clean pure-white screen with the ForLab F + orange tile mark
-     performing a subtle settle animation (seamless handoff from the OS splash, with no boxed square).
-     On regular page loads, keeps the theme-aware liquid loader. */
+     In an installed standalone PWA, the OS already renders one native launch splash from site.webmanifest,
+     so we skip the HTML loader to avoid showing two successive logos and keep in-app transitions instant.
+     On regular web browsers, keeps the theme-aware liquid loader. */
   (function loader() {
-    var splashEligible = isStandaloneMode() && !inAppFrame;
-    var splashSeen = false;
-    try { splashSeen = sessionStorage.getItem("forlab:splash") === "1"; } catch (e) {}
-    var showLaunchAnim = splashEligible && !splashSeen;
-    if (showLaunchAnim) {
-      try { sessionStorage.setItem("forlab:splash", "1"); } catch (e) {}
-    }
-    if (root.getAttribute("data-loader") === "off" && !showLaunchAnim) return;
+    if (isStandaloneMode() || root.getAttribute("data-loader") === "off") return;
+    var BG = "var(--t-bg,var(--paper,var(--bg,#f7f9fc)))", INK = "var(--t-text,var(--ink,var(--text,#122033)))";
     var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var el = document.createElement("div");
     el.id = "forlab-loader";
     el.setAttribute("role", "status");
     el.setAttribute("aria-label", "Loading");
-
-    if (showLaunchAnim) {
-      el.className = "fl-launch";
-      el.innerHTML =
-        "<style>" +
-        "#forlab-loader.fl-launch{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:#ffffff;transition:opacity .32s cubic-bezier(.22,1,.36,1),visibility .32s}" +
-        "#forlab-loader.fl-launch.fl-out{opacity:0;visibility:hidden;pointer-events:none}" +
-        "#forlab-loader.fl-launch.fl-out .fl-sp-mark{transform:scale(1.04)}" +
-        ".fl-sp-mark{position:relative;width:96px;height:96px;display:grid;place-items:center;transition:transform .32s cubic-bezier(.22,1,.36,1)}" +
-        ".fl-sp-mark svg{width:96px;height:96px;display:block;overflow:visible}" +
-        ".fl-sp-f{transform-origin:24px 32px;animation:fl-sp-f .44s cubic-bezier(.22,1,.36,1) both}" +
-        ".fl-sp-tile-wrap{transform-origin:45.25px 40.8px;animation:fl-sp-tile .54s cubic-bezier(.34,1.56,.64,1) .04s both}" +
-        ".fl-sp-glow{transform-origin:45.25px 40.8px;opacity:0;animation:fl-sp-glow .58s ease-out .06s both}" +
-        "@keyframes fl-sp-f{0%{opacity:.9;transform:scale(.95)}100%{opacity:1;transform:scale(1)}}" +
-        "@keyframes fl-sp-tile{0%{opacity:.85;transform:translate(0,6px) scale(.76) rotate(13deg)}68%{opacity:1;transform:translate(0,-1px) scale(1.05) rotate(-2deg)}100%{opacity:1;transform:translate(0,0) scale(1) rotate(0deg)}}" +
-        "@keyframes fl-sp-glow{0%{opacity:0;transform:scale(.75)}45%{opacity:.22;transform:scale(1.18)}100%{opacity:0;transform:scale(1.38)}}" +
-        "@media(prefers-reduced-motion:reduce){.fl-sp-f,.fl-sp-tile-wrap,.fl-sp-glow{animation:none}}" +
-        "@media print{#forlab-loader{display:none}}" +
-        "</style>" +
-        "<div class='fl-sp-mark' aria-hidden='true'>" +
-          "<svg viewBox='0 0 64 64'>" +
-            "<path class='fl-sp-f' d='M12 14h24.5v7.4H20.4v7.6h13.8v7.2H20.4V50H12V14Z' fill='#171c26'/>" +
-            "<g class='fl-sp-glow'><rect x='34.5' y='34.2' width='21.5' height='13.2' rx='6.6' fill='#ff4f1f' transform='rotate(-22 45.25 40.8)'/></g>" +
-            "<g class='fl-sp-tile-wrap'><rect x='34.5' y='34.2' width='21.5' height='13.2' rx='6.6' fill='#ff4f1f' transform='rotate(-22 45.25 40.8)'/></g>" +
-          "</svg>" +
-        "</div>";
-      syncChrome("#ffffff", false, true);
-      root.appendChild(el);
-      var lStarted = Date.now(), lGone = false;
-      function hideLaunch() {
-        if (lGone) return;
-        lGone = true;
-        setTimeout(function () {
-          syncChrome(chromeBg, chromeDark);
-          el.classList.add("fl-out");
-          setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 360);
-        }, Math.max(0, (still ? 120 : 620) - (Date.now() - lStarted)));
-      }
-      if (document.readyState === "complete") hideLaunch(); else window.addEventListener("load", hideLaunch);
-      setTimeout(hideLaunch, 3000);
-      return;
-    }
-
-    var BG = "var(--t-bg,var(--paper,var(--bg,#f7f9fc)))", INK = "var(--t-text,var(--ink,var(--text,#122033)))";
     el.innerHTML =
       "<style>" +
       "#forlab-loader{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;align-content:center;gap:26px;background:" + BG + ";transition:opacity .45s ease,visibility .45s}" +
