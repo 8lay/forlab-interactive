@@ -7,11 +7,36 @@
   var NAME = "forlab_theme";
   var root = document.documentElement;
 
+  var localTest = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var HOME_ORIGIN = (localTest && window.FORLAB_HOME_ORIGIN) ? String(window.FORLAB_HOME_ORIGIN).replace(/\/$/, "") : "https://forlab.me";
+  var INTERACTIVE_ORIGIN = (localTest && window.FORLAB_INTERACTIVE_ORIGIN) ? String(window.FORLAB_INTERACTIVE_ORIGIN).replace(/\/$/, "") : "https://interactive.forlab.me";
+  var inAppFrame = false;
+  var isAppShell = root.getAttribute("data-page") === "app-shell";
+
   /* Forlab pages are never shown inside another site's frame (that could be used to trick readers or get
-     around the protections below): break out, and stay blank if the browser does not allow it. */
+     around the protections below): allow only our own forlab.me /app/ standalone PWA shell, and break out
+     (staying blank if blocked) for every other framing origin. */
   if (window.top !== window.self) {
-    root.style.display = "none";
-    try { window.top.location.replace(window.self.location.href); } catch (e) { /* the frame blocks it */ }
+    var trustedParent = false;
+    try {
+      if (window.top === window.parent && window.name === "forlab-app-frame") {
+        if (location.ancestorOrigins && location.ancestorOrigins.length === 1) {
+          trustedParent = location.ancestorOrigins[0] === HOME_ORIGIN;
+        } else if (document.referrer) {
+          var refOrigin = new URL(document.referrer).origin;
+          trustedParent = refOrigin === HOME_ORIGIN || (refOrigin === location.origin && sessionStorage.getItem("forlab:app-frame") === "1");
+        } else {
+          trustedParent = sessionStorage.getItem("forlab:app-frame") === "1";
+        }
+      }
+    } catch (e) {}
+    if (trustedParent) {
+      inAppFrame = true;
+      try { sessionStorage.setItem("forlab:app-frame", "1"); } catch (e) {}
+    } else {
+      root.style.display = "none";
+      try { window.top.location.replace(window.self.location.href); } catch (e) { /* the frame blocks it */ }
+    }
   }
 
   /* Ensure the ForLab tab logo is present on every page */
@@ -138,7 +163,9 @@
     return contrast("#ffffff", bgHex) >= contrast("#111827", bgHex) ? "#ffffff" : "#111827";
   }
 
-  function syncChrome(bg, dark) {
+  var chromeBg = "#ffffff", chromeDark = false;
+  function syncChrome(bg, dark, keepLast) {
+    if (!keepLast) { chromeBg = bg; chromeDark = !!dark; }
     var head = document.head || document.getElementsByTagName("head")[0];
     if (!head) return;
     var tc = head.querySelector('meta[name="theme-color"]');
@@ -147,16 +174,80 @@
     var sb = head.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (!sb) { sb = document.createElement("meta"); sb.name = "apple-mobile-web-app-status-bar-style"; head.appendChild(sb); }
     sb.content = dark ? "black-translucent" : "default";
+    if (inAppFrame) {
+      try { window.parent.postMessage({ type: "forlab:theme-color", bg: bg, dark: !!dark }, HOME_ORIGIN); } catch (e) {}
+    }
+  }
+
+  function isStandaloneMode() {
+    if (inAppFrame) return true;
+    if (localTest && window.FORLAB_FORCE_STANDALONE === true) return true;
+    return !!((window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches)) || window.navigator.standalone === true);
   }
 
   function syncStandalone() {
-    var on = (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches)) || window.navigator.standalone === true;
-    root.classList.toggle("is-standalone", !!on);
+    root.classList.toggle("is-standalone", isStandaloneMode());
   }
   syncStandalone();
   if (window.matchMedia) {
     try { window.matchMedia("(display-mode: standalone)").addEventListener("change", syncStandalone); } catch (e) {}
   }
+
+  /* Keep standalone PWA navigation same-origin on forlab.me via /app/ so Android Chrome never drops into a
+     Custom Tab URL bar when opening interactive.forlab.me, and cleanly break out to top-level forlab.me links. */
+  (function appBridge() {
+    function findAnchor(e) {
+      if (e.composedPath) {
+        var path = e.composedPath();
+        for (var i = 0; i < path.length; i++) {
+          var node = path[i];
+          if (node && node.tagName && node.tagName.toUpperCase() === "A" && node.getAttribute && node.getAttribute("href")) return node;
+        }
+      }
+      return e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    }
+
+    document.addEventListener("click", function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = findAnchor(e);
+      if (!a || a.hasAttribute("download")) return;
+      var tgt = (a.getAttribute("target") || "").toLowerCase();
+      if (tgt && tgt !== "_self") return;
+      var href = a.getAttribute("href");
+      if (!href || href.charAt(0) === "#" || /^(mailto:|tel:|javascript:)/i.test(href)) return;
+      var u;
+      try { u = new URL(a.href, location.href); } catch (_) { return; }
+
+      if (inAppFrame && u.origin === HOME_ORIGIN) {
+        e.preventDefault();
+        try { window.parent.postMessage({ type: "forlab:top-nav", href: u.href }, HOME_ORIGIN); }
+        catch (_) { window.top.location.href = u.href; }
+        return;
+      }
+
+      if (!inAppFrame && !isAppShell && isStandaloneMode() && location.origin === HOME_ORIGIN && u.origin === INTERACTIVE_ORIGIN) {
+        e.preventDefault();
+        var rel = (u.pathname || "/") + (u.search || "") + (u.hash || "");
+        window.location.href = "/app/?to=" + encodeURIComponent(rel);
+      }
+    }, true);
+
+    if (inAppFrame) {
+      function notifyPage() {
+        try {
+          window.parent.postMessage({
+            type: "forlab:page",
+            path: location.pathname + location.search + location.hash,
+            title: document.title || "ForLab"
+          }, HOME_ORIGIN);
+        } catch (_) {}
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", notifyPage);
+      else notifyPage();
+      window.addEventListener("load", notifyPage);
+      window.addEventListener("pageshow", notifyPage);
+    }
+  })();
 
   function apply(p) {
     var name = resolve(p), t = THEMES[name], v = {};
@@ -307,17 +398,67 @@
   (document.head || root).appendChild(fix);
 
   /* ---------------------------------------------------------------- loading screen
-     Shown from the first moment of a page load until the page is ready. A soft blob with three smaller ones
-     circling it; a "goo" filter makes them merge and separate like drops of liquid. Colours follow the theme. */
+     On a standalone app cold launch, shows a clean pure-white screen with the ForLab F + orange tile mark
+     performing a subtle settle animation (seamless handoff from the OS splash, with no boxed square).
+     On regular page loads, keeps the theme-aware liquid loader. */
   (function loader() {
-    /* a page with its own opening (a lecture's summary page) goes without it: <html data-loader="off"> */
-    if (root.getAttribute("data-loader") === "off") return;
-    var BG = "var(--t-bg,var(--paper,var(--bg,#f7f9fc)))", INK = "var(--t-text,var(--ink,var(--text,#122033)))";
+    var splashEligible = isStandaloneMode() && !inAppFrame;
+    var splashSeen = false;
+    try { splashSeen = sessionStorage.getItem("forlab:splash") === "1"; } catch (e) {}
+    var showLaunchAnim = splashEligible && !splashSeen;
+    if (showLaunchAnim) {
+      try { sessionStorage.setItem("forlab:splash", "1"); } catch (e) {}
+    }
+    if (root.getAttribute("data-loader") === "off" && !showLaunchAnim) return;
     var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var el = document.createElement("div");
     el.id = "forlab-loader";
     el.setAttribute("role", "status");
     el.setAttribute("aria-label", "Loading");
+
+    if (showLaunchAnim) {
+      el.className = "fl-launch";
+      el.innerHTML =
+        "<style>" +
+        "#forlab-loader.fl-launch{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:#ffffff;transition:opacity .32s cubic-bezier(.22,1,.36,1),visibility .32s}" +
+        "#forlab-loader.fl-launch.fl-out{opacity:0;visibility:hidden;pointer-events:none}" +
+        "#forlab-loader.fl-launch.fl-out .fl-sp-mark{transform:scale(1.04)}" +
+        ".fl-sp-mark{position:relative;width:96px;height:96px;display:grid;place-items:center;transition:transform .32s cubic-bezier(.22,1,.36,1)}" +
+        ".fl-sp-mark svg{width:96px;height:96px;display:block;overflow:visible}" +
+        ".fl-sp-f{transform-origin:24px 32px;animation:fl-sp-f .44s cubic-bezier(.22,1,.36,1) both}" +
+        ".fl-sp-tile-wrap{transform-origin:45.25px 40.8px;animation:fl-sp-tile .54s cubic-bezier(.34,1.56,.64,1) .04s both}" +
+        ".fl-sp-glow{transform-origin:45.25px 40.8px;opacity:0;animation:fl-sp-glow .58s ease-out .06s both}" +
+        "@keyframes fl-sp-f{0%{opacity:.9;transform:scale(.95)}100%{opacity:1;transform:scale(1)}}" +
+        "@keyframes fl-sp-tile{0%{opacity:.85;transform:translate(0,6px) scale(.76) rotate(13deg)}68%{opacity:1;transform:translate(0,-1px) scale(1.05) rotate(-2deg)}100%{opacity:1;transform:translate(0,0) scale(1) rotate(0deg)}}" +
+        "@keyframes fl-sp-glow{0%{opacity:0;transform:scale(.75)}45%{opacity:.22;transform:scale(1.18)}100%{opacity:0;transform:scale(1.38)}}" +
+        "@media(prefers-reduced-motion:reduce){.fl-sp-f,.fl-sp-tile-wrap,.fl-sp-glow{animation:none}}" +
+        "@media print{#forlab-loader{display:none}}" +
+        "</style>" +
+        "<div class='fl-sp-mark' aria-hidden='true'>" +
+          "<svg viewBox='0 0 64 64'>" +
+            "<path class='fl-sp-f' d='M12 14h24.5v7.4H20.4v7.6h13.8v7.2H20.4V50H12V14Z' fill='#171c26'/>" +
+            "<g class='fl-sp-glow'><rect x='34.5' y='34.2' width='21.5' height='13.2' rx='6.6' fill='#ff4f1f' transform='rotate(-22 45.25 40.8)'/></g>" +
+            "<g class='fl-sp-tile-wrap'><rect x='34.5' y='34.2' width='21.5' height='13.2' rx='6.6' fill='#ff4f1f' transform='rotate(-22 45.25 40.8)'/></g>" +
+          "</svg>" +
+        "</div>";
+      syncChrome("#ffffff", false, true);
+      root.appendChild(el);
+      var lStarted = Date.now(), lGone = false;
+      function hideLaunch() {
+        if (lGone) return;
+        lGone = true;
+        setTimeout(function () {
+          syncChrome(chromeBg, chromeDark);
+          el.classList.add("fl-out");
+          setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 360);
+        }, Math.max(0, (still ? 120 : 620) - (Date.now() - lStarted)));
+      }
+      if (document.readyState === "complete") hideLaunch(); else window.addEventListener("load", hideLaunch);
+      setTimeout(hideLaunch, 3000);
+      return;
+    }
+
+    var BG = "var(--t-bg,var(--paper,var(--bg,#f7f9fc)))", INK = "var(--t-text,var(--ink,var(--text,#122033)))";
     el.innerHTML =
       "<style>" +
       "#forlab-loader{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;align-content:center;gap:26px;background:" + BG + ";transition:opacity .45s ease,visibility .45s}" +
@@ -1264,7 +1405,7 @@
   }
 
   function mount() {
-    if (ui || !document.body || !document.body.attachShadow) return;
+    if (isAppShell || ui || !document.body || !document.body.attachShadow) return;
     var host = document.createElement("div");
     host.id = "forlab-theme";
     if (root.getAttribute("data-mobile-settings") === "tab") host.setAttribute("data-mobile-tab", "");
