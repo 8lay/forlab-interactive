@@ -51,10 +51,16 @@ const out = new Map(); /* path → wanted content */
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const stripTags = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-const FAVICONS = `  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+const FAVICONS = `  <meta name="theme-color" content="#f6f5f1">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ForLab">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
   <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">`;
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">`;
 
 for (const x of L) {
   const lecSlug = slug(x.code);
@@ -63,7 +69,7 @@ for (const x of L) {
 <html lang="en" data-progress="efc">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="index, follow">
   <meta name="description" content="${lecDesc}">
   <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/${lecSlug}/">
@@ -86,7 +92,7 @@ ${FAVICONS}
 <html lang="en" data-progress="efc">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="${esc(`Extra practice quiz for Lecture ${x.code} (${x.short}) — English for Computing on ForLab.`)}">
   <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/${lecSlug}/extra-quiz/">
 ${FAVICONS}
@@ -129,7 +135,7 @@ for (const x of L.filter((l) => l.summary)) {
 <html lang="en" data-loader="off" data-week="${sc.theme}">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="${esc(`Visual summary of Lecture ${x.code} (${x.short}) — English for Computing on ForLab.`)}">
   <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/${lecSlug}/summary/">
 ${FAVICONS}
