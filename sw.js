@@ -7,7 +7,9 @@ const OFFLINE = `<!doctype html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>You're offline · Forlab</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<title>You're offline · ForLab</title>
 <style>
   :root { --bg:#f6f5f1; --card:#fff; --text:#1b2230; --muted:#667085; --line:#e2dfd6; --accent:#2457d6; }
   @media (prefers-color-scheme: dark) { :root { --bg:#0f1420; --card:#171e2d; --text:#e8ecf4; --muted:#9aa5b8; --line:#283246; --accent:#6f9bff; } }

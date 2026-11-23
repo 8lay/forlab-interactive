@@ -49,15 +49,28 @@ const json = (o) => JSON.stringify(o);
 /* ---------------------------------------------------------------- the files */
 const out = new Map(); /* path → wanted content */
 
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const stripTags = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+const FAVICONS = `  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">`;
+
 for (const x of L) {
-  out.set(path.join(SUB, slug(x.code), "index.html"), `<!doctype html>
+  const lecSlug = slug(x.code);
+  const lecDesc = esc(`Lecture ${x.code} (${x.short}) — ${stripTags(x.blurb)} Interactive lecture on ForLab.`);
+  out.set(path.join(SUB, lecSlug, "index.html"), `<!doctype html>
 <html lang="en" data-progress="efc">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="${lecDesc}">
+  <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/${lecSlug}/">
+${FAVICONS}
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
-  <title>Lecture ${x.code} — English for Computing — Forlab</title>
+  <title>Lecture ${x.code}: ${esc(x.short)} — English for Computing — ForLab</title>
   <link rel="stylesheet" href="../assets/lecture.css">
 </head>
 <body>
@@ -69,14 +82,17 @@ for (const x of L) {
 </body>
 </html>
 `);
-  out.set(path.join(SUB, slug(x.code), "extra-quiz", "index.html"), `<!doctype html>
+  out.set(path.join(SUB, lecSlug, "extra-quiz", "index.html"), `<!doctype html>
 <html lang="en" data-progress="efc">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="${esc(`Extra practice quiz for Lecture ${x.code} (${x.short}) — English for Computing on ForLab.`)}">
+  <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/${lecSlug}/extra-quiz/">
+${FAVICONS}
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
-  <title>Extra quiz · Lecture ${x.code} — Forlab</title>
+  <title>Extra quiz · Lecture ${x.code} — ForLab</title>
   <link rel="stylesheet" href="../../assets/lecture.css">
   <link rel="stylesheet" href="../../assets/extra.css">
 </head>
@@ -96,7 +112,6 @@ for (const x of L) {
    lines shown in the opening scene); the scene is the week's (tools/summary-scenes.mjs), its styles and code are
    shared (assets/summary.css, assets/summary.js), and what it shows comes from the lecture's summaryDeck, behind
    sign-in like the lecture */
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function title(x) {
   const w = x.summary.word, cap = w[0] + w.slice(1).toLowerCase();
   /* the fourth letter arrives lying on its back, then stands up; the letters after it wait for it */
@@ -109,14 +124,18 @@ function title(x) {
 for (const x of L.filter((l) => l.summary)) {
   /* each week has its own scene: its colours, the things on the floor and what drifts on the wall (summary-scenes.mjs) */
   const sc = scene(x.week, x.summary.screen);
-  out.set(path.join(SUB, slug(x.code), "summary", "index.html"), `<!doctype html>
+  const lecSlug = slug(x.code);
+  out.set(path.join(SUB, lecSlug, "summary", "index.html"), `<!doctype html>
 <html lang="en" data-loader="off" data-week="${sc.theme}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="${esc(`Visual summary of Lecture ${x.code} (${x.short}) — English for Computing on ForLab.`)}">
+  <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/${lecSlug}/summary/">
+${FAVICONS}
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
-  <title>Lecture ${x.code} summary — Forlab</title>
+  <title>Lecture ${x.code} summary — ForLab</title>
   <link rel="stylesheet" href="../../assets/summary.css">
 </head>
 <body>
