@@ -340,6 +340,24 @@
     .notification-popover strong { display: block; font-size: 13px; margin-bottom: 4px; }
     .notification-popover p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
     .notification-popover a { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 700; color: var(--accent-ink); }
+    .admin-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+      background: color-mix(in srgb, var(--accent) 9%, var(--card));
+      color: var(--accent-ink);
+      font-size: 12.5px;
+      font-weight: 650;
+      white-space: nowrap;
+      transition: background .16s ease, border-color .16s ease;
+    }
+    .admin-btn:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+    .admin-btn[hidden] { display: none !important; }
+    @media (max-width: 520px) { .admin-btn span { display: none; } .admin-btn { padding: 0 10px; } }
     .home-btn {
       display: inline-flex;
       align-items: center;
@@ -1102,6 +1120,10 @@
         </div>
 
         <div class="top-actions">
+          <a class="admin-btn" id="adminTopBtn" href="https://forlab.me/admin/" aria-label="Open ForLab Admin" title="Open ForLab Admin" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+            <span>Admin</span>
+          </a>
           <button type="button" class="icon-button" id="bellBtn" aria-label="What's new">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
             <span class="notification-dot" aria-hidden="true"></span>
@@ -1625,6 +1647,9 @@
         paintDaily();
 
         $("welcomeTitle").textContent = uname ? ("Ready to learn, " + uname + "?") : "Ready to learn?";
+        var isAdmin = !!(uname && window.ForlabAccount && window.ForlabAccount.role && window.ForlabAccount.role() === "admin");
+        var admBtn = $("adminTopBtn");
+        if (admBtn) admBtn.hidden = !isAdmin;
         var xpBox = $("xpProgressBox");
         if (xpBox) xpBox.hidden = !uname;
         var wkCard = $("weeklyCard");
