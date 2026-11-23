@@ -1348,10 +1348,13 @@
       ".fl-role-admin{color:var(--t-accent,#2457d6);background:color-mix(in srgb,var(--t-accent,#2457d6) 8%,transparent);border-color:color-mix(in srgb,var(--t-accent,#2457d6) 30%,transparent)}" +
       ".fl-role-qa{color:color-mix(in srgb,#b8730f 82%,var(--t-text,#1b2230));background:color-mix(in srgb,#d89a2b 9%,transparent);border-color:color-mix(in srgb,#d89a2b 38%,transparent)}" +
       ".fl-role-student{color:var(--t-muted,#667085);background:transparent;border-color:var(--t-line,rgba(18,32,51,.16))}" +
+      ".admin-go{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-bottom:6px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--t-accent,#2457d6) 36%,var(--t-line,rgba(18,32,51,.14)));border-radius:9px;background:color-mix(in srgb,var(--t-accent,#2457d6) 9%,var(--t-surface,#fff));color:var(--t-accent-text,var(--t-accent,#2457d6));font-weight:650;font-size:12px;text-decoration:none;transition:background .15s,border-color .15s}" +
+      ".admin-go:hover{border-color:var(--t-accent,#2457d6);background:color-mix(in srgb,var(--t-accent,#2457d6) 15%,var(--t-surface,#fff))}" +
       ".act-pills{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}" +
-      ".act-pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 8px;border:1px solid var(--t-line,rgba(18,32,51,.14));border-radius:9px;background:var(--t-surface,#fff);color:inherit;font-weight:600;font-size:11.5px;font-family:inherit;cursor:pointer;transition:border-color .15s}" +
+      ".act-pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 6px;border:1px solid var(--t-line,rgba(18,32,51,.14));border-radius:9px;background:var(--t-surface,#fff);color:inherit;font-weight:600;font-size:11.5px;font-family:inherit;white-space:nowrap;cursor:pointer;transition:border-color .15s,color .15s}" +
       ".act-pill:hover{border-color:var(--t-muted,#64748b)}" +
-      ".act-pill.danger:hover{border-color:var(--t-bad,#b93a48);color:var(--t-bad,#b93a48)}" +
+      ".act-pill.danger{color:var(--t-bad,#b93a48)}" +
+      ".act-pill.danger:hover{border-color:var(--t-bad,#b93a48);background:color-mix(in srgb,var(--t-bad,#b93a48) 6%,var(--t-surface,#fff))}" +
       ".act-pill .nb{padding:1px 5px;border-radius:99px;background:var(--t-bad,#b93a48);color:#fff;font-size:10px;font-weight:700}" +
       ".nhead{display:flex;align-items:center;gap:12px;margin:0 0 10px}.nhead b{font-size:13.5px}" +
       ".ncount{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:8px 10px;border:1px solid var(--t-line,rgba(18,32,51,.14));border-radius:8px;background:var(--t-surface,#fff);font-size:12.5px}" +
@@ -1438,21 +1441,26 @@
       else if (user) {
         var avTxt = text(user.slice(0, 2).toUpperCase());
         var syncTxt = account.note() ? text(account.note()) : "All changes saved";
+        var curRole = window.ForlabAccount.role();
+        var adminBtnHtml = (curRole === "admin" && root.getAttribute("data-page") !== "admin")
+          ? "<a class='admin-go' href='" + text(window.FORLAB_ADMIN || "https://forlab.me/admin/") + "'><svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z'/><path d='M9 12l2 2 4-4'/></svg><span>Open Admin panel</span></a>"
+          : "";
         html =
           "<div class='u-head'>" +
             "<span class='u-av' aria-hidden='true'>" + avTxt + "</span>" +
             "<div class='u-info'>" +
-              "<p class='signed'><span class='who'>" + text(user) + "</span>" + roleBadge(window.ForlabAccount.role()) + "</p>" +
+              "<p class='signed'><span class='who'>" + text(user) + "</span>" + roleBadge(curRole) + "</p>" +
               "<span class='u-sub'>" + syncTxt + "</span>" +
             "</div>" +
             "<button class='btn sm' type='button' data-act='signout'>Sign out</button>" +
           "</div>" +
           xpHtml +
+          adminBtnHtml +
           "<div class='act-pills'>" +
             "<button class='act-pill' type='button' data-view='notices'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z'/><path d='M10 19a2 2 0 0 0 4 0'/></svg><span>Notices</span>" + (noticeUnread ? "<span class='nb'>" + noticeUnread + "</span>" : "") + "</button>" +
-            "<button class='act-pill' type='button' data-view='username'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 20h9'/><path d='M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z'/></svg><span>Username</span></button>" +
-            "<button class='act-pill' type='button' data-view='password'>Password</button>" +
-            "<button class='act-pill danger' type='button' data-view='delete'>Delete</button>" +
+            "<button class='act-pill' type='button' data-view='username'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 20h9'/><path d='M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z'/></svg><span>Change username</span></button>" +
+            "<button class='act-pill' type='button' data-view='password'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3' y='11' width='18' height='11' rx='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/></svg><span>Change password</span></button>" +
+            "<button class='act-pill danger' type='button' data-view='delete'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='3 6 5 6 21 6'/><path d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/><path d='M10 11v6'/><path d='M14 11v6'/><path d='M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/></svg><span>Delete account</span></button>" +
           "</div>";
       }
       else html = "<p>Sign in to keep your theme, XP level, preferences and lecture progress synced on every device.</p><div class='row'><button class='btn pri' type='button' data-view='login'>Sign in</button><button class='btn' type='button' data-view='register'>Create account</button></div>";
