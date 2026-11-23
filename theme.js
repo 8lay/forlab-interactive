@@ -138,6 +138,26 @@
     return contrast("#ffffff", bgHex) >= contrast("#111827", bgHex) ? "#ffffff" : "#111827";
   }
 
+  function syncChrome(bg, dark) {
+    var head = document.head || document.getElementsByTagName("head")[0];
+    if (!head) return;
+    var tc = head.querySelector('meta[name="theme-color"]');
+    if (!tc) { tc = document.createElement("meta"); tc.name = "theme-color"; head.appendChild(tc); }
+    tc.content = bg;
+    var sb = head.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (!sb) { sb = document.createElement("meta"); sb.name = "apple-mobile-web-app-status-bar-style"; head.appendChild(sb); }
+    sb.content = dark ? "black-translucent" : "default";
+  }
+
+  function syncStandalone() {
+    var on = (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches)) || window.navigator.standalone === true;
+    root.classList.toggle("is-standalone", !!on);
+  }
+  syncStandalone();
+  if (window.matchMedia) {
+    try { window.matchMedia("(display-mode: standalone)").addEventListener("change", syncStandalone); } catch (e) {}
+  }
+
   function apply(p) {
     var name = resolve(p), t = THEMES[name], v = {};
     root.style.fontSize = SIZES[p.size];
@@ -161,6 +181,7 @@
         v["--on-accent"] = v["--t-on-accent"] = origOn;
       }
       setVars(v);
+      syncChrome(root.getAttribute("data-page") === "subjects-hub" ? "#f8f9fc" : "#f6f5f1", false);
       return;
     }
 
@@ -195,6 +216,7 @@
     root.setAttribute("data-themed", name);
     root.style.setProperty("color-scheme", t.dark ? "dark" : "light");
     setVars(v);
+    syncChrome(t.bg, !!t.dark);
   }
 
   /* Rules for the pages that were built with fixed colours. They only apply while a theme other than "Original" is on.
@@ -1233,6 +1255,7 @@
     if (ui || !document.body || !document.body.attachShadow) return;
     var host = document.createElement("div");
     host.id = "forlab-theme";
+    if (root.getAttribute("data-mobile-settings") === "tab") host.setAttribute("data-mobile-tab", "");
     document.body.appendChild(host);
     var sh = host.attachShadow({ mode: "open" });
 
@@ -1249,7 +1272,8 @@
       "<style>" + SCROLLBARS + NOSEL +
       ":host{all:initial}" +
       "*{box-sizing:border-box;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
-      ".fab{position:fixed;right:18px;bottom:18px;z-index:2147483000;width:44px;height:44px;border-radius:50%;border:1px solid var(--t-line,rgba(18,32,51,.16));background:var(--t-surface,#fff);color:var(--t-text,#122033);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(10,16,32,.18);transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s,border-color .2s}" +
+      ".fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2147483000;width:44px;height:44px;border-radius:50%;border:1px solid var(--t-line,rgba(18,32,51,.16));background:var(--t-surface,#fff);color:var(--t-text,#122033);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(10,16,32,.18);transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s,border-color .2s}" +
+      "@media(max-width:760px){:host([data-mobile-tab]) .fab{display:none}:host([data-mobile-tab]) .panel{right:14px;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 96px - env(safe-area-inset-bottom,0px))}}" +
       ".fab:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(10,16,32,.24);border-color:var(--t-accent,#2878f0)}" +
       ".fab[aria-expanded=true]{border-color:var(--t-accent,#2878f0);box-shadow:0 0 0 3px color-mix(in srgb,var(--t-accent,#2878f0) 18%,transparent),0 10px 26px rgba(10,16,32,.22)}" +
       "button:focus-visible,input:focus-visible{outline:2px solid var(--t-accent,#2878f0);outline-offset:2px}" +
