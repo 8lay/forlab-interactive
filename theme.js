@@ -1064,8 +1064,8 @@
     sh.querySelector("b").textContent = n.title || "Notice";
     sh.querySelector("p").textContent = n.text || "";
     var close = function () { if (host.parentNode) host.remove(); tell(); };
-    sh.querySelector(".x").addEventListener("click", close);
-    sh.querySelector(".open").addEventListener("click", function () { close(); if (ui && ui.notices) ui.notices(); });
+    sh.querySelector(".x").addEventListener("click", function (e) { e.stopPropagation(); close(); });
+    sh.querySelector(".open").addEventListener("click", function (e) { e.stopPropagation(); close(); if (ui && ui.notices) ui.notices(); });
     setTimeout(function () { if (host.parentNode) host.remove(); }, 15000);
   }
   function loadNotices() {
@@ -1620,7 +1620,10 @@
         }, 0);
       },
       /* "Open notices" on a live notice */
-      notices: function () { if (!account.user()) return; open(true); go("notices"); },
+      notices: function () {
+        if (!account.user()) return;
+        setTimeout(function () { open(true); go("notices"); }, 0);
+      },
       /* signed out by the server for now: the sign-in form, with the same red error as a refused sign-in */
       failed: function (msg) {
         setTimeout(function () { open(true); go("login"); error = msg; drawAccount(); }, 0);

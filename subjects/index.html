@@ -1069,7 +1069,10 @@
           <div class="notification-popover" id="bellPop" hidden>
             <strong>English for Computing updated</strong>
             <p>Every lecture now has interactive labs and exam-style practice beside its Final Quiz.</p>
-            <a href="1904102/">Open the course →</a>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px">
+              <a href="1904102/" style="margin-top:0">Open the course →</a>
+              <button type="button" id="bellNoticesBtn" hidden style="border:0;background:none;padding:0;font:700 12px/1.2 inherit;color:var(--accent-ink);cursor:pointer">Open notices →</button>
+            </div>
           </div>
           <a class="home-btn" href="https://forlab.me/">Home ↗</a>
         </div>
@@ -1275,9 +1278,20 @@
       }
 
       /* ---- Notifications Popover ---- */
-      var bellBtn = $("bellBtn"), bellPop = $("bellPop");
+      var bellBtn = $("bellBtn"), bellPop = $("bellPop"), bellNoticesBtn = $("bellNoticesBtn");
       if (bellBtn && bellPop) {
-        bellBtn.addEventListener("click", function (e) { e.stopPropagation(); bellPop.hidden = !bellPop.hidden; });
+        bellBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          if (bellNoticesBtn) bellNoticesBtn.hidden = !(window.ForlabAccount && window.ForlabAccount.user && window.ForlabAccount.user());
+          bellPop.hidden = !bellPop.hidden;
+        });
+        if (bellNoticesBtn) {
+          bellNoticesBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            bellPop.hidden = true;
+            if (window.ForlabUI && window.ForlabUI.openSettings) window.ForlabUI.openSettings("notices");
+          });
+        }
         document.addEventListener("click", function (e) {
           if (!bellPop.hidden && !bellPop.contains(e.target) && e.target !== bellBtn) bellPop.hidden = true;
         });
