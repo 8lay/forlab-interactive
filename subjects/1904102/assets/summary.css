@@ -45,6 +45,13 @@ html[data-week="3"] {
   --wk: #5a3fd0; --wk-deep: #4329a8; --wk-spark: #ff9a1f; --wk-spark-glow: rgba(255, 154, 31, .15);
   --wk-tint: #efebfd; --wk-ring: rgba(90, 63, 208, .14); --wk-pad: rgba(90, 63, 208, .45); --wk-line: #d2c8f4; --wk-chip: #ffe7a1; --wk-label: #ffd23f;
 }
+/* week 5: the crimson atelier, terracotta-crimson wall with brass & parchment drafting studio */
+html[data-week="5"] {
+  --wall: #8f252c; --floor: #efe2cc; --floor-edge: #dcc6a6; --title: #fff6e6; --dot: #ffd166; --pill: #ffd166;
+  --vignette: rgba(42, 7, 10, .46); --dot-glow: rgba(255, 209, 102, .28); --hint: #7c4c38; --cover: #240a0d;
+  --wk: #a62b2f; --wk-deep: #7f1e22; --wk-spark: #e59a1a; --wk-spark-glow: rgba(229, 154, 26, .18);
+  --wk-tint: #fdf0ec; --wk-ring: rgba(166, 43, 47, .14); --wk-pad: rgba(166, 43, 47, .45); --wk-line: #edc7c0; --wk-chip: #ffe6a8; --wk-label: #ffd166;
+}
 /* the dark themes: the week's colour, where it is text or a tint, made light enough to read on a dark page */
 html[data-themed="dark"][data-week], html[data-themed="midnight"][data-week] {
   --wk-ink: color-mix(in srgb, var(--wk) 50%, #fff); --wk-deep: color-mix(in srgb, var(--wk) 50%, #fff);
@@ -161,6 +168,12 @@ html[data-week="3"] .fw { fill: none; stroke: #fff; stroke-width: 3; opacity: .2
 html[data-week="3"] .fw circle { fill: #fff; stroke: none; }
 html[data-week="3"] .spark { fill: #ffe36b; opacity: .9; }
 html[data-week="3"] .cover::after { content: ""; position: absolute; left: 50%; top: 50%; width: 180px; height: 8px; margin: -4px 0 0 -90px; border-radius: 4px; background: linear-gradient(var(--pill), var(--pill)) 0 0 / 0% 100% no-repeat, rgba(255, 255, 255, .14); }
+/* week 5: parchment drafting grid floor; blueprint flowchart wall paths; golden diamond iris curtain */
+html[data-week="5"] .floor { background: linear-gradient(90deg, rgba(143, 37, 44, .11) 1.5px, transparent 1.5px) 0 0 / 56px 56px, linear-gradient(rgba(143, 37, 44, .1) 1.5px, transparent 1.5px) 0 0 / 56px 56px, linear-gradient(var(--floor-edge), var(--floor) 10%); }
+html[data-week="5"] .w5-bp { stroke: #fff3dc; opacity: .15; }
+html[data-week="5"] .w5-pulses path { stroke: #ffd166; opacity: 0; stroke-dasharray: 10 190; }
+html[data-week="5"] .w5-nixie { font: 700 21px var(--mono); }
+html[data-week="5"] .cover::after { content: ""; position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 3px solid var(--pill); border-radius: 6px; transform: rotate(45deg) scale(.35); opacity: 0; box-shadow: 0 0 28px rgba(255, 209, 102, .45); }
 @media (prefers-reduced-motion: no-preference) {
   .play .decor { opacity: 0; animation: fade 1.2s 1.3s ease forwards; }
   .glyphs span { animation: drift 14s ease-in-out infinite; animation-delay: var(--d); }
@@ -196,6 +209,17 @@ html[data-week="3"] .cover::after { content: ""; position: absolute; left: 50%; 
   .badge { transform-origin: 118px 194px; animation: badge 3.8s ease-out infinite; }
   .fw { animation: float 9s ease-in-out infinite; animation-delay: calc(var(--k) * -2.2s); }
   .spark { transform-box: fill-box; transform-origin: center; animation: twinkle 3s ease-in-out infinite; animation-delay: calc(var(--k) * -.6s); }
+  /* week 5: golden diamond blooms on dark cover, flowchart orb loops, brass dial sweeps, nixie & keys pulse */
+  html[data-week="5"] .play .cover { animation: w5-curtain .62s .24s cubic-bezier(.65, 0, .25, 1) forwards; }
+  html[data-week="5"] .play .cover::after { animation: w5-dia .5s .04s var(--ease-out) forwards; }
+  html[data-week="5"] .play .lamp { transform: translateY(24%) scale(.92); }
+  .w5-halo { transform-origin: 100px 204px; animation: halo 2.6s ease-in-out infinite; }
+  .w5-orb { animation: w5-orb 5.4s cubic-bezier(.45, .05, .55, .95) infinite; }
+  .w5-hand { transform-origin: 80px 76px; animation: w5-dial 7.2s cubic-bezier(.4, 0, .2, 1) infinite; }
+  .w5-seq { animation: w5-seq 2.7s ease-in-out infinite; animation-delay: calc(var(--k) * .9s); }
+  .w5-nixie { animation: w5-nixie 3.6s ease-in-out infinite; animation-delay: calc(var(--k) * -1.2s); }
+  .w5-key { animation: w5-key 4.2s ease-in-out infinite; animation-delay: calc(var(--k) * -.45s); }
+  html[data-week="5"] .w5-pulses path { opacity: .82; animation: pulse 4.8s linear infinite; animation-delay: calc(var(--k) * -.9s); }
 }
 .hero.away *, .hero.away *::before, .hero.away *::after { animation-play-state: paused !important; }
 @keyframes drift { 0%, 100% { transform: translateY(0); opacity: .13; } 50% { transform: translateY(-26px); opacity: .22; } }
@@ -220,6 +244,21 @@ html[data-week="3"] .cover::after { content: ""; position: absolute; left: 50%; 
 @keyframes badge { 0%, 70% { transform: scale(1); } 78% { transform: scale(1.35); } 86%, 100% { transform: scale(1); } }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-18px); } }
 @keyframes twinkle { 0%, 100% { transform: scale(.7); opacity: .45; } 50% { transform: scale(1.1); opacity: 1; } }
+@keyframes w5-dia { 0% { opacity: 0; transform: rotate(45deg) scale(.35); } 55% { opacity: 1; transform: rotate(45deg) scale(1.15); } 100% { opacity: 0; transform: rotate(45deg) scale(2.8); } }
+@keyframes w5-curtain { to { opacity: 0; visibility: hidden; } }
+@keyframes w5-orb {
+  0%, 10% { transform: translate(0, 0); }
+  25% { transform: translate(0, 60px); }
+  45% { transform: translate(49px, 83px); }
+  65% { transform: translate(49px, 29px); }
+  82% { transform: translate(-47px, 29px); }
+  94% { transform: translate(-47px, -17px); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes w5-dial { 0%, 100% { transform: rotate(-42deg); } 33% { transform: rotate(28deg); } 66% { transform: rotate(118deg); } }
+@keyframes w5-seq { 0%, 100% { opacity: .35; } 35% { opacity: 1; } }
+@keyframes w5-nixie { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }
+@keyframes w5-key { 0%, 72%, 100% { opacity: 1; } 82% { opacity: .68; } }
 
 /* ---- the summary */
 .sum { position: relative; max-width: 1040px; margin: 0 auto; padding: clamp(56px, 9vw, 110px) clamp(16px, 4vw, 40px) 90px; }

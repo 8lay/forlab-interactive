@@ -402,9 +402,217 @@ ${screenLines(lines, { x: 44, y: 92, dy: 28, fill: "#8cf5a8" })}
     </div>`
 };
 
-const SCENES = { 1: W1, 2: W2, 3: W3, 4: W4 };
-/* the scene for a week: week 5 takes week 1's again, and so on */
-export const themeOf = (week) => ((week - 1) % 4 + 4) % 4 + 1;
+/* ---------------------------------------------------------------- week 5: the crimson atelier (base arithmetic & algorithms) */
+function calcKeys() {
+  const rows = [
+    [["A", "#e88a38"], ["B", "#e88a38"], ["C", "#e88a38"], ["F", "#d94f3d"]],
+    [["7", "#36333d"], ["8", "#36333d"], ["9", "#36333d"], ["+", "#2e7f76"]],
+    [["0", "#36333d"], ["1", "#36333d"], ["?", "#c48d29"], ["=", "#ffd166"]]
+  ];
+  const out = [];
+  rows.forEach((row, ri) => {
+    row.forEach(([lbl, fill], ci) => {
+      const x = 36 + ci * 33, y = 230 + ri * 28;
+      const darkText = fill === "#ffd166";
+      const glow = (ri === 0 && ci === 3) || (ri === 2 && ci === 3) || (ri === 1 && ci === 3);
+      out.push(`<g class="${glow ? "w5-key" : ""}" style="--k:${ri * 4 + ci}">` +
+        `<rect x="${x}" y="${y}" width="27" height="21" rx="5" fill="${fill}"/>` +
+        `<rect x="${x + 2}" y="${y + 1.5}" width="23" height="3.5" rx="1.7" fill="rgba(255,255,255,.22)"/>` +
+        `<text x="${x + 13.5}" y="${y + 14.5}" text-anchor="middle" fill="${darkText ? "#241914" : "#fff6e6"}" style="font:700 10.5px var(--mono)">${lbl}</text></g>`);
+    });
+  });
+  return out.join("\n        ");
+}
+function dialTicks() {
+  const out = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const major = i % 3 === 0;
+    const rIn = major ? 26 : 29, rOut = 33;
+    out.push(`<line x1="${r1(80 + rIn * Math.sin(a))}" y1="${r1(76 - rIn * Math.cos(a))}" x2="${r1(80 + rOut * Math.sin(a))}" y2="${r1(76 - rOut * Math.cos(a))}" stroke="${major ? "#8f252c" : "#b89f82"}" stroke-width="${major ? 2.4 : 1.5}" stroke-linecap="round"/>`);
+  }
+  return out.join("");
+}
+const W5_PATHS = [
+  "M120 270 H240 V350 H170",
+  "M240 350 H360 L410 400 L360 450 L310 400 Z",
+  "M410 400 H490 V520 H360",
+  "M1480 250 H1340 V340 H1260",
+  "M1260 340 L1210 390 L1260 440 L1310 390 Z",
+  "M1260 440 V540 H1420"
+];
+const W5 = {
+  led: [100, 204],
+  left: `    <!-- a walnut drafting bench with a live animated flowchart blueprint board and brass set-square -->
+    <div class="layer stool" data-depth="14" aria-hidden="true">
+      <svg viewBox="0 0 220 300">
+        <defs>
+          <linearGradient id="w5-oak" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c98e54"/><stop offset="1" stop-color="#9b6130"/></linearGradient>
+          <linearGradient id="w5-brass" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffe18c"/><stop offset="1" stop-color="#d49b38"/></linearGradient>
+        </defs>
+        <ellipse cx="110" cy="295" rx="98" ry="6" fill="rgba(45,12,14,.25)"/>
+        <!-- walnut trestle bench -->
+        <path d="M44 196 H58 L42 290 H30 Z" fill="#6f4120"/>
+        <path d="M162 196 H176 L190 290 H178 Z" fill="#6f4120"/>
+        <rect x="44" y="246" width="132" height="8" rx="3" fill="#d49b38"/>
+        <rect x="28" y="286" width="16" height="7" rx="2" fill="#e5b352"/><rect x="176" y="286" width="16" height="7" rx="2" fill="#e5b352"/>
+        <rect x="14" y="182" width="192" height="17" rx="6" fill="url(#w5-oak)"/>
+        <rect x="14" y="182" width="192" height="5" rx="2.5" fill="#e6b680"/>
+        <!-- upright cream flowchart blueprint slate in brass frame -->
+        <rect x="26" y="24" width="146" height="158" rx="11" fill="#d49b38"/>
+        <rect x="31" y="29" width="136" height="148" rx="8" fill="#fbf3e4"/>
+        <!-- faint blueprint grid -->
+        <g stroke="#e8dcc4" stroke-width="1">
+          <line x1="31" y1="62" x2="167" y2="62"/><line x1="31" y1="96" x2="167" y2="96"/><line x1="31" y1="130" x2="167" y2="130"/><line x1="31" y1="160" x2="167" y2="160"/>
+          <line x1="65" y1="29" x2="65" y2="177"/><line x1="99" y1="29" x2="99" y2="177"/><line x1="133" y1="29" x2="133" y2="177"/>
+        </g>
+        <!-- flowchart connectors & loop-back -->
+        <g fill="none" stroke="#8a745c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M99 60 V74"/>
+          <path d="M99 118 V136"/>
+          <path d="M126 96 H148 V150 H126"/>
+          <path d="M72 96 H52 V50 H66"/>
+        </g>
+        <!-- START oval -->
+        <rect x="68" y="38" width="62" height="22" rx="11" fill="#289e84"/>
+        <text x="99" y="52.5" text-anchor="middle" fill="#fffaf0" style="font:700 9.5px var(--mono);letter-spacing:.08em">START</text>
+        <!-- decision diamond -->
+        <path d="M99 74 L126 96 L99 118 L72 96 Z" fill="#ffd166" stroke="#c48a1c" stroke-width="2"/>
+        <text x="99" y="99.5" text-anchor="middle" fill="#3a2410" style="font:700 10px var(--mono)">I&lt;n?</text>
+        <!-- process rectangle -->
+        <rect x="68" y="136" width="62" height="25" rx="5" fill="#26648e"/>
+        <text x="99" y="152" text-anchor="middle" fill="#fffaf0" style="font:700 9.5px var(--mono)">S=S+I</text>
+        <!-- animated execution orb tracing the flowchart wires (never obscuring labels) -->
+        <circle class="w5-orb" cx="99" cy="67" r="4.8" fill="#e84838" stroke="#fffaf0" stroke-width="1.8"/>
+        <!-- brass architect set-square leaning on right -->
+        <g transform="translate(148 92)">
+          <path d="M8 90 L58 90 L58 14 Z" fill="url(#w5-brass)" opacity=".92" stroke="#9e6d1c" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M24 78 L48 78 L48 42 Z" fill="#8f252c" opacity=".55"/>
+        </g>
+        <!-- red drafting pencil on benchtop -->
+        <g transform="rotate(-4 126 178)">
+          <rect x="76" y="172" width="76" height="8" rx="3" fill="#e04f3e"/>
+          <rect x="142" y="172" width="10" height="8" rx="2" fill="#ffd166"/>
+          <path d="M76 172 L66 176 L76 180 Z" fill="#f3d6a4"/>
+          <path d="M69 174.8 L66 176 L69 177.2 Z" fill="#2b211f"/>
+        </g>
+      </svg>
+    </div>`,
+  center: (lines) => `    <!-- a brass-and-slate scientific logic console on a drafting easel; its golden diamond beacon is the dot the scene grows from -->
+    <div class="layer terminal" id="terminal" data-depth="7" data-led="100,204" aria-hidden="true">
+      <svg viewBox="0 0 200 420">
+        <defs>
+          <linearGradient id="w5-body" x1="0" x2="1"><stop offset="0" stop-color="#f7efe0"/><stop offset=".75" stop-color="#e8dcc6"/><stop offset="1" stop-color="#d2c2a6"/></linearGradient>
+          <linearGradient id="w5-scr" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1d262b"/><stop offset="1" stop-color="#11171b"/></linearGradient>
+          <linearGradient id="w5-gold" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffe082"/><stop offset="1" stop-color="#d4962a"/></linearGradient>
+        </defs>
+        <ellipse cx="100" cy="414" rx="80" ry="6" fill="rgba(45,12,14,.28)"/>
+        <!-- wooden & brass pedestal stand -->
+        <path d="M46 332 H62 L44 406 H32 Z" fill="#5e341c"/>
+        <path d="M138 332 H154 L168 406 H156 Z" fill="#5e341c"/>
+        <rect x="46" y="368" width="108" height="8" rx="3" fill="#d4962a"/>
+        <rect x="29" y="402" width="18" height="8" rx="2.5" fill="#e5b352"/><rect x="153" y="402" width="18" height="8" rx="2.5" fill="#e5b352"/>
+        <!-- main sculpted chassis -->
+        <rect x="18" y="32" width="164" height="306" rx="18" fill="url(#w5-body)"/>
+        <rect x="22" y="32" width="156" height="10" rx="5" fill="#fffaf0"/>
+        <rect x="18" y="328" width="164" height="10" rx="5" fill="#bfa987"/>
+        <!-- brass side rails -->
+        <rect x="14" y="64" width="6" height="240" rx="3" fill="url(#w5-gold)"/>
+        <rect x="180" y="64" width="6" height="240" rx="3" fill="url(#w5-gold)"/>
+        <!-- dark logic screen -->
+        <rect x="30" y="50" width="140" height="126" rx="12" fill="url(#w5-scr)"/>
+        <rect x="30" y="50" width="140" height="22" rx="12" fill="rgba(255,255,255,.05)"/>
+        <!-- tiny base indicator bar inside screen header -->
+        <text x="39" y="64" fill="#7d95a0" style="font:700 6.8px var(--mono);letter-spacing:.08em">BIN · OCT · DEC · HEX</text>
+        <circle cx="160" cy="61.5" r="3" fill="#34e39b"/>
+${screenLines(lines, { x: 42, y: 98, dy: 28, fill: "#ffd66b" })}
+        <!-- golden diamond beacon (#led: the point the entire scene blooms from) -->
+        <path d="M100 184 L120 204 L100 224 L80 204 Z" fill="#2c2420" stroke="url(#w5-gold)" stroke-width="2.5"/>
+        <circle class="w5-halo" cx="100" cy="204" r="11" fill="rgba(255,209,102,.38)"/>
+        <circle id="led" cx="100" cy="204" r="7" fill="#ffd166"/>
+        <circle cx="98.2" cy="202.2" r="2.2" fill="#fff8de"/>
+        <!-- subtle brass accents flanking the diamond -->
+        <line x1="36" y1="204" x2="70" y2="204" stroke="#c8b391" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="130" y1="204" x2="164" y2="204" stroke="#c8b391" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- tactile mechanical hex + logic keypad -->
+        ${calcKeys()}
+      </svg>
+    </div>`,
+  right: `    <!-- a tall brass & slate base-converter nixie tower with a sweeping logic dial -->
+    <div class="layer lamp" data-depth="20" aria-hidden="true">
+      <svg viewBox="0 0 160 520">
+        <defs>
+          <linearGradient id="w5-tower" x1="0" x2="1"><stop offset="0" stop-color="#362c2b"/><stop offset=".75" stop-color="#261f1f"/><stop offset="1" stop-color="#191415"/></linearGradient>
+          <linearGradient id="w5-tube" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1a1214"/><stop offset="1" stop-color="#2b1919"/></linearGradient>
+        </defs>
+        <ellipse cx="80" cy="512" rx="58" ry="6" fill="rgba(45,12,14,.26)"/>
+        <!-- brass feet -->
+        <rect x="34" y="494" width="18" height="14" rx="4" fill="#d4962a"/><rect x="108" y="494" width="18" height="14" rx="4" fill="#d4962a"/>
+        <!-- neck & circular brass logic dial crown -->
+        <rect x="70" y="114" width="20" height="20" rx="4" fill="#c98e2a"/>
+        <circle cx="80" cy="76" r="44" fill="#e0a93d"/>
+        <circle cx="80" cy="76" r="37" fill="#fbf3e4"/>
+        ${dialTicks()}
+        <g class="w5-hand">
+          <line x1="80" y1="76" x2="80" y2="48" stroke="#9e2a2b" stroke-width="3.4" stroke-linecap="round"/>
+          <circle cx="80" cy="76" r="5" fill="#2c2120"/>
+          <circle cx="80" cy="76" r="2.2" fill="#ffd166"/>
+        </g>
+        <!-- main slate tower body -->
+        <rect x="24" y="130" width="112" height="368" rx="14" fill="url(#w5-tower)"/>
+        <rect x="28" y="130" width="104" height="8" rx="4" fill="#544442"/>
+        <rect x="24" y="138" width="112" height="3" fill="#d4962a"/>
+        <!-- three glowing base-equivalent nixie windows: 1011₂ = 13₈ = 0xB (= 11₁₀) -->
+        <rect x="38" y="158" width="84" height="70" rx="10" fill="url(#w5-tube)" stroke="#d4962a" stroke-width="2"/>
+        <text x="80" y="175" text-anchor="middle" fill="#a89482" style="font:700 8px var(--mono);letter-spacing:.14em">BASE 2 · BIN</text>
+        <text class="w5-nixie" style="--k:0" x="80" y="211" text-anchor="middle" fill="#ffd166">1011₂</text>
+
+        <rect x="38" y="246" width="84" height="70" rx="10" fill="url(#w5-tube)" stroke="#d4962a" stroke-width="2"/>
+        <text x="80" y="263" text-anchor="middle" fill="#a89482" style="font:700 8px var(--mono);letter-spacing:.14em">BASE 8 · OCT</text>
+        <text class="w5-nixie" style="--k:1" x="80" y="299" text-anchor="middle" fill="#7be8c6">13₈</text>
+
+        <rect x="38" y="334" width="84" height="70" rx="10" fill="url(#w5-tube)" stroke="#d4962a" stroke-width="2"/>
+        <text x="80" y="351" text-anchor="middle" fill="#a89482" style="font:700 8px var(--mono);letter-spacing:.14em">BASE 16 · HEX</text>
+        <text class="w5-nixie" style="--k:2" x="80" y="387" text-anchor="middle" fill="#ff8f6b">0xB</text>
+
+        <!-- SEQ · SEL · LOOP status jewels -->
+        <g>
+          <circle class="w5-seq" style="--k:0" cx="54" cy="432" r="6" fill="#34e39b"/>
+          <circle class="w5-seq" style="--k:1" cx="80" cy="432" r="6" fill="#ffd166"/>
+          <circle class="w5-seq" style="--k:2" cx="106" cy="432" r="6" fill="#ff7a59"/>
+        </g>
+        <g stroke="#5c4c4a" stroke-width="3" stroke-linecap="round">
+          <line x1="46" y1="458" x2="114" y2="458"/><line x1="46" y1="468" x2="114" y2="468"/><line x1="46" y1="478" x2="114" y2="478"/>
+        </g>
+      </svg>
+    </div>`,
+  decor: `    <!-- architectural flowchart blueprint paths + drifting math/logic symbols on the crimson wall -->
+    <div class="decor" data-depth="4" aria-hidden="true">
+      <svg class="decor-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        <g class="w5-bp" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="70" y="246" width="100" height="48" rx="24"/>
+          <rect x="120" y="500" width="120" height="54" rx="8"/>
+          <rect x="1390" y="226" width="110" height="48" rx="24"/>
+          <rect x="1350" y="514" width="124" height="54" rx="8"/>
+          ${W5_PATHS.map((d) => `<path d="${d}"/>`).join("")}
+        </g>
+        <g class="w5-pulses" fill="none" stroke-width="4" stroke-linecap="round">
+          ${W5_PATHS.map((d, i) => `<path pathLength="100" style="--k:${i}" d="${d}"/>`).join("")}
+        </g>
+      </svg>
+      <div class="glyphs mono">
+        <span style="--x:9%;--y:38%;--s:44px;--d:0s">0x</span><span style="--x:21%;--y:60%;--s:34px;--d:-3s">Σ</span>
+        <span style="--x:33%;--y:46%;--s:28px;--d:-7s">≤</span><span style="--x:71%;--y:44%;--s:36px;--d:-2s">→</span>
+        <span style="--x:86%;--y:36%;--s:42px;--d:-5s">F₁₆</span><span style="--x:92%;--y:62%;--s:30px;--d:-9s">≠</span>
+        <span style="--x:13%;--y:72%;--s:26px;--d:-11s">2ⁿ</span><span style="--x:63%;--y:66%;--s:28px;--d:-6s">∞</span>
+      </div>
+    </div>`
+};
+
+const SCENES = { 1: W1, 2: W2, 3: W3, 4: W4, 5: W5 };
+/* each week gets its own dedicated scene; weeks beyond the defined count cycle cleanly */
+const SCENE_COUNT = Object.keys(SCENES).length;
+export const themeOf = (week) => ((week - 1) % SCENE_COUNT + SCENE_COUNT) % SCENE_COUNT + 1;
 export function scene(week, lines) {
   const s = SCENES[themeOf(week)];
   return { theme: themeOf(week), decor: s.decor, left: s.left, center: s.center(lines), right: s.right, led: s.led };
