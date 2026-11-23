@@ -13,7 +13,7 @@
      - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
        taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
      - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
-  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith" };
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace" };
   var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
   var SC = {};
 
@@ -652,6 +652,61 @@
     });
     html += slot("op-code op-c-big op-c-low", 400, 272, 2.0, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
     return { art: art, html: html, focus: [400, 132], zoom: 2.4, tc: 2.0, bg: "rain" };
+  };
+
+  /* ---- 5.2 worked flowcharts, pseudocode & trace tables: three synced cards — flowchart shapes on the left,
+     pseudocode lines in the center, and a glowing trace table on the right — linked by live arrows */
+  SC.trace = function (W, code) {
+    var wSeq = W.take(/^sequence$/i);
+    var wSel = W.take(/^selection$/i);
+    var wIter = W.take(/^iteration$/i) || W.take(/loop|while/i);
+    var wTrace = W.take(/^trace/i);
+    var wCount = W.take(/^counter$/i) || W.take(/total/i);
+    var wBound = W.take(/^boundary$/i) || W.take(/initial/i);
+    var art =
+      "<defs><radialGradient id='opg-tr'><stop offset='0' stop-color='#6ee7b7' stop-opacity='.28'/><stop offset='1' stop-color='#6ee7b7' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='136' rx='260' ry='124' fill='url(#opg-tr)'/>" +
+      /* Left: miniature flowchart */
+      "<path class='op-tr-box' pathLength='1' style='--d:.35s' d='" + rp(174, 62, 114, 136, 12) + "'/>" +
+      "<path class='op-tr-sh' pathLength='1' style='--d:.52s' d='" + rp(204, 74, 54, 18, 9) + "'/>" +
+      "<path class='op-tr-sh' pathLength='1' style='--d:.65s' d='M231 102 L262 122 L231 142 L200 122 Z'/>" +
+      "<path class='op-tr-sh' pathLength='1' style='--d:.78s' d='" + rp(198, 154, 66, 22, 4) + "'/>" +
+      "<path class='op-tr-ln' pathLength='1' style='--d:.85s' d='M231 92 V102 M231 142 V154'/>" +
+      /* Center: pseudocode panel */
+      "<path class='op-tr-box op-tr-mid' pathLength='1' style='--d:.42s' d='" + rp(326, 56, 148, 148, 12) + "'/>" +
+      /* Right: trace table panel */
+      "<path class='op-tr-box' pathLength='1' style='--d:.5s' d='" + rp(512, 62, 114, 136, 12) + "'/>" +
+      "<path class='op-tr-ln' pathLength='1' style='--d:.88s' d='M512 96 H626 M512 128 H626 M512 160 H626 M569 62 V198'/>" +
+      /* Connecting sync arrows */
+      "<path class='op-tr-sync' pathLength='1' style='--d:.95s' d='M288 130 H326 M474 130 H512'/>" +
+      "<g class='op-tr-txt'>" +
+        "<text class='op-tr-kw' x='344' y='88'>WHILE I &lt; n</text>" +
+        "<text x='352' y='114'>PRINT I</text>" +
+        "<text x='352' y='138'>S = S + I</text>" +
+        "<text x='352' y='162'>W = W + 1</text>" +
+        "<text class='op-tr-kw' x='344' y='186'>END WHILE</text>" +
+        "<text class='op-tr-th' x='540' y='85'>I</text><text class='op-tr-th' x='597' y='85'>S</text>" +
+        "<text class='op-tr-td' x='540' y='118'>1</text><text class='op-tr-td' x='597' y='118'>1</text>" +
+        "<text class='op-tr-td' x='540' y='150'>3</text><text class='op-tr-td' x='597' y='150'>4</text>" +
+        "<text class='op-tr-ok' x='540' y='184'>9</text><text class='op-tr-ok' x='597' y='184'>25</text>" +
+      "</g>";
+
+    var html = "";
+    if (wSeq) html += slot("op-num op-burst", 230, 32, .68, "<span class='op-w'><i>1–3</i><b>" + tx(wSeq) + "</b></span>", from(230, 32, 400, 132));
+    if (wSel) html += slot("op-num op-burst", 400, 30, .8, "<span class='op-w'><i>IF</i><b>" + tx(wSel) + "</b></span>", from(400, 30, 400, 132));
+    if (wIter) html += slot("op-num op-burst", 570, 32, .92, "<span class='op-w'><i>↻</i><b>" + tx(wIter) + "</b></span>", from(570, 32, 400, 132));
+    if (wTrace) html += slot("op-num op-burst", 224, 224, 1.15, "<span class='op-w'><i>✓</i><b>" + tx(wTrace) + "</b></span>", from(224, 224, 400, 132));
+    if (wCount) html += slot("op-num op-burst", 576, 224, 1.25, "<span class='op-w'><i>+1</i><b>" + tx(wCount) + "</b></span>", from(576, 224, 400, 132));
+    if (wBound) html += slot("op-num op-burst", 224, 274, 1.38, "<span class='op-w'><b>" + tx(wBound) + "</b></span>", from(224, 274, 400, 132));
+
+    var free = [[576, 274], [400, 220], [160, 130], [640, 130]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i];
+      if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.45 + i * .12, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 132));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.0, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 132], zoom: 2.35, tc: 2.0, bg: "rain" };
   };
 
   /* ================================================================ the stage */
