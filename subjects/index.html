@@ -1146,8 +1146,7 @@
               <p class="welcome-sub">Top learners ranked by XP earned this calendar month across lectures, practice labs, daily challenges, and final quizzes.</p>
             </div>
             <div class="lb-meta-box">
-              <span class="lb-reset-pill" id="lbResetTimer">Resets on the 1st</span>
-              <button type="button" class="profile-act" id="lbRefreshBtn">Refresh</button>
+              <span class="lb-reset-pill" id="lbResetTimer">Resets 1st of every month</span>
             </div>
           </section>
 
@@ -1226,7 +1225,7 @@
         $("todayLabel").textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
       } catch (_) {}
 
-      /* ---- View switching (Overview / All subjects / Progress) ---- */
+      /* ---- View switching (Overview / All subjects / Leaderboard) ---- */
       var navBtns = Array.prototype.slice.call(document.querySelectorAll(".nav-item[data-view]"));
       var views = Array.prototype.slice.call(document.querySelectorAll(".view"));
       function switchView(name) {
@@ -1296,7 +1295,7 @@
         });
       }
 
-      /* ---- Favourite subjects (upper-right star button on every course card) ---- */
+      /* ---- Favourite subjects (upper-right star button on every course card + auto-favourite paid subjects) ---- */
       var FAV_KEY = "forlab:fav_subjects";
       var SUBJECT_CATALOG = [
         {
@@ -1365,7 +1364,7 @@
             if (Array.isArray(parsed)) return parsed;
           }
         } catch (_) {}
-        return ["1904102"];
+        return [];
       }
 
       function setFavs(list) {
@@ -1384,6 +1383,45 @@
         paintAll();
       }
 
+      /* Automatically favourite any subject the signed-in user has paid for */
+      function syncPaidFavourites() {
+        if (!isSignedIn() || !window.ForlabAccount || !window.ForlabAccount.call) return;
+        var uname = String(window.ForlabAccount.user() || "").toLowerCase();
+        if (!uname) return;
+        window.ForlabAccount.call("GET", "/api/payments/status").then(function (r) {
+          if (!r || !r.ok || !r.json) return;
+          var paidIds = [];
+          (r.json.entitlements || []).forEach(function (e) {
+            if (e && e.subjectId && paidIds.indexOf(e.subjectId) === -1) paidIds.push(e.subjectId);
+          });
+          (r.json.orders || []).forEach(function (o) {
+            if (o && o.subjectId && (o.status === "APPROVED" || o.status === "SUBMITTED") && paidIds.indexOf(o.subjectId) === -1) {
+              paidIds.push(o.subjectId);
+            }
+          });
+          if (!paidIds.length) return;
+          var autoKey = "forlab:paid_autofav:" + uname;
+          var autoDone = [];
+          try { autoDone = JSON.parse(localStorage.getItem(autoKey) || "[]") || []; } catch (_) { autoDone = []; }
+          var cur = getFavs().slice();
+          var changed = false;
+          paidIds.forEach(function (sid) {
+            if (autoDone.indexOf(sid) === -1) {
+              autoDone.push(sid);
+              if (cur.indexOf(sid) === -1) {
+                cur.push(sid);
+                changed = true;
+              }
+            }
+          });
+          try { localStorage.setItem(autoKey, JSON.stringify(autoDone)); } catch (_) {}
+          if (changed) {
+            setFavs(cur);
+            paintAll();
+          }
+        }).catch(function () {});
+      }
+
       function renderCourseCard(sub, isFav, efcStats, isOverview) {
         var favTitle = isFav ? "Remove from favourites" : "Add to favourites";
         var favBtn = "<button type='button' class='fav-btn" + (isFav ? " is-fav" : "") + "' data-fav='" + sub.id + "' aria-label='" + favTitle + "' aria-pressed='" + (isFav ? "true" : "false") + "' title='" + favTitle + "'>" +
@@ -1391,11 +1429,10 @@
         var pill = sub.live ? "<span class='live-pill'><i></i> Live</span>" : "<span class='lab-pill'>In the lab</span>";
         var metaAndCta = "";
         if (sub.live) {
-          var ctaHref = isOverview ? efcStats.ctaHref : sub.href;
-          var ctaText = isOverview ? efcStats.ctaText : "Open course →";
+          var ctaText = isOverview ? "Continue learning →" : "Open course →";
           metaAndCta = "<div class='course-meta'><span>" + efcStats.detail + "</span><strong>" + efcStats.pct + "%</strong></div>" +
             "<div class='progress-track course-progress'><div style='width:" + efcStats.pct + "%'></div></div>" +
-            "<a class='continue-button' href='" + ctaHref + "'>" + ctaText + "</a>";
+            "<a class='continue-button' href='" + sub.href + "'>" + ctaText + "</a>";
         } else {
           metaAndCta = "<div class='course-meta'><span>Coming next</span><strong>Soon</strong></div>" +
             "<div class='progress-track course-progress'><div style='width:0%'></div></div>" +
@@ -1537,27 +1574,19 @@
         };
 
         /* Real lecture completion across CODES */
-        var completed = 0, nextSlug = "1904102/";
-        var foundNext = false;
+        var completed = 0;
         LECTURES.forEach(function (lec) {
           var s = readLectureState(lec.code);
           var items = (s && s.items) || {};
           var qv = items.q && items.q.v;
           var passed = !!(qv && qv.total && (qv.best / qv.total) >= 0.7);
           if (passed) completed++;
-          else if (!foundNext) {
-            foundNext = true;
-            nextSlug = "1904102/lecture-" + lec.code.replace(".", "-") + "/";
-          }
         });
 
         var cPct = Math.round((completed / Math.max(1, CODES.length)) * 100);
-        var last = window.ForlabCookies && window.ForlabCookies.getLast ? window.ForlabCookies.getLast() : null;
         var efcStats = {
           detail: completed + " of " + CODES.length + " lectures",
-          pct: cPct,
-          ctaHref: (last && last.url) ? last.url : nextSlug,
-          ctaText: completed > 0 || last ? "Continue learning →" : "Start Lecture 1.1 →"
+          pct: cPct
         };
 
         /* Render Favourite Subjects on Tab 1 (Overview) and All Courses on Tab 2 (All subjects) */
@@ -1626,8 +1655,6 @@
       function fetchLeaderboard() {
         if (lbLoading) return;
         lbLoading = true;
-        var btn = $("lbRefreshBtn");
-        if (btn) btn.textContent = "Syncing…";
         var req = (window.ForlabAccount && window.ForlabAccount.call)
           ? window.ForlabAccount.call("GET", "/api/leaderboard")
           : fetch("https://forlab-api-8lay.azurewebsites.net/api/leaderboard", { credentials: "include" })
@@ -1635,31 +1662,22 @@
               .catch(function () { return { ok: false, json: {} }; });
         Promise.resolve(req).then(function (r) {
           lbLoading = false;
-          if (btn) btn.textContent = "Refresh";
           if (r && r.ok && r.json && Array.isArray(r.json.leaders)) {
             lbRemote = r.json;
             paintAll();
           }
         }).catch(function () {
           lbLoading = false;
-          if (btn) btn.textContent = "Refresh";
         });
       }
-
-      var lbRefBtn = $("lbRefreshBtn");
-      if (lbRefBtn) lbRefBtn.addEventListener("click", fetchLeaderboard);
 
       function paintLeaderboard(uname, xp) {
         var now = new Date();
         var monthLabel = (lbRemote && lbRemote.month) || now.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-        var endsAt = (lbRemote && lbRemote.endsAt) || new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
-        var msLeft = Math.max(0, endsAt - now.getTime());
-        var daysLeft = Math.floor(msLeft / 86400000);
-        var hrsLeft = Math.floor((msLeft % 86400000) / 3600000);
 
         var eye = $("lbMonthEyebrow"), timerEl = $("lbResetTimer");
         if (eye) eye.textContent = ("MONTHLY LEADERBOARD · " + monthLabel).toUpperCase();
-        if (timerEl) timerEl.textContent = daysLeft > 0 ? ("Resets in " + daysLeft + "d " + hrsLeft + "h") : ("Resets in " + Math.max(1, hrsLeft) + "h");
+        if (timerEl) timerEl.textContent = "Resets 1st of every month";
 
         var byUser = {};
         var remoteLeaders = (lbRemote && Array.isArray(lbRemote.leaders)) ? lbRemote.leaders : [];
@@ -1773,9 +1791,10 @@
 
       paintAll();
       fetchLeaderboard();
+      syncPaidFavourites();
       window.addEventListener("forlab:xp", paintAll);
       window.addEventListener("forlab:progress", paintAll);
-      window.addEventListener("forlab:account", function () { paintAll(); fetchLeaderboard(); });
+      window.addEventListener("forlab:account", function () { paintAll(); fetchLeaderboard(); syncPaidFavourites(); });
       window.addEventListener("forlab:prefs", paintAll);
     })();
   </script>
