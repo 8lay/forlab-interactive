@@ -1130,10 +1130,28 @@
     gender: function () { return gender; },
     /* whether the page may make sound now, and whether something is being said */
     ready: allowed,
+    /* Whether sound can start now, without waiting for a tap: true after any gesture, and in some browsers without
+       one (Chrome and Edge after a click on a link from another page of the site, or on a site the reader often
+       listens to). It tries to start the audio and reports whether the browser let it run. The natural voice only:
+       the device voice cannot be tested without speaking. */
+    canPlay: function () {
+      if (allowed()) return Promise.resolve(true);
+      if (!AC || !(neural && acct && acct.user && acct.user())) return Promise.resolve(false);
+      try { if (!ctx) ctx = new AC(); } catch (e) { return Promise.resolve(false); }
+      if (ctx.state === "running") return Promise.resolve(true);
+      return new Promise(function (res) {
+        var settled = false;
+        function end() { if (!settled) { settled = true; res(!!ctx && ctx.state === "running"); } }
+        try { ctx.resume().then(end, end); } catch (e) { end(); }
+        setTimeout(end, 300);
+      });
+    },
     busy: function () { return !!current; },
     /* the words as they are said, for checking */
     ear: function (html) { var d = document.createElement("div"); d.innerHTML = String(html); return forEar(clean(d)); }
   };
+  /* the tutorials (built before this file loads) may be waiting for it */
+  window.dispatchEvent(new CustomEvent("forlab:voice-loaded"));
   setState();
   window.addEventListener("pagehide", function () { stop(); });
   window.addEventListener("forlab:account", function () { if (on && window.ForlabAccount && !window.ForlabAccount.user()) turn(false); });

@@ -1181,6 +1181,8 @@
      520ms breath between steps). Clicking the voice button switches Male ↔ Female directly; a separate small icon-only
      button mutes / unmutes the voice. Preferences travel across .forlab.me via forlab_voice cookie. */
   var TV_KEY = "forlab:tutor-voice", VG_KEY = "forlab:voice";
+  /* the tutorial whose voice is playing now: one at a time */
+  var TV_OWNER = { now: null };
   function tvOn() {
     if (window.ForlabCookies && window.ForlabCookies.getVoice) return !window.ForlabCookies.getVoice().muted;
     try { return localStorage.getItem(TV_KEY) !== "off"; } catch (e) { return true; }
@@ -1266,10 +1268,41 @@
       });
       window.addEventListener("forlab:voicepref", function () { tvLabel(vb, mb); });
     }
-    /* Playing by itself as it comes into view (play("auto")). Browsers let a page make sound only after the reader
-       has tapped, clicked or pressed a key on it. Once they have, the tutorial speaks at once with zero lag; before
-       that it plays silently and starts speaking immediately on the first interaction. */
-    function canSpeak() { var v = window.ForlabVoice; return !!(narr && v && tvOn() && v.ready && v.ready() && !(v.busy && v.busy())); }
+    /* Playing by itself as it comes into view (play("auto")): it speaks as soon as the browser lets the page make
+       sound. That is after any tap, click or key press on the page, and in Chrome and Edge often without one (after a
+       click on a link from another page of the site, or on a site the reader often listens to): ForlabVoice.canPlay
+       tries to start the audio and says whether it was allowed. Only if the browser refuses does it play silently
+       with "Tap to hear", and the reader's first tap anywhere starts the voice from the step it has reached. One
+       tutorial speaks at a time: one that arrives while another voice is speaking plays quietly and takes the voice
+       over as soon as it is free. */
+    var me = {};
+    function busyElsewhere() {
+      var v = window.ForlabVoice;
+      return !!((TV_OWNER.now && TV_OWNER.now !== me) || (v && v.busy && v.busy() && !speaking));
+    }
+    function canSpeak() { var v = window.ForlabVoice; return !!(narr && v && tvOn() && v.ready && v.ready() && !busyElsewhere()); }
+    function once(type, fn) { var f = function () { window.removeEventListener(type, f); fn(); }; window.addEventListener(type, f); }
+    function tryVoice(my) {
+      var v = window.ForlabVoice;
+      if (my !== run || !playing || !narr || !tvOn()) return;
+      if (!v) { once("forlab:voice-loaded", function () { tryVoice(my); }); return; }
+      /* the voice is taken: keep playing quietly, and speak as soon as it is free */
+      if (busyElsewhere()) { setTimeout(function () { tryVoice(my); }, 700); return; }
+      (v.canPlay ? v.canPlay() : Promise.resolve(!!(v.ready && v.ready()))).then(function (ok) {
+        if (my !== run || !playing) return;
+        if (busyElsewhere()) { setTimeout(function () { tryVoice(my); }, 700); return; }
+        if (ok) { used = true; start(true); return; }
+        hint(true);
+        waitTap = function () {
+          drop();
+          if (my !== run || !playing || !tvOn()) return;
+          if (busyElsewhere()) { tryVoice(my); return; }
+          used = true;
+          start(true);
+        };
+        window.addEventListener("forlab:audio-ready", waitTap);
+      });
+    }
     function hint(on) {
       if (!vb) return;
       vb.classList.toggle("tap", on);
@@ -1281,18 +1314,7 @@
       warmFirst();
       if (canSpeak()) { used = true; start(true); return; }
       start(false);
-      var v0 = window.ForlabVoice;
-      if (!narr || !tvOn() || (v0 && v0.ready && v0.ready())) return;
-      var my = run;
-      hint(true);
-      waitTap = function () {
-        drop();
-        var v = window.ForlabVoice;
-        if (my !== run || !playing || !tvOn() || (v && v.busy && v.busy())) return;
-        used = true;
-        start(true);
-      };
-      window.addEventListener("forlab:audio-ready", waitTap);
+      tryVoice(run);
     }
     /* a tutorial that is speaking stops cleanly when scrolled out of view */
     function watch() {
@@ -1302,22 +1324,27 @@
       io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting && playing && voiced) stop(); }); });
       io.observe(box);
     }
-    /* prefetch Step 0 & Step 1 well before the block enters view so Step 1 starts instantly with zero delay */
+    /* prefetch the first three steps well before the block enters view, so they start with no wait. The whole block
+       is watched, 1200px ahead: its buttons sit at its foot, and watching only them started the fetch after the block
+       had already begun to play. */
     var warmed0 = false;
     function warmFirst() {
-      if (warmed0 || !narr || !tvOn() || !window.ForlabVoice || !window.ForlabVoice.warm) return;
+      if (warmed0 || !narr || !tvOn()) return;
+      if (!window.ForlabVoice || !window.ForlabVoice.warm) { once("forlab:voice-loaded", warmFirst); return; }
       warmed0 = true;
-      window.ForlabVoice.warm(narr(0));
-      if (n > 1) window.ForlabVoice.warm(narr(1));
+      for (var j = 0; j < Math.min(3, n); j++) window.ForlabVoice.warm(narr(j));
     }
     play.addEventListener("pointerenter", warmFirst);
     play.addEventListener("focus", warmFirst);
-    if ("IntersectionObserver" in window) {
+    (function nearby(tries) {
+      if (!narr || !("IntersectionObserver" in window)) return;
+      if (!nav.isConnected) { if (tries < 40) setTimeout(function () { nearby(tries + 1); }, 250); return; }
+      var box = (nav.closest && nav.closest(".cl, .steps, .installer, .fc-sim, .ps-lab")) || nav.parentNode || nav;
       var preIo = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (e.isIntersecting) { preIo.disconnect(); warmFirst(); } });
-      }, { rootMargin: "350px 0px" });
-      preIo.observe(nav);
-    }
+        if (es.some(function (e) { return e.isIntersecting; })) { preIo.disconnect(); warmFirst(); }
+      }, { rootMargin: "1200px 0px" });
+      preIo.observe(box);
+    })(0);
     /* say step i; resolves true once said, false if cut short (another voice started, or Pause), null if not said */
     function say(i, voice) {
       if (!voice || !used || !narr || !window.ForlabVoice || !tvOn()) return Promise.resolve(null);
@@ -1332,6 +1359,7 @@
     function stop() {
       run++;
       drop();
+      if (TV_OWNER.now === me) TV_OWNER.now = null;
       playing = false;
       play.textContent = "▶ Play";
       if (speaking && window.ForlabVoice) window.ForlabVoice.stop();
@@ -1341,7 +1369,7 @@
       var my = ++run;
       playing = true;
       voiced = !!voice;
-      if (voice) watch();
+      if (voice) { watch(); TV_OWNER.now = me; }
       play.textContent = "❚❚ Pause";
       var said = k >= n - 1 || k < 0 ? go(0, voice) : say(k, voice);
       (function hold(p) {
