@@ -32,7 +32,7 @@
   }
 
   /* text the tools leave alone: controls, answers not yet shown, the quiz */
-  var SKIP = "svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, .plus-tag, .why, input, textarea, [hidden], .type-row, .gloss-tools, .chat-ctl, .calc, .bits, .bx, .bxu, .cl, .vp";
+  var SKIP = "svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, .plus-tag, .why, input, textarea, [hidden], .type-row, .gloss-tools, .chat-ctl, .calc, .bits, .bx, .bxu, .cl, .vp, .nw-stage, .nw-guess, .nw-verdict, .nw-strip, .nw-try, .nw-tool, .pw";
   function textNodes(scope) {
     var w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null), out = [], n;
     while ((n = w.nextNode())) if (n.nodeValue && n.parentNode && !n.parentNode.closest(SKIP)) out.push(n);
@@ -91,11 +91,20 @@
   function placeAnchor(anchor, make) {
     var scene = document.getElementById("s" + (anchor.s + 1));
     if (!scene) return false;
-    var nodes = textNodes(scene), full = "", starts = [];
-    nodes.forEach(function (n) { starts.push(full.length); full += n.nodeValue.replace(/\u2004/g, " "); });
-    var at = -1, from = 0;
+    var nodes, full, starts, at = -1;
+    function readScene(sc) {
+      nodes = textNodes(sc); full = ""; starts = [];
+      nodes.forEach(function (n) { starts.push(full.length); full += n.nodeValue.replace(/\u2004/g, " "); });
+    }
+    readScene(scene);
+    var from = 0;
     for (var k = 0; k <= (anchor.n || 0); k++) { at = full.indexOf(anchor.q, from); if (at === -1) break; from = at + 1; }
     if (at === -1) at = full.indexOf(anchor.q); /* the text moved a little: fall back to its first occurrence */
+    /* the section itself moved (the lecture's sections were reordered): look for the words in the other sections */
+    if (at === -1) {
+      var all = document.querySelectorAll("section.scene[id^='s']");
+      for (var si = 0; si < all.length && at === -1; si++) { if (all[si] === scene) continue; readScene(all[si]); at = full.indexOf(anchor.q); }
+    }
     if (at === -1) return false;
     var end = at + anchor.q.length;
     /* the pieces of text the highlight covers, grouped by paragraph / item / cell: one box for each group, even
@@ -477,7 +486,7 @@
 
   /* what can be read: whole practice questions and quiz cards are one piece each */
   var UNIT = ".pick-item, .qcard, .stat, .scene-kicker, h1, h2, h3, h4, p, li, td, th, dd, figcaption, .bubble, .chip, .qt, .ans, .toast, .layer, .gcard";
-  var VSKIP = "svg, script, style, .op, .sec-end, .pager, .refs, .tally, .plus-tag, input, textarea, [hidden], .gloss-tools, .chat-ctl, .calc, .bits, .bx, .bxu, .vp, .eyebrow, .qintro, .pips";
+  var VSKIP = "svg, script, style, .op, .sec-end, .pager, .refs, .tally, .plus-tag, input, textarea, [hidden], .gloss-tools, .chat-ctl, .calc, .bits, .bx, .bxu, .vp, .nw-stage, .nw-guess, .nw-verdict, .nw-strip, .nw-try, .nw-tool, .pw, .eyebrow, .qintro, .pips";
   var TAPPABLE = "a, button, input, select, textarea, label, summary, [role=button], .mn, span.un, .opt, .qopt, .ntool, .find";
   var VR_KEY = "forlab:voice-rate";
   function readRate() {

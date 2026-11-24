@@ -243,12 +243,26 @@
   };
 
   /* tap-to-reveal answers */
+  /* a long list of short prompts (abbreviations, numbers to say aloud, short sums) is drawn as a grid of tiles */
+  function revealTiles(b) {
+    return !b.style && b.items.length >= 5 && b.items.every(function (it) { return String(it.q).replace(/<[^>]+>/g, "").length <= 28; });
+  }
+  /* what a "say it" tile speaks: the item's own "say", or the bold parts of its answer */
+  function revealSpeech(it) {
+    if (it.say) return it.say;
+    var d = document.createElement("div"), out = [];
+    d.innerHTML = it.a;
+    each(d.querySelectorAll("b"), function (x) { out.push(x.textContent); });
+    return out.length ? out.join(". Or: ") : d.textContent;
+  }
   B.reveal = function (b) {
     var wrap = h("div");
-    var list = h("div", "reveal-list");
+    var tiles = revealTiles(b);
+    var list = h("div", "reveal-list" + (tiles ? " rv-tiles" : ""));
     var cta = b.cta || "Show answer";
     b.items.forEach(function (it, i) {
-      var btn = button("reveal-item" + (b.style ? " " + b.style : ""));
+      var spoken = tiles && it.n === "🔊";
+      var btn = button("reveal-item" + (b.style ? " " + b.style : "") + (tiles ? " rv-tile" + (/^[\s\d#.,·²³⁰¹⁴⁵⁶⁷⁸⁹₀₁₂₈₁₆x×A-F+\-]+$/.test(String(it.q).replace(/<[^>]+>/g, "")) ? " rv-num" : "") : "") + (spoken ? " rv-say" : ""));
       btn.setAttribute("aria-expanded", "false");
       var label = it.n != null ? ico(it.n) : (i + 1);
       btn.innerHTML = notes("<span class='reveal-q'><span class='n'>" + label + "</span><span class='qt'>" + it.q + "</span><span class='tog'>" + cta + "</span></span>" +
@@ -258,6 +272,9 @@
         var open = btn.classList.toggle("open");
         btn.setAttribute("aria-expanded", open ? "true" : "false");
         btn.querySelector(".tog").textContent = open ? "Hide" : cta;
+        /* a "say it" tile says the answer as it opens (not while "Reveal all" opens every tile) */
+        if (spoken && open && !wrap.classList.contains("rv-all-busy") && window.ForlabVoice) window.ForlabVoice.say(esc(revealSpeech(it)));
+        if (spoken && !open && window.ForlabVoice && window.ForlabVoice.stop) window.ForlabVoice.stop();
       });
       add(list, btn);
     });
@@ -267,7 +284,9 @@
       var all = button("reveal-all rv", "Reveal all");
       all.addEventListener("click", function () {
         var anyClosed = list.querySelector(".reveal-item:not(.open)");
+        wrap.classList.add("rv-all-busy");
         each(list.children, function (x) { if (!!anyClosed !== x.classList.contains("open")) x.click(); });
+        wrap.classList.remove("rv-all-busy");
         all.textContent = anyClosed ? "Hide all" : "Reveal all";
       });
       add(wrap, all);
