@@ -1,0 +1,42 @@
+# forlab-interactive (interactive.forlab.me)
+
+The interactive lecture site for English for Computing (subject 1904102): the lecture engine, the lecture, extra-quiz
+and summary pages, and `theme.js`. Static files, deployed by GitHub Pages on every push to `main`. The lecture
+**content** and the API live in the sibling repository **forlab** (`../forlab`). Read `docs/ENGINE.md` for the engine,
+and `../forlab/docs/ADDING-A-LECTURE.md` and `../forlab/docs/session/HANDOFF.md` before bigger work.
+
+## The owner's rules
+
+- **Ship every change:** PR into `main`, merge it yourself, confirm the deploy (the `ship` skill). Don't ask first.
+- **No mistakes. Be fast.** Check in a real browser before shipping (the `check-lecture` skill), at phone widths too.
+- **Curriculum only:** anything a student reads comes from the lecture (slides, lecturer's notes). Never invent
+  facts, examples or terms. The content files are in forlab; the `curriculum-checker` agent there reviews them.
+- **Secrets** live only in Azure app settings. Never put keys in code or chat.
+- Write for students: plain, clear English in the UI, comments, commits and PRs.
+
+## Build rules
+
+- `subjects/1904102/assets/lecture.js` is **built** from `assets/lecture/NN-*.js` (`node tools/build-lecture.mjs`).
+  Edit the parts, never `lecture.js`. The parts are slices of one function: they share variables, and a `var` or
+  `function` in one part is visible in all of them.
+- Lecture pages, extra-quiz pages, summary pages and the lecture lists are built from
+  `subjects/1904102/course.json` (`node tools/build-course.mjs`, which then rebuilds `lecture.js` too).
+- CI ("Built files match their sources") runs both with `--check`.
+- The project hooks in `.claude/settings.json` rebuild automatically after an edit to a part or to `course.json`,
+  refuse edits to `lecture.js`, and warn when `theme.js` stops matching `../forlab/theme.js`.
+- `theme.js` must be **byte-identical** in both repositories (`cmp theme.js ../forlab/theme.js`).
+
+## Traps learned the hard way
+
+- `lecture.css` class names are global. Short names such as `.pop`, `.show` or `.type` are already used by other
+  features: prefix new ones (`.bx-`, `.cl-`, `.st-`…).
+- New blocks must use the theme tokens (`--surface`, `--sunk`, `--line`, `--ink`, `--muted`, `--accent`,
+  `--accent-soft`, `--on-accent`) so they follow all five site themes and the reader's accent. Never use fixed dark panels or neon glows.
+- `assets/tools.js` (notes, voice reader, `window.ForlabVoice`) loads **after** the page is built. Blocks must not
+  need it at build time; listen for `forlab:voice-loaded`.
+- Browsers allow sound only after a tap, click or key press on the page (Chrome and Edge sometimes earlier).
+  Tutorials that play on scroll use `ForlabVoice.canPlay()` and fall back to "Tap to hear".
+- The site draws its own text selection (`theme.js`, CSS Highlight API). Interactive blocks are
+  `user-select: none` and are listed in the skip lists of `tools.js`.
+- Main moves fast (other sessions merge often). Always branch from a fresh `origin/main`. Rebuild your change on top
+  of main, never merge an old branch over newer work.
