@@ -24,7 +24,8 @@ and `../forlab/docs/ADDING-A-LECTURE.md` and `../forlab/docs/session/HANDOFF.md`
 - CI ("Built files match their sources") runs both with `--check`.
 - The project hooks in `.claude/settings.json` rebuild automatically after an edit to a part or to `course.json`,
   refuse edits to `lecture.js`, and warn when `theme.js` stops matching `../forlab/theme.js`.
-- `theme.js` must be **byte-identical** in both repositories (`cmp theme.js ../forlab/theme.js`).
+- `theme.js` must be **byte-identical** in both repositories (`cmp theme.js ../forlab/theme.js`). So must `ar-hints.js`
+  (the AR Hints switch and the Arabic hints, loaded by theme.js) and `dictionary.js` (its terms; add new terms there).
 
 ## Traps learned the hard way
 

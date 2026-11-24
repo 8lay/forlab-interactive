@@ -6777,10 +6777,13 @@
     }
     function show(el) {
       if (document.body.classList.contains("notes-off")) return;
+      /* a highlight for all students has no note to show; only an admin opens it, to edit or delete it */
+      var admin = window.ForlabAccount && window.ForlabAccount.role && window.ForlabAccount.role() === "admin";
+      if (!el.dataset.note && !(el.dataset.snId && admin)) return;
       clearTimeout(hideT);
       if (cur && cur !== el) cur.classList.remove("open");
       cur = el;
-      pop.innerHTML = el.dataset.note;
+      pop.innerHTML = el.dataset.note || "<span class='pop-hl'>Highlighted for all students, with no note.</span>";
       pop.dir = "auto";
       if (el.dataset.snId && window.ForlabStudyNotePop) window.ForlabStudyNotePop(pop, el, hide);
       el.classList.add("open");
@@ -6806,6 +6809,7 @@
     document.addEventListener("focusout", function (e) { if (!pinned && mnOf(e)) hide(false); });
     document.addEventListener("click", function (e) {
       var m = mnOf(e);
+      if (m && !m.dataset.note && !m.hasAttribute("tabindex")) m = null; /* a plain highlight: an ordinary part of the text */
       if (m) {
         e.preventDefault();
         if (pinned && cur === m) hide(true); else { show(m); pinned = true; }
