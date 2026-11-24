@@ -4856,6 +4856,282 @@
     if (!reduce) nlSeen(w, function () { if (step === 0 && k === 0 && !auto) { auto = true; draw(); timer = setTimeout(function first() { if (!auto) return; if (step === STEPS - 1) { stopAuto(); draw(); return; } forward(); timer = setTimeout(first, 2300); }, 1200); } }, "0px 0px -30% 0px");
     return w;
   };
+
+  /* ---- UTF-8: how many bytes each character takes (4.2 reading: one byte for ASCII, two to four for others) */
+  B.utf8 = function (b) {
+    var w = h("div", "u8 rv"), enc = window.TextEncoder ? new TextEncoder() : null;
+    var top = h("div", "u8-top"), inp = h("input", "u8-in");
+    inp.type = "text"; inp.value = b.start || "Hi بيت 🚀"; inp.maxLength = 40; inp.setAttribute("aria-label", "Type English, Arabic or emoji"); inp.setAttribute("dir", "auto");
+    var stats = h("div", "u8-stats");
+    add(top, inp, stats);
+    var quick = h("div", "u8-quick", "<span>Add:</span>");
+    (b.quick || ["A", "z", "ب", "ي", "ت", "🚀", "💻"]).forEach(function (c) {
+      var x = button("u8-q", "<b>" + esc(c) + "</b>");
+      x.addEventListener("click", function () { if (Array.from(inp.value).length < 40) { inp.value += c; draw(true); } });
+      add(quick, x);
+    });
+    var clear = button("u8-q u8-clr", "Clear");
+    clear.addEventListener("click", function () { inp.value = ""; draw(false); inp.focus(); });
+    add(quick, clear);
+    var bag = h("div", "u8-bag"), legend = h("div", "u8-leg",
+      "<span><i class='u8-b1'></i>1 byte · ASCII</span><span><i class='u8-b2'></i>2 bytes · e.g. Arabic</span><span><i class='u8-b3'></i>3 bytes</span><span><i class='u8-b4'></i>4 bytes · e.g. emoji</span>");
+    var myth = h("p", "u8-myth", "UTF-8 does <b>not</b> use four bytes for every character: ASCII characters take <b>one</b> byte, an Arabic letter normally takes <b>two</b>, and other characters take up to <b>four</b>.");
+    add(w, top, quick, bag, legend, myth);
+    var last = [];
+    function bytesOf(ch) {
+      if (enc) return Array.prototype.slice.call(enc.encode(ch));
+      var u = unescape(encodeURIComponent(ch)), out = [];
+      for (var i = 0; i < u.length; i++) out.push(u.charCodeAt(i));
+      return out;
+    }
+    function draw(anim) {
+      var chars = Array.from(inp.value), total = 0;
+      bag.innerHTML = "";
+      chars.forEach(function (ch, i) {
+        var by = bytesOf(ch), n = by.length, cp = ch.codePointAt(0);
+        total += n;
+        var box = h("div", "u8-ch u8-n" + Math.min(n, 4) + (ch === " " ? " u8-sp" : ""));
+        box.innerHTML = "<b class='u8-glyph'" + (/[؀-ۿ]/.test(ch) ? " lang='ar'" : "") + ">" + (ch === " " ? "␣" : esc(ch)) + "</b><small>U+" + ("000" + cp.toString(16).toUpperCase()).slice(-4) + "</small>" +
+          "<span class='u8-bytes'>" + by.map(function (x) { return "<i>" + nlHex2(x) + "</i>"; }).join("") + "</span><em>" + n + (n === 1 ? " byte" : " bytes") + "</em>";
+        if (anim && !reduce && (i >= last.length || last[i] !== ch)) box.classList.add("u8-new");
+        add(bag, box);
+      });
+      if (!chars.length) bag.innerHTML = "<p class='u8-empty'>Type or add a character.</p>";
+      stats.innerHTML = "<span><b>" + chars.length + "</b> characters</span><span class='u8-arrow'>→</span><span class='u8-total'><b>" + total + "</b> bytes</span>";
+      last = chars;
+    }
+    inp.addEventListener("input", function () { draw(true); });
+    draw(false);
+    return w;
+  };
+
+  /* ---- b and B: a download race (Mbps is megabits per second; a file is measured in megabytes) */
+  B.race = function (b) {
+    var w = h("div", "rc rv"), plans = b.plans || [50, 100, 200, 400], files = b.files || [100, 250, 400];
+    var plan = b.plan || 100, file = b.file || 100, raf = 0, running = false;
+    var pick = h("div", "rc-pick");
+    function seg(label, list, unit, get, set) {
+      var g = h("div", "rc-seg", "<span>" + label + "</span>"), row = h("div", "rc-sg");
+      list.forEach(function (v) {
+        var x = button("rc-o", v + " " + unit);
+        x.addEventListener("click", function () { set(v); stop(); draw(); });
+        add(row, x);
+      });
+      add(g, row);
+      return g;
+    }
+    var gp = seg("Internet plan", plans, "Mbps", function () { return plan; }, function (v) { plan = v; });
+    var gf = seg("File size", files, "MB", function () { return file; }, function (v) { file = v; });
+    add(pick, gp, gf);
+    var math = h("div", "rc-math");
+    var lanes = h("div", "rc-lanes");
+    var wrong = h("div", "rc-lane rc-wrong", "<div class='rc-lt'><b>Reading b as B</b><span></span></div><div class='rc-track'><i></i></div><div class='rc-num'></div>");
+    var right = h("div", "rc-lane rc-right", "<div class='rc-lt'><b>Real download</b><span></span></div><div class='rc-track'><i></i></div><div class='rc-num'></div>");
+    add(lanes, wrong, right);
+    var go = button("btn sm rc-go", svg("play") + "<span>Start the download</span>");
+    var note = h("p", "rc-note");
+    add(w, pick, math, lanes, go, note);
+    function times() { var mbs = plan / 8; return { mbs: mbs, real: file / mbs, naive: file / plan }; }
+    function fmt(s) { return (Math.round(s * 10) / 10).toString(); }
+    function draw() {
+      each(gp.querySelectorAll(".rc-o"), function (x, i) { x.classList.toggle("on", plans[i] === plan); });
+      each(gf.querySelectorAll(".rc-o"), function (x, i) { x.classList.toggle("on", files[i] === file); });
+      var t = times();
+      math.innerHTML = "<span class='rc-chip'><b>" + plan + "</b> Mbps</span><span class='rc-op'>÷ 8</span><span class='rc-chip rc-hi'><b>" + fmt(t.mbs) + "</b> MB/s</span>" +
+        "<span class='rc-op'>→</span><span class='rc-chip'><b>" + file + "</b> MB ÷ " + fmt(t.mbs) + " = <b>" + fmt(t.real) + " s</b></span>";
+      wrong.querySelector(".rc-lt span").textContent = file + " MB at " + plan + " “MB/s” = " + fmt(t.naive) + " s";
+      right.querySelector(".rc-lt span").textContent = file + " MB at " + fmt(t.mbs) + " MB/s = " + fmt(t.real) + " s";
+      set(0);
+      note.innerHTML = "<b>b</b> = bit, <b>B</b> = byte, and 1 byte = 8 bits. So the real time is <b>8 ×</b> longer than the wrong guess.";
+    }
+    function set(sec) {
+      var t = times();
+      [[wrong, t.naive], [right, t.real]].forEach(function (p) {
+        var f = Math.min(1, sec / p[1]);
+        p[0].querySelector(".rc-track i").style.width = (f * 100) + "%";
+        p[0].querySelector(".rc-num").innerHTML = "<b>" + fmt(Math.min(sec, p[1])) + " s</b> · " + Math.round(f * file) + " / " + file + " MB";
+        p[0].classList.toggle("done", f >= 1);
+      });
+    }
+    function stop() { running = false; cancelAnimationFrame(raf); go.disabled = false; }
+    go.addEventListener("click", function () {
+      var t = times(), speed = Math.max(1, t.real / 8), t0 = 0;
+      if (reduce) { set(t.real); return; }
+      running = true; go.disabled = true;
+      note.innerHTML = speed > 1 ? "Shown " + fmt(speed) + "× faster than real time." : "Real time: watch the seconds.";
+      raf = requestAnimationFrame(function f(ts) {
+        if (!running) return;
+        if (!t0) t0 = ts;
+        var sec = (ts - t0) / 1000 * speed;
+        set(sec);
+        if (sec < t.real) raf = requestAnimationFrame(f);
+        else { stop(); note.innerHTML = "Done: " + fmt(t.real) + " s, not " + fmt(t.naive) + " s. <b>Mbps ÷ 8 = MB/s.</b>"; }
+      });
+    });
+    draw();
+    return w;
+  };
+
+  /* ---- column addition and subtraction in any base, one column at a time (5.1) */
+  B.colstep = function (b) {
+    var w = h("div", "cs rv"), D = "0123456789ABCDEF";
+    var presets = b.presets || [];
+    var base = 2, op = "+", A = "", Bv = "", plan = null, step = 0, auto = 0, practice = false;
+    var head = h("div", "cs-head");
+    var bases = h("div", "cs-seg"), ops = h("div", "cs-seg");
+    [2, 8, 10, 16].forEach(function (bs) { var x = button("cs-o", "Base " + bs); x.dataset.b = bs; x.addEventListener("click", function () { base = bs; var p = presets.filter(function (q) { return q.base === bs && q.op === op; })[0] || presets.filter(function (q) { return q.base === bs; })[0]; if (p) { op = p.op; load(p.a, p.b); } else randomise(); }); add(bases, x); });
+    ["+", "−"].forEach(function (o) { var x = button("cs-o", o === "+" ? "Add +" : "Subtract −"); x.dataset.o = o; x.addEventListener("click", function () { op = o; var p = presets.filter(function (q) { return q.base === base && q.op === o; })[0]; if (p) load(p.a, p.b); else randomise(); }); add(ops, x); });
+    var ia = h("input", "cs-in"), ib = h("input", "cs-in"), lbtn = button("cs-o cs-load", "Load"), rnd = button("cs-o", "Random");
+    ia.setAttribute("aria-label", "First number"); ib.setAttribute("aria-label", "Second number");
+    ia.maxLength = ib.maxLength = 8; ia.spellcheck = ib.spellcheck = false;
+    var own = h("div", "cs-own"); add(own, ia, h("span", "cs-own-op"), ib, lbtn, rnd);
+    add(head, bases, ops);
+    var pre = h("div", "cs-pre");
+    presets.forEach(function (p) {
+      var x = button("cs-p", esc(p.a) + " " + p.op + " " + esc(p.b) + "<sub>" + p.base + "</sub>");
+      x.addEventListener("click", function () { base = p.base; op = p.op; load(p.a, p.b); });
+      add(pre, x);
+    });
+    var err = h("p", "cs-err"); err.setAttribute("aria-live", "polite");
+    var board = h("div", "cs-board"), say = h("p", "cs-say"), check = h("div", "cs-check");
+    say.setAttribute("aria-live", "polite");
+    var scrub = h("input", "cs-scrub"); scrub.type = "range"; scrub.min = 0; scrub.setAttribute("aria-label", "Step");
+    var ctrl = h("div", "cs-ctrl"), prev = button("pw-btn", "← Back"), play = button("pw-btn", ""), next = button("pw-btn pw-pri", "Next column →");
+    var prac = h("label", "cs-prac", "<input type='checkbox'><span>Practice: I work out each column</span>");
+    var tryBox = h("div", "cs-try");
+    add(ctrl, prev, play, next);
+    add(w, head, pre, own, err, board, scrub, say, tryBox, ctrl, prac, check);
+    function val(s) { return s.split("").reduce(function (a, c) { return a * base + D.indexOf(c); }, 0); }
+    function ok(s) { return s.length > 0 && s.split("").every(function (c) { var k = D.indexOf(c); return k >= 0 && k < base; }); }
+    function digitName(k) { return k > 9 ? D[k] + "(" + k + ")" : String(k); }
+    function load(a, bb) {
+      a = String(a).toUpperCase().replace(/\s/g, ""); bb = String(bb).toUpperCase().replace(/\s/g, "");
+      ia.value = a; ib.value = bb;
+      if (!ok(a) || !ok(bb)) { err.textContent = "Base " + base + " uses only the digits " + (base === 16 ? "0–9 and A–F" : "0–" + (base - 1)) + "."; return; }
+      if (op === "−" && val(a) < val(bb)) { err.textContent = "For subtraction, put the larger number first."; return; }
+      err.textContent = "";
+      A = a; Bv = bb; build(); step = 0; stopAuto(); draw();
+    }
+    function randomise() {
+      var len = base === 2 ? 6 : base === 16 ? 3 : 3, mk = function () { var s = D[1 + Math.floor(Math.random() * (base - 1))]; for (var i = 1; i < len; i++) s += D[Math.floor(Math.random() * base)]; return s; };
+      var a = mk(), bb = mk();
+      if (op === "−" && val(a) < val(bb)) { var t = a; a = bb; bb = t; }
+      load(a, bb);
+    }
+    /* the whole sum, worked out column by column, with what to say at each one */
+    function build() {
+      var n = Math.max(A.length, Bv.length), a = A.padStart(n, "0"), bb = Bv.padStart(n, "0"), cols = [], carry = 0;
+      for (var i = n - 1; i >= 0; i--) {
+        var x = D.indexOf(a[i]), y = D.indexOf(bb[i]), c = { a: x, b: y, cin: carry }, pos = n - i;
+        if (op === "+") {
+          var s = x + y + carry;
+          c.out = s >= base ? 1 : 0; c.r = s - c.out * base;
+          c.say = "Column " + pos + ": " + digitName(x) + " + " + digitName(y) + (carry ? " + 1 (carried)" : "") + " = " + s + ". " +
+            (c.out ? s + " reaches the base (" + base + "), so write " + s + " − " + base + " = <b>" + D[c.r] + "</b> and carry 1." : "Less than " + base + ", so write <b>" + D[c.r] + "</b>.");
+        } else {
+          var top = x - carry, X = digitName(x), Y = digitName(y), P = "Column " + pos + ": ";
+          c.out = top < y ? 1 : 0; c.r = top + c.out * base - y;
+          var R = "<b>" + D[c.r] + "</b>.";
+          if (!c.out) c.say = P + (carry ? X + " − 1 (lent) = " + top + "; " + top : X) + " − " + Y + " = " + R;
+          else if (carry && x === 0) c.say = P + "the 0 has lent, so borrow 1 worth " + base + ": 0 + " + base + " − 1 = " + (base - 1) + "; " + (base - 1) + " − " + Y + " = " + R + " (A 0 that has lent becomes " + D[base - 1] + ".)";
+          else if (carry) c.say = P + X + " − 1 (lent) = " + top + ". " + top + " is less than " + Y + ", so borrow 1 worth " + base + ": " + top + " + " + base + " = " + (top + base) + "; " + (top + base) + " − " + Y + " = " + R;
+          else c.say = P + X + " is less than " + Y + ", so borrow 1 worth " + base + ": " + x + " + " + base + " = " + (x + base) + "; " + (x + base) + " − " + Y + " = " + R;
+        }
+        carry = c.out;
+        cols.unshift(c);
+      }
+      if (op === "+" && carry) cols.unshift({ a: -1, b: -1, cin: 1, out: 0, r: 1, lead: true, say: "The last carry becomes a new digit on the left: <b>1</b>." });
+      var res = cols.map(function (c) { return D[c.r]; }).join("");
+      if (op === "−") res = res.replace(/^0+(?=.)/, "");
+      plan = { n: n, a: a, b: bb, cols: cols, res: res };
+      scrub.max = cols.length;
+      render();
+    }
+    function render() {
+      var cols = plan.cols, m = cols.length;
+      board.style.setProperty("--m", m + 1);
+      var rows = { c: "", a: "", b: "", r: "" };
+      rows.c += "<span class='cs-lab'>" + (op === "+" ? "carry" : "borrow") + "</span>";
+      rows.a += "<span class='cs-lab'></span>";
+      rows.b += "<span class='cs-lab cs-opl'>" + op + "</span>";
+      rows.r += "<span class='cs-lab'>=</span>";
+      cols.forEach(function (c, i) {
+        rows.c += "<span class='cs-cell cs-cc' data-i='" + i + "'></span>";
+        rows.a += "<span class='cs-cell cs-ca' data-i='" + i + "'>" + (c.lead ? "" : "<b>" + D[c.a] + "</b>") + "</span>";
+        rows.b += "<span class='cs-cell cs-cb' data-i='" + i + "'>" + (c.lead ? "" : "<b>" + D[c.b] + "</b>") + "</span>";
+        rows.r += "<span class='cs-cell cs-cr' data-i='" + i + "'><b></b></span>";
+      });
+      board.innerHTML = "<div class='cs-row cs-rc'>" + rows.c + "</div><div class='cs-row cs-ra'>" + rows.a + "</div><div class='cs-row cs-rb'>" + rows.b + "</div><div class='cs-line'></div><div class='cs-row cs-rr'>" + rows.r + "</div>";
+      each(bases.children, function (x) { x.classList.toggle("on", +x.dataset.b === base); });
+      each(ops.children, function (x) { x.classList.toggle("on", x.dataset.o === op); });
+      own.querySelector(".cs-own-op").textContent = op;
+      each(pre.children, function (x, i) { var p = presets[i]; x.classList.toggle("on", p.base === base && p.op === op && p.a.toUpperCase() === A && p.b.toUpperCase() === Bv); });
+    }
+    function draw() {
+      var cols = plan.cols, m = cols.length, done = m - step; /* columns from index done onwards are worked */
+      scrub.value = step;
+      each(board.querySelectorAll(".cs-cell"), function (cell) {
+        var i = +cell.dataset.i, c = cols[i], worked = i >= done;
+        if (cell.classList.contains("cs-cr")) { cell.querySelector("b").textContent = worked ? D[c.r] : ""; cell.classList.toggle("in", worked); }
+        if (cell.classList.contains("cs-cc")) {
+          /* the carry (or borrow) into this column, once the column to its right is done */
+          var into = i + 1 < m ? cols[i + 1] : null, show = into && into.out && i + 1 >= done;
+          cell.innerHTML = show ? "<i>" + (op === "+" ? "1" : "−1") + "</i>" : "";
+          cell.classList.toggle("in", !!show);
+        }
+        if (cell.classList.contains("cs-ca") && op === "−" && !c.lead) {
+          var lent = c.cin && i >= done;
+          cell.classList.toggle("lent", !!lent);
+          cell.innerHTML = "<b>" + D[c.a] + "</b>" + (lent ? "<small>" + (c.a - 1 < 0 ? D[base - 1] : D[c.a - 1]) + "</small>" : "");
+        }
+      });
+      each(board.querySelectorAll(".cs-cell"), function (cell) { cell.classList.toggle("now", +cell.dataset.i === m - step && step > 0); });
+      var fin = step === m;
+      say.innerHTML = step === 0 ? "Start with the rightmost column. Work from right to left." + (op === "+" ? " Carry 1 when a sum reaches the base (" + base + ")." : " Borrow 1, worth " + base + ", when the top digit is too small.") : cols[m - step].say + (fin ? " Answer: <b>" + plan.res + "<sub>" + base + "</sub></b>." : "");
+      check.innerHTML = fin ? "<span class='cs-ck'>" + svg("check") + "Decimal check</span><span>" + val(A).toLocaleString("en-US") + " " + op + " " + val(Bv).toLocaleString("en-US") + " = <b>" + (op === "+" ? val(A) + val(Bv) : val(A) - val(Bv)).toLocaleString("en-US") + "</b>, and " + plan.res + "<sub>" + base + "</sub> = <b>" + parseInt(plan.res, base).toLocaleString("en-US") + "</b>.</span>" : "";
+      check.classList.toggle("on", fin);
+      prev.disabled = step === 0;
+      next.textContent = fin ? "Start again" : step === 0 ? "First column →" : "Next column →";
+      play.innerHTML = auto ? svg("close") + "<span>Pause</span>" : svg("play") + "<span>Play</span>";
+      drawTry();
+    }
+    /* practice: the student gives the digit and the carry (or borrow) before the column is shown */
+    function drawTry() {
+      tryBox.innerHTML = "";
+      tryBox.hidden = !practice || step >= plan.cols.length;
+      if (tryBox.hidden) return;
+      var c = plan.cols[plan.cols.length - 1 - step];
+      if (c.lead) { tryBox.hidden = true; return; }
+      tryBox.innerHTML = "<span class='cs-t-l'>Column " + (step + 1) + ":</span><label>Digit <input class='cs-t-d' maxlength='1' aria-label='Digit to write'></label>" +
+        "<span class='cs-t-l'>" + (op === "+" ? "Carry 1?" : "Borrow?") + "</span><span class='cs-t-yn'><button type='button' data-v='0'>No</button><button type='button' data-v='1'>Yes</button></span><button type='button' class='pw-btn pw-pri cs-t-go'>Check</button><span class='cs-t-msg'></span>";
+      var yn = null;
+      each(tryBox.querySelectorAll(".cs-t-yn button"), function (x) { x.addEventListener("click", function () { yn = +x.dataset.v; each(tryBox.querySelectorAll(".cs-t-yn button"), function (q) { q.classList.toggle("on", q === x); }); }); });
+      var inD = tryBox.querySelector(".cs-t-d"), msg = tryBox.querySelector(".cs-t-msg");
+      tryBox.querySelector(".cs-t-go").addEventListener("click", function () {
+        var d = (inD.value || "").toUpperCase();
+        if (!d || yn === null) { msg.textContent = "Give the digit and choose yes or no."; return; }
+        if (D.indexOf(d) === c.r && yn === c.out) { msg.textContent = "Right!"; msg.className = "cs-t-msg good"; setTimeout(function () { step++; draw(); }, 500); }
+        else { msg.textContent = "Not yet. Check the rule for base " + base + " and try again."; msg.className = "cs-t-msg bad"; }
+      });
+    }
+    function stopAuto() { clearTimeout(auto); auto = 0; }
+    function tick() {
+      if (step >= plan.cols.length) { stopAuto(); draw(); return; }
+      step++; draw();
+      auto = setTimeout(tick, 2200);
+    }
+    next.addEventListener("click", function () { stopAuto(); step = step >= plan.cols.length ? 0 : step + 1; draw(); });
+    prev.addEventListener("click", function () { stopAuto(); if (step > 0) step--; draw(); });
+    play.addEventListener("click", function () { if (auto) { stopAuto(); draw(); return; } if (step >= plan.cols.length) step = 0; practice = false; prac.querySelector("input").checked = false; auto = setTimeout(tick, 400); draw(); });
+    scrub.addEventListener("input", function () { stopAuto(); step = +scrub.value; draw(); });
+    prac.querySelector("input").addEventListener("change", function (e) { practice = e.target.checked; stopAuto(); draw(); });
+    lbtn.addEventListener("click", function () { load(ia.value, ib.value); });
+    rnd.addEventListener("click", randomise);
+    [ia, ib].forEach(function (x) { x.addEventListener("keydown", function (e) { if (e.key === "Enter") load(ia.value, ib.value); }); });
+    var first = presets[0] || { base: 2, op: "+", a: "1011", b: "0111" };
+    base = first.base; op = first.op; load(first.a, first.b);
+    return w;
+  };
   /* ---- RAM fills up: open apps and watch memory spill over to the much slower drive (2.1) */
   B.ramsim = function (b) {
     var w = h("div", "ramsim rv"), ram = b.ram, on = {};
