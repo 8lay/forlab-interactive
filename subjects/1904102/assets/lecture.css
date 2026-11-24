@@ -336,6 +336,12 @@ html[data-themed="dark"] .callout .ico, html[data-themed="midnight"] .callout .i
 .pop::before { content:"Study-guide note"; display:block; margin-bottom:3px; font:700 .66rem/1.4 var(--sans); letter-spacing:.1em; text-transform:uppercase; color:var(--sun); }
 .pop::after { content:""; position:absolute; left:var(--ax,24px); width:10px; height:10px; background:var(--note); border:1px solid var(--note-line); border-width:0 1px 1px 0; transform:rotate(45deg); bottom:-6px; }
 .pop.below::after { bottom:auto; top:-6px; border-width:1px 0 0 1px; }
+/* a highlight for all students, with no note: no pen mark and nothing to open */
+.mn.mn-hl { cursor:inherit; border-bottom-style:solid; border-bottom-color:color-mix(in srgb, var(--sun) 55%, transparent); }
+.mn.mn-hl::after { content:none; }
+.mn.mn-hl[tabindex] { cursor:pointer; }
+.pop .pop-hl { color:var(--muted); font-style:italic; }
+.ntool-opt { font-weight:400; color:var(--muted); }
 body.notes-off .mn { background:none; border-bottom:0; cursor:inherit; } body.notes-off .mn::after { content:none; }
 .t-dark .mn, .bubble.b .mn, .quiz .mn { color:var(--ink); }
 .cut { text-decoration:line-through; text-decoration-color:var(--bad); color:var(--muted); }
@@ -2975,8 +2981,9 @@ body.recall-mode .scene .rc-open {
 
 /* the drifting watermark */
 .vp-wm { position:absolute; z-index:3; left:8%; top:10%; pointer-events:none; white-space:nowrap; transform:rotate(-8deg);
-  font:600 clamp(.66rem, 1.6vw, .9rem)/1 var(--mono); letter-spacing:.04em; color:#fff; opacity:.3;
-  /* the difference blend inverts what is behind it, so the mark stays faint but readable on light and dark frames */
+  font:600 clamp(.66rem, 1.6vw, .9rem)/1 var(--mono); letter-spacing:.04em; color:#fff; opacity:.03;
+  /* as faint as the page's own watermark (theme.js, opacity .028); the difference blend keeps it equally faint on light
+     and dark frames */
   mix-blend-mode:difference; transition:left 2.6s ease-in-out, top 2.6s ease-in-out; }
 
 /* the large play button */

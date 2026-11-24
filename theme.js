@@ -1343,7 +1343,7 @@
     openSettings: function (viewName) { if (ui) ui.open(viewName); },
     getTheme: function () { return { theme: pref.theme, accent: pref.accent, size: pref.size }; },
     setTheme: function (change) { update(change); },
-    resetTheme: function () { update({ theme: DEFAULTS.theme, accent: DEFAULTS.accent, size: DEFAULTS.size }); }
+    resetTheme: function () { update({ theme: DEFAULTS.theme, accent: DEFAULTS.accent, size: DEFAULTS.size }); fire("forlab:reset"); }
   };
   if (window.ForlabAccount) {
     window.ForlabAccount.open = function (viewName) { if (ui) ui.open(viewName); };
@@ -1736,6 +1736,7 @@
         ForlabCookies.setVoice({ gender: "male", muted: false, rate: 1 });
         ui.sync();
         fire("forlab:voice");
+        fire("forlab:reset"); /* the AR Hints switch (ar-hints.js) goes back to off */
       }
     });
     color.addEventListener("input", function () { update({ accent: color.value }); });
@@ -2569,6 +2570,16 @@
       gT = setTimeout(wheelEnd, want >= NEED ? 90 : 140);
     }, { passive: true, capture: true });
   })();
+
+  /* AR Hints (ar-hints.js): Arabic meanings above English terms, switched on by the reader. Not on the admin page. */
+  if (!isAppShell && root.getAttribute("data-page") !== "admin" && window.FORLAB_AR_HINTS !== false) {
+    (function () {
+      var s = document.createElement("script");
+      s.src = "/ar-hints.js";
+      s.defer = true;
+      (document.head || root).appendChild(s);
+    })();
+  }
 
   /* offline: a service worker shows one "you're offline" screen instead of an old saved copy of the site */
   if ("serviceWorker" in navigator && window.isSecureContext && window.FORLAB_SW !== false) {

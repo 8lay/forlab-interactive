@@ -138,12 +138,16 @@
 
   function placeStudyNote(sn) {
     return placeAnchor(sn, function () {
-      var sp = el("span", "mn mn-live");
+      /* a study note with no text is a highlight for all students: marked, but with nothing to open (admins can
+         still open it to edit or delete it) */
+      var sp = el("span", sn.t ? "mn mn-live" : "mn mn-live mn-hl");
       sp.dataset.snId = sn.id;
-      sp.dataset.note = esc(sn.t).replace(/\n/g, "<br>");
-      sp.tabIndex = 0;
-      sp.setAttribute("role", "button");
-      sp.setAttribute("aria-label", sn.q + " (study note)");
+      sp.dataset.note = esc(sn.t || "").replace(/\n/g, "<br>");
+      if (sn.t || isAdmin()) {
+        sp.tabIndex = 0;
+        sp.setAttribute("role", "button");
+        sp.setAttribute("aria-label", sn.q + (sn.t ? " (study note)" : " (highlighted for all students)"));
+      }
       return sp;
     });
   }
@@ -240,7 +244,7 @@
   function toolbar(anchor) {
     cardFor = { anchor: anchor };
     var snBtn = isAdmin()
-      ? "<button type='button' class='ntool-sn' data-a='study-note' title='Publish universal yellow study note for all students'>" + I.study + "Study note</button>"
+      ? "<button type='button' class='ntool-sn' data-a='study-note' title='Highlight this for all students, with or without a note'>" + I.study + "For all</button>"
       : "";
     showCard("<button type='button' data-a='note'>" + I.pencil + "Add note</button>" +
       "<button type='button' data-a='mark'>" + I.marker + "Highlight</button>" +
@@ -261,14 +265,18 @@
     var preview = q.length > 64 ? q.slice(0, 62) + "…" : q;
     cardFor = { snId: existingSn ? existingSn.id : null, anchor: anchor, rect: rect };
     showCard(
-      "<div class='ntool-sn-head'>" + I.study + "<span>" + (existingSn ? "Edit universal study note" : "Universal study note · all students") + "</span></div>" +
+      "<div class='ntool-sn-head'>" + I.study + "<span>" + (existingSn ? "Edit · all students" : "Highlight for all students") + "</span></div>" +
       "<div class='ntool-sn-quote'>“" + esc(preview) + "”</div>" +
-      "<label>Study note<textarea maxlength='1000' rows='3' placeholder='Write the yellow study-guide note shown to everyone'></textarea></label>" +
-      "<div class='ntool-row'><button type='button' class='pri pri-sn' data-a='sn-save'>" + (existingSn ? "Update" : "Publish") + "</button><button type='button' data-a='cancel'>Cancel</button></div>",
+      "<label>Study note <span class='ntool-opt'>(optional)</span><textarea maxlength='1000' rows='3' placeholder='Leave empty to highlight only, or write a note everyone can open'></textarea></label>" +
+      "<div class='ntool-row'><button type='button' class='pri pri-sn' data-a='sn-save'></button><button type='button' data-a='cancel'>Cancel</button></div>",
       rect, "sn-edit"
     );
-    var ta = card.querySelector("textarea");
+    var ta = card.querySelector("textarea"), go = card.querySelector("[data-a='sn-save']");
     ta.value = existingSn ? existingSn.t || "" : "";
+    /* the button says what will happen: a plain highlight, or a highlight with a note */
+    function label() { go.textContent = ta.value.trim() ? (existingSn ? "Update note" : "Publish note") : (existingSn ? "Save as highlight" : "Highlight"); }
+    ta.addEventListener("input", label);
+    label();
     ta.focus();
   }
   function viewer(span) {
@@ -343,9 +351,9 @@
     else if (a === "sn-save") {
       var ta = card.querySelector("textarea");
       var text = ta ? ta.value.trim() : "";
-      if (!text) { toast("Write a study note before publishing."); if (ta) ta.focus(); return; }
+      var oldLabel = b.textContent;
       b.disabled = true;
-      b.textContent = c.snId ? "Updating…" : "Publishing…";
+      b.textContent = "Saving…";
       var req = c.snId
         ? snApi("PUT", "/" + encodeURIComponent(c.snId), { t: text })
         : snApi("POST", "", { s: c.anchor.s, q: c.anchor.q, n: c.anchor.n, t: text });
@@ -360,15 +368,15 @@
           clearSelection();
           hideCard();
           render();
-          toast(c.snId ? "Universal study note updated" : "Universal study note published");
+          toast(text ? (c.snId ? "Study note updated" : "Study note published for all students") : "Highlighted for all students");
         } else {
           b.disabled = false;
-          b.textContent = c.snId ? "Update" : "Publish";
+          b.textContent = oldLabel;
           toast((r && r.json && r.json.error) || "Could not save study note");
         }
       }).catch(function () {
         b.disabled = false;
-        b.textContent = c.snId ? "Update" : "Publish";
+        b.textContent = oldLabel;
         toast("Could not save study note");
       });
     }
