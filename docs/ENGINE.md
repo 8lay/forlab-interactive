@@ -41,11 +41,12 @@ The parts are slices of one function, joined in file-name order, so they share t
 | `03-storage.js` | progress: sections read, practice, quiz record |
 | `04-icons.js` | the SVG icons (`svg("name")`) and emoji |
 | `05-helpers.js` | `h(tag, class, html)`, `add(parent, …children)`, `each`, `stagger`, `button`, `bullets`, `esc` |
-| `06-blocks-text.js` | text and practice blocks: `p sub list chips cards stats table callout toasts code reveal pick type` |
+| `06-blocks-text.js` | text and practice blocks: `p sub list chips cards stats table callout toasts code reveal pick type`. A `reveal` with 5 or more short prompts (28 characters or less) is drawn as a grid of tiles; tiles marked 🔊 say their answer as they open (`say` overrides what is said) |
 | `07-blocks-diagrams.js` | diagrams: `flow pipe builder chat reading layers unit gui clock gib` |
 | `08-blocks-bytes.js` | one byte, lit up: `bits` (switches, lamps and a bus; binary, decimal, hex and octal), `bytelens` (one byte as a number, a character, a colour value and part of an address) and `units` (a staircase of units from a bit to a terabyte) |
 | `08-blocks-conversions.js` | the conversion lab: `convlab` (binary ↔ decimal ↔ hex, explained one step at a time in the lecture's words) |
 | `08-blocks-animations.js` | animated and interactive blocks: `surgery explode sort steps roles describe licence desktop installer`, and the `flip` and `stepper` helpers (a stepper given `narr(k)` speaks each step through `window.ForlabVoice` from `tools.js`) |
+| `08-blocks-numlab.js` | number-systems lab: `wild` (numbers as they appear in a style sheet, a router label, a terminal, a textbook or code: guess the system, then the allowed digits light up and a live tool opens — a colour mixer, chmod permission switches, bytes to text, a hex expansion) and `placewalk` (place value step by step: positions, place values, digit × place value, sum; plays by itself once) |
 | `08-blocks-video.js` | a lecture video: `video` (16:9, its own controls, no download or picture-in-picture, no right-click, paused behind a black cover when the tab is hidden or loses focus, a drifting watermark with the reader's name) |
 | `08-blocks-simulations.js` | simulations: `ramsim bars convert morph glossary` (`morph` also has `skin: "screens"`) |
 | `09-build.js` | the page: hero, contents, sections, trace tool |
