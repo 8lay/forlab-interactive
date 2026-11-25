@@ -398,62 +398,83 @@
     var head = h("div", "cr-head", "<div><span class='cr-k'>Live sequence machines · Problems 1–3</span><h4>Drag the inputs &amp; test the edge cases</h4></div>");
     var tabs = h("div", "cl-tabs"), stage = h("div", "cr-stage");
 
-    function paint() {
+    /* Each tab is built once (build), and a drag or a keystroke only updates the readouts (update): rebuilding the
+       slider while it is being dragged stopped the drag after one step, and rebuilding a number box lost the typing. */
+    var built = -1, q = function (sel) { return stage.querySelector(sel); };
+    function build() {
+      built = tab;
+      if (tab === 0) {
+        stage.innerHTML = "<div class='cr-fl-split'>" +
+          "<div class='cr-fl-vis'><svg viewBox='0 0 160 160' class='cr-fl-svg'><circle cx='80' cy='80' r='12' class='cr-circ'/>" +
+            "<line x1='80' y1='80' x2='92' y2='80' class='cr-rad'/><text x='80' y='152' class='cr-svg-lbl'></text></svg></div>" +
+          "<div class='cr-fl-ctl'><label class='cr-rng'>Radius <b class='fl-lbl'></b><input type='range' id='flR' min='-2' max='10' step='1'></label>" +
+            "<div class='cr-chips'><button type='button' class='cl-chip' data-rv='1'>r = 1</button><button type='button' class='cl-chip' data-rv='5'>r = 5</button><button type='button' class='cl-chip' data-rv='10'>r = 10</button><button type='button' class='cl-chip' data-rv='-2'>r = −2 (test error)</button></div>" +
+            "<div class='cr-code-mini'><code>START → INPUT r → AREA = 3.14 * r * r → PRINT AREA → END</code></div>" +
+            "<div class='fl-res'></div></div></div>";
+        q("#flR").addEventListener("input", function (e) { rVal = +e.target.value; update(); });
+        each(stage.querySelectorAll("[data-rv]"), function (bt) { bt.addEventListener("click", function () { rVal = +bt.dataset.rv; update(); }); });
+      } else if (tab === 1) {
+        stage.innerHTML = "<div class='cr-fl-split'>" +
+          "<div class='cr-fl-vis'><svg viewBox='0 0 110 160' class='cr-fl-svg'><rect x='45' y='14' width='20' height='104' rx='10' class='cr-th-tube'/>" +
+            "<rect x='49' y='100' width='12' height='16' rx='6' class='cr-th-fill fl-col'/><circle cx='55' cy='124' r='16' class='cr-th-fill fl-bulb'/>" +
+            "<text x='55' y='154' class='cr-svg-lbl'></text></svg></div>" +
+          "<div class='cr-fl-ctl'><label class='cr-rng'>Fahrenheit <b class='fl-lbl'></b><input type='range' id='flF' min='-40' max='212' step='0.2'></label>" +
+            "<div class='cr-chips'><button type='button' class='cl-chip' data-fv='212'>212 °F (boils)</button><button type='button' class='cl-chip' data-fv='98.6'>98.6 °F (body)</button><button type='button' class='cl-chip' data-fv='32'>32 °F (freezes)</button><button type='button' class='cl-chip' data-fv='-40'>−40 °F (same!)</button></div>" +
+            "<label class='cr-bug-tog'><input type='checkbox' id='flBug'><span>Simulate integer-division bug (<code>5 / 9 = 0</code>)</span></label>" +
+            "<div class='fl-res'></div></div></div>";
+        q("#flF").addEventListener("input", function (e) { fVal = Math.round(+e.target.value * 10) / 10; update(); });
+        each(stage.querySelectorAll("[data-fv]"), function (bt) { bt.addEventListener("click", function () { fVal = +bt.dataset.fv; update(); }); });
+        q("#flBug").addEventListener("change", function (e) { intBug = e.target.checked; update(); });
+      } else {
+        stage.innerHTML = "<div class='cr-fl-sum'>" +
+          "<div class='cr-fl-pair'><label>A <input type='number' step='0.5' id='flA'></label><span>+</span><label>B <input type='number' step='0.5' id='flB'></label></div>" +
+          "<div class='cr-chips'><button type='button' class='cl-chip' data-ab='7,5'>7, 5</button><button type='button' class='cl-chip' data-ab='-3,10'>−3, 10 (negative)</button><button type='button' class='cl-chip' data-ab='2.5,4.5'>2.5, 4.5 (decimal)</button><button type='button' class='cl-chip' data-ab='8,0'>8, 0 (zero guard!)</button></div>" +
+          "<div class='fl-res'></div></div>";
+        q("#flA").addEventListener("input", function (e) { aVal = +e.target.value || 0; update(); });
+        q("#flB").addEventListener("input", function (e) { bVal = +e.target.value || 0; update(); });
+        each(stage.querySelectorAll("[data-ab]"), function (bt) {
+          bt.addEventListener("click", function () { var p = bt.dataset.ab.split(","); aVal = +p[0]; bVal = +p[1]; update(); });
+        });
+      }
+    }
+    /* a control is set from the value only when the reader is not using it (a chip was pressed) */
+    function setCtl(el, v) { if (el && document.activeElement !== el && String(el.value) !== String(v)) el.value = v; }
+    function update() {
+      if (built !== tab) build();
       if (tab === 0) {
         var neg = rVal < 0, area = Math.round(3.14 * rVal * rVal * 100) / 100, circ = Math.round(2 * 3.14 * rVal * 100) / 100;
         var radPx = neg ? 8 : Math.max(12, Math.min(68, 12 + rVal * 5.6));
-        stage.innerHTML = "<div class='cr-fl-split'>" +
-          "<div class='cr-fl-vis'><svg viewBox='0 0 160 160' class='cr-fl-svg'>" +
-            "<circle cx='80' cy='80' r='" + radPx + "' class='cr-circ" + (neg ? " err" : "") + "'/>" +
-            "<line x1='80' y1='80' x2='" + (80 + radPx) + "' y2='80' class='cr-rad'/>" +
-            "<text x='80' y='152' class='cr-svg-lbl'>r = " + rVal + " cm</text></svg></div>" +
-          "<div class='cr-fl-ctl'><label class='cr-rng'>Radius <b>r = " + rVal + "</b><input type='range' id='flR' min='-2' max='10' step='1' value='" + rVal + "'></label>" +
-            "<div class='cr-chips'><button type='button' class='cl-chip' data-rv='1'>r = 1</button><button type='button' class='cl-chip' data-rv='5'>r = 5</button><button type='button' class='cl-chip' data-rv='10'>r = 10</button><button type='button' class='cl-chip' data-rv='-2'>r = −2 (test error)</button></div>" +
-            "<div class='cr-code-mini'><code>START → INPUT r → AREA = 3.14 * r * r → PRINT AREA → END</code></div>" +
-            (neg ? "<p class='cr-bad-box'><b>IF r &lt; 0 THEN PRINT \"Error\"</b> — A negative radius makes no sense! Guarding it prevents a misleading area.</p>"
-              : "<div class='cr-fl-out'><span>AREA = 3.14 × " + rVal + " × " + rVal + " = <b>" + area + " cm²</b></span><small>Extend: Circumference C = 2 × 3.14 × r = " + circ + " cm</small></div>") +
-          "</div></div>";
-        stage.querySelector("#flR").addEventListener("input", function (e) { rVal = +e.target.value; paint(); });
-        each(stage.querySelectorAll("[data-rv]"), function (bt) { bt.addEventListener("click", function () { rVal = +bt.dataset.rv; paint(); }); });
+        var c = q(".cr-circ"); c.setAttribute("r", radPx); c.classList.toggle("err", neg);
+        q(".cr-rad").setAttribute("x2", 80 + radPx);
+        q(".cr-svg-lbl").textContent = "r = " + rVal + " cm";
+        q(".fl-lbl").textContent = "r = " + rVal;
+        setCtl(q("#flR"), rVal);
+        q(".fl-res").innerHTML = neg ? "<p class='cr-bad-box'><b>IF r &lt; 0 THEN PRINT \"Error\"</b> — A negative radius makes no sense! Guarding it prevents a misleading area.</p>"
+          : "<div class='cr-fl-out'><span>AREA = 3.14 × " + rVal + " × " + rVal + " = <b>" + area + " cm²</b></span><small>Extend: Circumference C = 2 × 3.14 × r = " + circ + " cm</small></div>";
       } else if (tab === 1) {
         var cVal = intBug ? 0 : Math.round(((5 / 9) * (fVal - 32)) * 100) / 100;
-        var pct = Math.max(4, Math.min(100, ((fVal + 40) / 252) * 100));
-        var hMerc = Math.round(pct * 0.96);
-        stage.innerHTML = "<div class='cr-fl-split'>" +
-          "<div class='cr-fl-vis'><svg viewBox='0 0 110 160' class='cr-fl-svg'>" +
-            "<rect x='45' y='14' width='20' height='104' rx='10' class='cr-th-tube'/>" +
-            "<rect x='49' y='" + (116 - hMerc) + "' width='12' height='" + hMerc + "' rx='6' class='cr-th-fill" + (intBug ? " bug" : "") + "'/>" +
-            "<circle cx='55' cy='124' r='16' class='cr-th-fill" + (intBug ? " bug" : "") + "'/>" +
-            "<text x='55' y='154' class='cr-svg-lbl'>" + cVal + " °C</text></svg></div>" +
-          "<div class='cr-fl-ctl'><label class='cr-rng'>Fahrenheit <b>F = " + fVal + " °F</b><input type='range' id='flF' min='-40' max='212' step='0.2' value='" + fVal + "'></label>" +
-            "<div class='cr-chips'><button type='button' class='cl-chip' data-fv='212'>212 °F (boils)</button><button type='button' class='cl-chip' data-fv='98.6'>98.6 °F (body)</button><button type='button' class='cl-chip' data-fv='32'>32 °F (freezes)</button><button type='button' class='cl-chip' data-fv='-40'>−40 °F (same!)</button></div>" +
-            "<label class='cr-bug-tog'><input type='checkbox' id='flBug'" + (intBug ? " checked" : "") + "><span>Simulate integer-division bug (<code>5 / 9 = 0</code>)</span></label>" +
-            (intBug ? "<p class='cr-bad-box'><b>Bug active!</b> <code>5 / 9</code> truncates to <b>0</b>, so <code>0 × (" + fVal + " − 32) = 0 °C</code> for EVERY input! Fix: write <code>5.0 / 9</code> or <code>(F − 32) × 5 / 9</code>.</p>"
-              : "<div class='cr-fl-out'><span>C = 5/9 × (" + fVal + " − 32) = <b>" + cVal + " °C</b></span><small>" + (fVal === -40 ? "−40 is the exact same temperature in both scales!" : "Reverse algorithm: F = 9 / 5 × C + 32") + "</small></div>") +
-          "</div></div>";
-        stage.querySelector("#flF").addEventListener("input", function (e) { fVal = Math.round(+e.target.value * 10) / 10; paint(); });
-        each(stage.querySelectorAll("[data-fv]"), function (bt) { bt.addEventListener("click", function () { fVal = +bt.dataset.fv; paint(); }); });
-        stage.querySelector("#flBug").addEventListener("change", function (e) { intBug = e.target.checked; paint(); });
+        var pct = Math.max(4, Math.min(100, ((fVal + 40) / 252) * 100)), hMerc = Math.round(pct * 0.96);
+        var col = q(".fl-col"); col.setAttribute("y", 116 - hMerc); col.setAttribute("height", hMerc);
+        col.classList.toggle("bug", intBug); q(".fl-bulb").classList.toggle("bug", intBug);
+        q(".cr-svg-lbl").textContent = cVal + " °C";
+        q(".fl-lbl").textContent = "F = " + fVal + " °F";
+        setCtl(q("#flF"), fVal);
+        q("#flBug").checked = intBug;
+        q(".fl-res").innerHTML = intBug ? "<p class='cr-bad-box'><b>Bug active!</b> <code>5 / 9</code> truncates to <b>0</b>, so <code>0 × (" + fVal + " − 32) = 0 °C</code> for EVERY input! Fix: write <code>5.0 / 9</code> or <code>(F − 32) × 5 / 9</code>.</p>"
+          : "<div class='cr-fl-out'><span>C = 5/9 × (" + fVal + " − 32) = <b>" + cVal + " °C</b></span><small>" + (fVal === -40 ? "−40 is the exact same temperature in both scales!" : "Reverse algorithm: F = 9 / 5 × C + 32") + "</small></div>";
       } else {
         var sum = Math.round((aVal + bVal) * 100) / 100, avg = Math.round(((aVal + bVal) / 2) * 100) / 100;
         var zero = bVal === 0, quot = zero ? "Blocked (B = 0)" : String(Math.round((aVal / bVal) * 100) / 100);
-        stage.innerHTML = "<div class='cr-fl-sum'>" +
-          "<div class='cr-fl-pair'><label>A <input type='number' step='0.5' id='flA' value='" + aVal + "'></label><span>+</span><label>B <input type='number' step='0.5' id='flB' value='" + bVal + "'></label></div>" +
-          "<div class='cr-chips'><button type='button' class='cl-chip' data-ab='7,5'>7, 5</button><button type='button' class='cl-chip' data-ab='-3,10'>−3, 10 (negative)</button><button type='button' class='cl-chip' data-ab='2.5,4.5'>2.5, 4.5 (decimal)</button><button type='button' class='cl-chip' data-ab='8,0'>8, 0 (zero guard!)</button></div>" +
-          "<div class='cr-read4 cr-read3'>" +
+        setCtl(q("#flA"), aVal); setCtl(q("#flB"), bVal);
+        q(".fl-res").innerHTML = "<div class='cr-read4 cr-read3'>" +
             "<div class='cr-stat hi'><span>Sum (C = A + B)</span><b>" + sum + "</b></div>" +
             "<div class='cr-stat'><span>Average (AV)</span><b>" + avg + "</b></div>" +
             "<div class='cr-stat" + (zero ? " bad" : "") + "'><span>Quotient (A / B)</span><b>" + quot + "</b></div>" +
           "</div>" +
-          (zero ? "<p class='cr-bad-box'><b>Selection needed!</b> Dividing by 0 crashes — add <code>IF B = 0 THEN PRINT \"Cannot divide\"</code>.</p>" : "<p class='cr-hint'>Good test data covers positive, negative, zero and decimal values.</p>") +
-        "</div>";
-        stage.querySelector("#flA").addEventListener("input", function (e) { aVal = +e.target.value || 0; paint(); });
-        stage.querySelector("#flB").addEventListener("input", function (e) { bVal = +e.target.value || 0; paint(); });
-        each(stage.querySelectorAll("[data-ab]"), function (bt) {
-          bt.addEventListener("click", function () { var p = bt.dataset.ab.split(","); aVal = +p[0]; bVal = +p[1]; paint(); });
-        });
+          (zero ? "<p class='cr-bad-box'><b>Selection needed!</b> Dividing by 0 crashes — add <code>IF B = 0 THEN PRINT \"Cannot divide\"</code>.</p>" : "<p class='cr-hint'>Good test data covers positive, negative, zero and decimal values.</p>");
       }
     }
+    var paint = update;
 
     ["1. Circle area", "2. °F → °C thermometer", "3. Sum & zero guard"].forEach(function (lbl, i) {
       var bt = button("cl-tab", lbl);
@@ -480,26 +501,32 @@
       var tie = a === bVal, gt = a > bVal;
       var branch = (tie && fixTie) ? "eq" : (gt ? "true" : "false");
       var out = branch === "eq" ? "\"Equal\" (A = B = " + a + ")" : branch === "true" ? ("PRINT A → " + a) : ("PRINT B → " + bVal);
-      stage.innerHTML = "<div class='cr-fl-pair'><label>A <input type='number' id='bgA' value='" + a + "'></label><span class='cr-vs'>vs</span><label>B <input type='number' id='bgB' value='" + bVal + "'></label></div>" +
-        "<div class='cr-chips'><button type='button' class='cl-chip' data-ab='8,3'>8, 3 (True)</button><button type='button' class='cl-chip' data-ab='2,9'>2, 9 (False)</button><button type='button' class='cl-chip' data-ab='4,4'>4, 4 (Boundary tie!)</button></div>" +
-        "<div class='cr-gate-diag'>" +
+      /* the two number boxes and the chips are built once: rebuilding a box while typing lost the typing */
+      if (!stage.querySelector("#bgA")) {
+        stage.innerHTML = "<div class='cr-fl-pair'><label>A <input type='number' id='bgA'></label><span class='cr-vs'>vs</span><label>B <input type='number' id='bgB'></label></div>" +
+          "<div class='cr-chips'><button type='button' class='cl-chip' data-ab='8,3'>8, 3 (True)</button><button type='button' class='cl-chip' data-ab='2,9'>2, 9 (False)</button><button type='button' class='cl-chip' data-ab='4,4'>4, 4 (Boundary tie!)</button></div>" +
+          "<div class='bg-res'></div>" +
+          "<label class='cr-bug-tog bg-tog' hidden><input type='checkbox' id='bgFix'><span>Improve it: add <code>IF A = B THEN PRINT \"Equal\"</code></span></label><div class='bg-msg'></div>";
+        stage.querySelector("#bgFix").addEventListener("change", function (e) { fixTie = e.target.checked; paint(); });
+        stage.querySelector("#bgA").addEventListener("input", function (e) { a = +e.target.value || 0; paint(); });
+        stage.querySelector("#bgB").addEventListener("input", function (e) { bVal = +e.target.value || 0; paint(); });
+        each(stage.querySelectorAll("[data-ab]"), function (bt) {
+          bt.addEventListener("click", function () { var p = bt.dataset.ab.split(","); a = +p[0]; bVal = +p[1]; paint(); });
+        });
+      }
+      [["#bgA", a], ["#bgB", bVal]].forEach(function (x) { var el = stage.querySelector(x[0]); if (document.activeElement !== el && String(el.value) !== String(x[1])) el.value = x[1]; });
+      stage.querySelector(".bg-res").innerHTML = "<div class='cr-gate-diag'>" +
           "<div class='cr-dia'><span>" + a + " &gt; " + bVal + " ?</span><b>" + (gt ? "True" : "False") + "</b></div>" +
           "<div class='cr-chutes'>" +
             "<div class='cr-chute" + (branch === "true" ? " live ok" : " dim") + "'><small>True branch</small><b>PRINT A (" + a + ")</b></div>" +
             "<div class='cr-chute" + (branch === "false" ? " live" : " dim") + "'><small>False (ELSE) branch</small><b>PRINT B (" + bVal + ")</b></div>" +
           "</div>" +
           "<div class='cr-end-pill'>Both branches rejoin at END · Output: <b>" + out + "</b></div>" +
-        "</div>" +
-        (tie ? "<label class='cr-bug-tog'><input type='checkbox' id='bgFix'" + (fixTie ? " checked" : "") + "><span>Improve it: add <code>IF A = B THEN PRINT \"Equal\"</code></span></label>" +
-          (!fixTie ? "<p class='cr-bad-box'><b>Boundary spotted!</b> For 4 and 4, <code>4 &gt; 4</code> is False so it prints B = 4 even though neither number is greater. Toggle the fix above!</p>"
+        "</div>";
+      stage.querySelector(".bg-tog").hidden = !tie;
+      stage.querySelector("#bgFix").checked = fixTie;
+      stage.querySelector(".bg-msg").innerHTML = (tie ? (!fixTie ? "<p class='cr-bad-box'><b>Boundary spotted!</b> For 4 and 4, <code>4 &gt; 4</code> is False so it prints B = 4 even though neither number is greater. Toggle the fix above!</p>"
             : "<p class='cr-ok'>✓ Boundary handled! Equal values now print <b>\"Equal\"</b> cleanly.</p>") : "<p class='cr-hint'>Say: <i>If A is greater than B, the algorithm prints A; otherwise, it prints B.</i></p>");
-      stage.querySelector("#bgA").addEventListener("input", function (e) { a = +e.target.value || 0; paint(); });
-      stage.querySelector("#bgB").addEventListener("input", function (e) { bVal = +e.target.value || 0; paint(); });
-      each(stage.querySelectorAll("[data-ab]"), function (bt) {
-        bt.addEventListener("click", function () { var p = bt.dataset.ab.split(","); a = +p[0]; bVal = +p[1]; paint(); });
-      });
-      var fx = stage.querySelector("#bgFix");
-      if (fx) fx.addEventListener("change", function (e) { fixTie = e.target.checked; paint(); });
     }
     paint();
     add(w, head, stage);
