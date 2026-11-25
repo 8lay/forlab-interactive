@@ -67,6 +67,13 @@
         var x = 34 + pi * 14, y = 34 + pi * 14;
         pins += "<path d='M" + x + " 14 V28 M" + x + " 92 V106 M14 " + y + " H28 M92 " + y + " H106'/>";
       }
+      /* a half of the chip: a small label and a big value, made smaller when they are longer, so they always fit */
+      function half(lb, val) {
+        lb = String(lb || ""); val = String(val || "");
+        return "<b style='font-size:" + n2c(Math.min(1.8, 8.4 / Math.max(1, lb.length))) + "cqw'>" + lb + "</b>" +
+          "<i style='font-size:" + n2c(Math.min(5, 9 / Math.max(1, val.length))) + "cqw'>" + val + "</i>";
+      }
+      function n2c(x) { return Math.round(x * 100) / 100; }
       cover = h("div", "vp-cover");
       cover.setAttribute("aria-hidden", "true");
       cover.innerHTML =
@@ -75,7 +82,7 @@
           "<g class='vp-cv-dots'><circle cx='30' cy='27' r='1.4'/><circle cx='34' cy='62' r='1.4'/><circle cx='132' cy='90' r='1.4'/><circle cx='86' cy='12' r='1.4'/></g></svg>" +
         "<div class='vp-cv-bits'><span>1001 0101</span><span>0110 1011</span><span>1100 1000</span></div>" +
         "<div class='vp-cv-chip'><svg viewBox='0 0 120 120'><g class='vp-cv-pins'>" + pins + "</g><rect class='vp-cv-die' x='26' y='26' width='68' height='68' rx='10'/></svg>" +
-          "<div class='vp-cv-sw'><span class='on'><b>" + (ch[0] || "") + "</b><i>" + (ch[1] || "") + "</i></span><span class='off'><b>" + (ch[2] || "") + "</b><i>" + (ch[3] || "") + "</i></span></div></div>" +
+          "<div class='vp-cv-sw'><span class='on'>" + half(ch[0], ch[1]) + "</span><span class='off'>" + half(ch[2], ch[3]) + "</span></div></div>" +
         "<div class='vp-cv-text'><p class='vp-cv-title'>" + (c.title || b.title || "") + "</p>" +
           (c.vs && c.vs.length === 2 ? "<div class='vp-cv-vs'>" + c.vs.map(function (x, k) {
             return (k ? "<span class='vp-cv-or'>vs</span>" : "") + "<div class='vp-cv-side s" + k + "'><b>" + x.name + "</b><span>" + x.big + "</span><small>" + (x.small || "") + "</small></div>";
