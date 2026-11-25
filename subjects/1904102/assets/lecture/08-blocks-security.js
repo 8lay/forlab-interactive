@@ -212,18 +212,19 @@
       else if (k === "keylogger") html = "<div class='sx-kl'><label class='sx-kl-in'>Type a password here <input type='password' maxlength='24' autocomplete='off' aria-label='Type something: the keylogger records every key'></label><div class='sx-eye'>" + svg("keyboard") + "<code class='sx-keys'></code></div></div>";
       else if (k === "botnet") html = "<div class='sx-bot'><span class='sx-boss'>" + svg("user") + "<b>attacker</b></span><div class='sx-bots'>" + [1, 2, 3, 4, 5, 6].map(function (n) { return pc(n, "bot"); }).join("") + "</div><span class='sx-target'>" + svg("monitor") + "<b>a website</b><i class='sx-load'><i></i></i></span></div>";
       stage.innerHTML = html;
+      stage.className = "sx-mal-stage"; /* a fresh start: no flood or crash left from the last run */
       stage.dataset.k = k;
       run(k);
       /* how long each animation runs (ms), then the rest and the next run; the keylogger waits for the reader's typing */
-      var END = { virus: 2900, worm: 3600, trojan: 2400, ransomware: 2700, botnet: 3700, spyware: 700 + (b.spyItems || ["", ""]).length * 700 };
+      var END = { virus: 4000, worm: 3600, trojan: 2400, ransomware: 2700, botnet: 3700, spyware: 700 + (b.spyItems || ["", ""]).length * 700 };
       if (auto && auto.on && END[k]) later(show, END[k] + SX_REST);
     }
     function run(k) {
       var q = function (s) { return stage.querySelector(s); }, qa = function (s) { return stage.querySelectorAll(s); };
       if (k === "virus") {
-        later(function () { q(".sx-file[data-n='1']").classList.add("open", "sx-bad"); q(".sx-cap").textContent = "…it spreads when the file is opened: files are damaged or deleted."; }, 500);
-        [2, 3, 4].forEach(function (n, i) { later(function () { q(".sx-file[data-n='" + n + "']").classList.add("sx-bad"); }, 1100 + i * 450); });
-        later(function () { q(".sx-file[data-n='4']").classList.add("gone"); }, 2700);
+        later(function () { q(".sx-file[data-n='1']").classList.add("open", "sx-bad"); q(".sx-cap").textContent = "…it spreads when the file is opened: files are damaged or deleted."; }, 1600);
+        [2, 3, 4].forEach(function (n, i) { later(function () { q(".sx-file[data-n='" + n + "']").classList.add("sx-bad"); }, 2200 + i * 450); });
+        later(function () { q(".sx-file[data-n='4']").classList.add("gone"); }, 3800);
       } else if (k === "worm") {
         [1, 2, 3, 4, 5].forEach(function (n, i) { later(function () { q(".sx-pc[data-n='" + n + "']").classList.add("sx-bad"); if (i) qa(".sx-wire")[i - 1].classList.add("hot"); }, 400 + i * 550); });
         later(function () { stage.classList.add("crash"); q(".sx-cap").textContent = "It spreads by itself across the network: the network slows down or crashes."; }, 3300);
@@ -256,7 +257,8 @@
     play.addEventListener("click", show);
     var grid = h("div", "sx-mal-grid");
     add(grid, stage, info);
-    add(w, tabs, grid, play);
+    var manual = reduce || !("IntersectionObserver" in window);
+    add(w, tabs, grid, manual ? play : null);
     var auto = null;
     show();
     auto = sxAutoplay(w, show, stop);
@@ -448,6 +450,7 @@
         "<span class='sx-z sx-z1'><b>" + (L.vuln || "vulnerability") + "</b></span><span class='sx-z sx-z2'><b>" + (L.attack || "attack") + "</b></span>" +
         "<span class='sx-z sx-z3'><b>" + (L.vendor || "the vendor knows") + "</b></span><span class='sx-z sx-z4'><b>" + (L.patch || "patch") + "</b></span></div>";
       stage.innerHTML = html; stage.dataset.k = k;
+      stage.className = "sx-atk-stage"; /* a fresh start: no flood, hit or leak left from the last run */
       run(k);
       var END = { ddos: 3000, mitm: 3000, brute: 3000, stuffing: 2700, sqli: 400 + (L.sql || "malicious SQL").length * 60 + 900, zeroday: 3000 };
       if (auto && auto.on && END[k]) later(show, END[k] + SX_REST);
@@ -482,7 +485,7 @@
     }
     again.addEventListener("click", show);
     var grid = h("div", "sx-mal-grid"); add(grid, stage, info);
-    add(w, tabs, grid, again);
+    add(w, tabs, grid, reduce || !("IntersectionObserver" in window) ? again : null);
     var auto = null;
     show();
     auto = sxAutoplay(w, show, function () { t.forEach(clearTimeout); t = []; });
