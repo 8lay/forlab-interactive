@@ -593,6 +593,12 @@
         }
       });
       each(board.querySelectorAll(".cs-cell"), function (cell) { cell.classList.toggle("now", +cell.dataset.i === m - step && step > 0); });
+      var askI = practice && step < m && !cols[m - 1 - step].lead ? m - 1 - step : -1;
+      each(board.querySelectorAll(".cs-cell"), function (cell) {
+        var ask = +cell.dataset.i === askI && !cell.classList.contains("cs-cc");
+        cell.classList.toggle("ask", ask);
+        if (cell.classList.contains("cs-cr") && ask) cell.querySelector("b").textContent = "?";
+      });
       var fin = step === m;
       drawWork(step > 0 ? cols[m - step] : null, m - step);
       say.innerHTML = step === 0 ? "Start with the rightmost column and work from right to left. " + (op === "+" ?
@@ -651,16 +657,29 @@
       if (tryBox.hidden) return;
       var c = plan.cols[plan.cols.length - 1 - step];
       if (c.lead) { tryBox.hidden = true; return; }
-      tryBox.innerHTML = "<span class='cs-t-l'>Column " + (step + 1) + ":</span><label>Digit <input class='cs-t-d' maxlength='1' aria-label='Digit to write'></label>" +
-        "<span class='cs-t-l'>" + (op === "+" ? "Carry 1?" : "Borrow?") + "</span><span class='cs-t-yn'><button type='button' data-v='0'>No</button><button type='button' data-v='1'>Yes</button></span><button type='button' class='pw-btn pw-pri cs-t-go'>Check</button><span class='cs-t-msg'></span>";
+      /* say exactly what to work out: which column, its numbers, and two plain questions in the order a student
+         thinks them (subtraction: borrow first, then the digit; addition: the digit, then the carry) */
+      var top = op === "−" ? (c.cin ? D[c.a] + " <small>(it lent 1, so " + (c.a > 0 ? "now " + D[c.a - 1] : "it must borrow too") + ")</small>" : D[c.a]) : D[c.a];
+      var sum = op === "+" ? D[c.a] + " + " + D[c.b] + (c.cin ? " + <b class='cs-k'>1</b> <small>(carried)</small>" : "") : top + " − " + D[c.b];
+      var qDigit = "<label class='cs-t-q'><span class='cs-t-n'>{n}</span><span>Which digit do you write in the answer row, under this column?</span><input class='cs-t-d' maxlength='1' aria-label='Digit to write'></label>";
+      var qYN = "<div class='cs-t-q'><span class='cs-t-n'>{n}</span><span>" + (op === "+" ? "Do you carry 1 to the next column on the left? <small>(you carry when the sum is " + base + " or more)</small>" :
+        "Do you borrow 1 from the column on the left? <small>(you borrow when the top digit is smaller than the bottom digit)</small>") +
+        "</span><span class='cs-t-yn'><button type='button' data-v='0'>No</button><button type='button' data-v='1'>Yes</button></span></div>";
+      tryBox.innerHTML = "<div class='cs-t-head'>Your turn · Column " + (step + 1) + ": <span class='cs-t-sum'>" + sum + "</span></div>" +
+        (op === "+" ? qDigit.replace("{n}", "1") + qYN.replace("{n}", "2") : qYN.replace("{n}", "1") + qDigit.replace("{n}", "2")) +
+        "<div class='cs-t-act'><button type='button' class='pw-btn pw-pri cs-t-go'>Check</button></div><span class='cs-t-msg'></span>";
       var yn = null;
       each(tryBox.querySelectorAll(".cs-t-yn button"), function (x) { x.addEventListener("click", function () { yn = +x.dataset.v; each(tryBox.querySelectorAll(".cs-t-yn button"), function (q) { q.classList.toggle("on", q === x); }); }); });
       var inD = tryBox.querySelector(".cs-t-d"), msg = tryBox.querySelector(".cs-t-msg");
       tryBox.querySelector(".cs-t-go").addEventListener("click", function () {
         var d = (inD.value || "").toUpperCase();
-        if (!d || yn === null) { msg.textContent = "Give the digit and choose yes or no."; return; }
-        if (D.indexOf(d) === c.r && yn === c.out) { msg.textContent = "Right!"; msg.className = "cs-t-msg good"; setTimeout(function () { step++; draw(); }, 500); }
-        else { msg.textContent = "Not yet. Check the rule for base " + base + " and try again."; msg.className = "cs-t-msg bad"; }
+        if (!d || yn === null) { msg.textContent = "Answer both questions: the digit, and yes or no."; msg.className = "cs-t-msg"; return; }
+        var okD = D.indexOf(d) === c.r, okYN = yn === c.out;
+        if (okD && okYN) { msg.textContent = "Right!"; msg.className = "cs-t-msg good"; setTimeout(function () { step++; draw(); }, 500); return; }
+        /* a hint for the part that is wrong, without giving the answer */
+        msg.className = "cs-t-msg bad";
+        if (!okYN) msg.textContent = op === "+" ? "Check the carry: is the column sum " + base + " or more?" : "Check the borrow: is the top digit" + (c.cin ? " (after lending 1)" : "") + " smaller than " + D[c.b] + "?";
+        else msg.textContent = op === "+" ? "Check the digit: if the sum is " + base + " or more, write the sum − " + base + "; otherwise write the sum." : "Check the digit: if you borrow, add " + base + " to the top digit first, then subtract " + D[c.b] + ".";
       });
     }
     function stopAuto() { clearTimeout(auto); auto = 0; }

@@ -3540,3 +3540,16 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
 @media (max-width:600px) { .cs-ar { display:none; } }
 /* the carry slot of the active column is highlighted only when something was carried into it */
 .cs-rc .cs-cell.now:not(.in) { background:none; box-shadow:none; }
+
+/* colstep practice: which column, its numbers, and two numbered questions; the column is outlined on the board */
+.cs-try { flex-direction:column; align-items:stretch; gap:8px; padding:12px 14px; font-size:.9rem; text-align:left; }
+.cs-t-head { font-weight:700; color:var(--ink); }
+.cs-t-sum { margin-left:4px; font:700 1rem var(--mono); }
+.cs-t-sum small, .cs-t-q small { font:500 .8rem var(--sans); color:var(--muted); }
+.cs-t-q { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; color:var(--ink); }
+.cs-t-q > span:nth-child(2) { flex:1 1 220px; }
+.cs-t-n { flex:none; display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--accent); color:var(--on-accent); font:700 .74rem var(--sans); }
+.cs-t-act { display:flex; justify-content:flex-end; }
+.cs-t-msg { text-align:left; }
+.cs-cell.ask { box-shadow:0 0 0 2px var(--accent); outline:2px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset:3px; }
+.cs-cr.ask b { color:var(--muted); }
