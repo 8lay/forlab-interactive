@@ -1862,6 +1862,86 @@
     return w;
   };
 
+  /* binary ⇄ hex, live, in two nibbles: { t: "nibmap", start?: "00101101", examples: [{ label, bits? | hex? }],
+     steps: { b2h: [lines], h2b: [lines] } }. Tap a bit to flip it (binary → hex: each group of four shows its 8-4-2-1
+     sum and its hex digit), or step a hex digit with − / + (hex → binary: its four bits change). An example with fewer
+     than 8 bits shows the zeros added on the left, dashed. The steps (from the lecture) sit beside it, and the steps
+     of the direction being used light up. */
+  B.nibmap = function (b) {
+    var HX = "0123456789ABCDEF", W8 = [8, 4, 2, 1];
+    var bits = String(b.start || "00101101").split("").map(Number), lead = 0, dir = "b2h", pop = -1;
+    var w = h("div", "nm rv"), live = h("div", "nm-live"), board = h("div", "nm-board"), out = h("p", "nm-out");
+    out.setAttribute("aria-live", "polite");
+    var chips = h("div", "nm-chips", "<span>Try:</span>");
+    (b.examples || []).forEach(function (ex) {
+      var c = button("nm-chip", ex.label);
+      c.addEventListener("click", function () {
+        if (ex.bits) { var raw = String(ex.bits); lead = Math.max(0, 8 - raw.length); bits = (new Array(lead + 1).join("0") + raw).slice(-8).split("").map(Number); dir = "b2h"; }
+        else { var hx = String(ex.hex).toUpperCase(); hx = (hx.length < 2 ? "0" : "") + hx; bits = hx.split("").map(function (d) { return ("000" + HX.indexOf(d).toString(2)).slice(-4); }).join("").split("").map(Number); lead = 0; dir = "h2b"; }
+        pop = 2; render();
+      });
+      add(chips, c);
+    });
+    var nibs = [0, 1].map(function (k) {
+      var col = h("div", "nm-nib");
+      var wt = h("div", "nm-w", W8.map(function (v) { return "<span>" + v + "</span>"; }).join(""));
+      var row = h("div", "nm-bits"), cells = [];
+      for (var j = 0; j < 4; j++) (function (j) {
+        var bt = button("nm-bit", "0");
+        bt.setAttribute("aria-label", "Bit " + (k * 4 + j + 1) + " of 8 (worth " + W8[j] + ")");
+        bt.addEventListener("click", function () { bits[k * 4 + j] ^= 1; lead = 0; dir = "b2h"; pop = k; render(); });
+        cells.push(bt); add(row, bt);
+      })(j);
+      var sum = h("div", "nm-sum"), arrow = h("div", "nm-arrow", "<span>↓</span><span>↑</span>");
+      var hexRow = h("div", "nm-hexrow"), minus = button("nm-step", "−"), digit = h("b", "nm-hex"), plus = button("nm-step", "+");
+      minus.setAttribute("aria-label", "Hex digit " + (k + 1) + " down"); plus.setAttribute("aria-label", "Hex digit " + (k + 1) + " up");
+      function stepBy(d) {
+        var v = (parseInt(bits.slice(k * 4, k * 4 + 4).join(""), 2) + d + 16) % 16, b4 = ("000" + v.toString(2)).slice(-4);
+        for (var j = 0; j < 4; j++) bits[k * 4 + j] = +b4[j];
+        lead = 0; dir = "h2b"; pop = k; render();
+      }
+      minus.addEventListener("click", function () { stepBy(-1); });
+      plus.addEventListener("click", function () { stepBy(1); });
+      add(hexRow, minus, digit, plus);
+      add(col, wt, row, sum, arrow, hexRow);
+      add(board, col);
+      return { cells: cells, sum: sum, digit: digit, col: col };
+    });
+    var leadTag = h("div", "nm-lead-tag", "leading zeros added");
+    add(board, leadTag);
+    var steps = h("div", "nm-steps");
+    var st = b.steps || {};
+    steps.innerHTML = "<div class='nm-st' data-d='b2h'><b>Binary → hex</b><ol>" + (st.b2h || []).map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>" +
+      "<div class='nm-st' data-d='h2b'><b>Hex → binary</b><ol>" + (st.h2b || []).map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>";
+    function render() {
+      nibs.forEach(function (n, k) {
+        var four = bits.slice(k * 4, k * 4 + 4), v = parseInt(four.join(""), 2), on = [];
+        n.cells.forEach(function (c, j) {
+          c.textContent = four[j];
+          c.classList.toggle("on", four[j] === 1);
+          c.classList.toggle("nm-added", k * 4 + j < lead);
+          c.setAttribute("aria-pressed", four[j] === 1 ? "true" : "false");
+          if (four[j]) on.push(W8[j]);
+        });
+        n.sum.innerHTML = on.length ? on.join(" + ") + " = <b>" + v + "</b>" : "<b>0</b>";
+        n.digit.textContent = HX[v];
+        n.digit.setAttribute("title", "");
+        n.digit.classList.remove("nm-pop"); if (pop === k || pop === 2) { void n.digit.offsetWidth; n.digit.classList.add("nm-pop"); }
+      });
+      leadTag.hidden = !lead;
+      leadTag.style.setProperty("--lead", lead);
+      var dec = parseInt(bits.join(""), 2), hx = HX[parseInt(bits.slice(0, 4).join(""), 2)] + HX[parseInt(bits.slice(4).join(""), 2)];
+      out.innerHTML = "<span>Binary <b class='mono'>" + bits.slice(0, 4).join("") + " " + bits.slice(4).join("") + "</b></span><span class='nm-eq'>⇄</span>" +
+        "<span>Hex <b class='mono'>" + hx + "</b></span><span class='nm-dec'>= " + dec + " in decimal</span>";
+      each(steps.querySelectorAll(".nm-st"), function (x) { x.classList.toggle("on", x.dataset.d === dir); });
+      pop = -1;
+    }
+    add(live, chips, board, out);
+    add(w, live, steps);
+    render();
+    return w;
+  };
+
   B.bytelens = function (b) {
     var st = bxBits(b.start || "01000001"), ip = b.ip || [192, 168, 1], ch = "rgb".indexOf(b.channel || "r");
     var w = h("div", "bx bx-lens rv");
@@ -8702,7 +8782,7 @@
   }
   /* the reader's tools (notes, voice) work on the finished page */
   var tools = document.createElement("script");
-  tools.src = "../assets/tools.js?v=c42de74a16";
+  tools.src = "../assets/tools.js?v=c4e8bdf464";
   document.body.appendChild(tools);
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");
