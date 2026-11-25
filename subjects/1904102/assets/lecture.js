@@ -720,6 +720,21 @@
 
   /* type-the-answer practice */
   function norm(s) { return s.toLowerCase().replace(/[‘’]/g, "'").replace(/[.\s]+$/g, "").replace(/\s+/g, " ").trim(); }
+  /* A number answer (binary, octal, decimal or hex) is right whatever its spacing (011 010 110), and with extra
+     zeros at the front (011010110 for 11010110) when the answer itself has none. An answer written to a fixed width
+     (00000101) keeps its zeros, and a different base subscript or prefix (₈ for ₂, 0x for 0b) is still wrong. */
+  function numParts(s) {
+    var m = /^(0x|0b|0o)?([0-9a-f]+)([₀-₉]*)$/i.exec(String(s).replace(/<[^>]+>/g, "").replace(/\s+/g, ""));
+    return m ? { pre: (m[1] || "").toLowerCase(), d: m[2].toLowerCase(), sub: m[3] } : null;
+  }
+  function sameNumber(answer, typed) {
+    var a = numParts(answer), t = numParts(typed);
+    if (!a || !t || !/\d/.test(a.d)) return false;
+    if (t.sub && a.sub && t.sub !== a.sub) return false;
+    if (t.pre && a.pre && t.pre !== a.pre) return false;
+    if (t.sub && !a.sub && !t.pre) return false;
+    return /^0./.test(a.d) ? t.d === a.d : t.d.replace(/^0+(?=.)/, "") === a.d;
+  }
   B.type = function (b) {
     var ctx = CTX;
     practiceTotal += b.items.length;
@@ -755,7 +770,7 @@
       }
       function run() {
         if (!inp.value.trim()) { inp.focus(); return; }
-        done(it.answers.map(norm).indexOf(norm(inp.value)) !== -1, false);
+        done(it.answers.some(function (a) { return norm(a) === norm(inp.value) || sameNumber(a, inp.value); }), false);
       }
       check.addEventListener("click", run);
       inp.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
