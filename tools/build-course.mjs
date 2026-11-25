@@ -35,6 +35,8 @@ L.forEach((x, i) => {
   if (x.code && +x.code.split(".")[0] !== x.week) problems.push(`${where}: week ${x.week} does not match the code`);
   for (const k of ["short", "title", "blurb"]) if (typeof x[k] !== "string" || !x[k].trim()) problems.push(`${where}: "${k}" is missing`);
   for (const k of ["requiredSections", "summarySection", "quizQuestions"]) if (!Number.isInteger(x[k]) || x[k] < 1) problems.push(`${where}: "${k}" must be a whole number (see check-content.mjs in forlab)`);
+  /* sections that used to be optional (see the lecture list): their old "o:<n>" records still count as read */
+  if (x.wasOptional !== undefined && (!Array.isArray(x.wasOptional) || x.wasOptional.some((n) => !Number.isInteger(n) || n < 0))) problems.push(`${where}: "wasOptional" must be a list of section numbers`);
   if (i && compare(L[i - 1].code, x.code) >= 0) problems.push(`${where}: lectures must be in order (after ${L[i - 1].code})`);
   if (x.summary !== undefined) {
     if (!/^[A-Z]{4,9}$/.test(x.summary.word || "")) problems.push(`${where}: summary.word must be 4 to 9 capital letters`);
@@ -214,7 +216,7 @@ const weeks = [...new Set(L.map((x) => x.week))];
 const rows = weeks.map((w) => `    <details class="week" id="week-${w}" data-week="${w}" open><summary class="wk-head"><span class="wk-no">Week ${w}</span>` +
   `<span class="wk-titles">${L.filter((x) => x.week === w).map((x) => x.short).join(" · ")}</span><span class="wk-stat"></span>` +
   `<svg class="i wk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="rows">\n` +
-  L.filter((x) => x.week === w).map((x) => `      <div class="item"><a class="row" href="${slug(x.code)}/" data-code="${x.code}" data-req="${x.requiredSections}" data-summary="${x.summarySection}" data-quiz="${x.quizQuestions}"><span class="no">${x.code}</span><div><h3>${x.short}</h3><p>${x.blurb}</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>\n`).join("") +
+  L.filter((x) => x.week === w).map((x) => `      <div class="item"><a class="row" href="${slug(x.code)}/" data-code="${x.code}" data-req="${x.requiredSections}" data-summary="${x.summarySection}" data-quiz="${x.quizQuestions}"${x.wasOptional ? ` data-was-opt="${x.wasOptional.join(",")}"` : ""}><span class="no">${x.code}</span><div><h3>${x.short}</h3><p>${x.blurb}</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>\n`).join("") +
   `    </div></details>\n`).join("\n");
 list = list.slice(0, list.indexOf(START) + START.length) + rows + list.slice(list.indexOf(END));
 list = list.replace(/<b id="oCount">0 of \d+<\/b>/, `<b id="oCount">0 of ${L.length}</b>`);

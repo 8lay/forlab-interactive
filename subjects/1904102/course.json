@@ -44,7 +44,8 @@
       "short": "IT study, skills, careers and roles",
       "title": "Talking about IT study, skills, careers, and professional roles",
       "blurb": "Describe your studies, match IT jobs to their duties, talk about your skills, and hold a careers-day conversation.",
-      "requiredSections": 7,
+      "requiredSections": 8,
+      "wasOptional": [4],
       "summarySection": 10,
       "quizQuestions": 12,
       "summary": {
@@ -188,7 +189,8 @@
       "short": "Bits, bytes and simple conversions",
       "title": "Reading and explaining number representations, bits, bytes, and simple conversions",
       "blurb": "Bits, nibbles, bytes and bigger units, what one byte can hold, and conversions between binary, decimal and hex, explained step by step in clear English.",
-      "requiredSections": 9,
+      "requiredSections": 11,
+      "wasOptional": [0, 9],
       "summarySection": 11,
       "quizQuestions": 12,
       "summary": {
@@ -206,7 +208,8 @@
       "short": "Algorithms and flowcharting",
       "title": "Algorithms and flowcharting: terminology, symbols, sequence, decision, and iteration",
       "blurb": "Core algorithm terms, standard ISO 5807 flowchart symbols, sequence, selection and iteration, pseudocode tracing, and describing every path in clear English.",
-      "requiredSections": 9,
+      "requiredSections": 10,
+      "wasOptional": [0],
       "summarySection": 11,
       "quizQuestions": 12,
       "summary": {
@@ -224,7 +227,8 @@
       "short": "Number conversions, addition and subtraction",
       "title": "Worked examples: number conversions, addition and subtraction",
       "blurb": "Worked step-by-step conversions across binary, octal, decimal and hexadecimal, plus addition and subtraction with carries, borrows and decimal checks.",
-      "requiredSections": 9,
+      "requiredSections": 10,
+      "wasOptional": [0],
       "summarySection": 10,
       "quizQuestions": 12,
       "summary": {
@@ -242,7 +246,8 @@
       "short": "Worked examples: flowcharts and pseudocode",
       "title": "Worked examples: flowcharts and pseudocode",
       "blurb": "Seven worked problems across sequence, selection and iteration, matched symbol-for-symbol to pseudocode, traced with test data, enriched with boundary checks, and explained in clear English.",
-      "requiredSections": 8,
+      "requiredSections": 9,
+      "wasOptional": [0],
       "summarySection": 9,
       "quizQuestions": 12,
       "summary": {

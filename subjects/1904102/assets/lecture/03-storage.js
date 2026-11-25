@@ -34,7 +34,12 @@
   }
   var state = load();
   function stamp() { return Math.max(Date.now(), (+state.resetAt || 0) + 1); }
-  function isSeen(i) { var it = state.items[sectionKey(i)]; return !!it && it.v === 1; }
+  function isSeen(i) {
+    var it = state.items[sectionKey(i)];
+    /* a section that used to be optional: a read recorded then ("o:<n>") still counts, until the reader marks it again */
+    if (!it && L.scenes[i] && !L.scenes[i].extra) it = state.items["o:" + i];
+    return !!it && it.v === 1;
+  }
   /* a score from an older version of the quiz does not count */
   /* The final quiz is drawn from a bank: QUIZ_SIZE questions per attempt out of L.quiz (see drawQuiz). */
   var QUIZ_SIZE = L.quiz ? Math.min(L.quizSize || L.quiz.length, L.quiz.length) : 0;
