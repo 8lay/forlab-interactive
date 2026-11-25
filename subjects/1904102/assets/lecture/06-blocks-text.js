@@ -432,7 +432,7 @@
       var cur = Math.min(idx + 1, total);
       print(
         "<span class='tt-bar-ascii'>" + progressBar(results.length) + "</span> " +
-        "<b>" + cur + " / " + total + "</b>  ·  score: <b>" + score + " / " + (total * 100) + "</b>" +
+        "<b>" + cur + " / " + total + "</b>  ·  score: <b>" + score + " / " + (total * 10) + " pts</b>" +
         (streak > 0 ? "  ·  streak: <b class='tt-ok'>" + streak + "</b>" : ""),
         "tt-status"
       );
@@ -569,13 +569,14 @@
       attempts++;
       var ok = it.answers.some(function (a) { return norm(a) === low || sameNumber(a, trimmed); });
       if (ok) {
-        var pts = attempts === 1 ? 100 : 60;
+        var pts = attempts === 1 ? 10 : 5;
+        var secondTry = attempts > 1;
         score += pts;
         streak++;
         if (streak > bestStreak) bestStreak = streak;
-        results.push({ ok: true, pts: pts });
+        results.push({ ok: true, pts: pts, secondTry: secondTry });
         recordOnce(idx, true);
-        print("<span class='tt-ok'>✓ CORRECT</span> <span class='tt-dim'>— +" + pts + " pts" + (streak > 1 ? " · streak " + streak : "") + "</span>");
+        print("<span class='tt-ok'>✓ CORRECT</span>" + (secondTry ? " <span class='tt-warn'>(2nd try)</span>" : "") + " <span class='tt-dim'>— +" + pts + " pts" + (streak > 1 ? " · streak " + streak : "") + "</span>");
         print(formatFilled(it.q, it.answers[0]), "tt-ans");
         if (it.why) print(notes(it.why), "tt-why");
         idx++;
@@ -624,19 +625,21 @@
       liveLabel.textContent = "DONE";
       clearScreen();
       var okCount = results.filter(function (r) { return r.ok; }).length;
+      var maxScore = total * 10;
       var pct = total ? Math.round((okCount / total) * 100) : 100;
-      var verdict = pct === 100 ? "Clean sweep — every answer locked in."
+      var verdict = score === maxScore ? "Clean sweep — every answer on the first try."
+        : okCount === total ? "All correct — nice recovery on the second try."
         : pct >= 70 ? "Solid run — review any misses below."
         : "Good practice — check the answers below and run restart.";
       print("<span class='tt-ps-inline'>$</span> ./results.sh", "tt-cmd");
       printRule();
-      print("RESULT: <span class='tt-ok'>" + okCount + " / " + total + "</span> correct  ·  <span class='tt-white'>" + score + " / " + (total * 100) + " pts</span>", "tt-big");
+      print("RESULT: <span class='tt-ok'>" + okCount + " / " + total + "</span> correct  ·  <span class='tt-white'>" + score + " / " + maxScore + " pts</span>", "tt-big");
       print(esc(verdict) + " <span class='tt-dim'>(" + timerEl.textContent.split(" ·")[0] + " · best streak: " + bestStreak + ")</span>");
       printRule();
       items.forEach(function (it, i) {
         var r = results[i] || { ok: false, pts: 0 };
         if (r.ok) {
-          print("<span class='tt-ok'>✓</span> <span class='tt-dim'>" + (i + 1) + ".</span> " + formatFilled(it.q, it.answers[0], false) + " <span class='tt-dim'>(+" + r.pts + ")</span>");
+          print("<span class='tt-ok'>✓</span> <span class='tt-dim'>" + (i + 1) + ".</span> " + formatFilled(it.q, it.answers[0], false) + " <span class='tt-dim'>(+" + r.pts + (r.secondTry ? " · 2nd try" : "") + ")</span>");
         } else {
           print("<span class='tt-bad'>✗</span> <span class='tt-dim'>" + (i + 1) + ".</span> " + formatFilled(it.q, it.answers[0], true));
         }
