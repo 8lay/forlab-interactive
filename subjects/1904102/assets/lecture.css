@@ -2631,13 +2631,16 @@ body.recall-mode .scene .rc-open {
 .cl-brief { margin: 0 0 14px; font-size: .92rem; color: var(--muted); line-height: 1.5; }
 .cl-bars { display: grid; gap: 12px; }
 .cl-row { padding: 12px 14px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--sunk); transition: border-color .2s ease; }
-.cl-row.win { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+/* The convlab's ".cl-row { display:flex }" squeezed these rows into columns and hid the bars */
+.cl-bars .cl-row { display: block; }
+/* The answer row is not a "selected" box (that looked like the selected tab): only its tag, value and bar carry the accent */
+.cl-row.win .cl-row-top > span { color: var(--accent-ink, var(--accent)); }
 .cl-row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; font-size: .88rem; }
 .cl-row-top span { font: 700 .8rem var(--mono); color: var(--muted); }
 /* ".cl-row-top span" would make the label grey on the accent: in light themes it disappeared */
 .cl-row-top .cl-win-tag, .cl-win-tag { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 700 .68rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: .04em; vertical-align: middle; }
 .cl-track { height: 7px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 18%, transparent); overflow: hidden; }
-.cl-fill { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--accent) 60%, var(--muted)); transition: width .65s cubic-bezier(.22, 1, .36, 1); }
+.cl-fill { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--muted) 55%, transparent); transition: width .65s cubic-bezier(.22, 1, .36, 1); }
 .cl-row.win .cl-fill { background: var(--accent); }
 .cl-note { margin-top: 6px; font-size: .8rem; color: var(--muted); }
 .cl-verdict { margin-top: 14px; padding: 11px 14px; border-radius: var(--r-sm); border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--sunk)); font-size: .88rem; line-height: 1.5; color: var(--ink); }

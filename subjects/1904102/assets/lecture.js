@@ -6226,7 +6226,7 @@
       (pr.items || []).forEach(function (it, idx) {
         var row = h("div", "cl-row" + (it.win ? " win" : ""));
         var top = h("div", "cl-row-top",
-          "<b>" + it.name + (it.win ? " <span class='cl-win-tag'>Best fit</span>" : "") + "</b><span>" + (it.val || "") + "</span>");
+          "<b>" + it.name + (it.win ? " <span class='cl-win-tag'>" + (pr.winLabel || b.winLabel || "Best fit") + "</span>" : "") + "</b><span>" + (it.val || "") + "</span>");
         var track = h("div", "cl-track");
         var fill = h("i", "cl-fill");
         fill.style.width = "0%";
