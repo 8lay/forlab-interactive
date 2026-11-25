@@ -3144,11 +3144,13 @@ body.recall-mode .scene .rc-open {
 /* ---------- reveal as tiles: a long list of short prompts (say it aloud, abbreviations, short sums) ---------- */
 .reveal-list.rv-tiles { grid-template-columns:repeat(auto-fill, minmax(min(100%, 196px), 1fr)); gap:12px; align-items:start; }
 .rv-tile { position:relative; display:flex; flex-direction:column; min-height:122px; padding:14px 14px 12px; border-radius:16px; background:var(--surface);
+  border:1px solid color-mix(in srgb, var(--accent) 38%, var(--line)); border-top:0; padding-top:15px;
   box-shadow:var(--shadow); overflow:hidden; -webkit-user-select:none; user-select:none;
   transition:border-color .2s, box-shadow .25s var(--ease), transform .25s var(--ease), background-color .25s, opacity .55s var(--ease); }
-.rv-tile::before { content:""; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 30%, transparent)); opacity:.0; transition:opacity .25s; }
-.rv-tile:hover { transform:translateY(-2px); border-color:color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow:0 10px 26px color-mix(in srgb, var(--ink) 12%, transparent); }
-.rv-tile:hover::before, .rv-tile.open::before { opacity:1; }
+/* every tile carries the accent outline and the top bar (they no longer wait for the pointer) */
+.rv-tile::before { content:""; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 25%, transparent)); transition:background .25s; }
+.rv-tile:hover { transform:translateY(-2px); border-color:color-mix(in srgb, var(--accent) 70%, var(--line)); box-shadow:0 10px 26px color-mix(in srgb, var(--ink) 12%, transparent); }
+.rv-tile.open::before { background:linear-gradient(90deg, var(--ok), color-mix(in srgb, var(--ok) 25%, transparent)); }
 .rv-tile .reveal-q { flex:1; flex-direction:column; align-items:stretch; gap:8px; }
 .rv-tile .reveal-q .n { position:absolute; top:11px; right:11px; min-width:22px; height:22px; border-radius:999px; font-size:.7rem; }
 .rv-tile .reveal-q .qt { flex:1; display:flex; align-items:center; padding:6px 30px 2px 2px; font:650 1.06rem/1.35 var(--sans); color:var(--ink); }
