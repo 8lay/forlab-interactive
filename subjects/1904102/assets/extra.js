@@ -105,11 +105,11 @@
       if (R.def.type === "crossword") return R.grid.placed.filter(function (w) { return wordGuess(R, w).indexOf(" ") === -1; }).length;
       return Object.keys(R.answers).filter(function (k) { return R.answers[k] != null; }).length;
     }
-    /* Every paper is out of 100. The marks go to the rounds by difficulty (Easy 3 : Medium 4 : Hard 4 : Extreme 5, so the
-       usual five rounds get 15, 20, 20, 20 and 25), and a round's marks are shared by its questions in whole marks
-       (20 over 6 questions: 4, 4, 3, 3, 3, 3). Shares are made with the largest remainders, so the sum is always 100. */
+    /* Every paper is out of 40, and the result also shows the percentage. Every question is worth 1 or 2 marks: each
+       starts at 1, and the marks left over (40 minus the number of questions) make the hardest questions worth 2,
+       the Extreme round first, then the Hard rounds (shared by their size), then Medium, then Easy. */
     var QUESTIONS = rounds.reduce(function (s, R) { return s + total(R); }, 0);
-    var GRAND = 100;
+    var GRAND = 40;
     function share(sum, weights) {
       var all = weights.reduce(function (a, w) { return a + w; }, 0);
       if (!all) return weights.map(function () { return 0; });
@@ -119,12 +119,26 @@
         .slice(0, left).forEach(function (x) { out[x.i]++; });
       return out;
     }
-    var LEVEL_W = { easy: 3, medium: 4, hard: 4, extreme: 5 };
-    share(GRAND, rounds.map(function (R) { return total(R) ? LEVEL_W[String(R.def.level).toLowerCase()] || 4 : 0; })).forEach(function (mk, i) {
-      rounds[i].marks = mk;
-      rounds[i].each = share(mk, rounds[i].def.type === "crossword" ? rounds[i].grid.placed.map(function () { return 1; }) : rounds[i].def.items.map(function () { return 1; }));
+    var RANK = { extreme: 4, hard: 3, medium: 2, easy: 1 };
+    var twos = rounds.map(function () { return 0; }), spare = Math.max(0, GRAND - QUESTIONS);
+    [4, 3, 2, 1, 0].forEach(function (rank) {
+      if (!spare) return;
+      var idx = rounds.map(function (R, i) { return i; }).filter(function (i) { return (RANK[String(rounds[i].def.level).toLowerCase()] || 0) === rank; });
+      var room = idx.reduce(function (a, i) { return a + total(rounds[i]); }, 0), give = Math.min(spare, room);
+      share(give, idx.map(function (i) { return total(rounds[i]); })).forEach(function (g, k) { twos[idx[k]] = Math.min(g, total(rounds[idx[k]])); });
+      spare -= idx.reduce(function (a, i) { return a + twos[i]; }, 0);
+    });
+    rounds.forEach(function (R, i) {
+      var n = total(R), k = twos[i];
+      /* the 2-mark questions are spread through the round (not all at the start) */
+      R.each = [];
+      for (var q = 0; q < n; q++) R.each.push(Math.floor((q + 1) * k / n) - Math.floor(q * k / n) ? 2 : 1);
+      R.marks = R.each.reduce(function (a, v) { return a + v; }, 0);
     });
     function marksWord(n) { return n + (n === 1 ? " mark" : " marks"); }
+    function mkTag(n) { return "<i class='xq-mkt" + (n > 1 ? " two" : "") + "'>" + marksWord(n) + "</i>"; }
+    /* a best kept from before the paper was out of 40 (it was out of 100) is shown as a percentage */
+    function bestText(r) { return r.total === GRAND ? r.score + " / " + GRAND : Math.round(r.score / r.total * 100) + "%"; }
 
     /* the screen became phone-narrow (a turned phone, a resized window, zooming in): a wide crossword is turned
        on its side so it runs down the screen, with the letters already typed moved along with their squares */
@@ -156,7 +170,7 @@
       "<section class='xq-intro'>" +
         "<div class='xq-intro-copy'><p class='xq-kicker'>Lecture " + META.code + " · Extra quiz</p><h1>" + esc(META.short || "") + "</h1>" +
         "<p class='xq-lede'>" + rounds.length + " rounds, from easy to extreme. Move between rounds as you like and change any answer; nothing is marked until you hand your paper in.</p>" +
-        "<ul class='xq-facts'><li><b>" + GRAND + "</b> marks</li><li><b>" + QUESTIONS + "</b> questions</li><li><b>" + rounds.length + "</b> rounds</li>" + (best ? "<li>Your best <b>" + best.score + " / " + best.total + "</b></li>" : "") + "</ul>" +
+        "<ul class='xq-facts'><li><b>" + GRAND + "</b> marks</li><li><b>" + QUESTIONS + "</b> questions</li><li><b>" + rounds.length + "</b> rounds</li>" + (best ? "<li>Your best <b>" + bestText(best) + "</b></li>" : "") + "</ul>" +
         "<button class='xq-go' type='button' id='xqStart'><span>Start</span><kbd>Enter</kbd></button></div>" +
         "<ol class='xq-map' aria-label='Rounds'>" + rounds.map(function (R, i) {
           return "<li><span class='xq-map-n'>" + (i + 1) + "</span><span><b>" + esc(R.def.name) + "</b><i class='lvl lvl-" + esc(R.def.level.toLowerCase()) + "'>" + esc(R.def.level) + "</i><small class='xq-mk'>" + marksWord(R.marks) + "</small></span></li>";
@@ -234,7 +248,7 @@
     function drawChoice(R, body) {
       R.def.items.forEach(function (it, n) {
         var q = h("div", "xq-q");
-        q.innerHTML = "<p class='xq-qt'><span class='xq-qn'>" + (n + 1) + "</span><span>" + it.q + "</span></p>";
+        q.innerHTML = "<p class='xq-qt'><span class='xq-qn'>" + (n + 1) + "</span><span>" + it.q + "</span>" + mkTag(R.each[n]) + "</p>";
         var opts = h("div", "xq-opts");
         opts.setAttribute("role", "radiogroup");
         R.order[n].forEach(function (k, pos) {
@@ -368,6 +382,7 @@
           p.appendChild(document.createTextNode(" "));
         });
         q.appendChild(p);
+        q.appendChild(h("p", "xq-mkline", mkTag(R.each[n])));
         body.appendChild(q);
         redraws.push(function () { paint(false); });
       });
@@ -498,7 +513,7 @@
         var col = h("div", "xq-clue-col", "<h3>" + (down ? "Down" : "Across") + "</h3>");
         var ol = h("ol");
         list.forEach(function (p) {
-          var li = h("li", null, "<button type='button'><b>" + p.n + "</b><span>" + p.clue + "</span></button>");
+          var li = h("li", null, "<button type='button'><b>" + p.n + "</b><span>" + p.clue + "</span>" + mkTag(R.each[G.placed.indexOf(p)]) + "</button>");
           li.firstChild.addEventListener("click", function () { dir = p.down; focus(p.r + "," + p.c); });
           p.li = li;
           ol.appendChild(li);
@@ -566,7 +581,7 @@
       var bins = h("div", "xq-bins");
       bins.style.setProperty("--n", d.groups.length);
       function chip(i) {
-        var b = h("button", "xq-chip", d.items[i].t);
+        var b = h("button", "xq-chip", d.items[i].t + mkTag(R.each[i]));
         b.type = "button";
         b.dataset.i = i;
         b.draggable = true;
@@ -695,7 +710,7 @@
             "<div class='xq-stamp" + (pct >= 50 ? "" : " low") + "'>" + verdict + "</div>" +
           "</div>" +
           "<div class='xq-sum'><p class='xq-kicker'>Lecture " + META.code + " · Extra quiz</p><h1>" + pct + "%</h1>" +
-            "<p>Time " + mmss(time) + (isBest && prev ? " · <b>a new best</b> (before: " + prev.score + " / " + prev.total + ")" : prev ? " · your best is " + prev.score + " / " + prev.total : "") + "</p>" +
+            "<p>Time " + mmss(time) + (isBest && prev ? " · <b>a new best</b> (before: " + bestText(prev) + ")" : prev ? " · your best is " + bestText(prev) : "") + "</p>" +
             "<ul class='xq-bars'>" + per.map(function (p) {
               return "<li><span>" + esc(p.name) + " <i class='lvl lvl-" + esc(p.level.toLowerCase()) + "'>" + esc(p.level) + "</i></span><span class='xq-meter'><span style='--w:" + (p.of ? p.got / p.of : 0) + "'></span></span><b>" + p.got + " / " + p.of + "</b></li>";
             }).join("") + "</ul>" +

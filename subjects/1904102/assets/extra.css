@@ -194,3 +194,8 @@
 .xq-rv li { position: relative; }
 .xq-pts { float: right; margin: 0 0 4px 10px; padding: 1px 8px; border-radius: 99px; font: 700 .74rem var(--mono); background: var(--sunk); color: var(--muted); white-space: nowrap; }
 .xq-rv li.ok .xq-pts { background: var(--ok-soft, var(--sunk)); color: var(--ok); }
+/* how many marks each question is worth (1 or 2) */
+.xq-mkt { flex: none; align-self: flex-start; margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); font: 700 .7rem/1.6 var(--mono); font-style: normal; white-space: nowrap; }
+.xq-mkt.two { background: var(--accent-soft); color: var(--accent-ink); }
+.xq-chip .xq-mkt { margin-left: 8px; vertical-align: 1px; }
+.xq-mkline { margin: 8px 0 0; text-align: right; }
