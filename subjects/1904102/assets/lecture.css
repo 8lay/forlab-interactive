@@ -3989,9 +3989,12 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
 @media (max-width:760px) {
   .sx-tab { padding:5px 10px; font-size:.8rem; }
   .sx-risk-grid, .sx-cia-grid, .sx-mal-grid, .sx-phish-grid, .sx-auth-grid, .sx-write-grid { grid-template-columns:1fr; }
-  .sx-crypt-row { grid-template-columns:1fr; }
-  .sx-c-wire { height:56px; }
-  .sx-c-key { grid-template-columns:auto 1fr; justify-items:start; align-items:center; }
+  /* phone: sender on top; the two keys side by side with the wire (and the listener) between them; receiver below */
+  .sx-crypt-row { grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"send send send" "kenc wire kdec" "recv recv recv"; row-gap:10px; column-gap:8px; }
+  .sx-crypt-row > :nth-child(1) { grid-area:send; } .sx-crypt-row > :nth-child(2) { grid-area:kenc; } .sx-crypt-row > :nth-child(3) { grid-area:wire; }
+  .sx-crypt-row > :nth-child(4) { grid-area:kdec; } .sx-crypt-row > :nth-child(5) { grid-area:recv; }
+  .sx-c-wire { height:58px; }
+  .sx-c-key { min-width:74px; padding:6px 8px; }
   .sx-c-steps, .sx-ir-cards { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .sx-desk-tiles { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .sx-ir-it { left:8px; } .sx-ir-backup { left:8px; } .sx-ir-mail { left:calc(50% - 120px); } .sx-ir-stage.at2 .sx-ir-mail { left:52px; }
