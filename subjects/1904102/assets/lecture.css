@@ -4162,6 +4162,7 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
 .tt-why b { color: #e8f5ee; }
 .tt-next { color: #6f8478; font-size: .8rem; margin-top: 10px; }
 .tt-big { color: #ffffff; font-size: 1.04rem; font-weight: 700; margin: 4px 0 4px; }
+.tt-nw { white-space: nowrap; }
 
 .tt-prompt-row {
   display: flex;
@@ -4243,8 +4244,13 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
 @media (max-width: 560px) {
   .tt-bar { padding: 9px 11px; gap: 8px; }
   .tt-title { font-size: .7rem; }
-  .tt-screen { min-height: 250px; padding: 14px 13px 13px; font-size: .85rem; }
-  .tt-q { font-size: .96rem; }
+  .tt-title-sh { display: none; }
+  .tt-screen { min-height: 250px; padding: 14px 13px 13px; font-size: .8rem; line-height: 1.55; }
+  .tt-line { word-break: normal; overflow-wrap: anywhere; }
+  .tt-status { font-size: .76rem; }
+  .tt-q { font-size: .92rem; }
+  .tt-big { font-size: .92rem; }
+  .tt-why { font-size: .78rem; }
   .tt-ps { font-size: .82rem; }
   .tt-foot { padding: 8px 11px; }
   .tt-chip { padding: 4px 9px; }
