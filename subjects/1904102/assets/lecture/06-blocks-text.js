@@ -361,6 +361,8 @@
     var ctx = CTX;
     var items = b.items || [];
     var total = items.length;
+    /* single: true (one question on its own): no question count, points or streak, and the result stays on screen */
+    var single = !!b.single && total === 1;
     practiceTotal += total;
     var wrap = h("div", "tt-wrap rv");
     var count = tally(wrap, total);
@@ -377,7 +379,7 @@
     var bar = h("div", "tt-bar");
     bar.innerHTML =
       "<div class='tt-dots' aria-hidden='true'><span class='tt-dot tt-r'></span><span class='tt-dot tt-y'></span><span class='tt-dot tt-g'></span></div>" +
-      "<div class='tt-title'><b>" + esc(handle) + "@forlab</b>: " + esc(dirName) + " — bash</div>" +
+      "<div class='tt-title'><b>" + esc(handle) + "@forlab</b>: " + esc(dirName) + "<span class='tt-title-sh'> — bash</span></div>" +
       "<div class='tt-live'><i></i><span>LIVE</span></div>";
 
     var screen = h("div", "tt-screen");
@@ -432,8 +434,8 @@
       var cur = Math.min(idx + 1, total);
       print(
         "<span class='tt-bar-ascii'>" + progressBar(results.length) + "</span> " +
-        "<b>" + cur + " / " + total + "</b>  ·  score: <b>" + score + " / " + (total * 10) + " pts</b>" +
-        (streak > 0 ? "  ·  streak: <b class='tt-ok'>" + streak + "</b>" : ""),
+        "<b class='tt-nw'>" + cur + " / " + total + "</b>  ·  <span class='tt-nw'>score: <b>" + score + " / " + (total * 10) + " pts</b></span>" +
+        (streak > 0 ? "  ·  <span class='tt-nw'>streak: <b class='tt-ok'>" + streak + "</b></span>" : ""),
         "tt-status"
       );
     }
@@ -532,6 +534,18 @@
       nextTimer = setTimeout(advanceNow, ms);
     }
 
+    /* after an answer: the next question, or (single) the end, with the answer left on screen */
+    function afterAnswer(ms) {
+      if (!single) { scheduleNext(ms); return; }
+      finished = true;
+      stopTimer();
+      liveEl.classList.add("tt-done");
+      liveLabel.textContent = "DONE";
+      printRule();
+      print("<span class='tt-ok'>done.</span> <span class='tt-dim'>type</span> <span class='tt-cyan'>restart</span> <span class='tt-dim'>to try again.</span>");
+      createPrompt(true);
+    }
+
     function askQuestion(shouldFocus) {
       if (idx >= total) { finish(shouldFocus); return; }
       attempts = 0;
@@ -540,11 +554,11 @@
       clearScreen();
       var it = items[idx];
       if (idx === 0) {
-        print("<span class='tt-ps-inline'>$</span> ./practice.sh <span class='tt-dim'>--lecture " + esc(L && L.code ? L.code : "forlab") + " --items " + total + "</span>", "tt-cmd");
+        print("<span class='tt-ps-inline'>$</span> ./practice.sh <span class='tt-dim'><span class='tt-nw'>--lecture " + esc(L && L.code ? L.code : "forlab") + "</span>" + (single ? "" : " <span class='tt-nw'>--items " + total + "</span>") + "</span>", "tt-cmd");
       }
-      printStatus();
+      if (!single) printStatus();
       printRule();
-      print("<span class='tt-qnum'>Q" + (idx + 1) + "</span> <span class='tt-dim'>· " + esc(placeholder) + " · 2 tries</span>", "tt-qhead");
+      print("<span class='tt-qnum'>" + (single ? "QUESTION" : "Q" + (idx + 1)) + "</span> <span class='tt-dim'>· " + esc(placeholder) + " · 2 tries</span>", "tt-qhead");
       print(formatQ(it.q), "tt-q");
       createPrompt(!!shouldFocus);
     }
@@ -576,11 +590,11 @@
         if (streak > bestStreak) bestStreak = streak;
         results.push({ ok: true, pts: pts, secondTry: secondTry });
         recordOnce(idx, true);
-        print("<span class='tt-ok'>✓ CORRECT</span>" + (secondTry ? " <span class='tt-warn'>(2nd try)</span>" : "") + " <span class='tt-dim'>— +" + pts + " pts" + (streak > 1 ? " · streak " + streak : "") + "</span>");
+        print("<span class='tt-ok'>✓ CORRECT</span>" + (secondTry ? " <span class='tt-warn'>(2nd try)</span>" : "") + (single ? "" : " <span class='tt-dim'>— <span class='tt-nw'>+" + pts + " pts</span>" + (streak > 1 ? " · <span class='tt-nw'>streak " + streak + "</span>" : "") + "</span>"));
         print(formatFilled(it.q, it.answers[0]), "tt-ans");
         if (it.why) print(notes(it.why), "tt-why");
         idx++;
-        scheduleNext(1850);
+        afterAnswer(1850);
       } else {
         streak = 0;
         if (attempts >= 2) {
@@ -590,7 +604,7 @@
           print(formatFilled(it.q, it.answers[0]), "tt-ans");
           if (it.why) print(notes(it.why), "tt-why");
           idx++;
-          scheduleNext(2400);
+          afterAnswer(2400);
         } else {
           print("<span class='tt-bad'>✗ WRONG</span> <span class='tt-warn'>— try again (1 try left · or type skip)</span>");
           var row = createPrompt(true);
@@ -613,7 +627,7 @@
       print(formatFilled(it.q, it.answers[0]), "tt-ans");
       if (it.why) print(notes(it.why), "tt-why");
       idx++;
-      scheduleNext(2200);
+      afterAnswer(2200);
     }
 
     function finish(shouldFocus) {
@@ -633,13 +647,13 @@
         : "Good practice — check the answers below and run restart.";
       print("<span class='tt-ps-inline'>$</span> ./results.sh", "tt-cmd");
       printRule();
-      print("RESULT: <span class='tt-ok'>" + okCount + " / " + total + "</span> correct  ·  <span class='tt-white'>" + score + " / " + maxScore + " pts</span>", "tt-big");
-      print(esc(verdict) + " <span class='tt-dim'>(" + timerEl.textContent.split(" ·")[0] + " · best streak: " + bestStreak + ")</span>");
+      print("RESULT: <span class='tt-nw'><span class='tt-ok'>" + okCount + " / " + total + "</span> correct</span>  ·  <span class='tt-white tt-nw'>" + score + " / " + maxScore + " pts</span>", "tt-big");
+      print(esc(verdict) + " <span class='tt-dim tt-nw'>(" + timerEl.textContent.split(" ·")[0] + " · best streak: " + bestStreak + ")</span>");
       printRule();
       items.forEach(function (it, i) {
         var r = results[i] || { ok: false, pts: 0 };
         if (r.ok) {
-          print("<span class='tt-ok'>✓</span> <span class='tt-dim'>" + (i + 1) + ".</span> " + formatFilled(it.q, it.answers[0], false) + " <span class='tt-dim'>(+" + r.pts + (r.secondTry ? " · 2nd try" : "") + ")</span>");
+          print("<span class='tt-ok'>✓</span> <span class='tt-dim'>" + (i + 1) + ".</span> " + formatFilled(it.q, it.answers[0], false) + " <span class='tt-dim tt-nw'>(+" + r.pts + (r.secondTry ? " · 2nd try" : "") + ")</span>");
         } else {
           print("<span class='tt-bad'>✗</span> <span class='tt-dim'>" + (i + 1) + ".</span> " + formatFilled(it.q, it.answers[0], true));
         }
