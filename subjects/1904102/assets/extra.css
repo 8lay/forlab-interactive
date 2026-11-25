@@ -187,3 +187,10 @@
   .xq-again { justify-content: center; }
 }
 
+
+/* marks: each round's share of the 100, and what each question was worth */
+.xq-mk { margin-left: 6px; font: 600 .74rem var(--mono); color: var(--muted); white-space: nowrap; }
+.xq-map .xq-mk { display: block; margin: 2px 0 0; }
+.xq-rv li { position: relative; }
+.xq-pts { float: right; margin: 0 0 4px 10px; padding: 1px 8px; border-radius: 99px; font: 700 .74rem var(--mono); background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.xq-rv li.ok .xq-pts { background: var(--ok-soft, var(--sunk)); color: var(--ok); }
