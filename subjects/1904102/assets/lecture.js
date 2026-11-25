@@ -5553,7 +5553,7 @@
         "<g class='sx-cloud'><path d='M18 70 Q18 48 40 50 Q48 32 68 40 Q86 34 90 54 Q106 56 102 72 Z'/><text x='60' y='64'>Internet</text></g>" +
         "<g class='sx-server" + (closed ? " safe" : "") + "'><rect x='140' y='60' width='56' height='92' rx='6'/><path d='M150 80 H186 M150 98 H186 M150 116 H186'/>" +
           "<circle class='sx-led' cx='186' cy='136' r='4'/><text x='168' y='172'>" + (closed ? "updated" : "no update") + "</text></g>" +
-        "<g class='sx-db'><ellipse cx='266' cy='86' rx='26' ry='9'/><path d='M240 86 V126 Q266 140 292 126 V86'/><path d='M240 106 Q266 120 292 106'/></g>" +
+        "<g class='sx-db'><path d='M240 86 V126 Q266 140 292 126 V86'/><path d='M240 106 Q266 120 292 106'/><ellipse cx='266' cy='86' rx='26' ry='9'/></g>" +
         "<path class='sx-link' d='M102 70 Q122 70 140 96 M196 106 H240'/>" +
         "<g class='sx-pkts" + (closed ? " blocked" : " through") + "'><circle r='5'/><circle r='5'/><circle r='5'/></g>" +
         (closed ? "<g class='sx-shield'><path d='M128 92 L140 86 L152 92 V104 Q152 114 140 120 Q128 114 128 104 Z'/></g>" : "") +
