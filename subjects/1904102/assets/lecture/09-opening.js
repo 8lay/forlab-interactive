@@ -13,8 +13,9 @@
      - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
        taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
      - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
-  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace" };
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace", "6.1": "shield", "6.2": "phish", "6.3": "respond" };
   var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
+  var WEEK_COLOURS = 6; /* weeks with colours of their own: raise it when a new week gets its colours */
   var SC = {};
 
   /* ---- drawing helpers */
@@ -86,6 +87,13 @@
       return "<svg class='op-decor' viewBox='0 0 800 320' preserveAspectRatio='none' aria-hidden='true'><g class='op-trc'>" + TRACES.map(function (d) { return "<path d='" + d + "'/>"; }).join("") + "</g>" +
         "<g class='op-pads'>" + TRACES.map(function (d) { var e = endOf(d); return "<circle cx='" + e[0] + "' cy='" + e[1] + "' r='4.5'/>"; }).join("") + "</g>" +
         "<g class='op-pulse'>" + TRACES.map(function (d, i) { return "<path pathLength='100' style='--k:" + i + "' d='" + d + "'/>"; }).join("") + "</g></svg>";
+    }
+    if (week === 6) {
+      /* week 6: shields and padlocks on the wall, and a radar that sweeps */
+      return "<svg class='op-decor op-vault' viewBox='0 0 800 320' preserveAspectRatio='none' aria-hidden='true'>" +
+        "<path d='M70 40 L104 52 V88 Q104 116 70 130 Q36 116 36 88 V52 Z'/><path d='M712 196 L740 206 V234 Q740 256 712 268 Q684 256 684 234 V206 Z'/>" +
+        "<path d='M60 250 V236 Q60 220 76 220 Q92 220 92 236 V250 M50 250 H102 V290 H50 Z'/><path d='M716 70 V58 Q716 44 730 44 Q744 44 744 58 V70 M706 70 H754 V104 H706 Z'/>" +
+        "<g transform='translate(752 150)'><circle r='30'/><circle r='17'/><path class='op-vsweep' d='M0 0 L30 0 A30 30 0 0 0 21.2 -21.2 Z'/></g></svg>";
     }
     if (week === 3) {
       var wins = [[24, 34, 104, 66, 0], [672, 26, 100, 62, 1], [34, 222, 88, 56, 2], [680, 222, 92, 58, 3]];
@@ -709,11 +717,117 @@
     return { art: art, html: html, focus: [400, 132], zoom: 2.35, tc: 2.0, bg: "rain" };
   };
 
+  /* ---- 6.1 security terms: a shield with the CIA triangle inside guards the asset (a database); the threat's
+     packets fly at the shield and bounce off, a crack (the vulnerability) is patched, and 6.1 arrives last */
+  SC.shield = function (W, code) {
+    var wCia = W.take(/^cia$/i), wAsset = W.take(/^asset/i), wThreat = W.take(/^threat/i), wVuln = W.take(/vulnerab/i);
+    var wRisk = W.take(/^risk/i), wWall = W.take(/firewall/i), wBreach = W.take(/breach/i), wMfa = W.take(/^mfa$/i);
+    var art =
+      "<defs><radialGradient id='opg-sx'><stop offset='0' stop-color='#ffb703' stop-opacity='.26'/><stop offset='1' stop-color='#34e39b' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='140' rx='250' ry='120' fill='url(#opg-sx)'/>" +
+      "<path class='op-sx-shd' pathLength='1' style='--d:.3s' d='M400 52 L470 78 V140 Q470 196 400 228 Q330 196 330 140 V78 Z'/>" +
+      "<path class='op-sx-tri' pathLength='1' style='--d:.62s' d='M400 96 L440 168 H360 Z'/>" +
+      "<path class='op-sx-ln' pathLength='1' style='--d:.8s' d='M470 140 H532'/>" +
+      "<path class='op-sx-db' pathLength='1' style='--d:.9s' d='M534 120 V164 Q562 176 590 164 V120 M534 142 Q562 154 590 142'/>" +
+      "<ellipse class='op-sx-db op-sx-top' cx='562' cy='120' rx='28' ry='9' pathLength='1' style='--d:.9s'/>" +
+      "<path class='op-sx-crack' pathLength='1' style='--d:1s' d='M338 160 L348 170 L340 178 L350 188'/>" +
+      "<path class='op-sx-patch' pathLength='1' style='--d:1.7s' d='M334 158 L356 192'/>" +
+      "<g class='op-sx-hits'><circle cx='300' cy='112' r='5'/><circle cx='300' cy='140' r='5'/><circle cx='300' cy='168' r='5'/></g>";
+    var html = "";
+    if (wCia) html += slot("op-num op-sx-cia op-burst", 400, 150, .7, "<span class='op-w'><b>" + tx(wCia) + "</b></span>", from(400, 150, 400, 140));
+    if (wWall) html += slot("op-num op-burst", 400, 28, .9, "<span class='op-w'><i>▦</i><b>" + tx(wWall) + "</b></span>", from(400, 28, 400, 140));
+    if (wThreat) html += slot("op-num op-sx-bad op-burst", 206, 76, .98, "<span class='op-w'><i>!</i><b>" + tx(wThreat) + "</b></span>", from(206, 76, 400, 140));
+    if (wAsset) html += slot("op-num op-sx-good op-burst", 594, 76, 1.06, "<span class='op-w'><i>◆</i><b>" + tx(wAsset) + "</b></span>", from(594, 76, 400, 140));
+    if (wVuln) html += slot("op-num op-sx-bad op-burst" + lk(wVuln), 230, 214, 1.14, "<span class='op-w'><b>" + tx(wVuln) + "</b></span>", from(230, 214, 400, 140));
+    if (wRisk) html += slot("op-num op-burst", 590, 214, 1.22, "<span class='op-w'><i>▲</i><b>" + tx(wRisk) + "</b></span>", from(590, 214, 400, 140));
+    if (wBreach) html += slot("op-num op-sx-bad op-burst", 206, 142, 1.3, "<span class='op-w'><b>" + tx(wBreach) + "</b></span>", from(206, 142, 400, 140));
+    if (wMfa) html += slot("op-num op-sx-good op-burst", 594, 266, 1.38, "<span class='op-w'><i>✓✓</i><b>" + tx(wMfa) + "</b></span>", from(594, 266, 400, 140));
+    var free = [[206, 266], [636, 142], [164, 30], [636, 30]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i]; if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.46 + i * .1, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 140));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.0, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 140], zoom: 2.4, tc: 2.0 };
+  };
+
+  /* ---- 6.2 phishing and attacks: an email hangs on a hook with red flags on it; a padlock turns words into
+     ciphertext beside it, a bug crawls on the other side, and 6.2 arrives last */
+  SC.phish = function (W, code) {
+    var wPhish = W.take(/phish/i), wFlags = W.take(/flag/i), wMal = W.take(/malware/i), wEnc = W.take(/encrypt/i);
+    var wCipher = W.take(/cipher/i), wMfa = W.take(/^mfa$/i), wDdos = W.take(/dos/i), wZero = W.take(/zero/i);
+    var art =
+      "<defs><radialGradient id='opg-ph'><stop offset='0' stop-color='#ffb703' stop-opacity='.24'/><stop offset='1' stop-color='#34e39b' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='140' rx='250' ry='120' fill='url(#opg-ph)'/>" +
+      "<path class='op-sx-line' pathLength='1' style='--d:.25s' d='M400 0 V62'/>" +
+      "<path class='op-sx-hook' pathLength='1' style='--d:.5s' d='M400 62 V80 Q400 92 412 92 Q424 92 424 80'/>" +
+      "<g class='op-sx-mail'><path class='op-sx-env' pathLength='1' style='--d:.62s' d='" + rp(336, 100, 128, 86, 10) + "'/>" +
+        "<path class='op-sx-env' pathLength='1' style='--d:.82s' d='M340 106 L400 148 L460 106'/></g>" +
+      "<path class='op-sx-flag' pathLength='1' style='--d:1s' d='M346 98 V74 L366 81 L346 88'/>" +
+      "<path class='op-sx-flag' pathLength='1' style='--d:1.1s' d='M454 98 V74 L474 81 L454 88'/>" +
+      "<path class='op-sx-lock' pathLength='1' style='--d:.9s' d='" + rp(578, 128, 46, 38, 7) + " M588 128 V118 Q601 102 614 118 V128'/>" +
+      "<g class='op-sx-bug'><ellipse cx='202' cy='142' rx='18' ry='24'/><path d='M184 130 L170 122 M184 144 H166 M184 158 L170 166 M220 130 L234 122 M220 144 H238 M220 158 L234 166 M196 118 L190 106 M208 118 L214 106'/></g>" +
+      "<g class='op-sx-hits'><circle cx='640' cy='120' r='4'/><circle cx='652' cy='146' r='4'/><circle cx='640' cy='172' r='4'/></g>";
+    var html = "";
+    if (wPhish) html += slot("op-num op-sx-bad op-burst", 268, 44, .7, "<span class='op-w'><b>" + tx(wPhish) + "</b></span>", from(268, 44, 400, 140));
+    if (wFlags) html += slot("op-num op-sx-bad op-burst", 532, 44, .82, "<span class='op-w'><i>⚑</i><b>" + tx(wFlags) + "</b></span>", from(532, 44, 400, 140));
+    if (wMal) html += slot("op-num op-sx-bad op-burst", 202, 208, .96, "<span class='op-w'><b>" + tx(wMal) + "</b></span>", from(202, 208, 400, 140));
+    if (wCipher) html += slot("op-num op-burst", 601, 80, 1.06, "<span class='op-w'><b>" + tx(wCipher) + "</b></span>", from(601, 80, 400, 140));
+    if (wEnc) html += slot("op-num op-sx-good op-burst" + lk(wEnc), 601, 208, 1.16, "<span class='op-w'><b>" + tx(wEnc) + "</b></span>", from(601, 208, 400, 140));
+    if (wZero) html += slot("op-num op-burst", 400, 214, 1.26, "<span class='op-w'><i>0</i><b>" + tx(wZero) + "</b></span>", from(400, 214, 400, 140));
+    if (wMfa) html += slot("op-num op-sx-good op-burst", 214, 268, 1.36, "<span class='op-w'><i>✓✓</i><b>" + tx(wMfa) + "</b></span>", from(214, 268, 400, 140));
+    if (wDdos) html += slot("op-num op-sx-bad op-burst", 586, 268, 1.44, "<span class='op-w'><b>" + tx(wDdos) + "</b></span>", from(586, 268, 400, 140));
+    var free = [[176, 44], [624, 44], [150, 140], [650, 214]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i]; if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.5 + i * .1, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 140));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.0, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 140], zoom: 2.4, tc: 2.0 };
+  };
+
+  /* ---- 6.3 incident response: a warning in the middle of a ring of six steps; the ring fills step by step as the
+     steps arrive around it (clockwise from the top), and 6.3 arrives last */
+  SC.respond = function (W, code) {
+    var wInc = W.take(/incident/i), wNotice = W.take(/^notice/i), wContain = W.take(/^contain/i), wReport = W.take(/^report/i);
+    var wRecover = W.take(/^recover/i), wTime = W.take(/timeline/i), wMust = W.take(/^must$/i), wShould = W.take(/^should$/i);
+    var R = 84, cx = 400, cy = 136, dots = "";
+    for (var k = 0; k < 6; k++) {
+      var a = (-90 + k * 60) * Math.PI / 180;
+      dots += "<circle class='op-sx-step' style='--k:" + k + "' cx='" + n2(cx + R * Math.cos(a)) + "' cy='" + n2(cy + R * Math.sin(a)) + "' r='7'/>";
+    }
+    var art =
+      "<defs><radialGradient id='opg-rs'><stop offset='0' stop-color='#ffb703' stop-opacity='.24'/><stop offset='1' stop-color='#34e39b' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='136' rx='250' ry='120' fill='url(#opg-rs)'/>" +
+      "<path class='op-sx-ring' pathLength='1' style='--d:.3s' d='" + cp(cx, cy, R) + "'/>" +
+      "<path class='op-sx-prog' pathLength='1' style='--d:.9s' d='M" + cx + " " + (cy - R) + " A" + R + " " + R + " 0 1 1 " + n2(cx - .01) + " " + (cy - R) + "'/>" +
+      "<path class='op-sx-warn' pathLength='1' style='--d:.55s' d='M400 96 L428 146 H372 Z M400 112 V128 M400 136 V138'/>" +
+      "<g class='op-sx-steps'>" + dots + "</g>";
+    var html = "";
+    if (wInc) html += slot("op-num op-sx-bad op-burst", 400, 172, .7, "<span class='op-w'><b>" + tx(wInc) + "</b></span>", from(400, 172, 400, 136));
+    if (wNotice) html += slot("op-num op-burst", 400, 30, .95, "<span class='op-w'><i>1</i><b>" + tx(wNotice) + "</b></span>", from(400, 30, 400, 136));
+    if (wContain) html += slot("op-num op-burst", 566, 88, 1.08, "<span class='op-w'><i>2</i><b>" + tx(wContain) + "</b></span>", from(566, 88, 400, 136));
+    if (wReport) html += slot("op-num op-burst", 566, 186, 1.2, "<span class='op-w'><i>3</i><b>" + tx(wReport) + "</b></span>", from(566, 186, 400, 136));
+    if (wRecover) html += slot("op-num op-sx-good op-burst", 234, 186, 1.32, "<span class='op-w'><i>5</i><b>" + tx(wRecover) + "</b></span>", from(234, 186, 400, 136));
+    if (wTime) html += slot("op-num op-burst", 196, 30, 1.42, "<span class='op-w'><i>◷</i><b>" + tx(wTime) + "</b></span>", from(196, 30, 400, 136));
+    if (wMust) html += slot("op-num op-burst", 210, 266, 1.52, "<span class='op-w'><b>" + tx(wMust) + "</b></span>", from(210, 266, 400, 136));
+    if (wShould) html += slot("op-num op-burst", 590, 266, 1.6, "<span class='op-w'><b>" + tx(wShould) + "</b></span>", from(590, 266, 400, 136));
+    var free = [[604, 30], [234, 88], [150, 136], [650, 136]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i]; if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.66 + i * .1, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 136));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 136], zoom: 2.4, tc: 2.05 };
+  };
+
   /* ================================================================ the stage */
   function opening(hero) {
     /* a copy of lecture.css from before the openings (still in the browser's cache) cannot draw one: leave the page as it was */
     if (getComputedStyle(document.documentElement).getPropertyValue("--op-css").trim() !== "1") return;
-    var name = OPENINGS[L.code] || WEEK_OPENING[((+L.week || 1) - 1) % 4], week = ((+L.week || 1) - 1) % 4 + 1, sc;
+    /* each week has its own colours on the stage (lecture.css, .op[data-week]); a new week without its own yet
+       borrows an earlier week's until they are added (WEEK_COLOURS) */
+    var wk = +L.week || 1, name = OPENINGS[L.code] || WEEK_OPENING[(wk - 1) % 4], week = (wk - 1) % WEEK_COLOURS + 1, sc;
     try { sc = SC[name](cast(L.words), L.code); } catch (err) { if (window.console) console.warn("The opening could not be drawn: " + err.message); return; }
     var box = h("div", "op-box"), stage = document.createElement("div");
     stage.className = "op";

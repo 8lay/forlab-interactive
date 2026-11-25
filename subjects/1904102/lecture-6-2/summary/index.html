@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en" data-loader="off" data-week="6">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Visual summary of Lecture 6.2 (Malware, phishing and attacks) — English for Computing on ForLab.">
+  <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/lecture-6-2/summary/">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ForLab">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <script src="/theme.js"></script>
+  <title>Lecture 6.2 summary — ForLab</title>
+  <link rel="stylesheet" href="../../assets/summary.css?v=22e217710f">
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://forlab.me" aria-label="Forlab home"><span class="logo">For<i>Lab</i>.</span></a>
+    <span class="brand" aria-hidden="false"><i class="sep" aria-hidden="true"></i><span class="what">Lecture 6.2 <small>summary</small></span><i class="rd" aria-hidden="true"></i></span>
+    <a class="back" href="../"><span class="long">Back to the lecture</span><span class="short">Lecture</span></a>
+  </header>
+
+  <section class="hero" id="hero" aria-label="Lecture 6.2 summary: Malware, phishing and attacks">
+    <!-- shields and padlocks on the wall, a radar that sweeps, and hidden-password marks drifting -->
+    <div class="decor" data-depth="4" aria-hidden="true">
+      <svg class="decor-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        <g class="w6-shields" fill="none" stroke-width="3" stroke-linejoin="round">
+          <path d="M180 250 L250 276 V350 Q250 410 180 440 Q110 410 110 350 V276 Z"/>
+          <path d="M1420 520 L1470 538 V590 Q1470 632 1420 652 Q1370 632 1370 590 V538 Z"/>
+          <path d="M290 560 V530 Q290 500 320 500 Q350 500 350 530 V560 M276 560 H364 V620 H276 Z"/>
+          <path d="M1280 250 V226 Q1280 200 1306 200 Q1332 200 1332 226 V250 M1266 250 H1346 V302 H1266 Z"/>
+        </g>
+        <g class="w6-radar" transform="translate(1440 230)">
+          <circle r="90" fill="none"/><circle r="60" fill="none"/><circle r="30" fill="none"/>
+          <path class="w6-sweep" d="M0 0 L90 0 A90 90 0 0 0 63.6 -63.6 Z"/>
+          <circle class="w6-blip" cx="-34" cy="40" r="5"/>
+        </g>
+      </svg>
+      <div class="glyphs mono">
+        <span style="--x:8%;--y:62%;--s:34px;--d:0s">****</span><span style="--x:24%;--y:40%;--s:30px;--d:-3s">#</span>
+        <span style="--x:34%;--y:66%;--s:26px;--d:-7s">@</span><span style="--x:70%;--y:42%;--s:32px;--d:-2s">&amp;&amp;</span>
+        <span style="--x:82%;--y:64%;--s:28px;--d:-5s">!=</span><span style="--x:62%;--y:30%;--s:26px;--d:-9s">0x</span>
+        <span style="--x:16%;--y:24%;--s:28px;--d:-11s">{ }</span><span style="--x:92%;--y:44%;--s:24px;--d:-6s">%</span>
+      </div>
+    </div>
+    <div class="floor" aria-hidden="true"></div>
+
+    <h1 class="title" aria-label="Phishing, Lecture 6.2">
+      <span class="word" aria-hidden="true" style="--len:8"><span class="ch" style="--i:0">P</span><span class="ch" style="--i:1">H</span><span class="ch" style="--i:2">I</span><span class="ch flat" style="--i:3">S</span><span class="ch" style="--i:11">H</span><span class="ch" style="--i:12">I</span><span class="ch" style="--i:13">N</span><span class="ch" style="--i:14">G</span></span>
+      <span class="sfx" aria-hidden="true"><i class="tdot"></i><span>6.2</span></span>
+    </h1>
+
+    <!-- a steel safe with a turning dial; a padlock and its key on top -->
+    <div class="layer stool" data-depth="14" aria-hidden="true">
+      <svg viewBox="0 0 220 300">
+        <defs>
+          <linearGradient id="w6-steel" x1="0" x2="1"><stop offset="0" stop-color="#c3ccd0"/><stop offset=".6" stop-color="#9aa6ac"/><stop offset="1" stop-color="#7c888e"/></linearGradient>
+          <linearGradient id="w6-door" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#d7dee1"/><stop offset="1" stop-color="#a9b4b9"/></linearGradient>
+          <linearGradient id="w6-gold" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#d98a0b"/></linearGradient>
+        </defs>
+        <ellipse cx="110" cy="295" rx="96" ry="6" fill="rgba(2,20,24,.28)"/>
+        <rect x="34" y="282" width="20" height="10" rx="3" fill="#3d4a50"/><rect x="166" y="282" width="20" height="10" rx="3" fill="#3d4a50"/>
+        <!-- the safe -->
+        <rect x="22" y="112" width="176" height="174" rx="14" fill="url(#w6-steel)"/>
+        <rect x="22" y="112" width="176" height="10" rx="5" fill="#dfe6e8"/>
+        <rect x="36" y="128" width="148" height="144" rx="10" fill="url(#w6-door)" stroke="#6d797f" stroke-width="2.5"/>
+        <circle cx="46" cy="140" r="2.4" fill="#8d9aa0"/><circle cx="46" cy="200" r="2.4" fill="#8d9aa0"/><circle cx="46" cy="260" r="2.4" fill="#8d9aa0"/><circle cx="174" cy="140" r="2.4" fill="#8d9aa0"/><circle cx="174" cy="200" r="2.4" fill="#8d9aa0"/><circle cx="174" cy="260" r="2.4" fill="#8d9aa0"/>
+        <!-- hinges -->
+        <rect x="28" y="146" width="10" height="26" rx="3" fill="#56636a"/><rect x="28" y="228" width="10" height="26" rx="3" fill="#56636a"/>
+        <!-- the dial -->
+        <circle cx="104" cy="196" r="38" fill="#3b484e"/>
+        <g class="w6-dial">
+          <circle cx="104" cy="196" r="31" fill="#e9eef0"/>
+          <line x1="104" y1="174" x2="104" y2="166" stroke="#56636a" stroke-width="2.4"/><line x1="110.7" y1="170.9" x2="111.8" y2="167" stroke="#56636a" stroke-width="1.3"/><line x1="117" y1="173.5" x2="119" y2="170" stroke="#56636a" stroke-width="1.3"/><line x1="122.4" y1="177.6" x2="125.2" y2="174.8" stroke="#56636a" stroke-width="1.3"/><line x1="126.5" y1="183" x2="130" y2="181" stroke="#56636a" stroke-width="1.3"/><line x1="129.1" y1="189.3" x2="133" y2="188.2" stroke="#56636a" stroke-width="1.3"/><line x1="126" y1="196" x2="134" y2="196" stroke="#56636a" stroke-width="2.4"/><line x1="129.1" y1="202.7" x2="133" y2="203.8" stroke="#56636a" stroke-width="1.3"/><line x1="126.5" y1="209" x2="130" y2="211" stroke="#56636a" stroke-width="1.3"/><line x1="122.4" y1="214.4" x2="125.2" y2="217.2" stroke="#56636a" stroke-width="1.3"/><line x1="117" y1="218.5" x2="119" y2="222" stroke="#56636a" stroke-width="1.3"/><line x1="110.7" y1="221.1" x2="111.8" y2="225" stroke="#56636a" stroke-width="1.3"/><line x1="104" y1="218" x2="104" y2="226" stroke="#56636a" stroke-width="2.4"/><line x1="97.3" y1="221.1" x2="96.2" y2="225" stroke="#56636a" stroke-width="1.3"/><line x1="91" y1="218.5" x2="89" y2="222" stroke="#56636a" stroke-width="1.3"/><line x1="85.6" y1="214.4" x2="82.8" y2="217.2" stroke="#56636a" stroke-width="1.3"/><line x1="81.5" y1="209" x2="78" y2="211" stroke="#56636a" stroke-width="1.3"/><line x1="78.9" y1="202.7" x2="75" y2="203.8" stroke="#56636a" stroke-width="1.3"/><line x1="82" y1="196" x2="74" y2="196" stroke="#56636a" stroke-width="2.4"/><line x1="78.9" y1="189.3" x2="75" y2="188.2" stroke="#56636a" stroke-width="1.3"/><line x1="81.5" y1="183" x2="78" y2="181" stroke="#56636a" stroke-width="1.3"/><line x1="85.6" y1="177.6" x2="82.8" y2="174.8" stroke="#56636a" stroke-width="1.3"/><line x1="91" y1="173.5" x2="89" y2="170" stroke="#56636a" stroke-width="1.3"/><line x1="97.3" y1="170.9" x2="96.2" y2="167" stroke="#56636a" stroke-width="1.3"/>
+          <circle cx="104" cy="196" r="12" fill="#56636a"/><circle cx="104" cy="196" r="5" fill="#c3ccd0"/>
+        </g>
+        <path d="M104 152 L99 160 H109 Z" fill="#e07a10"/>
+        <!-- the handle -->
+        <rect x="154" y="176" width="12" height="40" rx="6" fill="#4b585e"/>
+        <circle class="w6-safe-led" cx="160" cy="146" r="4" fill="#34e3b5"/>
+        <!-- padlock and key on top -->
+        <path d="M66 112 V88 Q66 68 86 68 Q106 68 106 88 V112" fill="none" stroke="#7c888e" stroke-width="9" stroke-linecap="round"/>
+        <rect x="54" y="88" width="64" height="26" rx="6" fill="url(#w6-gold)" transform="translate(0 -2)"/>
+        <circle cx="86" cy="98" r="5" fill="#5a3407"/><rect x="84" y="99" width="4" height="9" rx="2" fill="#5a3407"/>
+        <g transform="rotate(-8 160 104)">
+          <circle cx="140" cy="104" r="9" fill="none" stroke="url(#w6-gold)" stroke-width="5"/>
+          <rect x="148" y="101.5" width="38" height="5" rx="2.5" fill="#e0a12d"/>
+          <rect x="174" y="106" width="5" height="8" rx="1.5" fill="#e0a12d"/><rect x="182" y="106" width="4" height="6" rx="1.5" fill="#e0a12d"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- a security terminal: three lines on its screen, a fingerprint scanner (its light is the dot the scene grows
+         from) and a PIN pad -->
+    <div class="layer terminal" id="terminal" data-depth="7" data-led="100,232" aria-hidden="true">
+      <svg viewBox="0 0 200 420">
+        <defs>
+          <linearGradient id="w6-body" x1="0" x2="1"><stop offset="0" stop-color="#eef3f4"/><stop offset=".7" stop-color="#d6dfe2"/><stop offset="1" stop-color="#b9c5c9"/></linearGradient>
+          <linearGradient id="w6-scr" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0b2a2f"/><stop offset="1" stop-color="#06181b"/></linearGradient>
+          <clipPath id="w6-fp"><circle cx="100" cy="232" r="30"/></clipPath>
+        </defs>
+        <ellipse cx="100" cy="414" rx="78" ry="6" fill="rgba(2,20,24,.3)"/>
+        <!-- the stand -->
+        <rect x="88" y="356" width="24" height="46" fill="#5d6b71"/>
+        <rect x="46" y="398" width="108" height="12" rx="6" fill="#3d4a50"/>
+        <!-- the body: a shield-topped kiosk -->
+        <path d="M100 14 L182 40 V340 Q182 358 164 358 H36 Q18 358 18 340 V40 Z" fill="url(#w6-body)"/>
+        <path d="M100 14 L182 40 V52 L100 26 L18 52 V40 Z" fill="#fff"/>
+        <!-- the screen -->
+        <rect x="32" y="56" width="136" height="120" rx="11" fill="url(#w6-scr)"/>
+        <path d="M44 72 h12 M44 72 v0" stroke="#ffb703" stroke-width="3" stroke-linecap="round"/>
+        <g class="w6-shield-ico"><path d="M150 64 L160 68 V75 Q160 82 150 86 Q140 82 140 75 V68 Z" fill="none" stroke="#34e3b5" stroke-width="2"/><path d="M145.5 75 L149 78.5 L155 72" fill="none" stroke="#34e3b5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <text class="screen-text" x="44" y="106" fill="#9fe7d6">malware</text>
+        <text class="screen-text" x="44" y="132" fill="#9fe7d6">MFA</text>
+        <text class="screen-text" x="44" y="158" fill="#9fe7d6">HTTPS<tspan class="blink">_</tspan></text>
+        <!-- the fingerprint scanner (#led: the point the scene grows from) -->
+        <circle cx="100" cy="232" r="38" fill="#24333a"/>
+        <circle cx="100" cy="232" r="32" fill="#0b2a2f" stroke="#e07a10" stroke-width="2"/>
+        <g fill="none" stroke="#ffcf6e" stroke-width="2" stroke-linecap="round" opacity=".9">
+          <path d="M84 240 Q84 214 100 214 Q116 214 116 236"/><path d="M89 248 Q88 220 100 220 Q111 220 111 238 Q111 246 107 252"/>
+          <path d="M94 254 Q93 228 100 227 Q106 228 106 242"/><path d="M100 234 V250"/><path d="M80 228 Q84 206 100 206 Q118 206 121 226"/>
+        </g>
+        <g clip-path="url(#w6-fp)"><rect class="w6-scan" x="62" y="200" width="76" height="4" fill="#34e3b5" opacity=".85"/></g>
+        <circle class="w6-halo" cx="100" cy="232" r="12" fill="rgba(255,183,3,.35)"/>
+        <circle id="led" cx="100" cy="232" r="6" fill="#ffb703"/>
+        <!-- the PIN pad -->
+        <g class="w6-pin" style="--k:0"><rect x="52" y="286" width="28" height="17" rx="4" fill="#24333a"/><circle cx="66" cy="294.5" r="2.6" fill="#9fe7d6"/></g>
+        <g class="w6-pin" style="--k:1"><rect x="86" y="286" width="28" height="17" rx="4" fill="#24333a"/><circle cx="100" cy="294.5" r="2.6" fill="#9fe7d6"/></g>
+        <g class="w6-pin" style="--k:2"><rect x="120" y="286" width="28" height="17" rx="4" fill="#24333a"/><circle cx="134" cy="294.5" r="2.6" fill="#9fe7d6"/></g>
+        <g class="w6-pin" style="--k:3"><rect x="52" y="308" width="28" height="17" rx="4" fill="#24333a"/><circle cx="66" cy="316.5" r="2.6" fill="#9fe7d6"/></g>
+        <g class="w6-pin" style="--k:4"><rect x="86" y="308" width="28" height="17" rx="4" fill="#24333a"/><circle cx="100" cy="316.5" r="2.6" fill="#9fe7d6"/></g>
+        <g class="w6-pin" style="--k:5"><rect x="120" y="308" width="28" height="17" rx="4" fill="#24333a"/><circle cx="134" cy="316.5" r="2.6" fill="#9fe7d6"/></g>
+        <g class="w6-pin" style="--k:6"><rect x="52" y="330" width="28" height="17" rx="4" fill="#24333a"/><circle cx="66" cy="338.5" r="2.6" fill="#9fe7d6"/></g>
+        <g class="w6-pin" style="--k:7"><rect x="86" y="330" width="28" height="17" rx="4" fill="#24333a"/><circle cx="100" cy="338.5" r="2.6" fill="#9fe7d6"/></g>
+        <g class="w6-pin" style="--k:8"><rect x="120" y="330" width="28" height="17" rx="4" fill="#24333a"/><circle cx="134" cy="338.5" r="2.6" fill="#9fe7d6"/></g>
+      </svg>
+    </div>
+
+    <!-- a tall pole with a security camera that pans, its red light recording, and a shield sign -->
+    <div class="layer lamp" data-depth="20" aria-hidden="true">
+      <svg viewBox="0 0 160 520">
+        <ellipse cx="80" cy="512" rx="52" ry="6" fill="rgba(2,20,24,.28)"/>
+        <rect x="48" y="490" width="64" height="20" rx="6" fill="#3d4a50"/>
+        <rect x="74" y="96" width="12" height="400" rx="6" fill="#7c888e"/>
+        <rect x="74" y="96" width="4" height="400" rx="2" fill="#a9b4b9"/>
+        <!-- the shield sign -->
+        <path d="M80 236 L116 250 V290 Q116 318 80 334 Q44 318 44 290 V250 Z" fill="#e07a10" stroke="#fff3df" stroke-width="4"/>
+        <path d="M64 286 L76 298 L98 272" fill="none" stroke="#fff3df" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- the camera (pans) -->
+        <rect x="70" y="84" width="20" height="16" rx="4" fill="#56636a"/>
+        <g class="w6-cam">
+          <rect x="24" y="52" width="92" height="38" rx="10" fill="#e9eef0" stroke="#7c888e" stroke-width="2.5"/>
+          <rect x="16" y="46" width="104" height="10" rx="5" fill="#56636a"/>
+          <circle cx="34" cy="71" r="12" fill="#24333a"/><circle cx="34" cy="71" r="6" fill="#0b2a2f"/><circle cx="31" cy="68" r="2" fill="#9fe7d6"/>
+          <circle class="w6-rec" cx="104" cy="71" r="4.5" fill="#ff4d4d"/>
+          <path class="w6-beam" d="M22 71 L-60 30 L-60 112 Z" fill="rgba(255,207,110,.16)"/>
+        </g>
+        <g stroke="#56636a" stroke-width="3" stroke-linecap="round"><line x1="60" y1="420" x2="100" y2="420"/><line x1="60" y1="432" x2="100" y2="432"/></g>
+      </svg>
+    </div>
+
+    <div class="seed" id="seed" aria-hidden="true"></div>
+    <a class="hint" href="#summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>The summary</a>
+    <div class="cover" aria-hidden="true"></div>
+  </section>
+
+  <main class="sum" id="summary">
+    <p class="kicker reveal">Lecture 6.2 · Malware, phishing and attacks</p>
+    <p class="intro reveal">The whole lecture in a few short stops, each one moving. Start at the top, or jump to one.</p>
+    <nav class="jump reveal" id="jump" aria-label="Parts of the summary"></nav>
+    <div id="content"><p class="gatebox">Loading the summary…</p></div>
+  </main>
+  <footer>Forlab · English for Computing (1904102)</footer>
+
+  <script>window.SUMMARY_META = {"code":"6.2"};</script>
+  <script src="../../assets/cliq.js?v=6685009163"></script>
+  <script src="../../assets/summary.js?v=f9f91af6ad"></script>
+</body>
+</html>

@@ -4,7 +4,7 @@
    sweeps in, the thing at the centre grows around the dot, the things at the sides arrive, and the title rises
    letter by letter (one letter lying flat first). The summary follows below, in the week's colours.
    Each week has its own scene (tools/summary-scenes.mjs) and colours (html[data-week], below): 1 a green study,
-   2 a graphite hardware lab, 3 a violet desktop, 4 the cobalt room. */
+   2 a graphite hardware lab, 3 a violet desktop, 4 the cobalt room, 5 the crimson atelier, 6 the vault. */
 :root {
   /* the opening: the wall, the floor, the title, the dot it starts from, the header's pill, the dark screen */
   --wall: #1f3fd6; --floor: #e3d9c6; --floor-edge: #d4c8b1; --title: #f4efe2; --dot: #ff4b2b; --pill: #ffd6e4;
@@ -51,6 +51,13 @@ html[data-week="5"] {
   --vignette: rgba(42, 7, 10, .46); --dot-glow: rgba(255, 209, 102, .28); --hint: #7c4c38; --cover: #240a0d;
   --wk: #a62b2f; --wk-deep: #7f1e22; --wk-spark: #e59a1a; --wk-spark-glow: rgba(229, 154, 26, .18);
   --wk-tint: #fdf0ec; --wk-ring: rgba(166, 43, 47, .14); --wk-pad: rgba(166, 43, 47, .45); --wk-line: #edc7c0; --wk-chip: #ffe6a8; --wk-label: #ffd166;
+}
+/* week 6: the vault (cybersecurity), deep petrol with amber alarm lights and a steel floor */
+html[data-week="6"] {
+  --wall: #0e3b43; --floor: #d3dbde; --floor-edge: #b7c3c8; --title: #eefbf8; --dot: #ffb703; --pill: #ffd27a;
+  --vignette: rgba(2, 16, 20, .5); --dot-glow: rgba(255, 183, 3, .26); --hint: #4f5f66; --cover: #061a1e;
+  --wk: #b45309; --wk-deep: #8a3d06; --wk-spark: #0e9488; --wk-spark-glow: rgba(14, 148, 136, .16);
+  --wk-tint: #fdf3e7; --wk-ring: rgba(180, 83, 9, .14); --wk-pad: rgba(180, 83, 9, .45); --wk-line: #f1d3b0; --wk-chip: #ffe3a6; --wk-label: #ffd27a;
 }
 /* the dark themes: the week's colour, where it is text or a tint, made light enough to read on a dark page */
 html[data-themed="dark"][data-week], html[data-themed="midnight"][data-week] {
@@ -174,6 +181,14 @@ html[data-week="5"] .w5-bp { stroke: #fff3dc; opacity: .15; }
 html[data-week="5"] .w5-pulses path { stroke: #ffd166; opacity: 0; stroke-dasharray: 10 190; }
 html[data-week="5"] .w5-nixie { font: 700 21px var(--mono); }
 html[data-week="5"] .cover::after { content: ""; position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 3px solid var(--pill); border-radius: 6px; transform: rotate(45deg) scale(.35); opacity: 0; box-shadow: 0 0 28px rgba(255, 209, 102, .45); }
+/* week 6: a diamond-plate steel floor; shields, padlocks and a radar on the wall; the dark screen is a vault door
+   whose wheel turns before it swings open */
+html[data-week="6"] .floor { background: repeating-linear-gradient(45deg, rgba(60, 76, 84, .13) 0 3px, transparent 3px 22px), repeating-linear-gradient(-45deg, rgba(60, 76, 84, .13) 0 3px, transparent 3px 22px), linear-gradient(var(--floor-edge), var(--floor) 10%); }
+html[data-week="6"] .w6-shields { stroke: #9fe7d6; opacity: .16; }
+html[data-week="6"] .w6-radar circle { stroke: #9fe7d6; stroke-width: 2; opacity: .2; }
+html[data-week="6"] .w6-sweep { fill: rgba(255, 183, 3, .16); }
+html[data-week="6"] .w6-blip { fill: #ffb703; stroke: none; opacity: .7; }
+html[data-week="6"] .cover::after { content: ""; position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 6px solid #56636a; background: radial-gradient(circle, #ffb703 0 9px, #24333a 10px 26px, transparent 27px), conic-gradient(from 0deg, #3d4a50 0 10deg, transparent 10deg 60deg, #3d4a50 60deg 70deg, transparent 70deg 120deg, #3d4a50 120deg 130deg, transparent 130deg 180deg, #3d4a50 180deg 190deg, transparent 190deg 240deg, #3d4a50 240deg 250deg, transparent 250deg 300deg, #3d4a50 300deg 310deg, transparent 310deg); box-shadow: 0 0 0 14px #24333a, 0 0 40px rgba(255, 183, 3, .25); }
 @media (prefers-reduced-motion: no-preference) {
   .play .decor { opacity: 0; animation: fade 1.2s 1.3s ease forwards; }
   .glyphs span { animation: drift 14s ease-in-out infinite; animation-delay: var(--d); }
@@ -220,6 +235,19 @@ html[data-week="5"] .cover::after { content: ""; position: absolute; left: 50%; 
   .w5-nixie { animation: w5-nixie 3.6s ease-in-out infinite; animation-delay: calc(var(--k) * -1.2s); }
   .w5-key { animation: w5-key 4.2s ease-in-out infinite; animation-delay: calc(var(--k) * -.45s); }
   html[data-week="5"] .w5-pulses path { opacity: .82; animation: pulse 4.8s linear infinite; animation-delay: calc(var(--k) * -.9s); }
+  /* week 6: the vault wheel turns and the door swings open; the camera drops in and pans, the dial turns, the
+     scanner reads, the radar sweeps, the lights blink */
+  html[data-week="6"] .play .cover { transform-origin: 0 50%; animation: w6-door .75s .5s cubic-bezier(.6, 0, .3, 1) forwards; }
+  html[data-week="6"] .play .cover::after { animation: w6-wheel .55s .02s cubic-bezier(.5, 0, .3, 1) forwards; }
+  html[data-week="6"] .play .lamp { transform: translateY(-40%); }
+  .w6-dial { transform-origin: 104px 196px; animation: w6-dial 6s cubic-bezier(.5, 0, .3, 1) infinite; }
+  .w6-cam { transform-origin: 80px 92px; animation: w6-pan 7s ease-in-out infinite; }
+  .w6-rec, .w6-safe-led { animation: led 1.6s steps(1) infinite; }
+  .w6-scan { animation: w6-scan 2.4s ease-in-out infinite; }
+  .w6-halo { transform-origin: 100px 232px; animation: halo 2.4s ease-in-out infinite; }
+  .w6-pin { animation: w5-key 3.6s ease-in-out infinite; animation-delay: calc(var(--k) * -.4s); }
+  .w6-sweep { transform-origin: 0 0; animation: spin 4s linear infinite; }
+  .w6-blip { animation: w5-seq 4s ease-in-out infinite; }
 }
 .hero.away *, .hero.away *::before, .hero.away *::after { animation-play-state: paused !important; }
 @keyframes drift { 0%, 100% { transform: translateY(0); opacity: .13; } 50% { transform: translateY(-26px); opacity: .22; } }
@@ -522,3 +550,8 @@ footer { padding: 26px 16px 40px; text-align: center; color: var(--muted); font-
 @media (max-width: 440px) {
   .brand .what, .brand .sep, .brand .rd { display: none; }
 }
+@keyframes w6-wheel { to { transform: rotate(200deg); } }
+@keyframes w6-door { 0% { transform: perspective(1800px) rotateY(0); opacity: 1; } 100% { transform: perspective(1800px) rotateY(-95deg); opacity: 0; visibility: hidden; } }
+@keyframes w6-dial { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(140deg); } 55% { transform: rotate(60deg); } 80% { transform: rotate(250deg); } }
+@keyframes w6-pan { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+@keyframes w6-scan { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(60px); } }

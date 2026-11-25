@@ -78,9 +78,15 @@ buttons follow.
 | 3.3 | `install` | a box opens; its files fly to a laptop; 0 to 100%; installed, with confetti |
 | 4.1 | `binary` | ones and zeros rain; bits roll and lock into a binary number under its place values |
 | 4.2 | `byte` | eight bit tiles roll to one byte; bit, nibble and byte brackets; `0x41 = 65 = A`; a speed gauge and a Unicode code point with its character |
+| 6.1 | `shield` | a shield with the CIA triangle guards a database; the threat's packets bounce off; a crack is patched |
+| 6.2 | `phish` | an email hangs on a hook with red flags; a bug crawls; a padlock turns words into ciphertext |
+| 6.3 | `respond` | a warning inside a ring of six response steps that fills step by step |
 
 - **Choosing a scene:** `OPENINGS` in `09-opening.js` names each lecture's scene. A lecture that is not there gets its
   week's (`WEEK_OPENING`: `screen`, `flaps`, `install`, `binary`), so a new lecture always has an opening.
+- **Every week its own colours:** the stage takes its week's colours from `.op[data-week="N"]` in `lecture.css`
+  (weeks 1–6 so far; `WEEK_COLOURS` in `09-opening.js` says how many weeks have them). A new week gets new colours and
+  every new lecture its own scene, without being asked: never reuse an earlier week's look.
 - **Words:** a scene gives a word its special look or place only when the word fits one of its patterns (in `badges` a
   job title becomes a badge; in `keys` `re + boot` becomes one key; in `binary` `1011₂` becomes bits and `#FF0000` a
   colour swatch). Any other word gets the scene's plain look, so a scene works with any lecture's words. Only the

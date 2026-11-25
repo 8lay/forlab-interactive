@@ -8,7 +8,7 @@
              "led" gives that light's place in the drawing, for assets/summary.js
      right   a tall thing at the right         viewBox 160 x 520   (.layer.lamp)
      decor   what drifts on the wall behind them
-   Week 5 takes week 1's scene again, and so on. */
+   Every week has a scene of its own: add one here (and its colours in summary.css) when a new week starts. */
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -609,8 +609,144 @@ ${screenLines(lines, { x: 42, y: 98, dy: 28, fill: "#ffd66b" })}
     </div>`
 };
 
-const SCENES = { 1: W1, 2: W2, 3: W3, 4: W4, 5: W5 };
-/* each week gets its own dedicated scene; weeks beyond the defined count cycle cleanly */
+/* ---------------------------------------------------------------- week 6: the vault (cybersecurity) */
+function pinPad() {
+  const out = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const x = 52 + c * 34, y = 286 + r * 22, k = r * 3 + c;
+    out.push(`<g class="w6-pin" style="--k:${k}"><rect x="${x}" y="${y}" width="28" height="17" rx="4" fill="#24333a"/><circle cx="${x + 14}" cy="${y + 8.5}" r="2.6" fill="#9fe7d6"/></g>`);
+  }
+  return out.join("\n        ");
+}
+function rivets(xs, ys) {
+  const out = [];
+  xs.forEach((x) => ys.forEach((y) => out.push(`<circle cx="${x}" cy="${y}" r="2.4" fill="#8d9aa0"/>`)));
+  return out.join("");
+}
+const W6 = {
+  led: [100, 232],
+  left: `    <!-- a steel safe with a turning dial; a padlock and its key on top -->
+    <div class="layer stool" data-depth="14" aria-hidden="true">
+      <svg viewBox="0 0 220 300">
+        <defs>
+          <linearGradient id="w6-steel" x1="0" x2="1"><stop offset="0" stop-color="#c3ccd0"/><stop offset=".6" stop-color="#9aa6ac"/><stop offset="1" stop-color="#7c888e"/></linearGradient>
+          <linearGradient id="w6-door" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#d7dee1"/><stop offset="1" stop-color="#a9b4b9"/></linearGradient>
+          <linearGradient id="w6-gold" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#d98a0b"/></linearGradient>
+        </defs>
+        <ellipse cx="110" cy="295" rx="96" ry="6" fill="rgba(2,20,24,.28)"/>
+        <rect x="34" y="282" width="20" height="10" rx="3" fill="#3d4a50"/><rect x="166" y="282" width="20" height="10" rx="3" fill="#3d4a50"/>
+        <!-- the safe -->
+        <rect x="22" y="112" width="176" height="174" rx="14" fill="url(#w6-steel)"/>
+        <rect x="22" y="112" width="176" height="10" rx="5" fill="#dfe6e8"/>
+        <rect x="36" y="128" width="148" height="144" rx="10" fill="url(#w6-door)" stroke="#6d797f" stroke-width="2.5"/>
+        ${rivets([46, 174], [140, 200, 260])}
+        <!-- hinges -->
+        <rect x="28" y="146" width="10" height="26" rx="3" fill="#56636a"/><rect x="28" y="228" width="10" height="26" rx="3" fill="#56636a"/>
+        <!-- the dial -->
+        <circle cx="104" cy="196" r="38" fill="#3b484e"/>
+        <g class="w6-dial">
+          <circle cx="104" cy="196" r="31" fill="#e9eef0"/>
+          ${Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, r0 = i % 6 === 0 ? 22 : 26; return `<line x1="${r1(104 + r0 * Math.sin(a))}" y1="${r1(196 - r0 * Math.cos(a))}" x2="${r1(104 + 30 * Math.sin(a))}" y2="${r1(196 - 30 * Math.cos(a))}" stroke="#56636a" stroke-width="${i % 6 === 0 ? 2.4 : 1.3}"/>`; }).join("")}
+          <circle cx="104" cy="196" r="12" fill="#56636a"/><circle cx="104" cy="196" r="5" fill="#c3ccd0"/>
+        </g>
+        <path d="M104 152 L99 160 H109 Z" fill="#e07a10"/>
+        <!-- the handle -->
+        <rect x="154" y="176" width="12" height="40" rx="6" fill="#4b585e"/>
+        <circle class="w6-safe-led" cx="160" cy="146" r="4" fill="#34e3b5"/>
+        <!-- padlock and key on top -->
+        <path d="M66 112 V88 Q66 68 86 68 Q106 68 106 88 V112" fill="none" stroke="#7c888e" stroke-width="9" stroke-linecap="round"/>
+        <rect x="54" y="88" width="64" height="26" rx="6" fill="url(#w6-gold)" transform="translate(0 -2)"/>
+        <circle cx="86" cy="98" r="5" fill="#5a3407"/><rect x="84" y="99" width="4" height="9" rx="2" fill="#5a3407"/>
+        <g transform="rotate(-8 160 104)">
+          <circle cx="140" cy="104" r="9" fill="none" stroke="url(#w6-gold)" stroke-width="5"/>
+          <rect x="148" y="101.5" width="38" height="5" rx="2.5" fill="#e0a12d"/>
+          <rect x="174" y="106" width="5" height="8" rx="1.5" fill="#e0a12d"/><rect x="182" y="106" width="4" height="6" rx="1.5" fill="#e0a12d"/>
+        </g>
+      </svg>
+    </div>`,
+  center: (lines) => `    <!-- a security terminal: three lines on its screen, a fingerprint scanner (its light is the dot the scene grows
+         from) and a PIN pad -->
+    <div class="layer terminal" id="terminal" data-depth="7" data-led="100,232" aria-hidden="true">
+      <svg viewBox="0 0 200 420">
+        <defs>
+          <linearGradient id="w6-body" x1="0" x2="1"><stop offset="0" stop-color="#eef3f4"/><stop offset=".7" stop-color="#d6dfe2"/><stop offset="1" stop-color="#b9c5c9"/></linearGradient>
+          <linearGradient id="w6-scr" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0b2a2f"/><stop offset="1" stop-color="#06181b"/></linearGradient>
+          <clipPath id="w6-fp"><circle cx="100" cy="232" r="30"/></clipPath>
+        </defs>
+        <ellipse cx="100" cy="414" rx="78" ry="6" fill="rgba(2,20,24,.3)"/>
+        <!-- the stand -->
+        <rect x="88" y="356" width="24" height="46" fill="#5d6b71"/>
+        <rect x="46" y="398" width="108" height="12" rx="6" fill="#3d4a50"/>
+        <!-- the body: a shield-topped kiosk -->
+        <path d="M100 14 L182 40 V340 Q182 358 164 358 H36 Q18 358 18 340 V40 Z" fill="url(#w6-body)"/>
+        <path d="M100 14 L182 40 V52 L100 26 L18 52 V40 Z" fill="#fff"/>
+        <!-- the screen -->
+        <rect x="32" y="56" width="136" height="120" rx="11" fill="url(#w6-scr)"/>
+        <path d="M44 72 h12 M44 72 v0" stroke="#ffb703" stroke-width="3" stroke-linecap="round"/>
+        <g class="w6-shield-ico"><path d="M150 64 L160 68 V75 Q160 82 150 86 Q140 82 140 75 V68 Z" fill="none" stroke="#34e3b5" stroke-width="2"/><path d="M145.5 75 L149 78.5 L155 72" fill="none" stroke="#34e3b5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+${screenLines(lines, { x: 44, y: 106, dy: 26, fill: "#9fe7d6" })}
+        <!-- the fingerprint scanner (#led: the point the scene grows from) -->
+        <circle cx="100" cy="232" r="38" fill="#24333a"/>
+        <circle cx="100" cy="232" r="32" fill="#0b2a2f" stroke="#e07a10" stroke-width="2"/>
+        <g fill="none" stroke="#ffcf6e" stroke-width="2" stroke-linecap="round" opacity=".9">
+          <path d="M84 240 Q84 214 100 214 Q116 214 116 236"/><path d="M89 248 Q88 220 100 220 Q111 220 111 238 Q111 246 107 252"/>
+          <path d="M94 254 Q93 228 100 227 Q106 228 106 242"/><path d="M100 234 V250"/><path d="M80 228 Q84 206 100 206 Q118 206 121 226"/>
+        </g>
+        <g clip-path="url(#w6-fp)"><rect class="w6-scan" x="62" y="200" width="76" height="4" fill="#34e3b5" opacity=".85"/></g>
+        <circle class="w6-halo" cx="100" cy="232" r="12" fill="rgba(255,183,3,.35)"/>
+        <circle id="led" cx="100" cy="232" r="6" fill="#ffb703"/>
+        <!-- the PIN pad -->
+        ${pinPad()}
+      </svg>
+    </div>`,
+  right: `    <!-- a tall pole with a security camera that pans, its red light recording, and a shield sign -->
+    <div class="layer lamp" data-depth="20" aria-hidden="true">
+      <svg viewBox="0 0 160 520">
+        <ellipse cx="80" cy="512" rx="52" ry="6" fill="rgba(2,20,24,.28)"/>
+        <rect x="48" y="490" width="64" height="20" rx="6" fill="#3d4a50"/>
+        <rect x="74" y="96" width="12" height="400" rx="6" fill="#7c888e"/>
+        <rect x="74" y="96" width="4" height="400" rx="2" fill="#a9b4b9"/>
+        <!-- the shield sign -->
+        <path d="M80 236 L116 250 V290 Q116 318 80 334 Q44 318 44 290 V250 Z" fill="#e07a10" stroke="#fff3df" stroke-width="4"/>
+        <path d="M64 286 L76 298 L98 272" fill="none" stroke="#fff3df" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- the camera (pans) -->
+        <rect x="70" y="84" width="20" height="16" rx="4" fill="#56636a"/>
+        <g class="w6-cam">
+          <rect x="24" y="52" width="92" height="38" rx="10" fill="#e9eef0" stroke="#7c888e" stroke-width="2.5"/>
+          <rect x="16" y="46" width="104" height="10" rx="5" fill="#56636a"/>
+          <circle cx="34" cy="71" r="12" fill="#24333a"/><circle cx="34" cy="71" r="6" fill="#0b2a2f"/><circle cx="31" cy="68" r="2" fill="#9fe7d6"/>
+          <circle class="w6-rec" cx="104" cy="71" r="4.5" fill="#ff4d4d"/>
+          <path class="w6-beam" d="M22 71 L-60 30 L-60 112 Z" fill="rgba(255,207,110,.16)"/>
+        </g>
+        <g stroke="#56636a" stroke-width="3" stroke-linecap="round"><line x1="60" y1="420" x2="100" y2="420"/><line x1="60" y1="432" x2="100" y2="432"/></g>
+      </svg>
+    </div>`,
+  decor: `    <!-- shields and padlocks on the wall, a radar that sweeps, and hidden-password marks drifting -->
+    <div class="decor" data-depth="4" aria-hidden="true">
+      <svg class="decor-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        <g class="w6-shields" fill="none" stroke-width="3" stroke-linejoin="round">
+          <path d="M180 250 L250 276 V350 Q250 410 180 440 Q110 410 110 350 V276 Z"/>
+          <path d="M1420 520 L1470 538 V590 Q1470 632 1420 652 Q1370 632 1370 590 V538 Z"/>
+          <path d="M290 560 V530 Q290 500 320 500 Q350 500 350 530 V560 M276 560 H364 V620 H276 Z"/>
+          <path d="M1280 250 V226 Q1280 200 1306 200 Q1332 200 1332 226 V250 M1266 250 H1346 V302 H1266 Z"/>
+        </g>
+        <g class="w6-radar" transform="translate(1440 230)">
+          <circle r="90" fill="none"/><circle r="60" fill="none"/><circle r="30" fill="none"/>
+          <path class="w6-sweep" d="M0 0 L90 0 A90 90 0 0 0 63.6 -63.6 Z"/>
+          <circle class="w6-blip" cx="-34" cy="40" r="5"/>
+        </g>
+      </svg>
+      <div class="glyphs mono">
+        <span style="--x:8%;--y:62%;--s:34px;--d:0s">****</span><span style="--x:24%;--y:40%;--s:30px;--d:-3s">#</span>
+        <span style="--x:34%;--y:66%;--s:26px;--d:-7s">@</span><span style="--x:70%;--y:42%;--s:32px;--d:-2s">&amp;&amp;</span>
+        <span style="--x:82%;--y:64%;--s:28px;--d:-5s">!=</span><span style="--x:62%;--y:30%;--s:26px;--d:-9s">0x</span>
+        <span style="--x:16%;--y:24%;--s:28px;--d:-11s">{ }</span><span style="--x:92%;--y:44%;--s:24px;--d:-6s">%</span>
+      </div>
+    </div>`
+};
+
+const SCENES = { 1: W1, 2: W2, 3: W3, 4: W4, 5: W5, 6: W6 };
+/* each week gets its own scene; a week without one yet (a new week) borrows an earlier week's until its own is added */
 const SCENE_COUNT = Object.keys(SCENES).length;
 export const themeOf = (week) => ((week - 1) % SCENE_COUNT + SCENE_COUNT) % SCENE_COUNT + 1;
 export function scene(week, lines) {
