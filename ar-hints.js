@@ -38,7 +38,9 @@
   var MUTED = "var(--t-muted,var(--muted,#64748b))";
   var LINE = "var(--t-line,var(--line,rgba(18,32,51,.14)))";
   var SUNK = "var(--t-sunk,var(--sunk,#f1f4f9))";
-  var ARFONT = "'Noto Naskh Arabic','Noto Sans Arabic','Segoe UI','Geeza Pro',Tahoma,'IBM Plex Sans',system-ui,sans-serif";
+  /* the Arabic font: Thmanyah Sans where the reader has it installed (its licence does not allow serving it from this
+     site), otherwise IBM Plex Sans Arabic (SIL Open Font License, /fonts/), the Arabic partner of the site's own font */
+  var ARFONT = "'ForLab Arabic','Thmanyah Sans','thmanyah sans','IBM Plex Sans Arabic','Noto Sans Arabic','Segoe UI','Geeza Pro',Tahoma,system-ui,sans-serif";
   var UIFONT = "'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 
   /* where no hints go: controls, code, the site's own tools, decorations, and anything marked .no-ar */
@@ -144,7 +146,15 @@
     if (darkCache) chain.forEach(function (c) { darkCache.set(c, d); });
     return d;
   }
-  var HOSTS = "p,li,td,th,dd,dt,h1,h2,h3,h4,h5,h6,figcaption,blockquote,summary,caption";
+  /* the room for the hints goes on the nearest block (a paragraph, a list item, a card's text box…): an inline
+     element's line height does not make its lines taller in every layout */
+  function blockOf(el) {
+    for (var e = el; e && e !== doc.body && e !== root; e = e.parentElement) {
+      var d = getComputedStyle(e).display;
+      if (d !== "inline" && d !== "contents" && d.indexOf("ruby") !== 0) return e;
+    }
+    return el;
+  }
   function wrapNode(node) {
     var text = node.nodeValue;
     if (!text || text.length < 2 || !/[A-Za-z]/.test(text)) return 0;
@@ -170,7 +180,7 @@
       if (h.s === 0) break;
     }
     if (made) {
-      var host = parent.nodeType === 1 ? (parent.closest(HOSTS) || parent) : null;
+      var host = parent.nodeType === 1 ? blockOf(parent) : null;
       if (host) host.classList.add("arh-host");
       var r = parent.querySelectorAll ? parent.querySelectorAll(":scope > ruby.arh") : [];
       var dark = parent.nodeType === 1 ? onDark(parent) : false;
@@ -209,7 +219,7 @@
       var stop = Date.now() + 12;
       quiet(function () { while (i < nodes.length && Date.now() < stop) { var n = nodes[i++]; if (n.isConnected && !skipped(n.parentElement)) wrapNode(n); } });
       if (i < nodes.length) (window.requestIdleCallback || window.requestAnimationFrame || setTimeout)(slice);
-      else darkCache = null;
+      else { darkCache = null; declutterSoon(); }
     })();
   }
   function unwrapAll() {
@@ -228,6 +238,32 @@
     });
     hideCard(true);
   }
+  /* hints wider than their word (CPU, RAM…) can run into the next one on the same line: keep the first, leave the
+     other out (its word keeps the underline and the card) */
+  var dcT = 0;
+  function declutterSoon() { clearTimeout(dcT); dcT = setTimeout(declutter, 80); }
+  function declutter() {
+    if (!on) return;
+    var rs = Array.prototype.slice.call(doc.querySelectorAll("ruby.arh"));
+    rs.forEach(function (r) { r.classList.remove("arh-x"); });
+    var boxes = [];
+    rs.forEach(function (r) {
+      var rt = r.lastElementChild;
+      if (!rt || rt.nodeName !== "RT") return;
+      var b = rt.getBoundingClientRect();
+      if (b.width) boxes.push({ r: r, l: b.left, rr: b.right, t: b.top, b: b.bottom });
+    });
+    boxes.sort(function (a, b) { return Math.abs(a.t - b.t) > 3 ? a.t - b.t : a.l - b.l; });
+    var kept = [];
+    boxes.forEach(function (x) {
+      for (var k = kept.length - 1; k >= 0 && kept[k].t > x.t - 40; k--) {
+        var y = kept[k];
+        if (x.l < y.rr + 4 && x.rr > y.l - 4 && x.t < y.b && x.b > y.t) { x.r.classList.add("arh-x"); return; }
+      }
+      kept.push(x);
+    });
+  }
+
   /* the theme changed: decide again which hints sit on a dark background */
   function recolour() {
     darkCache = new Map();
@@ -269,7 +305,8 @@
   window.addEventListener("popstate", rescanSoon);
   window.addEventListener("hashchange", rescanSoon);
   window.addEventListener("pageshow", function (e) { if (e.persisted) rescanSoon(); });
-  window.addEventListener("forlab:prefs", function () { if (on) setTimeout(recolour, 60); positionToggle(); });
+  window.addEventListener("forlab:prefs", function () { if (on) { setTimeout(recolour, 60); declutterSoon(); } positionToggle(); });
+  if (doc.fonts && doc.fonts.addEventListener) doc.fonts.addEventListener("loadingdone", function () { if (on) declutterSoon(); });
 
   /* ------------------------------------------------------------------ styles for the hints in the page */
   function styles() {
@@ -277,20 +314,25 @@
     var s = doc.createElement("style");
     s.id = "arh-style";
     s.textContent =
+      "@font-face{font-family:'ForLab Arabic';font-style:normal;font-weight:100 900;font-display:swap;" +
+      "src:local('thmanyah sans Regular'),local('thmanyahsans-Regular'),local('Thmanyah Sans'),url('" + BASE + "fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');" +
+      "unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF}" +
       "ruby.arh{display:inline;position:relative;ruby-position:over;text-decoration-line:underline;text-decoration-style:dotted;" +
       "text-decoration-color:" + ACCENT + ";text-decoration-thickness:1.5px;text-underline-offset:.2em;cursor:help;border-radius:.2em;" +
       "-webkit-tap-highlight-color:transparent;transition:background-color .15s}" +
       "ruby.arh>rt{display:block;position:absolute;left:50%;bottom:calc(100% - .12em);transform:translateX(-50%);margin:0;padding:0;" +
-      "font:600 .68em/1 " + ARFONT + ";color:" + ACCENT_TEXT + ";white-space:nowrap;direction:rtl;unicode-bidi:isolate;text-align:center;" +
+      "font:400 .68em/1 " + ARFONT + ";color:" + ACCENT_TEXT + ";white-space:nowrap;direction:rtl;unicode-bidi:isolate;text-align:center;" +
       "text-decoration:none;letter-spacing:0;word-spacing:0;text-indent:0;text-transform:none;font-style:normal;" +
       "pointer-events:none;-webkit-user-select:none;user-select:none;opacity:.95}" +
       "ruby.arh>rt::before{content:attr(data-ar)}" +
+      /* a hint that would run into its neighbour is left out: the word keeps its underline and its card */
+      "ruby.arh.arh-x>rt{visibility:hidden}" +
       /* dark themes, and any dark or blue background: a light, high-contrast tint of the accent */
       "html[data-themed=dark] ruby.arh>rt,html[data-themed=midnight] ruby.arh>rt,ruby.arh.arh-dk>rt{color:" + ON_DARK + "}" +
       "ruby.arh.arh-dk{text-decoration-color:" + ON_DARK + "}" +
       "ruby.arh:hover,ruby.arh.arh-open{background-color:color-mix(in srgb," + ACCENT + " 14%,transparent)}" +
       /* room above each line for the hints: the same for every line of the paragraph */
-      ".arh-host{line-height:2.1!important}" +
+      ".arh-host{line-height:2.2!important}" +
       "h1.arh-host,h2.arh-host{line-height:1.7!important}" +
       "@media print{ruby.arh>rt{display:none}ruby.arh{text-decoration:none}.arh-host{line-height:inherit!important}}";
     (doc.head || root).appendChild(s);
@@ -331,7 +373,7 @@
       ".en{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:700 15px/1.3 " + UIFONT + ";color:" + ACCENT_TEXT + "}" +
       ".en i{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:999px;" +
       "background:" + SUNK + ";color:" + MUTED + "}" +
-      ".tr{margin:0 0 6px;font:700 16px/1.5 " + ARFONT + ";color:" + TEXT + ";direction:rtl;text-align:right}" +
+      ".tr{margin:0 0 6px;font:400 17px/1.55 " + ARFONT + ";color:" + TEXT + ";direction:rtl;text-align:right}" +
       ".ex{margin:0;font:400 14px/1.75 " + ARFONT + ";color:" + MUTED + ";direction:rtl;text-align:right}" +
       ":host-context(html[data-themed=dark]) .c,:host-context(html[data-themed=midnight]) .c{box-shadow:0 18px 44px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.3)}" +
       "@media (prefers-reduced-motion:reduce){.c{transition:none}}" +
@@ -413,7 +455,7 @@
   }, true);
   doc.addEventListener("keydown", function (e) { if (e.key === "Escape" && card && card.classList.contains("show")) hideCard(true); });
   window.addEventListener("scroll", function () { if (card && card.classList.contains("show")) hideCard(true); }, { passive: true });
-  window.addEventListener("resize", function () { if (card && card.classList.contains("show")) hideCard(true); positionToggle(); });
+  window.addEventListener("resize", function () { if (card && card.classList.contains("show")) hideCard(true); positionToggle(); if (on) declutterSoon(); });
 
   /* ------------------------------------------------------------------ the floating switch */
   var tHost = null, tSh = null, tBtn = null;
@@ -441,20 +483,44 @@
       "transition:transform .22s cubic-bezier(.22,1,.36,1),background .2s}" +
       ".pill[aria-checked=true] .sw{background:" + ACCENT + ";border-color:" + ACCENT + "}" +
       ".pill[aria-checked=true] .sw::after{transform:translateX(12px);background:var(--t-on-accent,var(--on-accent,#fff))}" +
-      "@media (prefers-reduced-motion:reduce){.pill,.sw,.sw::after{transition:none}}" +
+      /* phones: a small round button sitting on the corner of the round settings button, so it takes no extra room */
+      ".pill.mini{width:34px;height:34px;padding:0;gap:0;justify-content:center;border-radius:50%;box-shadow:0 6px 16px rgba(10,16,32,.22)}" +
+      ".pill.mini .lb,.pill.mini .sw{display:none}" +
+      ".pill.mini .ic{width:17px;height:17px}" +
+      ".pill.mini[aria-checked=true]{background:" + ACCENT + ";border-color:" + ACCENT + "}" +
+      ".pill.mini[aria-checked=true] .ic{color:var(--t-on-accent,var(--on-accent,#fff))}" +
+      ".pill.mini:hover{transform:none}" +
+      ".note{position:fixed;z-index:2147483000;padding:6px 11px;border-radius:999px;border:1px solid " + LINE + ";background:" + SURFACE + ";color:" + TEXT + ";" +
+      "font:600 12px/1.2 " + UIFONT + ";box-shadow:0 8px 20px rgba(10,16,32,.18);opacity:0;transform:translateX(6px);transition:opacity .18s,transform .22s;pointer-events:none;white-space:nowrap}" +
+      ".note.show{opacity:1;transform:none}" +
+      "@media (prefers-reduced-motion:reduce){.pill,.sw,.sw::after,.note{transition:none}}" +
       "</style>" +
-      "<button class='pill' type='button' role='switch' aria-checked='false' title='Arabic hints above English terms'>" +
+      "<button class='pill' type='button' role='switch' aria-checked='false'>" +
       "<svg class='ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 5h8M8 3v2M10.5 5c-.7 3.6-3 6.4-6.5 8M6 8.5c1.2 2 3 3.6 5.2 4.5'/><path d='M12.5 21l4-10 4 10M14 17.5h5'/></svg>" +
-      "<span class='lb'>AR Hints</span><span class='sw' aria-hidden='true'></span></button>";
+      "<span class='lb'>AR Hints</span><span class='sw' aria-hidden='true'></span></button><span class='note' aria-hidden='true'></span>";
     tBtn = tSh.querySelector(".pill");
     tBtn.setAttribute("aria-label", "AR Hints: Arabic meanings above English terms");
-    tBtn.addEventListener("click", function () { set(!on); });
+    tBtn.addEventListener("click", function () { set(!on); if (tBtn.classList.contains("mini")) flashNote(); });
     doc.body.appendChild(tHost);
     paint();
     positionToggle();
     watchGear();
   }
   function paint() { if (tBtn) tBtn.setAttribute("aria-checked", on ? "true" : "false"); }
+  /* on a phone the button has no words, so a short note says what it did */
+  var noteT = 0;
+  function flashNote() {
+    var n = tSh && tSh.querySelector(".note");
+    if (!n) return;
+    n.textContent = on ? "AR Hints on" : "AR Hints off";
+    var r = tBtn.getBoundingClientRect();
+    n.style.right = Math.round(doc.documentElement.clientWidth - r.left + 8) + "px";
+    n.style.top = Math.round(r.top + r.height / 2 - 13) + "px";
+    n.classList.add("show");
+    clearTimeout(noteT);
+    noteT = setTimeout(function () { n.classList.remove("show"); }, 1300);
+  }
+  var small = window.matchMedia ? window.matchMedia("(max-width: 760px)") : null;
   /* 12px above the round settings button; where that button is hidden (the phone tab bar), above the tab bar */
   function gear() {
     var host = doc.getElementById("forlab-theme");
@@ -462,8 +528,14 @@
   }
   function positionToggle() {
     if (!tBtn) return;
-    var g = gear(), r = g ? g.getBoundingClientRect() : null;
-    if (r && r.width) {
+    var g = gear(), r = g ? g.getBoundingClientRect() : null, mini = !!(small && small.matches);
+    tBtn.classList.toggle("mini", mini);
+    if (mini && r && r.width) {
+      /* its centre on the settings button's top-left edge */
+      tBtn.style.right = Math.round(doc.documentElement.clientWidth - r.left - 12) + "px";
+      tBtn.style.bottom = Math.round(window.innerHeight - r.top - 12) + "px";
+    } else if (mini) { tBtn.style.right = "14px"; tBtn.style.bottom = "calc(74px + env(safe-area-inset-bottom,0px))"; }
+    else if (r && r.width) {
       tBtn.style.bottom = Math.round(window.innerHeight - r.top + 12) + "px";
       tBtn.style.right = Math.round(doc.documentElement.clientWidth - r.right) + "px";
     } else { tBtn.style.bottom = ""; tBtn.style.right = ""; }

@@ -16,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { scene } from "./summary-scenes.mjs";
+import { buildEngine, fingerprint } from "./build-lecture.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SUB = path.join(root, "subjects/1904102");
@@ -62,6 +63,24 @@ const FAVICONS = `  <meta name="theme-color" content="#ffffff">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">`;
 
+/* the codes, where scripts need the whole list */
+const codes = json(L.map((x) => x.code)).replace(/,/g, ", ");
+function codesIn(file, name) {
+  const f = path.join(root, file), s = fs.readFileSync(f, "utf8"), re = new RegExp(`var ${name} = \\[[^\\]]*\\]`);
+  if (!re.test(s)) { console.error(`${file}: "var ${name} = [...]" not found`); process.exit(1); }
+  out.set(f, s.replace(re, `var ${name} = ${codes}`));
+}
+codesIn("subjects/index.html", "CODES");
+codesIn("subjects/1904102/assets/lecture/12-find.js", "LECTURE_CODES");
+
+/* each page asks for its scripts and styles with ?v=<fingerprint>, so a browser loads a new copy as soon as one is
+   published instead of an old one it kept */
+const ASSETS = path.join(SUB, "assets");
+const findPart = path.join(SUB, "assets/lecture/12-find.js");
+const V = {};
+for (const f of ["lecture.css", "extra.css", "summary.css", "cliq.js", "extra.js", "summary.js"]) V[f] = fingerprint(fs.readFileSync(path.join(ASSETS, f), "utf8"));
+V["lecture.js"] = fingerprint(buildEngine(out.has(findPart) ? { "12-find.js": out.get(findPart) } : {}).built);
+
 for (const x of L) {
   const lecSlug = slug(x.code);
   const lecDesc = esc(`Lecture ${x.code} (${x.short}) — ${stripTags(x.blurb)} Interactive lecture on ForLab.`);
@@ -77,14 +96,14 @@ ${FAVICONS}
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
   <title>Lecture ${x.code}: ${esc(x.short)} — English for Computing — ForLab</title>
-  <link rel="stylesheet" href="../assets/lecture.css">
+  <link rel="stylesheet" href="../assets/lecture.css?v=${V["lecture.css"]}">
 </head>
 <body>
   <div id="app"></div>
   <noscript><p style="padding:40px;text-align:center">This interactive lecture needs JavaScript. Please enable it and reload the page.</p></noscript>
   <script>window.LECTURE_META = ${json({ code: x.code, week: x.week, short: x.short, title: x.title })};</script>
-  <script src="../assets/cliq.js"></script>
-  <script src="../assets/lecture.js"></script>
+  <script src="../assets/cliq.js?v=${V["cliq.js"]}"></script>
+  <script src="../assets/lecture.js?v=${V["lecture.js"]}"></script>
 </body>
 </html>
 `);
@@ -99,15 +118,15 @@ ${FAVICONS}
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
   <title>Extra quiz · Lecture ${x.code} — ForLab</title>
-  <link rel="stylesheet" href="../../assets/lecture.css">
-  <link rel="stylesheet" href="../../assets/extra.css">
+  <link rel="stylesheet" href="../../assets/lecture.css?v=${V["lecture.css"]}">
+  <link rel="stylesheet" href="../../assets/extra.css?v=${V["extra.css"]}">
 </head>
 <body>
   <div id="app"></div>
   <noscript><p style="padding:40px;text-align:center">The extra quiz needs JavaScript. Please enable it and reload the page.</p></noscript>
   <script>window.EXTRA_META = ${json({ code: x.code, short: x.short })};</script>
-  <script src="../../assets/cliq.js"></script>
-  <script src="../../assets/extra.js"></script>
+  <script src="../../assets/cliq.js?v=${V["cliq.js"]}"></script>
+  <script src="../../assets/extra.js?v=${V["extra.js"]}"></script>
 </body>
 </html>
 `);
@@ -142,7 +161,7 @@ ${FAVICONS}
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
   <title>Lecture ${x.code} summary — ForLab</title>
-  <link rel="stylesheet" href="../../assets/summary.css">
+  <link rel="stylesheet" href="../../assets/summary.css?v=${V["summary.css"]}">
 </head>
 <body>
   <header>
@@ -177,8 +196,8 @@ ${sc.right}
   <footer>Forlab · English for Computing (1904102)</footer>
 
   <script>window.SUMMARY_META = ${json({ code: x.code })};</script>
-  <script src="../../assets/cliq.js"></script>
-  <script src="../../assets/summary.js"></script>
+  <script src="../../assets/cliq.js?v=${V["cliq.js"]}"></script>
+  <script src="../../assets/summary.js?v=${V["summary.js"]}"></script>
 </body>
 </html>
 `);
@@ -197,15 +216,6 @@ list = list.slice(0, list.indexOf(START) + START.length) + rows + list.slice(lis
 list = list.replace(/<b id="oCount">0 of \d+<\/b>/, `<b id="oCount">0 of ${L.length}</b>`);
 out.set(listFile, list);
 
-/* the codes, where scripts need the whole list */
-const codes = json(L.map((x) => x.code)).replace(/,/g, ", ");
-function codesIn(file, name) {
-  const f = path.join(root, file), s = fs.readFileSync(f, "utf8"), re = new RegExp(`var ${name} = \\[[^\\]]*\\]`);
-  if (!re.test(s)) { console.error(`${file}: "var ${name} = [...]" not found`); process.exit(1); }
-  out.set(f, s.replace(re, `var ${name} = ${codes}`));
-}
-codesIn("subjects/index.html", "CODES");
-codesIn("subjects/1904102/assets/lecture/12-find.js", "LECTURE_CODES");
 
 /* ---------------------------------------------------------------- write, or report */
 const stale = [];

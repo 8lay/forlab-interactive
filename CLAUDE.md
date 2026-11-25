@@ -22,10 +22,15 @@ and `../forlab/docs/ADDING-A-LECTURE.md` and `../forlab/docs/session/HANDOFF.md`
 - Lecture pages, extra-quiz pages, summary pages and the lecture lists are built from
   `subjects/1904102/course.json` (`node tools/build-course.mjs`, which then rebuilds `lecture.js` too).
 - CI ("Built files match their sources") runs both with `--check`.
+- The pages load `lecture.css`, `lecture.js`, `cliq.js`, `extra.*` and `summary.*` with `?v=<fingerprint>`, and
+  `lecture.js` loads `tools.js` the same way, so browsers never keep an old copy. After changing any of them, run
+  `node tools/build-course.mjs` (the hook does it after an edit; CI fails otherwise).
 - The project hooks in `.claude/settings.json` rebuild automatically after an edit to a part or to `course.json`,
   refuse edits to `lecture.js`, and warn when `theme.js` stops matching `../forlab/theme.js`.
 - `theme.js` must be **byte-identical** in both repositories (`cmp theme.js ../forlab/theme.js`). So must `ar-hints.js`
-  (the AR Hints switch and the Arabic hints, loaded by theme.js) and `dictionary.js` (its terms; add new terms there).
+  (the AR Hints switch and the Arabic hints, loaded by theme.js) and `dictionary.js` (its terms; add new terms there). After changing
+  either, raise the `?v=` number where theme.js loads `/ar-hints.js`. The Arabic font is Thmanyah Sans only where the
+  reader has it installed (its licence forbids serving it from the site), else IBM Plex Sans Arabic from `fonts/`.
 
 ## Traps learned the hard way
 
