@@ -258,6 +258,60 @@
           "W = W + 1"
         ]
       }
+    },
+    {
+      "code": "6.1",
+      "week": 6,
+      "short": "Cybersecurity terminology",
+      "title": "Essential cybersecurity terminology",
+      "blurb": "Asset, threat, vulnerability, risk, attack, incident and breach; the CIA triad; security controls and what they protect; word families; and explaining a term with an analogy.",
+      "requiredSections": 9,
+      "summarySection": 11,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "SECURITY",
+        "screen": [
+          "asset",
+          "threat",
+          "risk"
+        ]
+      }
+    },
+    {
+      "code": "6.2",
+      "week": 6,
+      "short": "Malware, phishing and attacks",
+      "title": "Malware, phishing, authentication, encryption, and cyberattacks",
+      "blurb": "Types of malware, the red flags in a phishing email, authentication factors, MFA and NIST password guidance, how encryption works, common cyberattacks, and reading an IT security alert.",
+      "requiredSections": 10,
+      "summarySection": 11,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "PHISHING",
+        "screen": [
+          "malware",
+          "MFA",
+          "HTTPS"
+        ]
+      }
+    },
+    {
+      "code": "6.3",
+      "week": 6,
+      "short": "Security incidents and solutions",
+      "title": "Describing security incidents and recommending appropriate solutions",
+      "blurb": "The six steps of incident response, describing incidents with past tenses and the passive, a short incident report, and recommending solutions with must, should, recommend + -ing and advise … to.",
+      "requiredSections": 10,
+      "summarySection": 10,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "INCIDENT",
+        "screen": [
+          "notice",
+          "contain",
+          "recover"
+        ]
+      }
     }
   ]
 }

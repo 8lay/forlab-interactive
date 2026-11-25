@@ -278,7 +278,7 @@
     var next = 0, wrong = 0, chips = [], rows = [];
     items.forEach(function (it, i) {
       var li = h("li", "od-step");
-      li.style.setProperty("--od-w", (34 + Math.round(66 * i / Math.max(1, n - 1))) + "%");
+      li.style.setProperty("--od-w", b.seq ? "100%" : (34 + Math.round(66 * i / Math.max(1, n - 1))) + "%");
       li.innerHTML = "<span class='od-n'>" + (i + 1) + "</span><span class='od-slot'></span><span class='od-bar' aria-hidden='true'><i></i></span>" +
         (i < n - 1 && by[i] ? "<span class='od-by' aria-hidden='true'>" + by[i] + "</span>" : "");
       rows.push(li); add(ladder, li);
@@ -297,7 +297,8 @@
         wrong++;
         c.classList.remove("od-no"); void c.offsetWidth; c.classList.add("od-no");
         clearTimeout(c._odT); c._odT = setTimeout(function () { c.classList.remove("od-no"); }, 1400);
-        say("<b>Not yet.</b> " + items[ix].k + " is bigger than " + items[next].k + ", which is still in the row. Find the smallest one left.");
+        say(b.seq ? "<b>Not yet.</b> " + items[ix].k + " comes later. Find the one that comes next."
+          : "<b>Not yet.</b> " + items[ix].k + " is bigger than " + items[next].k + ", which is still in the row. Find the smallest one left.");
         if (typeof hitStreak === "function") hitStreak(false);
         return;
       }
@@ -306,7 +307,7 @@
       row.querySelector(".od-slot").innerHTML = "<b>" + items[ix].k + "</b>" + (items[ix].size ? "<small>" + items[ix].size + "</small>" : "");
       row.classList.add("od-on");
       next++;
-      if (next < n) { say(next === 1 ? "<b>Right:</b> " + items[ix].k + " is the smallest. Now the next one up." : "<b>Right.</b> " + (n - next) + " to go."); return; }
+      if (next < n) { say(next === 1 ? "<b>Right:</b> " + items[ix].k + (b.seq ? " comes first. Now the next one." : " is the smallest. Now the next one up.") : "<b>Right.</b> " + (n - next) + " to go."); return; }
       var clean = wrong === 0;
       w.classList.add("od-done");
       say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> Wrong taps: " + wrong + ". Try again for a clean run. ") +

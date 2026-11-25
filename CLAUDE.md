@@ -11,6 +11,11 @@ and `../forlab/docs/ADDING-A-LECTURE.md` and `../forlab/docs/session/HANDOFF.md`
 - **No mistakes. Be fast.** Check in a real browser before shipping (the `check-lecture` skill), at phone widths too.
 - **Curriculum only:** anything a student reads comes from the lecture (slides, lecturer's notes). Never invent
   facts, examples or terms. The content files are in forlab; the `curriculum-checker` agent there reviews them.
+- **Every week looks unique, without being asked:** when you add a lecture from a new week, give that week its own
+  summary scene and colours (`tools/summary-scenes.mjs` and `html[data-week]` in `assets/summary.css`), its own opening
+  colours (`.op[data-week]` in `lecture.css`, and raise `WEEK_COLOURS` in `09-opening.js`), and give every lecture its
+  own opening scene (`OPENINGS`). Never reuse or recolour an earlier week's design. Check it in the browser next to the
+  earlier weeks.
 - **Secrets** live only in Azure app settings. Never put keys in code or chat.
 - Write for students: plain, clear English in the UI, comments, commits and PRs.
 
