@@ -465,7 +465,7 @@
     function dn(v) { return v > 9 ? HEXD[v] + "<small>(" + v + ")</small>" : String(v); }
     if (c.lead) line("1", "the last carry has no column left: write it at the front", "res");
     else if (isAdd) {
-      line(dn(c.da) + " + " + dn(c.db) + (c.cIn ? " + <b class='cs-k'>1</b>" : "") + " = <b>" + c.sum + "</b>", c.cIn ? "the 1 is the carry" : "");
+      line(dn(c.da) + " + " + dn(c.db) + (c.cIn ? " + <b class='cs-k'>1</b>" : "") + " = <b>" + c.sum + "</b>", c.cIn ? "the <b class='cs-k'>1</b> is the carry" : "");
       if (c.out) {
         line(c.sum + " ≥ " + base, "carry <b class='cs-k'>1</b> to the left ←", "carry");
         line(c.sum + " − " + base + " = <b>" + c.wr + "</b>", "write <b>" + HEXD[c.wr] + "</b>", "res");

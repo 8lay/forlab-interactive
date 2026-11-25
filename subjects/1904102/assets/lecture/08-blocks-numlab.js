@@ -616,7 +616,7 @@
       function line(math, note, tone) { L.push("<div class='cs-wl" + (tone ? " " + tone : "") + "' style='--d:" + L.length + "'><span class='cs-wm'>" + math + "</span>" + (note ? "<span class='cs-wn'>" + note + "</span>" : "") + "</div>"); }
       if (c.lead) line("1", "the last carry has no column left: write it at the front", "res");
       else if (op === "+") {
-        line(dn(c.a) + " + " + dn(c.b) + (c.cin ? " + <b class='cs-k'>1</b>" : "") + " = <b>" + c.sum + "</b>", c.cin ? "the 1 is the carry" : "");
+        line(dn(c.a) + " + " + dn(c.b) + (c.cin ? " + <b class='cs-k'>1</b>" : "") + " = <b>" + c.sum + "</b>", c.cin ? "the <b class='cs-k'>1</b> is the carry" : "");
         if (c.out) {
           line(c.sum + " ≥ " + base, "carry <b class='cs-k'>1</b> to the left ←", "carry");
           line(c.sum + " − " + base + " = <b>" + c.r + "</b>", "write <b>" + D[c.r] + "</b>", "res");

@@ -2519,7 +2519,7 @@
     function dn(v) { return v > 9 ? HEXD[v] + "<small>(" + v + ")</small>" : String(v); }
     if (c.lead) line("1", "the last carry has no column left: write it at the front", "res");
     else if (isAdd) {
-      line(dn(c.da) + " + " + dn(c.db) + (c.cIn ? " + <b class='cs-k'>1</b>" : "") + " = <b>" + c.sum + "</b>", c.cIn ? "the 1 is the carry" : "");
+      line(dn(c.da) + " + " + dn(c.db) + (c.cIn ? " + <b class='cs-k'>1</b>" : "") + " = <b>" + c.sum + "</b>", c.cIn ? "the <b class='cs-k'>1</b> is the carry" : "");
       if (c.out) {
         line(c.sum + " ≥ " + base, "carry <b class='cs-k'>1</b> to the left ←", "carry");
         line(c.sum + " − " + base + " = <b>" + c.wr + "</b>", "write <b>" + HEXD[c.wr] + "</b>", "res");
@@ -5320,7 +5320,7 @@
       function line(math, note, tone) { L.push("<div class='cs-wl" + (tone ? " " + tone : "") + "' style='--d:" + L.length + "'><span class='cs-wm'>" + math + "</span>" + (note ? "<span class='cs-wn'>" + note + "</span>" : "") + "</div>"); }
       if (c.lead) line("1", "the last carry has no column left: write it at the front", "res");
       else if (op === "+") {
-        line(dn(c.a) + " + " + dn(c.b) + (c.cin ? " + <b class='cs-k'>1</b>" : "") + " = <b>" + c.sum + "</b>", c.cin ? "the 1 is the carry" : "");
+        line(dn(c.a) + " + " + dn(c.b) + (c.cin ? " + <b class='cs-k'>1</b>" : "") + " = <b>" + c.sum + "</b>", c.cin ? "the <b class='cs-k'>1</b> is the carry" : "");
         if (c.out) {
           line(c.sum + " ≥ " + base, "carry <b class='cs-k'>1</b> to the left ←", "carry");
           line(c.sum + " − " + base + " = <b>" + c.r + "</b>", "write <b>" + D[c.r] + "</b>", "res");
