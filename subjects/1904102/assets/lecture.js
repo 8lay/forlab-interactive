@@ -6238,7 +6238,10 @@
   };
 
   /* ------------------------------------------------------------------ a lecture video (4.1)
-     { t: "video", src: "https://….mp4", title?: "…", caption?: "…", poster?: "https://….jpg" }
+     { t: "video", src: "https://….mp4", title?: "…", caption?: "…", poster?: "https://….jpg", cover?: { … } }
+     cover: a thumbnail drawn on the page in the site's theme colours (so it follows the reader's theme and accent),
+     shown until the video first plays: { title: "Why do computers <em>use binary?</em>", tag: "…",
+     chip: ["ON", "1", "OFF", "0"], vs: [{ name, big, small }, { name, big, small }] }
      A 16:9 player with its own controls: a large play button, a seek bar (buffered and played, with a time preview),
      time, back / forward 10 seconds, volume, speed and full screen, and keyboard keys (Space or K, the arrow keys, M, F).
      The controls hide while the video plays and come back on any movement.
@@ -6295,6 +6298,29 @@
     v.src = b.poster || /#t=/.test(b.src) ? b.src : b.src + "#t=0.1";
     v.textContent = "Your browser cannot play this video.";
 
+    var cover = null;
+    if (b.cover) {
+      var c = b.cover, ch = c.chip || [];
+      var pins = "";
+      for (var pi = 0; pi < 4; pi++) {
+        var x = 34 + pi * 14, y = 34 + pi * 14;
+        pins += "<path d='M" + x + " 14 V28 M" + x + " 92 V106 M14 " + y + " H28 M92 " + y + " H106'/>";
+      }
+      cover = h("div", "vp-cover");
+      cover.setAttribute("aria-hidden", "true");
+      cover.innerHTML =
+        "<svg class='vp-cv-bg' viewBox='0 0 160 90' preserveAspectRatio='none'><g class='vp-cv-tr'>" +
+          "<path d='M0 8 H22 L30 16 V26'/><path d='M0 70 H12 L20 62 H34'/><path d='M160 74 H140 L132 82 V90'/><path d='M118 90 V84 L126 76 H160'/><path d='M60 0 V6 L66 12 H86'/></g>" +
+          "<g class='vp-cv-dots'><circle cx='30' cy='27' r='1.4'/><circle cx='34' cy='62' r='1.4'/><circle cx='132' cy='90' r='1.4'/><circle cx='86' cy='12' r='1.4'/></g></svg>" +
+        "<div class='vp-cv-bits'><span>1001 0101</span><span>0110 1011</span><span>1100 1000</span></div>" +
+        "<div class='vp-cv-chip'><svg viewBox='0 0 120 120'><g class='vp-cv-pins'>" + pins + "</g><rect class='vp-cv-die' x='26' y='26' width='68' height='68' rx='10'/></svg>" +
+          "<div class='vp-cv-sw'><span class='on'><b>" + (ch[0] || "") + "</b><i>" + (ch[1] || "") + "</i></span><span class='off'><b>" + (ch[2] || "") + "</b><i>" + (ch[3] || "") + "</i></span></div></div>" +
+        "<div class='vp-cv-text'><p class='vp-cv-title'>" + (c.title || b.title || "") + "</p>" +
+          (c.vs && c.vs.length === 2 ? "<div class='vp-cv-vs'>" + c.vs.map(function (x, k) {
+            return (k ? "<span class='vp-cv-or'>vs</span>" : "") + "<div class='vp-cv-side s" + k + "'><b>" + x.name + "</b><span>" + x.big + "</span><small>" + (x.small || "") + "</small></div>";
+          }).join("") + "</div>" : "") + "</div>" +
+        (c.tag ? "<span class='vp-cv-tag'>" + c.tag + "</span>" : "");
+    }
     var wm = h("div", "vp-wm", esc(vpViewer()));
     wm.setAttribute("aria-hidden", "true");
     var big = button("vp-big", vpIcon("play"));
@@ -6329,7 +6355,9 @@
     add(row.querySelector(".vp-volgrp"), muteB, vol);
     add(bar, track, row);
 
-    add(box, v, wm, spin, big, oops, veil, bar);
+    add(box, v, cover, wm, spin, big, oops, veil, bar);
+    /* the drawn thumbnail goes once the video has started, and does not come back */
+    if (cover) v.addEventListener("play", function () { box.classList.add("started"); });
     add(fig, box);
     if (b.title || b.caption) add(fig, h("figcaption", null, (b.title ? "<b>" + b.title + "</b>" : "") + (b.caption ? "<span>" + b.caption + "</span>" : "")));
 
