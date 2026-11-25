@@ -35,7 +35,7 @@
     mainEl.addEventListener("click", function (e) {
       if (!document.body.classList.contains("recall-mode")) return;
       var term = e.target.closest && e.target.closest(".scene b, .scene .mono, .scene code");
-      if (!term || term.closest("button, a, .sec-end, .fc-sym, .fc-sim, .ps-lab, .tea-lab, .pick-item, .surgery, .sorter")) return;
+      if (!term || term.closest("button, a, .sec-end, .fc-sym, .fc-sim, .ps-lab, .tea-lab, .pick-item, .tt-term, .surgery, .sorter")) return;
       e.preventDefault();
       e.stopPropagation();
       term.classList.toggle("rc-open");

@@ -737,51 +737,331 @@
   }
   B.type = function (b) {
     var ctx = CTX;
-    practiceTotal += b.items.length;
-    var wrap = h("div");
-    var list = h("div", "pick-list");
-    add(wrap, list);
-    var count = tally(wrap, b.items.length);
-    b.items.forEach(function (it, i) {
-      var d = h("div", "pick-item");
-      add(d, h("p", "pq", "<span class='n'>" + (i + 1) + "</span><span>" + it.q + "</span>"));
-      var row = h("div", "type-row");
-      var inp = h("input");
-      inp.type = "text"; inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("autocapitalize", "off");
-      inp.setAttribute("aria-label", "Your answer for item " + (i + 1));
-      inp.placeholder = b.placeholder || "Type your answer";
-      var check = button("btn sm", "Check");
-      var show = button("btn sm ghost", "Show");
-      var why = h("div", "why", "<div><p></p></div>");
-      why.setAttribute("aria-live", "polite");
-      function done(ok, revealed) {
-        inp.classList.remove("wrong", "correct");
-        if (ok || revealed) {
-          if (revealed) inp.value = it.answers[0];
-          inp.classList.add("correct"); inp.disabled = true; check.disabled = true; show.disabled = true;
-          why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Answer: " + it.answers[0] + ".</b> ") + (it.why || ""));
-          why.classList.add("show");
-          count(ok);
-          if (typeof hitStreak === "function") hitStreak(ok);
-          record(ctx + "." + i, ok);
+    var items = b.items || [];
+    var total = items.length;
+    practiceTotal += total;
+    var wrap = h("div", "tt-wrap rv");
+    var count = tally(wrap, total);
+    var recorded = {};
+
+    var rawUser = (window.ForlabAccount && window.ForlabAccount.user && window.ForlabAccount.user()) || "student";
+    var handle = String(rawUser).toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 16) || "student";
+    var dirName = "~/lecture-" + (L && L.code ? L.code : "practice");
+    var placeholder = b.placeholder || "type your answer…";
+
+    var term = h("section", "tt-term");
+    term.setAttribute("aria-label", "Interactive Linux terminal exercise");
+
+    var bar = h("div", "tt-bar");
+    bar.innerHTML =
+      "<div class='tt-dots' aria-hidden='true'><span class='tt-dot tt-r'></span><span class='tt-dot tt-y'></span><span class='tt-dot tt-g'></span></div>" +
+      "<div class='tt-title'><b>" + esc(handle) + "@forlab</b>: " + esc(dirName) + " — bash</div>" +
+      "<div class='tt-live'><i></i><span>LIVE</span></div>";
+
+    var screen = h("div", "tt-screen");
+    screen.setAttribute("aria-live", "polite");
+    screen.title = "Click to type at the prompt";
+
+    var foot = h("div", "tt-foot");
+    var footLeft = h("div", "tt-foot-cmds");
+    footLeft.innerHTML =
+      "<span class='tt-foot-key'><kbd>Enter</kbd> check</span>" +
+      "<button type='button' class='tt-chip' data-cmd='skip'>skip</button>" +
+      "<button type='button' class='tt-chip' data-cmd='restart'>restart</button>";
+    var timerEl = h("span", "tt-timer", "00:00 · UTF-8 · bash 5.2");
+    add(foot, footLeft, timerEl);
+
+    add(term, bar, screen, foot);
+    wrap.insertBefore(term, wrap.firstChild);
+
+    var idx = 0, score = 0, streak = 0, bestStreak = 0, attempts = 0;
+    var finished = false, waitingNext = false, results = [];
+    var seconds = 0, timerId = 0, nextTimer = 0, started = false;
+    var liveEl = bar.querySelector(".tt-live");
+    var liveLabel = bar.querySelector(".tt-live span");
+
+    function startTimer() {
+      if (started) return;
+      started = true;
+      timerId = setInterval(function () {
+        seconds++;
+        var m = String(Math.floor(seconds / 60)).padStart(2, "0");
+        var s = String(seconds % 60).padStart(2, "0");
+        timerEl.textContent = m + ":" + s + " · UTF-8 · bash 5.2";
+      }, 1000);
+    }
+    function stopTimer() { if (timerId) { clearInterval(timerId); timerId = 0; } }
+    function clearNext() { if (nextTimer) { clearTimeout(nextTimer); nextTimer = 0; } }
+    function scrollDown() { screen.scrollTop = screen.scrollHeight; }
+    function clearScreen() { screen.innerHTML = ""; screen.scrollTop = 0; }
+    function print(html, cls) {
+      var p = h("p", "tt-line" + (cls ? " " + cls : ""));
+      p.innerHTML = html;
+      screen.appendChild(p);
+      scrollDown();
+      return p;
+    }
+    function progressBar(doneCount) {
+      var slots = Math.min(total, 12);
+      var filled = total ? Math.round((doneCount / total) * slots) : 0;
+      return "[" + "█".repeat(filled) + "░".repeat(Math.max(0, slots - filled)) + "]";
+    }
+    function printStatus() {
+      var cur = Math.min(idx + 1, total);
+      print(
+        "<span class='tt-bar-ascii'>" + progressBar(results.length) + "</span> " +
+        "<b>" + cur + " / " + total + "</b>  ·  score: <b>" + score + " / " + (total * 100) + "</b>" +
+        (streak > 0 ? "  ·  streak: <b class='tt-ok'>" + streak + "</b>" : ""),
+        "tt-status"
+      );
+    }
+    function printRule() {
+      print("────────────────────────────────────────────────────────", "tt-rule");
+    }
+    function formatQ(raw) {
+      var html = notes(raw);
+      /* style runs of 3+ underscores outside tags */
+      html = html.replace(/(<[^>]+>)|(_{3,})/g, function (m, tag, blanks) {
+        return tag ? tag : "<span class='tt-blank'>_______</span>";
+      });
+      /* highlight trailing plain-text parenthetical cue like (secure) or (check) */
+      html = html.replace(/(\([^()<>]{1,42}\))(\s*)$/, "<span class='tt-cue'>$1</span>$2");
+      return html;
+    }
+    function formatFilled(raw, answer, isMiss) {
+      var html = notes(raw);
+      var cls = isMiss ? "tt-warn" : "tt-filled";
+      if (/_{3,}/.test(html)) {
+        html = html.replace(/(<[^>]+>)|(_{3,})/, function (m, tag) {
+          return tag ? tag : "<span class='" + cls + "'>" + esc(answer) + "</span>";
+        });
+        /* strip trailing root-word cue like (secure) or <i>(program)</i> once filled in */
+        html = html.replace(/\s*(?:<i>\([^()<>]{1,42}\)<\/i>|\([^()<>]{1,42}\))\s*$/, "");
+        return html;
+      }
+      return html + " <span class='tt-dim'>→</span> <span class='" + cls + "'>" + esc(answer) + "</span>";
+    }
+    function currentInput() { return screen.querySelector(".tt-in"); }
+    function focusInput() {
+      var inp = currentInput();
+      if (inp) inp.focus({ preventScroll: true });
+    }
+    function removePrompt() {
+      var old = screen.querySelector(".tt-prompt-row.tt-live-row");
+      if (old) old.remove();
+    }
+    function freezePrompt(typed) {
+      var row = screen.querySelector(".tt-prompt-row.tt-live-row");
+      if (!row) return;
+      row.classList.remove("tt-live-row");
+      row.innerHTML =
+        "<span class='tt-ps'>" + esc(handle) + "@forlab<span>:~$</span></span>" +
+        "<span class='tt-typed'>" + esc(typed) + "</span>";
+    }
+    function createPrompt(shouldFocus, customPlaceholder) {
+      removePrompt();
+      var row = h("div", "tt-prompt-row tt-live-row");
+      row.innerHTML = "<span class='tt-ps'>" + esc(handle) + "@forlab<span>:~$</span></span>";
+      var inp = h("input", "tt-in");
+      inp.type = "text";
+      inp.autocomplete = "off";
+      inp.spellcheck = false;
+      inp.setAttribute("autocapitalize", "off");
+      inp.setAttribute("aria-label", finished ? "Terminal command (type restart)" : "Your answer for question " + (idx + 1));
+      inp.placeholder = customPlaceholder || (finished ? "type restart…" : placeholder);
+      inp.addEventListener("input", startTimer);
+      inp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (waitingNext) { advanceNow(); return; }
+          if (finished) handleFinishCmd(inp.value);
+          else handleSubmit(inp.value);
+        }
+      });
+      row.appendChild(inp);
+      screen.appendChild(row);
+      scrollDown();
+      if (shouldFocus) setTimeout(function () { inp.focus({ preventScroll: true }); }, 20);
+      return row;
+    }
+    function recordOnce(itemIdx, ok) {
+      if (recorded[itemIdx]) return;
+      recorded[itemIdx] = true;
+      count(ok);
+      if (typeof hitStreak === "function") hitStreak(ok);
+      record(ctx + "." + itemIdx, ok);
+    }
+    function advanceNow() {
+      if (!waitingNext) return;
+      clearNext();
+      waitingNext = false;
+      askQuestion(true);
+    }
+    function scheduleNext(ms) {
+      waitingNext = true;
+      print("press <span class='tt-cyan'>Enter</span> or wait for next question…", "tt-next");
+      var inp = currentInput();
+      if (!inp) {
+        /* keep a silent focusable capture prompt so pressing Enter immediately advances */
+        var row = createPrompt(true, "press Enter for next…");
+        row.classList.add("tt-wait-row");
+      }
+      clearNext();
+      nextTimer = setTimeout(advanceNow, ms);
+    }
+
+    function askQuestion(shouldFocus) {
+      if (idx >= total) { finish(shouldFocus); return; }
+      attempts = 0;
+      waitingNext = false;
+      clearNext();
+      clearScreen();
+      var it = items[idx];
+      if (idx === 0) {
+        print("<span class='tt-ps-inline'>$</span> ./practice.sh <span class='tt-dim'>--lecture " + esc(L && L.code ? L.code : "forlab") + " --items " + total + "</span>", "tt-cmd");
+      }
+      printStatus();
+      printRule();
+      print("<span class='tt-qnum'>Q" + (idx + 1) + "</span> <span class='tt-dim'>· " + esc(placeholder) + " · 2 tries</span>", "tt-qhead");
+      print(formatQ(it.q), "tt-q");
+      createPrompt(!!shouldFocus);
+    }
+
+    function handleSubmit(raw) {
+      if (finished || waitingNext) return;
+      var trimmed = String(raw || "").trim();
+      if (!trimmed) { focusInput(); return; }
+      startTimer();
+      var low = norm(trimmed);
+      freezePrompt(trimmed);
+
+      if (low === "skip" || low === "show") { doSkip(true); return; }
+      if (low === "restart" || low === "reset") { reset(true); return; }
+      if (low === "help") {
+        print("<span class='tt-cyan'>commands:</span> <b class='tt-white'>skip</b> (reveal answer) · <b class='tt-white'>restart</b> (start over) · <b class='tt-white'>Enter</b> (check / next)", "tt-dim");
+        createPrompt(true);
+        return;
+      }
+
+      var it = items[idx];
+      attempts++;
+      var ok = it.answers.some(function (a) { return norm(a) === low || sameNumber(a, trimmed); });
+      if (ok) {
+        var pts = attempts === 1 ? 100 : 60;
+        score += pts;
+        streak++;
+        if (streak > bestStreak) bestStreak = streak;
+        results.push({ ok: true, pts: pts });
+        recordOnce(idx, true);
+        print("<span class='tt-ok'>✓ CORRECT</span> <span class='tt-dim'>— +" + pts + " pts" + (streak > 1 ? " · streak " + streak : "") + "</span>");
+        print(formatFilled(it.q, it.answers[0]), "tt-ans");
+        if (it.why) print(notes(it.why), "tt-why");
+        idx++;
+        scheduleNext(1850);
+      } else {
+        streak = 0;
+        if (attempts >= 2) {
+          results.push({ ok: false, pts: 0 });
+          recordOnce(idx, false);
+          print("<span class='tt-bad'>✗ WRONG</span> <span class='tt-dim'>— out of tries. answer:</span> <b class='tt-white'>" + esc(it.answers[0]) + "</b>");
+          print(formatFilled(it.q, it.answers[0]), "tt-ans");
+          if (it.why) print(notes(it.why), "tt-why");
+          idx++;
+          scheduleNext(2400);
         } else {
-          void inp.offsetWidth; inp.classList.add("wrong");
+          print("<span class='tt-bad'>✗ WRONG</span> <span class='tt-warn'>— try again (1 try left · or type skip)</span>");
+          var row = createPrompt(true);
+          row.classList.remove("tt-shake");
+          void row.offsetWidth;
+          row.classList.add("tt-shake");
         }
       }
-      function run() {
-        if (!inp.value.trim()) { inp.focus(); return; }
-        done(it.answers.some(function (a) { return norm(a) === norm(inp.value) || sameNumber(a, inp.value); }), false);
-      }
-      check.addEventListener("click", run);
-      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
-      show.addEventListener("click", function () { done(false, true); });
-      add(row, inp, check, show);
-      add(d, row, why);
-      add(list, d);
+    }
+
+    function doSkip(alreadyFrozen) {
+      if (finished || waitingNext || idx >= total) return;
+      startTimer();
+      if (!alreadyFrozen) freezePrompt("skip");
+      var it = items[idx];
+      streak = 0;
+      results.push({ ok: false, pts: 0, skipped: true });
+      recordOnce(idx, false);
+      print("<span class='tt-warn'>» SKIPPED</span> <span class='tt-dim'>— answer:</span> <b class='tt-white'>" + esc(it.answers[0]) + "</b>");
+      print(formatFilled(it.q, it.answers[0]), "tt-ans");
+      if (it.why) print(notes(it.why), "tt-why");
+      idx++;
+      scheduleNext(2200);
+    }
+
+    function finish(shouldFocus) {
+      finished = true;
+      waitingNext = false;
+      clearNext();
+      stopTimer();
+      liveEl.classList.add("tt-done");
+      liveLabel.textContent = "DONE";
+      clearScreen();
+      var okCount = results.filter(function (r) { return r.ok; }).length;
+      var pct = total ? Math.round((okCount / total) * 100) : 100;
+      var verdict = pct === 100 ? "Clean sweep — every answer locked in."
+        : pct >= 70 ? "Solid run — review any misses below."
+        : "Good practice — check the answers below and run restart.";
+      print("<span class='tt-ps-inline'>$</span> ./results.sh", "tt-cmd");
+      printRule();
+      print("RESULT: <span class='tt-ok'>" + okCount + " / " + total + "</span> correct  ·  <span class='tt-white'>" + score + " / " + (total * 100) + " pts</span>", "tt-big");
+      print(esc(verdict) + " <span class='tt-dim'>(" + timerEl.textContent.split(" ·")[0] + " · best streak: " + bestStreak + ")</span>");
+      printRule();
+      items.forEach(function (it, i) {
+        var r = results[i] || { ok: false, pts: 0 };
+        if (r.ok) {
+          print("<span class='tt-ok'>✓</span> <span class='tt-dim'>" + (i + 1) + ".</span> " + formatFilled(it.q, it.answers[0], false) + " <span class='tt-dim'>(+" + r.pts + ")</span>");
+        } else {
+          print("<span class='tt-bad'>✗</span> <span class='tt-dim'>" + (i + 1) + ".</span> " + formatFilled(it.q, it.answers[0], true));
+        }
+      });
+      printRule();
+      print("<span class='tt-ok'>session complete.</span> <span class='tt-dim'>type</span> <span class='tt-cyan'>restart</span> <span class='tt-dim'>to run again.</span>");
+      createPrompt(!!shouldFocus);
+    }
+
+    function handleFinishCmd(raw) {
+      var trimmed = String(raw || "").trim();
+      if (!trimmed) { focusInput(); return; }
+      freezePrompt(trimmed);
+      var low = norm(trimmed);
+      if (low === "restart" || low === "reset") { reset(true); return; }
+      print("<span class='tt-dim'>bash: " + esc(trimmed.split(/\s+/)[0]) + ": command not found — type</span> <span class='tt-cyan'>restart</span>");
+      createPrompt(true);
+    }
+
+    function reset(shouldFocus) {
+      clearNext();
+      stopTimer();
+      idx = 0; score = 0; streak = 0; bestStreak = 0; attempts = 0;
+      finished = false; waitingNext = false; results = [];
+      seconds = 0; started = false;
+      timerEl.textContent = "00:00 · UTF-8 · bash 5.2";
+      liveEl.classList.remove("tt-done");
+      liveLabel.textContent = "LIVE";
+      askQuestion(!!shouldFocus);
+    }
+
+    screen.addEventListener("click", function () {
+      if (waitingNext) advanceNow();
+      else focusInput();
     });
-    stagger(list.children, 50);
+    footLeft.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest("[data-cmd]") : null;
+      if (!btn) return;
+      var cmd = btn.dataset.cmd;
+      if (cmd === "skip") { if (waitingNext) advanceNow(); else doSkip(false); }
+      else if (cmd === "restart") reset(true);
+    });
+
+    askQuestion(false);
     return wrap;
   };
+
 
   B.flow = function (b) {
     var f = h("div", "flow rv");
@@ -9103,7 +9383,7 @@
     mainEl.addEventListener("click", function (e) {
       if (!document.body.classList.contains("recall-mode")) return;
       var term = e.target.closest && e.target.closest(".scene b, .scene .mono, .scene code");
-      if (!term || term.closest("button, a, .sec-end, .fc-sym, .fc-sim, .ps-lab, .tea-lab, .pick-item, .surgery, .sorter")) return;
+      if (!term || term.closest("button, a, .sec-end, .fc-sym, .fc-sim, .ps-lab, .tea-lab, .pick-item, .tt-term, .surgery, .sorter")) return;
       e.preventDefault();
       e.stopPropagation();
       term.classList.toggle("rc-open");
@@ -9470,7 +9750,7 @@
   }
   /* the reader's tools (notes, voice) work on the finished page */
   var tools = document.createElement("script");
-  tools.src = "../assets/tools.js?v=75762500b4";
+  tools.src = "../assets/tools.js?v=56e4e25d40";
   document.body.appendChild(tools);
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");
