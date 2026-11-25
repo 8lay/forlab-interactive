@@ -3492,3 +3492,49 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
 .od-done .od-msg b { color:var(--ok); }
 @media (max-width:480px) { .od { padding:12px; } .od-step { grid-template-columns:1.4em 9.4em 1fr; gap:8px; } .od-by { left:calc(1.4em + 16px); } }
 @media (prefers-reduced-motion:reduce) { .od-chip, .od-bar i, .od-chip.od-gone { transition:none; } .od-chip.od-no, .od-on .od-slot { animation:none; } }
+
+/* colstep: the carry (+1), the lend (−1) and the borrow (+base) on the carry row, and the working under the column */
+.cs-cc { gap:3px; grid-auto-flow:column; }
+.cs-cc i.cs-lend { background:var(--bad); color:#fff; white-space:nowrap; }
+.cs-cc i.cs-gain { background:var(--ok); color:#fff; }
+/* only the newest chip moves in (the carry from the column on its right); the others stay still */
+.cs-cc.in i { animation:none; }
+.cs-cc.in i.cs-fly { animation:csCarry .6s var(--ease) both; }
+.cs-cc.in i.cs-pop { animation:pwIn .45s var(--ease) both; }
+.cs-ca.gained small.cs-eff { position:absolute; top:-6px; right:0; padding:0 4px; border-radius:6px; font:800 .78rem var(--mono); color:#fff; background:var(--ok); }
+.cs-ca.lent.gained small.cs-eff { right:0; }
+.cs-work { position:relative; display:flex; justify-content:center; min-height:0; margin:-4px 0 10px; }
+.cs-work.on { min-height:3em; }
+.cs-wcard { position:relative; display:grid; gap:5px; max-width:100%; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:var(--shadow); }
+.cs-work.on::before { content:""; position:absolute; top:-6px; left:var(--px, 50%); width:12px; height:12px; margin-left:-6px; transform:rotate(45deg); background:var(--surface); border-left:1px solid var(--line); border-top:1px solid var(--line); z-index:1; }
+.cs-wl { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; animation:pwIn .4s var(--ease) both; animation-delay:calc(var(--d) * .35s); }
+.cs-wm { font:700 1rem var(--mono); color:var(--ink); }
+.cs-wm small { font-size:.7em; color:var(--muted); }
+.cs-wm b { color:var(--ink); }
+.cs-wn { font-size:.84rem; color:var(--muted); }
+.cs-wl .cs-k { padding:0 5px; border-radius:6px; background:var(--accent); color:var(--on-accent); }
+.cs-wl.carry .cs-wn { color:var(--accent-ink, var(--accent)); font-weight:600; }
+.cs-wl.lend .cs-k { background:var(--bad); color:#fff; }
+.cs-wl.lend .cs-wn { color:var(--bad); }
+.cs-wl.res .cs-wm b, .cs-wl.res .cs-wn b { color:var(--ok); }
+@media (prefers-reduced-motion:reduce) { .cs-wl, .cs-cc i.cs-fly, .cs-cc i.cs-pop { animation:none; } }
+
+/* arithlab: the carry (+1), lend (−1 →) and borrow (+base) chips, the new value of a digit, and the working per step */
+.al .al-plus { color:var(--on-accent); background:var(--accent); border-color:var(--accent); font-weight:800; }
+.al .al-plus.in { animation:csCarry .6s var(--ease) both; }
+.al-chips { height:28px; display:flex; gap:2px; align-items:center; justify-content:center; background:none; border:0; }
+.al-chips i { display:none; padding:1px 6px; border-radius:999px; font:800 .74rem var(--mono); font-style:normal; white-space:nowrap; color:#fff; }
+.al-chips i.now { display:inline-block; animation:pwIn .4s var(--ease) both; }
+.al-chips i.al-lend { background:var(--bad); }
+.al-chips i.al-gain { background:var(--ok); }
+.al-dig { position:relative; }
+.al-dig small { position:absolute; top:-9px; padding:0 4px; border-radius:6px; font:800 .7rem var(--mono); opacity:0; transition:opacity .3s; }
+.al-dig small.in { opacity:1; }
+.al-dig small.al-new { left:-6px; color:var(--bad); background:var(--surface); }
+.al-dig small.al-eff { right:-6px; color:#fff; background:var(--ok); }
+.al-work { display:none; justify-content:center; }
+.al-work.now { display:flex; }
+.al-wh { font:700 .7rem var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+@media (prefers-reduced-motion:reduce) { .al .al-plus.in, .al-chips i.now { animation:none; } }
+.al-dig:has(.al-eff.in) small.al-new { opacity:0; }
+@media (max-width:600px) { .cs-ar { display:none; } }

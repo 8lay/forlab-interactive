@@ -456,6 +456,34 @@
     if (base === 16) t = t.replace(/^0X/i, "");
     return t;
   }
+  /* the working for one column, line by line (the same as the column-step lab): addition shows the sum, the test
+     against the base and sum − base = the digit written, with the carried 1; subtraction shows the 1 lent, the borrow
+     (y + base) and (y + base) − bottom = the digit written */
+  function alWork(c, base, isAdd, pos) {
+    var L = [];
+    function line(math, note, tone) { L.push("<div class='cs-wl" + (tone ? " " + tone : "") + "' style='--d:" + L.length + "'><span class='cs-wm'>" + math + "</span>" + (note ? "<span class='cs-wn'>" + note + "</span>" : "") + "</div>"); }
+    function dn(v) { return v > 9 ? HEXD[v] + "<small>(" + v + ")</small>" : String(v); }
+    if (c.lead) line("1", "the last carry has no column left: write it at the front", "res");
+    else if (isAdd) {
+      line(dn(c.da) + " + " + dn(c.db) + (c.cIn ? " + <b class='cs-k'>1</b>" : "") + " = <b>" + c.sum + "</b>", c.cIn ? "the 1 is the carry" : "");
+      if (c.out) {
+        line(c.sum + " ≥ " + base, "carry <b class='cs-k'>1</b> to the left ←", "carry");
+        line(c.sum + " − " + base + " = <b>" + c.wr + "</b>", "write <b>" + HEXD[c.wr] + "</b>", "res");
+      } else line(c.sum + " &lt; " + base, "write <b>" + HEXD[c.wr] + "</b>", "res");
+    } else if (c.bIn && c.ta === 0) {
+      line("0 − <b class='cs-k'>1</b>", "it lent 1 to the right, but it is 0", "lend");
+      line("0 + " + base + " − 1 = <b>" + c.eff + "</b>", "← so it borrows 1 from the left, worth " + base, "carry");
+      line(c.eff + " − " + dn(c.tb) + " = <b>" + c.diff + "</b>", "write <b>" + HEXD[c.diff] + "</b>", "res");
+    } else {
+      if (c.bIn) line(dn(c.ta) + " − <b class='cs-k'>1</b> = " + c.top, "it lent 1 to the right", "lend");
+      if (c.out) {
+        line(c.top + " &lt; " + dn(c.tb), "← borrow 1 from the left", "carry");
+        line(c.top + " + " + base + " = <b>" + c.eff + "</b>", "the borrowed 1 is worth " + base, "carry");
+        line("(" + c.top + " + " + base + ") − " + dn(c.tb) + " = <b>" + c.diff + "</b>", "write <b>" + HEXD[c.diff] + "</b>", "res");
+      } else line(c.top + " − " + dn(c.tb) + " = <b>" + c.diff + "</b>", "write <b>" + HEXD[c.diff] + "</b>", "res");
+    }
+    return "<div class='cs-wcard'><div class='al-wh'>" + (c.lead ? "The final carry" : "Column " + pos) + "</div>" + L.join("") + "</div>";
+  }
   function alPlan(mKey, rawA, rawB) {
     var cfg = AL_MODES[mKey], base = cfg.base, sub = cfg.sub, isAdd = cfg.op === "+";
     var decA = parseInt(rawA, base), decB = parseInt(rawB, base);
@@ -488,20 +516,20 @@
           (nextC ? "That is one full " + base + (wr ? ", with " + wr + " left over" : ", with nothing left over") + ", so write " + sayDigit(wr) + " and carry 1."
             : "That is less than " + base + ", so just write " + sayDigit(wr) + (wr > 9 ? ", for " + wr : "") + ".");
         desc = step(desc, said);
-        colData.unshift({ a: padA[i], b: padB[i], top: cIn ? String(cIn) : "", topAt: cIn ? stepNum - 1 : 0, res: HEXD[wr], at: stepNum });
+        colData.unshift({ a: padA[i], b: padB[i], res: HEXD[wr], at: stepNum, da: da, db: db, cIn: cIn, sum: sum, wr: wr, out: nextC });
         steps.push(desc);
         carry = nextC;
         stepNum++;
       }
       if (carry) {
-        colData.unshift({ a: "", b: "", top: String(carry), topAt: stepNum - 1, res: HEXD[carry], at: stepNum });
+        colData.unshift({ a: "", b: "", res: HEXD[carry], at: stepNum, lead: true });
         steps.push(step("The final carry becomes a new leftmost digit: write <b>" + HEXD[carry] + "</b>.", "There is still a carry of 1, and no column left, so write the 1 at the front."));
         stepNum++;
       }
       cols = colData;
       var ansStr = decRes.toString(base).toUpperCase();
-      steps.unshift(step("Add <b>" + rawA + sub + " + " + rawB + sub + "</b> column by column from right to left (carry 1 when a sum reaches " + base + ").",
-        "Let's add " + sayNum(rawA, base) + " and " + sayNum(rawB, base) + ". Work one column at a time, from right to left. When a column adds up to " + base + " or more, carry 1 to the next column."));
+      steps.unshift(step("Add <b>" + rawA + sub + " + " + rawB + sub + "</b> column by column, from right to left. If the column sum is equal to or exceeds the base (sum ≥ " + base + "), carry 1 to the left, subtract the base (sum − " + base + "), and write the remainder down.",
+        "Let's add " + sayNum(rawA, base) + " and " + sayNum(rawB, base) + ". Work one column at a time, from right to left. If a column adds up to " + base + " or more, carry 1 to the left, take " + base + " away, and write down what is left."));
       steps.push(step("Answer: <b>" + ansStr + sub + "</b>. Check in decimal: " + fmtNum(decA) + " + " + fmtNum(decB) + " = <b>" + fmtNum(decRes) + "</b>. ✓",
         "So the answer is " + sayNum(ansStr, base) + "." + (base === 10 ? "" : " To check it in decimal: " + fmtNum(decA) + " plus " + fmtNum(decB) + " equals " + fmtNum(decRes) + ".")));
     } else {
@@ -525,7 +553,7 @@
         } else {
           sText = "Column " + cN + ": " + alDig(ta, base) + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
         }
-        subCols.unshift({ a: padA[j], b: padB[j], top: changed ? String(eff) : "", topAt: changed ? stepN : 0, struck: changed, res: HEXD[diff], at: stepN });
+        subCols.unshift({ a: padA[j], b: padB[j], res: HEXD[diff], at: stepN, ta: ta, tb: tb, bIn: bIn, top: afterLent, out: needBorrow ? 1 : 0, eff: eff, diff: diff });
         /* said as a person would: "Column 2. The top digit, see, is 12, but it lent 1, so now it is 11. 11 is less
            than ee, which is 14, so borrow 1 from the next column. That adds 16, making 27. 27 minus 14 is 13, so write dee." */
         var sNamed = [ta, tb].filter(function (v, k, all) { return base === 16 && v > 9 && all.indexOf(v) === k; })
@@ -544,23 +572,38 @@
       }
       cols = subCols;
       var ansSub = decRes.toString(base).toUpperCase();
-      steps.unshift(step("Subtract <b>" + rawA + sub + " − " + rawB + sub + "</b> column by column from right to left (borrowing 1 adds " + base + ").",
-        "Let's take " + sayNum(rawB, base) + " away from " + sayNum(rawA, base) + ". Work one column at a time, from right to left. When the top digit is too small, borrow 1 from the next column: it adds " + base + "."));
+      steps.unshift(step("Subtract <b>" + rawA + sub + " − " + rawB + sub + "</b> column by column, from right to left. If the top digit is smaller than the bottom digit, borrow 1 from the column on the left: that digit goes down by 1 (x − 1), and the top digit here gains the base (y + " + base + ").",
+        "Let's take " + sayNum(rawB, base) + " away from " + sayNum(rawA, base) + ". Work one column at a time, from right to left. When the top digit is too small, borrow 1 from the column on the left: that digit goes down by 1, and the top digit here gains " + base + "."));
       steps.push(step("Answer: <b>" + ansSub + sub + "</b>. Check in decimal: " + fmtNum(decA) + " − " + fmtNum(decB) + " = <b>" + fmtNum(decRes) + "</b>. ✓",
         "So the answer is " + sayNum(ansSub, base) + "." + (base === 10 ? "" : " To check it in decimal: " + fmtNum(decA) + " minus " + fmtNum(decB) + " equals " + fmtNum(decRes) + ".")));
     }
 
     var lastStep = steps.length - 1;
     var ansFinal = decRes.toString(base).toUpperCase();
-    var topRow = "<span class='al-lbl'>" + (isAdd ? "carry" : "after borrow") + "</span><span class='al-op'></span>";
+    /* The stage. Carry row: in addition, the +1 a column carries appears over the column on its left (and stays); in
+       subtraction, at the step a column borrows, the column on its left shows −1 → (it lends 1) and the column itself
+       shows +base. Top row: a digit that lent is struck through and shows x − 1; a digit that borrowed shows its new
+       value (y + base). Under the sum, each step has its working, line by line. */
+    var topRow = "<span class='al-lbl'>" + (isAdd ? "carry" : "borrow") + "</span><span class='al-op'></span>";
     var rowA = "<span class='al-lbl'></span><span class='al-op'></span>";
     var rowB = "<span class='al-lbl'></span><span class='al-op'>" + cfg.op + "</span>";
     var rowR = "<span class='al-lbl'>answer</span><span class='al-op'></span>";
-    cols.forEach(function (c) {
-      topRow += "<span class='al-cell al-top" + (c.top ? "" : " al-empty") + "'" + (c.topAt ? " data-at='" + c.topAt + "'" : "") + ">" + (c.top || "·") + "</span>";
-      rowA += "<span class='al-cell al-dig" + (c.struck ? " al-can-strike" : "") + "' data-hi='" + c.at + "'" + (c.struck ? " data-on='" + c.at + "'" : "") + ">" + (c.a || "") + "</span>";
+    var works = "";
+    cols.forEach(function (c, j) {
+      var right = cols[j + 1];
+      if (isAdd) {
+        topRow += right && right.out ? "<span class='al-cell al-top al-plus' data-at='" + right.at + "'>+1</span>" : "<span class='al-cell al-top al-empty'>·</span>";
+      } else {
+        topRow += "<span class='al-cell al-chips'>" + (right && right.out ? "<i class='al-lend' data-hi='" + right.at + "'>−1<span class='cs-ar'> →</span></i>" : "") +
+          (c.out ? "<i class='al-gain' data-hi='" + c.at + "'>+" + base + "</i>" : "") + "</span>";
+      }
+      var lent = !isAdd && c.bIn && right;
+      rowA += "<span class='al-cell al-dig" + (lent ? " al-can-strike" : "") + "' data-hi='" + c.at + "'" + (lent ? " data-on='" + right.at + "'" : "") + ">" + (c.a || "") +
+        (lent ? "<small class='al-new' data-at='" + right.at + "'>" + (c.ta > 0 ? c.ta - 1 : "−1") + "</small>" : "") +
+        (!isAdd && c.out ? "<small class='al-eff' data-at='" + c.at + "'>" + c.eff + "</small>" : "") + "</span>";
       rowB += "<span class='al-cell al-dig' data-hi='" + c.at + "'>" + (c.b || "") + "</span>";
       rowR += "<span class='al-cell al-res' data-at='" + c.at + "' data-hi='" + c.at + "'>" + c.res + "</span>";
+      works += "<div class='al-work' data-hi='" + c.at + "'>" + alWork(c, base, isAdd, cols.length - j) + "</div>";
     });
     var gridStyle = "--cols:" + cols.length;
     var html = "<div class='al-grid' style='" + gridStyle + "'>" +
@@ -568,7 +611,7 @@
       "<div class='al-line'>" + rowA + "</div>" +
       "<div class='al-line al-bar'>" + rowB + "</div>" +
       "<div class='al-line al-out'>" + rowR + "</div>" +
-      "</div>" +
+      "</div>" + works +
       "<p class='cl-eq' data-at='" + lastStep + "'><b>" + ansFinal + sub + "</b></p>" +
       "<p class='cl-check' data-at='" + lastStep + "'>Decimal check: " + fmtNum(decA) + " " + cfg.op + " " + fmtNum(decB) + " = " + fmtNum(decRes) + " ✓</p>";
     return { html: html, steps: steps };

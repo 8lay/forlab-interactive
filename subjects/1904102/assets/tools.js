@@ -956,12 +956,42 @@
       synth.speak(u);
     })();
   }
+  /* Scrolling away from what is being said pauses it: nobody scrolls on while still listening to a part. Only the
+     reader's own scrolling counts (wheel, touch, keys, the scroll bar), never the page following the voice. The
+     page reader pauses (its play button goes on); a tutorial sentence stops, and the tutorial shows Play again. */
+  var sayEl = null, userScrollAt = 0, awayT = 0;
+  function userScrolling() { userScrollAt = Date.now(); }
+  window.addEventListener("wheel", userScrolling, { passive: true });
+  window.addEventListener("touchmove", userScrolling, { passive: true });
+  window.addEventListener("keydown", function (e) {
+    var tg = e.target || {};
+    if (/^(PageDown|PageUp|ArrowDown|ArrowUp|Home|End| |Spacebar)$/.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName || "") && !tg.isContentEditable) userScrolling();
+  });
+  window.addEventListener("pointerdown", function (e) { if (e.clientX >= document.documentElement.clientWidth) userScrolling(); }); /* the scroll bar */
+  window.addEventListener("scroll", function () {
+    if (!current || paused || Date.now() - userScrollAt > 700) return;
+    clearTimeout(awayT);
+    awayT = setTimeout(scrolledAway, 160);
+  }, { passive: true });
+  function scrolledAway() {
+    var el = current && (current.el || sayEl);
+    if (!el || !el.isConnected || paused) return;
+    var r = el.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight, top = 56;
+    var seen = Math.min(r.bottom, vh) - Math.max(r.top, top);
+    if (seen >= Math.min(r.height * 0.35, (vh - top) * 0.3)) return;
+    if (whenDone) { stop(); return; }
+    if (ctx && source) ctx.suspend();
+    if (synth) synth.pause();
+    paused = true;
+    setState();
+    toast("Paused: you scrolled on. Press play to continue.");
+  }
   /* a tutorial waiting for its sentence (ForlabVoice.say) hears whether it was said to the end */
   function finish(done) { var f = whenDone; whenDone = null; if (f) f(done); }
   function stop() {
     gen++;
     finish(false);
-    queue = []; flow = null; current = null; paused = false;
+    queue = []; flow = null; current = null; paused = false; sayEl = null;
     if (source) { try { source.onended = null; source.stop(); } catch (e) { /* already stopped */ } source = null; }
     if (synth) synth.cancel();
     if (ctx && ctx.state === "suspended") ctx.resume();
@@ -1134,12 +1164,14 @@
     return out;
   }
   window.ForlabVoice = {
-    say: function (html) {
+    /* el (optional): the part of the page this sentence is about; scrolling away from it stops the sentence */
+    say: function (html, el) {
       var list = chunksOf(html);
       if (!list.length || (!synth && !(neural && AC))) return Promise.resolve(null);
       var totalLen = list.reduce(function (n, x) { return n + x.text.length; }, 0);
       stop();
       unlock();
+      sayEl = el && el.nodeType === 1 ? el : null;
       return new Promise(function (resolve) {
         /* a device voice that never says it has finished (some browsers without voices) must not hold the
            tutorial for ever: after far longer than the sentence could take, it is stopped */
