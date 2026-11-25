@@ -105,7 +105,26 @@
       if (R.def.type === "crossword") return R.grid.placed.filter(function (w) { return wordGuess(R, w).indexOf(" ") === -1; }).length;
       return Object.keys(R.answers).filter(function (k) { return R.answers[k] != null; }).length;
     }
-    var GRAND = rounds.reduce(function (s, R) { return s + total(R); }, 0);
+    /* Every paper is out of 100. The marks go to the rounds by difficulty (Easy 3 : Medium 4 : Hard 4 : Extreme 5, so the
+       usual five rounds get 15, 20, 20, 20 and 25), and a round's marks are shared by its questions in whole marks
+       (20 over 6 questions: 4, 4, 3, 3, 3, 3). Shares are made with the largest remainders, so the sum is always 100. */
+    var QUESTIONS = rounds.reduce(function (s, R) { return s + total(R); }, 0);
+    var GRAND = 100;
+    function share(sum, weights) {
+      var all = weights.reduce(function (a, w) { return a + w; }, 0);
+      if (!all) return weights.map(function () { return 0; });
+      var exact = weights.map(function (w) { return sum * w / all; }), out = exact.map(Math.floor);
+      var left = sum - out.reduce(function (a, v) { return a + v; }, 0);
+      exact.map(function (x, i) { return { i: i, r: x - out[i] }; }).sort(function (a, b) { return b.r - a.r || a.i - b.i; })
+        .slice(0, left).forEach(function (x) { out[x.i]++; });
+      return out;
+    }
+    var LEVEL_W = { easy: 3, medium: 4, hard: 4, extreme: 5 };
+    share(GRAND, rounds.map(function (R) { return total(R) ? LEVEL_W[String(R.def.level).toLowerCase()] || 4 : 0; })).forEach(function (mk, i) {
+      rounds[i].marks = mk;
+      rounds[i].each = share(mk, rounds[i].def.type === "crossword" ? rounds[i].grid.placed.map(function () { return 1; }) : rounds[i].def.items.map(function () { return 1; }));
+    });
+    function marksWord(n) { return n + (n === 1 ? " mark" : " marks"); }
 
     /* the screen became phone-narrow (a turned phone, a resized window, zooming in): a wide crossword is turned
        on its side so it runs down the screen, with the letters already typed moved along with their squares */
@@ -137,10 +156,10 @@
       "<section class='xq-intro'>" +
         "<div class='xq-intro-copy'><p class='xq-kicker'>Lecture " + META.code + " · Extra quiz</p><h1>" + esc(META.short || "") + "</h1>" +
         "<p class='xq-lede'>" + rounds.length + " rounds, from easy to extreme. Move between rounds as you like and change any answer; nothing is marked until you hand your paper in.</p>" +
-        "<ul class='xq-facts'><li><b>" + GRAND + "</b> marks</li><li><b>" + rounds.length + "</b> rounds</li>" + (best ? "<li>Your best <b>" + best.score + " / " + best.total + "</b></li>" : "") + "</ul>" +
+        "<ul class='xq-facts'><li><b>" + GRAND + "</b> marks</li><li><b>" + QUESTIONS + "</b> questions</li><li><b>" + rounds.length + "</b> rounds</li>" + (best ? "<li>Your best <b>" + best.score + " / " + best.total + "</b></li>" : "") + "</ul>" +
         "<button class='xq-go' type='button' id='xqStart'><span>Start</span><kbd>Enter</kbd></button></div>" +
         "<ol class='xq-map' aria-label='Rounds'>" + rounds.map(function (R, i) {
-          return "<li><span class='xq-map-n'>" + (i + 1) + "</span><span><b>" + esc(R.def.name) + "</b><i class='lvl lvl-" + esc(R.def.level.toLowerCase()) + "'>" + esc(R.def.level) + "</i></span></li>";
+          return "<li><span class='xq-map-n'>" + (i + 1) + "</span><span><b>" + esc(R.def.name) + "</b><i class='lvl lvl-" + esc(R.def.level.toLowerCase()) + "'>" + esc(R.def.level) + "</i><small class='xq-mk'>" + marksWord(R.marks) + "</small></span></li>";
         }).join("") + "</ol>" +
       "</section>";
     function begin() {
@@ -188,14 +207,14 @@
         b.classList.toggle("now", i === cur);
         b.classList.toggle("full", a === t);
       });
-      count.textContent = got + " / " + GRAND + " answered";
+      count.textContent = got + " / " + QUESTIONS + " answered";
     }
     function show(i) {
       if (i < 0 || i >= rounds.length) return;
       cur = i;
       var R = rounds[i], d = R.def;
       var card = h("section", "xq-round");
-      card.innerHTML = "<header class='xq-rh'><p class='xq-kicker'>Round " + (i + 1) + " of " + rounds.length + "</p><h2>" + esc(d.name) +
+      card.innerHTML = "<header class='xq-rh'><p class='xq-kicker'>Round " + (i + 1) + " of " + rounds.length + " · " + marksWord(R.marks) + "</p><h2>" + esc(d.name) +
         "<i class='lvl lvl-" + esc(d.level.toLowerCase()) + "'>" + esc(d.level) + "</i></h2>" + (d.intro ? "<p>" + d.intro + "</p>" : "") + "</header>";
       var body = h("div", "xq-body");
       ({ choice: drawChoice, spot: drawSpot, crossword: drawCross, sort: drawSort })[d.type](R, body);
@@ -614,7 +633,7 @@
 
     /* ================================================================ handing in and marking */
     function handIn() {
-      var left = GRAND - rounds.reduce(function (s, R) { return s + answered(R); }, 0);
+      var left = QUESTIONS - rounds.reduce(function (s, R) { return s + answered(R); }, 0);
       var ask = left > 0 && window.ForlabUI ? window.ForlabUI.confirm({ title: "Hand in your paper?", message: left + (left === 1 ? " question is" : " questions are") + " still unanswered. Unanswered questions get no mark.", confirmLabel: "Hand in", cancelLabel: "Keep going" }) : Promise.resolve(true);
       ask.then(function (yes) { if (yes) mark(); });
     }
@@ -627,26 +646,26 @@
       var per = rounds.map(function (R) {
         var d = R.def, got = 0, items = [];
         if (d.type === "choice") d.items.forEach(function (it, n) {
-          var ok = R.answers[n] === it.answer; if (ok) got++;
-          items.push({ ok: ok, q: it.q, you: R.answers[n] == null ? null : it.options[R.answers[n]], right: it.options[it.answer], why: it.why });
+          var ok = R.answers[n] === it.answer; if (ok) got += R.each[n];
+          items.push({ mk: R.each[n], ok: ok, q: it.q, you: R.answers[n] == null ? null : it.options[R.answers[n]], right: it.options[it.answer], why: it.why });
         });
         if (d.type === "spot") d.items.forEach(function (it, n) {
-          var t = tokens(it.text), wrong = spanOf(t, it.wrong), you = R.answers[n], ok = spotRight(it, t, you); if (ok) got++;
-          items.push({ ok: ok, q: t.map(function (w, wi) {
+          var t = tokens(it.text), wrong = spanOf(t, it.wrong), you = R.answers[n], ok = spotRight(it, t, you); if (ok) got += R.each[n];
+          items.push({ mk: R.each[n], ok: ok, q: t.map(function (w, wi) {
               return (wi === wrong.a ? "<mark>" : "") + esc(w) + (wi === wrong.b ? "</mark>" : "");
             }).join(" "), you: you ? spanText(t, you) : null, right: "“" + esc(it.wrong) + "” → “" + esc(it.fix) + "”", why: it.why });
         });
-        if (d.type === "crossword") R.grid.placed.slice().sort(function (a, b) { return (a.down - b.down) || a.n - b.n; }).forEach(function (p) {
-          var guess = wordGuess(R, p), ok = guess === p.word; if (ok) got++;
-          items.push({ ok: ok, q: p.n + (p.down ? " down" : " across") + ": " + p.clue, you: guess.trim() ? guess.replace(/ /g, "·") : null, right: p.word, why: "" });
+        if (d.type === "crossword") R.grid.placed.map(function (p, k) { return { p: p, k: k }; }).sort(function (a, b) { return (a.p.down - b.p.down) || a.p.n - b.p.n; }).forEach(function (x) {
+          var p = x.p, guess = wordGuess(R, p), ok = guess === p.word; if (ok) got += R.each[x.k];
+          items.push({ mk: R.each[x.k], ok: ok, q: p.n + (p.down ? " down" : " across") + ": " + p.clue, you: guess.trim() ? guess.replace(/ /g, "·") : null, right: p.word, why: "" });
         });
         if (d.type === "sort") d.items.forEach(function (it, i) {
-          var ok = R.answers[i] === it.g; if (ok) got++;
-          items.push({ ok: ok, q: it.t, you: R.answers[i] == null ? null : d.groups[R.answers[i]], right: d.groups[it.g], why: it.why || "" });
+          var ok = R.answers[i] === it.g; if (ok) got += R.each[i];
+          items.push({ mk: R.each[i], ok: ok, q: it.t, you: R.answers[i] == null ? null : d.groups[R.answers[i]], right: d.groups[it.g], why: it.why || "" });
         });
         score += got;
-        review.push({ name: d.name, level: d.level, items: items });
-        return { name: d.name, level: d.level, got: got, of: total(R) };
+        review.push({ name: d.name, level: d.level, marks: R.marks, items: items });
+        return { name: d.name, level: d.level, got: got, of: R.marks };
       });
       var pct = Math.round(score / GRAND * 100);
       var verdict = pct >= 90 ? "Outstanding" : pct >= 75 ? "Very good" : pct >= 60 ? "Good" : pct >= 50 ? "A pass" : "Keep practising";
@@ -684,8 +703,8 @@
           "</div>" +
         "</section>" +
         "<section class='xq-review' id='review'><h2>Answers and explanations</h2>" + review.map(function (r) {
-          return "<div class='xq-rv'><h3>" + esc(r.name) + " <i class='lvl lvl-" + esc(r.level.toLowerCase()) + "'>" + esc(r.level) + "</i></h3><ol>" + r.items.map(function (it) {
-            return "<li class='" + (it.ok ? "ok" : "no") + "'><p class='q'>" + it.q + "</p>" +
+          return "<div class='xq-rv'><h3>" + esc(r.name) + " <small class='xq-mk'>" + marksWord(r.marks) + "</small> <i class='lvl lvl-" + esc(r.level.toLowerCase()) + "'>" + esc(r.level) + "</i></h3><ol>" + r.items.map(function (it) {
+            return "<li class='" + (it.ok ? "ok" : "no") + "'><span class='xq-pts'>" + (it.ok ? it.mk : 0) + " / " + marksWord(it.mk) + "</span><p class='q'>" + it.q + "</p>" +
               "<p class='a'><span class='tag'>" + (it.ok ? "Right" : it.you == null ? "Not answered" : "Your answer") + "</span>" + (it.ok ? "" : (it.you == null ? "" : "<s>" + esc(String(it.you).replace(/<[^>]+>/g, "")) + "</s>")) +
               (it.ok ? "<b>" + it.right + "</b>" : "<b>" + it.right + "</b>") + "</p>" + (it.why ? "<p class='xq-why'>" + it.why + "</p>" : "") + "</li>";
           }).join("") + "</ol></div>";
