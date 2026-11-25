@@ -359,7 +359,7 @@
     function say(i, voice) {
       if (!voice || !used || !narr || !window.ForlabVoice || !tvOn()) return Promise.resolve(null);
       speaking = true;
-      var p = window.ForlabVoice.say(narr(i)).then(function (r) { speaking = false; return r; }, function () { speaking = false; return null; });
+      var p = window.ForlabVoice.say(narr(i), rail.closest(".rv") || rail.parentNode).then(function (r) { speaking = false; return r; }, function () { speaking = false; return null; });
       if (window.ForlabVoice.warm) {
         if (i + 1 < n) window.ForlabVoice.warm(narr(i + 1));
         if (i + 2 < n) window.ForlabVoice.warm(narr(i + 2));

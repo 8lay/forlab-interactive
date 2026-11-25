@@ -273,7 +273,7 @@
         btn.setAttribute("aria-expanded", open ? "true" : "false");
         btn.querySelector(".tog").textContent = open ? "Hide" : cta;
         /* a "say it" tile says the answer as it opens (not while "Reveal all" opens every tile) */
-        if (spoken && open && !wrap.classList.contains("rv-all-busy") && window.ForlabVoice) window.ForlabVoice.say(esc(revealSpeech(it)));
+        if (spoken && open && !wrap.classList.contains("rv-all-busy") && window.ForlabVoice) window.ForlabVoice.say(esc(revealSpeech(it)), btn);
         if (spoken && !open && window.ForlabVoice && window.ForlabVoice.stop) window.ForlabVoice.stop();
       });
       add(list, btn);
