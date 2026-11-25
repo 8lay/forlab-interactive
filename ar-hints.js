@@ -43,6 +43,31 @@
   var ARFONT = "'ForLab Arabic','Thmanyah Sans','thmanyah sans','IBM Plex Sans Arabic','Noto Sans Arabic','Segoe UI','Geeza Pro',Tahoma,system-ui,sans-serif";
   var UIFONT = "'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 
+  /* Arabic letters everywhere, the hints and also text boxes and other text: Thmanyah Sans where the reader has it
+     installed (its licence forbids serving it from the site), else IBM Plex Sans Arabic from fonts/. The site's own
+     fonts (IBM Plex Sans, JetBrains Mono) have no Arabic letters, so the same Arabic face is added to those families
+     for the Arabic range only: English keeps its font, Arabic gets this one. Chrome mixes faces of one family only when
+     their weight and style match exactly, so the face is declared once for each weight and style the site uses
+     (fonts/fonts.css). This runs with AR Hints on or off. */
+  (function arabicFont() {
+    if (doc.getElementById("arh-font")) return;
+    var src = "font-display:swap;src:local('thmanyah sans Regular'),local('thmanyahsans-Regular'),local('Thmanyah Sans')," +
+      "url('" + BASE + "fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');" +
+      "unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF}";
+    var css = "@font-face{font-family:'ForLab Arabic';font-style:normal;font-weight:100 900;" + src;
+    [["IBM Plex Sans", ["normal 300", "normal 400", "normal 500", "normal 600", "normal 700", "italic 400"]],
+     ["JetBrains Mono", ["normal 400", "normal 500", "normal 600", "normal 700"]]].forEach(function (f) {
+      f[1].forEach(function (sw) {
+        var p = sw.split(" ");
+        css += "@font-face{font-family:'" + f[0] + "';font-style:" + p[0] + ";font-weight:" + p[1] + ";" + src;
+      });
+    });
+    var s = doc.createElement("style");
+    s.id = "arh-font";
+    s.textContent = css;
+    (doc.head || root).appendChild(s);
+  })();
+
   /* where no hints go: controls, code, the site's own tools, decorations, and anything marked .no-ar */
   var SKIP = "script,style,noscript,template,textarea,input,select,option,button,a,label,code,pre,kbd,samp,var,svg,math,canvas,video,audio,iframe,object," +
     "ruby,rt,rp,[contenteditable],[contenteditable] *,[aria-hidden=true],[role=button],[role=tab],[role=switch],[role=slider],[role=menuitem]," +
@@ -314,9 +339,6 @@
     var s = doc.createElement("style");
     s.id = "arh-style";
     s.textContent =
-      "@font-face{font-family:'ForLab Arabic';font-style:normal;font-weight:100 900;font-display:swap;" +
-      "src:local('thmanyah sans Regular'),local('thmanyahsans-Regular'),local('Thmanyah Sans'),url('" + BASE + "fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');" +
-      "unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF}" +
       "ruby.arh{display:inline;position:relative;ruby-position:over;text-decoration-line:underline;text-decoration-style:dotted;" +
       "text-decoration-color:" + ACCENT + ";text-decoration-thickness:1.5px;text-underline-offset:.2em;cursor:help;border-radius:.2em;" +
       "-webkit-tap-highlight-color:transparent;transition:background-color .15s}" +
