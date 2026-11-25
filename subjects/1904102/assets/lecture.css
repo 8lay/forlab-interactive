@@ -208,7 +208,8 @@ td:first-child { font-weight:650; color:var(--ink); }
 .table-wrap.plain td:first-child { font-weight:400; color:inherit; }
 .bad { color:var(--bad); text-decoration:line-through; text-decoration-color:rgba(185,58,72,.45); }
 .good { color:var(--ok); font-weight:650; }
-[lang="ar"] { font-family:"Segoe UI","Noto Naskh Arabic","Geeza Pro",Tahoma,sans-serif; font-size:1.08em; }
+/* Arabic text: Thmanyah Sans where the reader has it installed, else IBM Plex Sans Arabic (both through ar-hints.js) */
+[lang="ar"] { font-family:"ForLab Arabic","Thmanyah Sans","IBM Plex Sans Arabic","Segoe UI","Noto Naskh Arabic","Geeza Pro",Tahoma,sans-serif; font-size:1.08em; }
 
 /* ---------- luminous editorial notes / callouts ---------- */
 .callout {
