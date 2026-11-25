@@ -1246,6 +1246,7 @@
     var k = -1, run = 0, playing = false, used = false, speaking = false, voiced = false, waitTap = null, io = null;
     var rail = h("div", "st-rail"), fill = h("span", "st-fill");
     add(rail, fill);
+    rail._narr = narr; /* what each step says: lets a test read every step's spoken text */
     var dots = [];
     for (var i = 0; i < n; i++) (function (i) {
       var d = button("st-dot", "<span>" + (i + 1) + "</span>");
@@ -2080,6 +2081,30 @@
   function trimBin(s) { return s.replace(/^0+(?=.)/, ""); }
   function fmtNum(n) { return Number(n).toLocaleString("en-US"); }
 
+  /* ---- what the voice says. A step is shown with symbols (3A7₁₆, A(10) + C(12), 001 → 1) but spoken as a person would
+     say it: a step can be { t: what is shown, say: what is spoken }, or one string used for both. */
+  var SAY_LETTER = { A: "ay", B: "bee", C: "see", D: "dee", E: "ee", F: "eff" };
+  /* digits one by one: "3A7" "three ay seven", "0010" "zero zero one zero" */
+  function sayDigits(s) { return String(s).toUpperCase().split("").map(function (c) { return SAY_LETTER[c] || ONES[+c]; }).join(" "); }
+  /* a number with its base: "three ay seven base sixteen"; a decimal number is said as a number */
+  var SAY_BASE = { 2: "two", 8: "eight", 10: "ten", 16: "sixteen" };
+  function sayNum(raw, base) { return base === 10 ? String(raw) : sayDigits(raw) + " base " + SAY_BASE[base]; }
+  /* one digit's value: 7 "7"; 10 in hex "ay, which is 10," */
+  function sayVal(v, base) { return base === 16 && v > 9 ? SAY_LETTER[HEXD[v]] + ", which is " + v + "," : String(v); }
+  /* one digit to write: "7", or "ay" */
+  function sayDigit(v) { return v > 9 ? SAY_LETTER[HEXD[v]] : String(v); }
+  function sayList(parts) { return clList(parts, "and"); }
+  function sayZeros(n) { return n === 1 ? "a zero" : n === 2 ? "two zeros" : "three zeros"; }
+  /* every spoken sentence starts with a capital ("Ay is 10."), which also tells the voice where a sentence ends */
+  function step(t, say) { return { t: t, say: say.replace(/(^|[.!?]\s+)([a-z])/g, function (m, pre, c) { return pre + c.toUpperCase(); }) }; }
+  function stepT(x) { return typeof x === "string" ? x : x.t; }
+  function stepSay(x) { return typeof x === "string" ? x : x.say; }
+  /* the step line under the stage: what it shows, and (data-say) what the page's read-aloud says for it */
+  function showStep(el, i, x) {
+    el.innerHTML = "<span class='cl-n'>" + (i + 1) + "</span><span>" + stepT(x) + "</span>";
+    if (typeof x === "string") delete el.dataset.say; else el.dataset.say = x.say;
+  }
+
   /* each method: read(text) → a value or null; plan(value) → { html of the stage, steps: [sentence, …] } */
   var CL = {
     b2d: {
@@ -2153,10 +2178,14 @@
             "<p class='cl-check' data-at='4'>Check: both numbers equal " + fmtNum(dec) + " in decimal. ✓</p>",
           steps: [
             "Here is the binary number <b>" + bits + "₂</b>.",
-            "Split the bits into <b>groups of 3</b>, starting from the <b>right</b>.",
-            pad ? "Add leading zeros on the left: " + bits + " → <b>" + groups.join(" ") + "</b>." : "No leading zeros are needed: every group already has 3 bits.",
-            "Convert each group (4-2-1): " + groups.map(function (g) { return g + " = " + parseInt(g, 2); }).join(", ") + ".",
-            "Answer: <b>" + oct + "₈</b>. Check: both numbers equal <b>" + fmtNum(dec) + "</b> in decimal. (1 octal digit = 3 bits, because 8 = 2³.)"
+            step("Split the bits into <b>groups of 3</b>, starting from the <b>right</b>.", "Split the bits into groups of three, starting from the right."),
+            pad ? step("Add leading zeros on the left: " + bits + " → <b>" + groups.join(" ") + "</b>.",
+              "The group on the left is short, so add " + sayZeros(pad) + " at the front. Now the groups are " + sayList(groups.map(sayDigits)) + ".")
+              : "No leading zeros are needed: every group already has 3 bits.",
+            step("Convert each group (4-2-1): " + groups.map(function (g) { return g + " = " + parseInt(g, 2); }).join(", ") + ".",
+              "Now turn each group into one octal digit, with the place values four, two and one. " + groups.map(function (g) { return sayDigits(g) + " is " + parseInt(g, 2); }).join(". ") + "."),
+            step("Answer: <b>" + oct + "₈</b>. Check: both numbers equal <b>" + fmtNum(dec) + "</b> in decimal. (1 octal digit = 3 bits, because 8 = 2³.)",
+              "So the answer is " + sayNum(oct, 8) + ". To check, both numbers are " + fmtNum(dec) + " in decimal. One octal digit is always three bits, because eight is two cubed.")
           ]
         };
       }
@@ -2180,9 +2209,13 @@
           steps: [
             "Here is the binary number <b>" + bits + "₂</b>.",
             "Split the bits into <b>groups of four</b>, starting from the <b>right</b>.",
-            pad ? "Add leading zeros: " + bits + " → <b>" + groups.join(" ") + "</b>." : "No leading zeros are needed: every group already has four bits.",
-            "Convert each group: " + groups.map(function (g) { return g + " = " + HEXD[parseInt(g, 2)]; }).join(", ") + ".",
-            "Answer: <b>" + hx + "</b> (= " + fmtNum(dec) + "). One hex digit is four bits (one nibble), because 16 = 2⁴."
+            pad ? step("Add leading zeros: " + bits + " → <b>" + groups.join(" ") + "</b>.",
+              "The group on the left is short, so add " + sayZeros(pad) + " at the front. Now the groups are " + sayList(groups.map(sayDigits)) + ".")
+              : "No leading zeros are needed: every group already has four bits.",
+            step("Convert each group: " + groups.map(function (g) { return g + " = " + HEXD[parseInt(g, 2)]; }).join(", ") + ".",
+              "Now turn each group into one hex digit. " + groups.map(function (g) { var v = parseInt(g, 2); return sayDigits(g) + " is " + (v > 9 ? v + ", which is " + SAY_LETTER[HEXD[v]] : v); }).join(". ") + "."),
+            step("Answer: <b>" + hx + "</b> (= " + fmtNum(dec) + "). One hex digit is four bits (one nibble), because 16 = 2⁴.",
+              "So the answer is " + sayNum(hx, 16) + ", which is " + fmtNum(dec) + " in decimal. One hex digit is four bits, one nibble, because sixteen is two to the power of four.")
           ]
         };
       }
@@ -2190,18 +2223,21 @@
     o2b: {
       read: function (t) { t = t.replace(/^0o/i, "").replace(/[\s₈]/g, ""); return /^[0-7]{1,4}$/.test(t) ? t : null; },
       plan: function (oct) {
-        var digits = oct.split(""), cols = "", steps = ["Replace <b>each</b> octal digit with <b>3 bits</b> (4-2-1)."];
+        var digits = oct.split(""), cols = "", steps = [step("Replace <b>each</b> octal digit with <b>3 bits</b> (4-2-1).", "Replace each octal digit with three bits, using the place values four, two and one.")];
         digits.forEach(function (d, i) {
           var v = +d, b3 = tri(v), parts = [];
           [4, 2, 1].forEach(function (w, j) { if (b3[j] === "1") parts.push(w); });
           cols += "<div class='cl-nib' data-hi='" + (i + 1) + "'><span class='cl-hex'>" + d + "<small>octal</small></span><span class='cl-arrow' data-at='" + (i + 1) + "'>↓</span>" +
             "<div class='cl-nibbits' data-at='" + (i + 1) + "'>" + b3.split("").map(function (bit, j) { return "<span class='cl-bit' style='--i:" + j + "'>" + bit + "<small>" + [4, 2, 1][j] + "</small></span>"; }).join("") + "</div></div>";
-          steps.push(d + " → <b>" + b3 + "</b>" + (parts.length ? " (" + parts.join(" + ") + ")" : " (zero)") + ".");
+          steps.push(step(d + " → <b>" + b3 + "</b>" + (parts.length ? " (" + parts.join(" + ") + ")" : " (zero)") + ".",
+            v + " becomes " + sayDigits(b3) + (parts.length > 1 ? ", because " + parts.join(" plus ") + " is " + v : "") + "."));
         });
         var grouped = digits.map(function (d) { return tri(+d); }).join(" ");
         var clean = trimBin(digits.map(function (d) { return tri(+d); }).join(""));
         var dec = parseInt(oct, 8);
-        steps.push("Join the groups" + (clean.length < digits.length * 3 ? " and drop the leading zeros: " + grouped + " → " : ": ") + "<b>" + clean + "₂</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal.");
+        var dropped = clean.length < digits.length * 3;
+        steps.push(step("Join the groups" + (dropped ? " and drop the leading zeros: " + grouped + " → " : ": ") + "<b>" + clean + "₂</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal.",
+          "Join the groups" + (dropped ? " and drop the zeros at the front" : "") + ". The answer is " + sayNum(clean, 2) + ". To check, both numbers are " + fmtNum(dec) + " in decimal."));
         return {
           html: "<div class='cl-row cl-nibs'>" + cols + "</div><p class='cl-eq' data-at='" + (digits.length + 1) + "'><b>" + clean + "₂</b> <span>(= " + fmtNum(dec) + ")</span></p>" +
             "<p class='cl-check' data-at='" + (digits.length + 1) + "'>Keep inner zeros; drop only leading zeros. Check: " + fmtNum(dec) + " ✓</p>",
@@ -2212,10 +2248,11 @@
     o2d: {
       read: function (t) { t = t.replace(/^0o/i, "").replace(/[\s₈]/g, ""); return /^[0-7]{1,4}$/.test(t) ? t : null; },
       plan: function (oct) {
-        var ds = oct.split(""), n = ds.length, dec = parseInt(oct, 8), cols = "", terms = [], prods = [];
+        var ds = oct.split(""), n = ds.length, dec = parseInt(oct, 8), cols = "", terms = [], prods = [], says = [];
         ds.forEach(function (d, i) {
           var p = n - 1 - i, pv = Math.pow(8, p), v = +d, pr = v * pv;
           terms.push(v + " × " + fmtNum(pv));
+          says.push(v + " times " + fmtNum(pv));
           prods.push(fmtNum(pr));
           cols += "<div class='cl-col" + (v > 0 ? " one" : "") + "'><span class='cl-pv' data-at='1' style='--i:" + p + "'>8" + supNum(p) + "=" + fmtNum(pv) + "</span>" +
             "<span class='cl-bit' data-hi='2'" + (v > 0 ? " data-on='2'" : "") + ">" + d + "</span>" +
@@ -2227,10 +2264,10 @@
             "<p class='cl-check' data-at='4'>Answer: " + oct + "₈ = " + fmtNum(dec) + "₁₀ ✓</p>",
           steps: [
             "Here is the octal number <b>" + oct + "₈</b>.",
-            "Write the place values (powers of 8) from right to left: " + clList(pvs, "and") + ".",
-            "Multiply each digit by its place value: " + terms.join(" + ") + ".",
-            "Add the results: " + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b>.",
-            "Answer: <b>" + oct + "₈ = " + fmtNum(dec) + "₁₀</b>."
+            step("Write the place values (powers of 8) from right to left: " + clList(pvs, "and") + ".", "Write the place values, the powers of eight, from right to left: " + clList(pvs, "and") + "."),
+            step("Multiply each digit by its place value: " + terms.join(" + ") + ".", "Multiply each digit by its place value: " + sayList(says) + "."),
+            step("Add the results: " + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b>.", "Add the results: " + prods.join(" plus ") + " equals " + fmtNum(dec) + "."),
+            step("Answer: <b>" + oct + "₈ = " + fmtNum(dec) + "₁₀</b>.", "So " + sayNum(oct, 8) + " is " + fmtNum(dec) + " in decimal.")
           ]
         };
       }
@@ -2262,11 +2299,15 @@
             "<p class='cl-eq' data-at='4'><b>" + hx + "₁₆</b> <span>(= " + fmtNum(dec) + ")</span></p>" +
             "<p class='cl-check' data-at='4'>Check: " + oct + "₈ and " + hx + "₁₆ both equal " + fmtNum(dec) + " in decimal. ✓</p>",
           steps: [
-            "To convert <b>" + oct + "₈</b> to hexadecimal, go <b>through binary</b>.",
-            "Step 1: replace each octal digit with 3 bits: " + ds.map(function (d) { return d + " → " + tri(+d); }).join(", ") + ".",
-            "Step 2: regroup those bits in <b>4s from the right</b>" + (pad ? " (adding leading zeros)" : "") + ": <b>" + groups.join(" ") + "</b>.",
-            "Convert each 4-bit group to hex: " + groups.map(function (g) { return g + " = " + HEXD[parseInt(g, 2)]; }).join(", ") + ".",
-            "Answer: <b>" + oct + "₈ = " + hx + "₁₆</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal."
+            step("To convert <b>" + oct + "₈</b> to hexadecimal, go <b>through binary</b>.", "To change " + sayNum(oct, 8) + " to hexadecimal, go through binary."),
+            step("Step 1: replace each octal digit with 3 bits: " + ds.map(function (d) { return d + " → " + tri(+d); }).join(", ") + ".",
+              "First, replace each octal digit with three bits. " + ds.map(function (d) { return d + " becomes " + sayDigits(tri(+d)); }).join(". ") + "."),
+            step("Step 2: regroup those bits in <b>4s from the right</b>" + (pad ? " (adding leading zeros)" : "") + ": <b>" + groups.join(" ") + "</b>.",
+              "Then regroup the bits in fours, starting from the right" + (pad ? ", with " + sayZeros(pad) + " added at the front" : "") + ". The groups are " + sayList(groups.map(sayDigits)) + "."),
+            step("Convert each 4-bit group to hex: " + groups.map(function (g) { return g + " = " + HEXD[parseInt(g, 2)]; }).join(", ") + ".",
+              "Now turn each group of four into one hex digit. " + groups.map(function (g) { var v = parseInt(g, 2); return sayDigits(g) + " is " + (v > 9 ? v + ", which is " + SAY_LETTER[HEXD[v]] : v); }).join(". ") + "."),
+            step("Answer: <b>" + oct + "₈ = " + hx + "₁₆</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal.",
+              "So " + sayNum(oct, 8) + " is " + sayNum(hx, 16) + ". To check, both are " + fmtNum(dec) + " in decimal.")
           ]
         };
       }
@@ -2280,21 +2321,24 @@
           [8, 4, 2, 1].forEach(function (w, j) { if (b4[j] === "1") parts.push(w); });
           cols += "<div class='cl-nib' data-hi='" + (i + 1) + "'><span class='cl-hex'>" + d + "<small>" + v + "</small></span><span class='cl-arrow' data-at='" + (i + 1) + "'>↓</span>" +
             "<div class='cl-nibbits' data-at='" + (i + 1) + "'>" + b4.split("").map(function (bit, j) { return "<span class='cl-bit' style='--i:" + j + "'>" + bit + "<small>" + [8, 4, 2, 1][j] + "</small></span>"; }).join("") + "</div></div>";
-          steps.push(d + (v > 9 ? " is " + v : "") + " = <b>" + b4 + "</b>" + (parts.length ? " (" + parts.join(" + ") + ")" : "") + ".");
+          steps.push(step(d + (v > 9 ? " is " + v : "") + " = <b>" + b4 + "</b>" + (parts.length ? " (" + parts.join(" + ") + ")" : "") + ".",
+            (v > 9 ? SAY_LETTER[d] + " is " + v + ", and " + v : String(v)) + " becomes " + sayDigits(b4) + (parts.length > 1 ? ", because " + parts.join(" plus ") + " is " + v : "") + "."));
         });
         var all = digits.map(function (d) { return nib(HEXD.indexOf(d)); }).join(" "), dec = parseInt(hx, 16);
-        steps.push("Answer: <b>" + all + "</b> (= " + fmtNum(dec) + ").");
+        steps.push(step("Answer: <b>" + all + "</b> (= " + fmtNum(dec) + ").",
+          "So the answer is " + sayList(all.split(" ").map(sayDigits)) + ". That is " + fmtNum(dec) + " in decimal."));
         return { html: "<div class='cl-row cl-nibs'>" + cols + "</div><p class='cl-eq' data-at='" + (digits.length + 1) + "'><b>" + all + "</b> <span>(= " + fmtNum(dec) + ")</span></p>", steps: steps };
       }
     },
     h2d: {
       read: function (t) { t = t.replace(/^0x/i, "").replace(/[\s₁₆]/g, "").toUpperCase(); return /^[0-9A-F]{1,3}$/.test(t) ? t : null; },
       plan: function (hx) {
-        var ds = hx.split(""), n = ds.length, dec = parseInt(hx, 16), cols = "", terms = [], prods = [], letters = [];
+        var ds = hx.split(""), n = ds.length, dec = parseInt(hx, 16), cols = "", terms = [], prods = [], letters = [], lettersSay = [], says = [];
         ds.forEach(function (d, i) {
           var p = n - 1 - i, pv = Math.pow(16, p), v = HEXD.indexOf(d), pr = v * pv;
-          if (v > 9) letters.push(d + " = " + v);
+          if (v > 9) { letters.push(d + " = " + v); lettersSay.push(SAY_LETTER[d] + " is " + v); }
           terms.push(v + " × " + fmtNum(pv));
+          says.push(v + " times " + fmtNum(pv));
           prods.push(fmtNum(pr));
           cols += "<div class='cl-col" + (v > 0 ? " one" : "") + "'><span class='cl-pv' data-at='1' style='--i:" + p + "'>16" + supNum(p) + "=" + fmtNum(pv) + "</span>" +
             "<span class='cl-bit' data-hi='2'" + (v > 0 ? " data-on='2'" : "") + ">" + d + (v > 9 ? "<small>=" + v + "</small>" : "") + "</span>" +
@@ -2306,10 +2350,11 @@
             "<p class='cl-check' data-at='4'>Answer: " + hx + "₁₆ = " + fmtNum(dec) + "₁₀ ✓</p>",
           steps: [
             "Here is the hexadecimal number <b>" + hx + "₁₆</b>.",
-            "Write the place values (powers of 16) from right to left: " + clList(pvs, "and") + ".",
-            (letters.length ? "Change letters to numbers (" + letters.join(", ") + ") and multiply: " : "Multiply each digit by its place value: ") + terms.join(" + ") + ".",
-            "Add the results: " + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b>.",
-            "Answer: <b>" + hx + "₁₆ = " + fmtNum(dec) + "₁₀</b>."
+            step("Write the place values (powers of 16) from right to left: " + clList(pvs, "and") + ".", "Write the place values, the powers of sixteen, from right to left: " + clList(pvs, "and") + "."),
+            step((letters.length ? "Change letters to numbers (" + letters.join(", ") + ") and multiply: " : "Multiply each digit by its place value: ") + terms.join(" + ") + ".",
+              (lettersSay.length ? "Change the letters to numbers: " + sayList(lettersSay) + ". Then multiply" : "Multiply") + " each digit by its place value: " + sayList(says) + "."),
+            step("Add the results: " + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b>.", "Add the results: " + prods.join(" plus ") + " equals " + fmtNum(dec) + "."),
+            step("Answer: <b>" + hx + "₁₆ = " + fmtNum(dec) + "₁₀</b>.", "So " + sayNum(hx, 16) + " is " + fmtNum(dec) + " in decimal.")
           ]
         };
       }
@@ -2341,11 +2386,15 @@
             "<p class='cl-eq' data-at='4'><b>" + oct + "₈</b> <span>(= " + fmtNum(dec) + ")</span></p>" +
             "<p class='cl-check' data-at='4'>Check: " + hx + "₁₆ and " + oct + "₈ both equal " + fmtNum(dec) + " in decimal. ✓</p>",
           steps: [
-            "To convert <b>" + hx + "₁₆</b> to octal, go <b>through binary</b>.",
-            "Step 1: replace each hex digit with 4 bits: " + ds.map(function (d) { return d + " → " + nib(HEXD.indexOf(d)); }).join(", ") + ".",
-            "Step 2: regroup those bits in <b>3s from the right</b>" + (pad ? " (adding leading zeros)" : "") + ": <b>" + groups.join(" ") + "</b>.",
-            "Convert each 3-bit group to octal: " + groups.map(function (g) { return g + " = " + parseInt(g, 2); }).join(", ") + ".",
-            "Answer: <b>" + hx + "₁₆ = " + oct + "₈</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal."
+            step("To convert <b>" + hx + "₁₆</b> to octal, go <b>through binary</b>.", "To change " + sayNum(hx, 16) + " to octal, go through binary."),
+            step("Step 1: replace each hex digit with 4 bits: " + ds.map(function (d) { return d + " → " + nib(HEXD.indexOf(d)); }).join(", ") + ".",
+              "First, replace each hex digit with four bits. " + ds.map(function (d) { return sayDigits(d) + " becomes " + sayDigits(nib(HEXD.indexOf(d))); }).join(". ") + "."),
+            step("Step 2: regroup those bits in <b>3s from the right</b>" + (pad ? " (adding leading zeros)" : "") + ": <b>" + groups.join(" ") + "</b>.",
+              "Then regroup the bits in threes, starting from the right" + (pad ? ", with " + sayZeros(pad) + " added at the front" : "") + ". The groups are " + sayList(groups.map(sayDigits)) + "."),
+            step("Convert each 3-bit group to octal: " + groups.map(function (g) { return g + " = " + parseInt(g, 2); }).join(", ") + ".",
+              "Now turn each group of three into one octal digit. " + groups.map(function (g) { return sayDigits(g) + " is " + parseInt(g, 2); }).join(". ") + "."),
+            step("Answer: <b>" + hx + "₁₆ = " + oct + "₈</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal.",
+              "So " + sayNum(hx, 16) + " is " + sayNum(oct, 8) + ". To check, both are " + fmtNum(dec) + " in decimal.")
           ]
         };
       }
@@ -2377,7 +2426,7 @@
       each(stage.querySelectorAll("[data-hi]"), function (e) { e.classList.toggle("now", +e.dataset.hi === i); });
       each(stage.querySelectorAll("[data-on]"), function (e) { e.classList.toggle("on", i >= +e.dataset.on); });
       each(stage.querySelectorAll("[data-split]"), function (e) { e.classList.toggle("split", i >= 1); });
-      say.innerHTML = "<span class='cl-n'>" + (i + 1) + "</span><span>" + current.steps[i] + "</span>";
+      showStep(say, i, current.steps[i]);
     }
     var current = null;
     function load(value) {
@@ -2386,7 +2435,7 @@
       stage.innerHTML = current.html;
       if (player) player.stop();
       ctl.innerHTML = "";
-      player = stepper(current.steps.length, show, 2400, function (i) { return current.steps[i]; });
+      player = stepper(current.steps.length, show, 2400, function (i) { return stepSay(current.steps[i]); });
       add(ctl, player.rail, player.nav);
       k = -1;
       player.go(0);
@@ -2469,6 +2518,15 @@
         } else {
           desc = "Column " + cIdx + ": " + expr + " → write <b>" + HEXD[wr] + "</b>.";
         }
+        /* said as a person would: "Column 2. Ay is 10 and see is 12. 10 plus 12, plus the 1 we carried, makes 23.
+           That is one full 16, with 7 left over, so write 7 and carry 1." */
+        var named = [da, db].filter(function (v, k, all) { return base === 16 && v > 9 && all.indexOf(v) === k; })
+          .map(function (v) { return SAY_LETTER[HEXD[v]] + " is " + v; });
+        var said = "Column " + cIdx + ". " + (named.length ? named.join(" and ") + ". " : "") +
+          da + " plus " + db + (cIn ? ", plus the 1 we carried," : "") + " makes " + sum + ". " +
+          (nextC ? "That is one full " + base + (wr ? ", with " + wr + " left over" : ", with nothing left over") + ", so write " + sayDigit(wr) + " and carry 1."
+            : "That is less than " + base + ", so just write " + sayDigit(wr) + (wr > 9 ? ", for " + wr : "") + ".");
+        desc = step(desc, said);
         colData.unshift({ a: padA[i], b: padB[i], top: cIn ? String(cIn) : "", topAt: cIn ? stepNum - 1 : 0, res: HEXD[wr], at: stepNum });
         steps.push(desc);
         carry = nextC;
@@ -2476,13 +2534,15 @@
       }
       if (carry) {
         colData.unshift({ a: "", b: "", top: String(carry), topAt: stepNum - 1, res: HEXD[carry], at: stepNum });
-        steps.push("The final carry becomes a new leftmost digit: write <b>" + HEXD[carry] + "</b>.");
+        steps.push(step("The final carry becomes a new leftmost digit: write <b>" + HEXD[carry] + "</b>.", "There is still a carry of 1, and no column left, so write the 1 at the front."));
         stepNum++;
       }
       cols = colData;
       var ansStr = decRes.toString(base).toUpperCase();
-      steps.unshift("Add <b>" + rawA + sub + " + " + rawB + sub + "</b> column by column from right to left (carry 1 when a sum reaches " + base + ").");
-      steps.push("Answer: <b>" + ansStr + sub + "</b>. Check in decimal: " + fmtNum(decA) + " + " + fmtNum(decB) + " = <b>" + fmtNum(decRes) + "</b>. ✓");
+      steps.unshift(step("Add <b>" + rawA + sub + " + " + rawB + sub + "</b> column by column from right to left (carry 1 when a sum reaches " + base + ").",
+        "Let's add " + sayNum(rawA, base) + " and " + sayNum(rawB, base) + ". Work one column at a time, from right to left. When a column adds up to " + base + " or more, carry 1 to the next column."));
+      steps.push(step("Answer: <b>" + ansStr + sub + "</b>. Check in decimal: " + fmtNum(decA) + " + " + fmtNum(decB) + " = <b>" + fmtNum(decRes) + "</b>. ✓",
+        "So the answer is " + sayNum(ansStr, base) + "." + (base === 10 ? "" : " To check it in decimal: " + fmtNum(decA) + " plus " + fmtNum(decB) + " equals " + fmtNum(decRes) + ".")));
     } else {
       var borrow = 0, stepN = 1, subCols = [];
       for (var j = w - 1; j >= 0; j--) {
@@ -2505,14 +2565,28 @@
           sText = "Column " + cN + ": " + alDig(ta, base) + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
         }
         subCols.unshift({ a: padA[j], b: padB[j], top: changed ? String(eff) : "", topAt: changed ? stepN : 0, struck: changed, res: HEXD[diff], at: stepN });
-        steps.push(sText);
+        /* said as a person would: "Column 2. The top digit, see, is 12, but it lent 1, so now it is 11. 11 is less
+           than ee, which is 14, so borrow 1 from the next column. That adds 16, making 27. 27 minus 14 is 13, so write dee." */
+        var sNamed = [ta, tb].filter(function (v, k, all) { return base === 16 && v > 9 && all.indexOf(v) === k; })
+          .map(function (v) { return SAY_LETTER[HEXD[v]] + " is " + v; });
+        var sWrite = "so write " + sayDigit(diff) + ".";
+        var sSay;
+        if (ta === 0 && bIn > 0) sSay = "The top digit is 0, and it has already lent 1 to the column on its right. So it borrows 1 from the next column, worth " + base + ": 0 plus " + base + " minus 1 is " + eff + ". " + eff + " minus " + tb + " is " + diff + ", " + sWrite;
+        else if (bIn > 0 && needBorrow) sSay = "The top digit, " + ta + ", lent 1, so now it is " + afterLent + ". " + afterLent + " is less than " + tb + ", so borrow 1 from the next column. That adds " + base + ", making " + eff + ". " + eff + " minus " + tb + " is " + diff + ", " + sWrite;
+        else if (needBorrow) sSay = ta + " is less than " + tb + ", so borrow 1 from the next column. That adds " + base + ", making " + eff + ". " + eff + " minus " + tb + " is " + diff + ", " + sWrite;
+        else if (bIn > 0) sSay = "The top digit, " + ta + ", lent 1, so now it is " + eff + ". " + eff + " minus " + tb + " is " + diff + ", " + sWrite;
+        else sSay = ta + " minus " + tb + " is " + diff + ", " + sWrite;
+        sSay = (sNamed.length ? sNamed.join(" and ") + ". " : "") + sSay;
+        steps.push(step(sText, "Column " + cN + ". " + sSay));
         borrow = nextB;
         stepN++;
       }
       cols = subCols;
       var ansSub = decRes.toString(base).toUpperCase();
-      steps.unshift("Subtract <b>" + rawA + sub + " − " + rawB + sub + "</b> column by column from right to left (borrowing 1 adds " + base + ").");
-      steps.push("Answer: <b>" + ansSub + sub + "</b>. Check in decimal: " + fmtNum(decA) + " − " + fmtNum(decB) + " = <b>" + fmtNum(decRes) + "</b>. ✓");
+      steps.unshift(step("Subtract <b>" + rawA + sub + " − " + rawB + sub + "</b> column by column from right to left (borrowing 1 adds " + base + ").",
+        "Let's take " + sayNum(rawB, base) + " away from " + sayNum(rawA, base) + ". Work one column at a time, from right to left. When the top digit is too small, borrow 1 from the next column: it adds " + base + "."));
+      steps.push(step("Answer: <b>" + ansSub + sub + "</b>. Check in decimal: " + fmtNum(decA) + " − " + fmtNum(decB) + " = <b>" + fmtNum(decRes) + "</b>. ✓",
+        "So the answer is " + sayNum(ansSub, base) + "." + (base === 10 ? "" : " To check it in decimal: " + fmtNum(decA) + " minus " + fmtNum(decB) + " equals " + fmtNum(decRes) + ".")));
     }
 
     var lastStep = steps.length - 1;
@@ -2567,14 +2641,14 @@
       each(stage.querySelectorAll("[data-at]"), function (e) { e.classList.toggle("in", +e.dataset.at <= i); });
       each(stage.querySelectorAll("[data-hi]"), function (e) { e.classList.toggle("now", +e.dataset.hi === i); });
       each(stage.querySelectorAll("[data-on]"), function (e) { e.classList.toggle("on", i >= +e.dataset.on); });
-      say.innerHTML = "<span class='cl-n'>" + (i + 1) + "</span><span>" + current.steps[i] + "</span>";
+      showStep(say, i, current.steps[i]);
     }
     function load(a, bVal) {
       current = alPlan(mode, a, bVal);
       stage.innerHTML = current.html;
       if (player) player.stop();
       ctl.innerHTML = "";
-      player = stepper(current.steps.length, show, 2400, function (i) { return current.steps[i]; });
+      player = stepper(current.steps.length, show, 2400, function (i) { return stepSay(current.steps[i]); });
       add(ctl, player.rail, player.nav);
       player.go(0);
     }
@@ -3776,6 +3850,7 @@
       each(stage.querySelectorAll(".fn"), function (el) { el.classList.toggle("now", el.dataset.node === st.node); });
       each(stage.querySelectorAll(".fe"), function (el) { el.classList.toggle("now", st.edges.indexOf(el.dataset.edge) !== -1); });
       say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+      if (st.say) say.dataset.say = st.say; else delete say.dataset.say;
     }
     function load(autoPlay, startStep) {
       current = plan();
@@ -3932,6 +4007,7 @@
       each(stage.querySelectorAll(".fn"), function (el) { el.classList.toggle("now", el.dataset.node === st.node); });
       each(stage.querySelectorAll(".fe"), function (el) { el.classList.toggle("now", st.edges.indexOf(el.dataset.edge) !== -1); });
       say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+      if (st.say) say.dataset.say = st.say; else delete say.dataset.say;
     }
     function choose(id, autoPlay) {
       scen = id;
@@ -4117,6 +4193,7 @@
       outWrap.className = "ps-out" + (st.hi === "out" ? " on" : "");
       outWrap.innerHTML = "<span>Output</span><b>" + (st.hi === "out" ? st.avg : "—") + "</b>";
       say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + (needPred ? "<b>Predict the value!</b> Choose the right result above to unlock this step." : st.text) + "</span>";
+      if (st.say && !needPred) say.dataset.say = st.say; else delete say.dataset.say;
 
       if (needPred) {
         if (player) player.stop();
@@ -4252,11 +4329,11 @@
       steps: function (r) {
         var area = tlRound(3.14 * r * r);
         return [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Every step runs once, in order — this is a <b>sequence</b>." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(r), "—", "—"]], out: "—", text: "<b>INPUT r:</b> The user enters the radius <b>r = " + r + "</b>." },
-          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(r), "3.14 × " + r + " × " + r + " = " + area, "—"]], out: "—", text: "<b>AREA = 3.14 × r × r:</b> The area is calculated: 3.14 × " + r + " × " + r + " = <b>" + area + "</b>." },
-          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>PRINT AREA:</b> The result <b>" + area + "</b> is printed." },
-          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>END:</b> <i>Say:</i> The algorithm reads the radius, calculates the area of the circle and prints it." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Every step runs once, in order — this is a <b>sequence</b>.", say: "Start. Every step runs once, in order. This is a sequence." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(r), "—", "—"]], out: "—", text: "<b>INPUT r:</b> The user enters the radius <b>r = " + r + "</b>.", say: "Input r. The user enters the radius: r is " + r + "." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(r), "3.14 × " + r + " × " + r + " = " + area, "—"]], out: "—", text: "<b>AREA = 3.14 × r × r:</b> The area is calculated: 3.14 × " + r + " × " + r + " = <b>" + area + "</b>.", say: "Area equals 3.14 times r times r. So the area is 3.14 times " + r + " times " + r + ", which is " + area + "." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>PRINT AREA:</b> The result <b>" + area + "</b> is printed.", say: "Print area. The result, " + area + ", is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>END:</b> <i>Say:</i> The algorithm reads the radius, calculates the area of the circle and prints it.", say: "End. You can say: the algorithm reads the radius, calculates the area of the circle and prints it." }
         ];
       }
     },
@@ -4280,11 +4357,11 @@
       steps: function (f) {
         var c = tlRound((5 / 9) * (f - 32));
         return [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A three-step sequence converts Fahrenheit (F) into Celsius (C)." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(f), "—", "—"]], out: "—", text: "<b>INPUT F:</b> The user enters a temperature in Fahrenheit: <b>" + f + " °F</b>." },
-          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(f), "5/9 × (" + f + " − 32) = " + c, "—"]], out: "—", text: "<b>C = 5/9 × (F − 32):</b> 32 is subtracted from " + f + ", and the result is multiplied by 5/9 to get <b>" + c + " °C</b>." },
-          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>PRINT C:</b> The temperature in Celsius (<b>" + c + "</b>) is printed." },
-          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>END:</b> <i>Say:</i> The algorithm converts a temperature from Fahrenheit to Celsius." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A three-step sequence converts Fahrenheit (F) into Celsius (C).", say: "Start. This three-step sequence converts Fahrenheit, F, into Celsius, C." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(f), "—", "—"]], out: "—", text: "<b>INPUT F:</b> The user enters a temperature in Fahrenheit: <b>" + f + " °F</b>.", say: "Input F. The user enters a temperature in Fahrenheit: " + f + " degrees." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(f), "5/9 × (" + f + " − 32) = " + c, "—"]], out: "—", text: "<b>C = 5/9 × (F − 32):</b> 32 is subtracted from " + f + ", and the result is multiplied by 5/9 to get <b>" + c + " °C</b>.", say: "C equals five ninths times F minus 32. So 32 is subtracted from " + f + ", and the result is multiplied by five ninths. That gives " + c + " degrees Celsius." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>PRINT C:</b> The temperature in Celsius (<b>" + c + "</b>) is printed.", say: "Print C. The temperature in Celsius, " + c + ", is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>END:</b> <i>Say:</i> The algorithm converts a temperature from Fahrenheit to Celsius.", say: "End. You can say: the algorithm converts a temperature from Fahrenheit to Celsius." }
         ];
       }
     },
@@ -4307,11 +4384,11 @@
       steps: function (pair) {
         var a = pair[0], bVal = pair[1], c = tlRound(a + bVal);
         return [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test with positive, negative and decimal values." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> The user enters two numbers: A = <b>" + a + "</b> and B = <b>" + bVal + "</b>." },
-          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), a + " + " + bVal + " = " + c, "—"]], out: "—", text: "<b>C = A + B:</b> Their sum (<b>" + c + "</b>) is stored in C." },
-          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>PRINT C:</b> C (<b>" + c + "</b>) is printed." },
-          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>END:</b> <i>Say:</i> The algorithm reads two numbers, adds them and prints their sum." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test with positive, negative and decimal values.", say: "Start. Test it with positive, negative and decimal values." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> The user enters two numbers: A = <b>" + a + "</b> and B = <b>" + bVal + "</b>.", say: "Input ay and bee. The user enters two numbers: ay is " + a + ", and bee is " + bVal + "." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), a + " + " + bVal + " = " + c, "—"]], out: "—", text: "<b>C = A + B:</b> Their sum (<b>" + c + "</b>) is stored in C.", say: "C equals ay plus bee. Their sum, " + c + ", is stored in C." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>PRINT C:</b> C (<b>" + c + "</b>) is printed.", say: "Print C. C, which is " + c + ", is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>END:</b> <i>Say:</i> The algorithm reads two numbers, adds them and prints their sum.", say: "End. You can say: the algorithm reads two numbers, adds them and prints their sum." }
         ];
       }
     },
@@ -4339,13 +4416,13 @@
         var a = pair[0], bVal = pair[1], gt = a > bVal;
         var outStr = gt ? ("A = " + a) : ("B = " + bVal);
         return [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A decision diamond splits execution into two branches — only <b>one</b> branch runs." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> Reads A = <b>" + a + "</b> and B = <b>" + bVal + "</b>." },
-          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), gt ? "True" : "False", "—"]], out: "—", text: "<b>IF A &gt; B THEN:</b> Is " + a + " &gt; " + bVal + "? <b>" + (gt ? "True" : "False") + "</b>" + (a === bVal ? " (boundary case: they are equal, so the False branch runs!)." : ".") },
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A decision diamond splits execution into two branches — only <b>one</b> branch runs.", say: "Start. A decision diamond splits the algorithm into two branches, and only one branch runs." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> Reads A = <b>" + a + "</b> and B = <b>" + bVal + "</b>.", say: "Input ay and bee. It reads ay, which is " + a + ", and bee, which is " + bVal + "." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), gt ? "True" : "False", "—"]], out: "—", text: "<b>IF A &gt; B THEN:</b> Is " + a + " &gt; " + bVal + "? <b>" + (gt ? "True" : "False") + "</b>" + (a === bVal ? " (boundary case: they are equal, so the False branch runs!)." : "."), say: "If ay is greater than bee. Is " + a + " greater than " + bVal + "? " + (gt ? "Yes, that is true." : "No, that is false.") + (a === bVal ? " This is the boundary case: they are equal, so the false branch runs." : "") },
           gt
-            ? { node: "nA", edges: ["et"], ln: [3], rows: [[String(a), String(bVal), "True", outStr]], out: outStr, text: "<b>PRINT A:</b> Because A &gt; B is True, A (<b>" + a + "</b>) is printed and the ELSE branch is skipped." }
-            : { node: "nB", edges: ["ef"], ln: [4, 5], rows: [[String(a), String(bVal), "False", outStr]], out: outStr, text: "<b>ELSE → PRINT B:</b> Because A &gt; B is False, B (<b>" + bVal + "</b>) is printed." },
-          { node: "n4", edges: [gt ? "et2" : "ef2"], ln: [6, 7], rows: [[String(a), String(bVal), gt ? "True" : "False", outStr]], out: outStr, text: "<b>END:</b> Both branches meet again at END. <i>Say:</i> If A is greater than B, the algorithm prints A; otherwise, it prints B." }
+            ? { node: "nA", edges: ["et"], ln: [3], rows: [[String(a), String(bVal), "True", outStr]], out: outStr, text: "<b>PRINT A:</b> Because A &gt; B is True, A (<b>" + a + "</b>) is printed and the ELSE branch is skipped.", say: "Print ay. Because ay is greater than bee, ay, which is " + a + ", is printed, and the else branch is skipped." }
+            : { node: "nB", edges: ["ef"], ln: [4, 5], rows: [[String(a), String(bVal), "False", outStr]], out: outStr, text: "<b>ELSE → PRINT B:</b> Because A &gt; B is False, B (<b>" + bVal + "</b>) is printed.", say: "Else, print bee. Because ay is not greater than bee, bee, which is " + bVal + ", is printed." },
+          { node: "n4", edges: [gt ? "et2" : "ef2"], ln: [6, 7], rows: [[String(a), String(bVal), gt ? "True" : "False", outStr]], out: outStr, text: "<b>END:</b> Both branches meet again at END. <i>Say:</i> If A is greater than B, the algorithm prints A; otherwise, it prints B.", say: "End. Both branches meet again at the end. You can say: if ay is greater than bee, the algorithm prints ay; otherwise, it prints bee." }
         ];
       }
     },
@@ -4368,15 +4445,15 @@
       ],
       steps: function (limit) {
         var rows = [], st = [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> We want every even number strictly between 9 and 100 (10, 12, 14 … 98)." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>SET I = 10:</b> I starts at <b>10</b>, the first even number after 9." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> We want every even number strictly between 9 and 100 (10, 12, 14 … 98).", say: "Start. We want every even number between 9 and 100: 10, 12, 14, and so on, up to 98." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>SET I = 10:</b> I starts at <b>10</b>, the first even number after 9.", say: "Set I to 10. I starts at 10, the first even number after 9." }
         ];
         var seq = limit === 98 ? [10, 12, 14, -1, 96, 98] : [10, 12, 14, 16];
         var passMap = { 10: 1, 12: 2, 14: 3, 16: 4, 96: 44, 98: 45 };
         seq.forEach(function (v) {
           if (v === -1) {
             rows = rows.concat([["…", "…", "…", "…"]]);
-            st.push({ node: "n2", edges: ["eloop"], ln: [2, 3, 4], rows: rows.slice(), out: "10, 12, 14 …", text: "<b>Passes 4–43:</b> The loop keeps printing I and increasing I by 2 each pass." });
+            st.push({ node: "n2", edges: ["eloop"], ln: [2, 3, 4], rows: rows.slice(), out: "10, 12, 14 …", text: "<b>Passes 4–43:</b> The loop keeps printing I and increasing I by 2 each pass.", say: "Passes 4 to 43. The loop keeps printing I, and adding 2 to I on each pass." });
             return;
           }
           var nxt = v + 2, keep = nxt <= limit, pNum = passMap[v];
@@ -4384,10 +4461,10 @@
           st.push({
             node: keep ? "n4" : "n4", edges: pNum === 1 ? ["e2", "e3", "e4"] : ["eloop", "e3", "e4"],
             ln: [2, 3, 4], rows: rows.slice(), out: limit === 98 ? "10..98 (45 nums)" : "10, 12, 14, 16",
-            text: "<b>Pass " + pNum + ":</b> Prints <b>" + v + "</b>, then I = I + 2 becomes <b>" + nxt + "</b>. Is " + nxt + " ≤ " + limit + "? <b>" + (keep ? "Yes — loop back!" : "No — stop!") + "</b>"
+            text: "<b>Pass " + pNum + ":</b> Prints <b>" + v + "</b>, then I = I + 2 becomes <b>" + nxt + "</b>. Is " + nxt + " ≤ " + limit + "? <b>" + (keep ? "Yes — loop back!" : "No — stop!") + "</b>", say: "Pass " + pNum + ". It prints " + v + ", then adds 2 to I, so I becomes " + nxt + ". Is " + nxt + " less than or equal to " + limit + "? " + (keep ? "Yes, so loop back." : "No, so stop.")
           });
         });
-        st.push({ node: "n5", edges: ["eend"], ln: [5, 6], rows: rows.slice(), out: limit === 98 ? "45 even numbers" : "10, 12, 14, 16", text: "<b>END:</b> When I becomes " + (limit + 2) + ", the loop stops. Count = (" + limit + " − 10) ÷ 2 + 1 = <b>" + ((limit - 10) / 2 + 1) + "</b> numbers." });
+        st.push({ node: "n5", edges: ["eend"], ln: [5, 6], rows: rows.slice(), out: limit === 98 ? "45 even numbers" : "10, 12, 14, 16", text: "<b>END:</b> When I becomes " + (limit + 2) + ", the loop stops. Count = (" + limit + " − 10) ÷ 2 + 1 = <b>" + ((limit - 10) / 2 + 1) + "</b> numbers.", say: "End. When I becomes " + (limit + 2) + ", the loop stops. To count them: " + limit + " minus 10, divided by 2, plus 1, gives " + ((limit - 10) / 2 + 1) + " numbers." });
         return st;
       }
     },
@@ -4419,9 +4496,9 @@
       steps: function (n) {
         var rows = [], s = 0, wCount = 0, iVal = 1, printed = [];
         var st = [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Prints odd numbers below n, their running total <b>S</b> and their count <b>W</b>." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>INPUT n:</b> Reads <b>n = " + n + "</b>." },
-          { node: "n2", edges: ["e2"], ln: [2, 3, 4], rows: [], out: "—", text: "<b>Initialise:</b> SET S = 0, SET W = 0, SET I = 1. S and W must start at 0 so the total and count stay accurate." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Prints odd numbers below n, their running total <b>S</b> and their count <b>W</b>.", say: "Start. This prints the odd numbers below n, their running total, S, and how many there are, W." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>INPUT n:</b> Reads <b>n = " + n + "</b>.", say: "Input n. It reads n, which is " + n + "." },
+          { node: "n2", edges: ["e2"], ln: [2, 3, 4], rows: [], out: "—", text: "<b>Initialise:</b> SET S = 0, SET W = 0, SET I = 1. S and W must start at 0 so the total and count stay accurate.", say: "Initialise. Set S to 0, W to 0, and I to 1. S and W must start at 0, so the total and the count stay accurate." }
         ];
         while (iVal < n) {
           var nextS = s + iVal, nextW = wCount + 1, nextI = iVal + 2;
@@ -4430,22 +4507,22 @@
           st.push({
             node: "n5", edges: rows.length === 1 ? ["e3", "ey", "e4", "e5"] : ["eloop", "ey", "e4", "e5"],
             ln: [5, 6, 7, 8, 9], rows: rows.slice(), out: printed.join(", "),
-            text: "<b>I = " + iVal + " (&lt; " + n + "):</b> Prints <b>" + iVal + "</b>, adds it to S (" + s + " + " + iVal + " = <b>" + nextS + "</b>), increments W to <b>" + nextW + "</b>, and advances I to <b>" + nextI + "</b>."
+            text: "<b>I = " + iVal + " (&lt; " + n + "):</b> Prints <b>" + iVal + "</b>, adds it to S (" + s + " + " + iVal + " = <b>" + nextS + "</b>), increments W to <b>" + nextW + "</b>, and advances I to <b>" + nextI + "</b>.", say: "I is " + iVal + ", which is less than " + n + ", so the loop runs. It prints " + iVal + " and adds it to S: " + s + " plus " + iVal + " is " + nextS + ". W goes up to " + nextW + ", and I moves on to " + nextI + "."
           });
           s = nextS; wCount = nextW; iVal = nextI;
         }
         rows = rows.concat([[String(iVal), iVal + " < " + n + ": No", "—", String(s), String(wCount), "stop"]]);
         st.push({
           node: "n3", edges: ["eloop"], ln: [5, 10], rows: rows.slice(), out: "S=" + s + ", W=" + wCount,
-          text: "<b>Condition False:</b> I = " + iVal + ", and " + iVal + " &lt; " + n + " is <b>No</b> — exit the loop!"
+          text: "<b>Condition False:</b> I = " + iVal + ", and " + iVal + " &lt; " + n + " is <b>No</b> — exit the loop!", say: "Now I is " + iVal + ". Is " + iVal + " less than " + n + "? No, so the loop ends."
         });
         st.push({
           node: "n7", edges: ["en"], ln: [11, 12], rows: rows.slice(), out: "S = " + s + ", W = " + wCount,
-          text: "<b>PRINT S, PRINT W:</b> Displays total <b>S = " + s + "</b> (= " + wCount + "²) and count <b>W = " + wCount + "</b>."
+          text: "<b>PRINT S, PRINT W:</b> Displays total <b>S = " + s + "</b> (= " + wCount + "²) and count <b>W = " + wCount + "</b>.", say: "Print S and W. The total, S, is " + s + ", which is " + wCount + " squared, and the count, W, is " + wCount + "."
         });
         st.push({
           node: "n8", edges: ["eout"], ln: [13], rows: rows.slice(), out: "S = " + s + ", W = " + wCount,
-          text: "<b>END:</b> <i>Pattern:</i> The sum of the first " + wCount + " odd numbers is " + wCount + "² = <b>" + s + "</b>."
+          text: "<b>END:</b> <i>Pattern:</i> The sum of the first " + wCount + " odd numbers is " + wCount + "² = <b>" + s + "</b>.", say: "End. Here is the pattern: the sum of the first " + wCount + " odd numbers is " + wCount + " squared, which is " + s + "."
         });
         return st;
       }
@@ -4474,8 +4551,8 @@
       steps: function (arr) {
         var n = arr.length, rows = [], sum = 0;
         var st = [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test small with <b>" + n + " scores</b> (same logic as 25 scores — just change N back to 25!)." },
-          { node: "n1", edges: ["e1"], ln: [1, 2], rows: [], out: "—", text: "<b>SET Sum = 0, SET C = 0:</b> Initialise both the running total Sum and counter C to 0." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test small with <b>" + n + " scores</b> (same logic as 25 scores — just change N back to 25!).", say: "Start. Test it small, with " + n + " scores. The logic is the same as for 25 scores: just change N back to 25." },
+          { node: "n1", edges: ["e1"], ln: [1, 2], rows: [], out: "—", text: "<b>SET Sum = 0, SET C = 0:</b> Initialise both the running total Sum and counter C to 0.", say: "Set Sum to 0 and C to 0. Both the running total, Sum, and the counter, C, start at 0." }
         ];
         arr.forEach(function (sc, idx) {
           var c = idx + 1, nextSum = sum + sc, done = c === n;
@@ -4483,7 +4560,7 @@
           st.push({
             node: "n5", edges: idx === 0 ? ["e2", "e3", "e4", "e5"] : ["eloop", "e3", "e4", "e5"],
             ln: [3, 4, 5, 6], rows: rows.slice(), out: "Sum = " + nextSum,
-            text: "<b>Score " + c + " (" + sc + "):</b> Sum becomes " + sum + " + " + sc + " = <b>" + nextSum + "</b>; C becomes <b>" + c + "</b>. Is C = " + n + "? <b>" + (done ? "Yes — exit loop!" : "No — repeat!") + "</b>"
+            text: "<b>Score " + c + " (" + sc + "):</b> Sum becomes " + sum + " + " + sc + " = <b>" + nextSum + "</b>; C becomes <b>" + c + "</b>. Is C = " + n + "? <b>" + (done ? "Yes — exit loop!" : "No — repeat!") + "</b>", say: "Score " + c + " is " + sc + ". Sum becomes " + sum + " plus " + sc + ", which is " + nextSum + ", and C becomes " + c + ". Is C equal to " + n + "? " + (done ? "Yes, so leave the loop." : "No, so repeat.")
           });
           sum = nextSum;
         });
@@ -4491,11 +4568,11 @@
         rows = rows.concat([["", "Av = " + sum + " / " + n, "", "PRINT " + av]]);
         st.push({
           node: "n6", edges: ["eyes"], ln: [7, 8], rows: rows.slice(), out: String(av),
-          text: "<b>Av = Sum / " + n + ":</b> Computes " + sum + " ÷ " + n + " = <b>" + av + "</b>."
+          text: "<b>Av = Sum / " + n + ":</b> Computes " + sum + " ÷ " + n + " = <b>" + av + "</b>.", say: "Av equals Sum divided by " + n + ". So " + sum + " divided by " + n + " is " + av + "."
         });
         st.push({
           node: "n7", edges: ["e6"], ln: [9, 10], rows: rows.slice(), out: String(av),
-          text: "<b>PRINT Av → END:</b> Prints average <b>" + av + "</b>. <i>Say:</i> The algorithm reads the scores, adds them up and prints their average."
+          text: "<b>PRINT Av → END:</b> Prints average <b>" + av + "</b>. <i>Say:</i> The algorithm reads the scores, adds them up and prints their average.", say: "Print Av, then end. It prints the average, " + av + ". You can say: the algorithm reads the scores, adds them up and prints their average."
         });
         return st;
       }
@@ -4530,6 +4607,7 @@
         : "<tr><td colspan='" + P.cols.length + "' class='tl-empty'>Step through to populate the trace table…</td></tr>";
       tblWrap.innerHTML = "<div class='tl-tbar'><span>Trace table</span><b class='tl-out-pill'>Output: " + esc(st.out) + "</b></div><table class='tl-tbl'><thead>" + head + "</thead><tbody>" + body + "</tbody></table>";
       say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+      if (st.say) say.dataset.say = st.say; else delete say.dataset.say;
     }
 
     function choose(id, pi, autoPlay) {
@@ -4550,7 +4628,7 @@
       steps = P.steps(P.presets[curPreset].val);
       if (player) player.stop();
       ctl.innerHTML = "";
-      player = stepper(steps.length, show, 2300, function (i) { return steps[i].text; });
+      player = stepper(steps.length, show, 2300, function (i) { return steps[i].say || steps[i].text; });
       add(ctl, player.rail, player.nav);
       player.go(0);
       if (autoPlay && !reduce) player.play(true);
@@ -8470,7 +8548,7 @@
   }
   /* the reader's tools (notes, voice) work on the finished page */
   var tools = document.createElement("script");
-  tools.src = "../assets/tools.js?v=321959d266";
+  tools.src = "../assets/tools.js?v=8aa9d07327";
   document.body.appendChild(tools);
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");

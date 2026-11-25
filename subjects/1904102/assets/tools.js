@@ -543,7 +543,10 @@
   var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
   function clean(node) {
     if (!node) return "";
+    /* a part that says how it should be spoken (data-say, e.g. the steps of the conversion labs) is read that way */
+    if (node.dataset && node.dataset.say) return node.dataset.say;
     var c = node.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll("[data-say]"), function (x) { x.parentNode.replaceChild(document.createTextNode(" " + x.dataset.say + " "), x); });
     /* a superscript number right after a number is a power (10<sup>9</sup>): keep it as ⁹ so it is read "to the power
        of 9"; any other superscript is a footnote mark and is left out */
     Array.prototype.forEach.call(c.querySelectorAll("sup"), function (x) {
@@ -566,7 +569,7 @@
   var BASE = { 2: "two", 8: "eight", 10: "ten", 16: "sixteen" };
   var UNITS = { GB: "gigabyte", MB: "megabyte", KB: "kilobyte", TB: "terabyte", GiB: "gibibyte", GHz: "gigahertz", MHz: "megahertz", Hz: "hertz", kg: "kilogram", Wh: "watt-hour", mAh: "milliamp hour", mm: "millimetre", cm: "centimetre", ms: "millisecond" };
   /* Notations a voice would get wrong, read the way the lectures teach them: 0b1011 "binary one zero one one",
-     0x2F "hex two eff", 1011₂ "one zero one one, base two", 2³ "two cubed", #FF0000 "hash eff eff zero zero zero
+     0x2F "hex two eff", 1011₂ "one zero one one base two" (then a pause), 2³ "two cubed", #FF0000 "hash eff eff zero zero zero
      zero", chmod 755 "C H mod seven five five", 4.4 GHz "4.4 gigahertz", 1920 × 1200 "1920 by 1200", JD 520 "520
      dinars", and stress marks such as exECutable said as the word. Phonetic spellings (/ˈbaɪnəri/) are not read. */
   function notation(t) {
@@ -584,8 +587,13 @@
     t = t.replace(/\b0x([0-9A-Fa-f]+)\b/g, function (m, d) { return "hex " + spell(d); });
     t = t.replace(/([0-9A-Fa-f]+)([₀-₉]+)/g, function (m, n, b) {
       var base = +b.split("").map(function (c) { return SUB[c]; }).join("");
-      return (base === 10 ? n : spell(n)) + ", base " + (BASE[base] || base);
+      /* the number and its base are said as one unit, "three ay seven base sixteen" (no pause inside it); the marker
+         lets forEar put a short pause after the base, before the rest of the sentence */
+      return (base === 10 ? n : spell(n)) + " \u2063base " + (BASE[base] || base);
     });
+    /* a hex digit in brackets after its value, and a digit to write: "10 (A)" "10, which is ay", "write A" "write ay" */
+    t = t.replace(/(\d+) \(([A-F])\)/g, function (m, n, c) { return n + ", which is " + LETTER[c] + ","; });
+    t = t.replace(/\bwrite ([A-F])(?![\w'’-])/g, function (m, c) { return "write " + LETTER[c]; });
     t = t.replace(/(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, function (m, n, e) {
       var p = +e.split("").map(function (c) { return SUP[c]; }).join("");
       return n + (p === 2 ? " squared" : p === 3 ? " cubed" : " to the power of " + p);
@@ -691,7 +699,7 @@
     t = t.replace(/(\w)\s+>\s+(?=\w)/g, "$1 is greater than ").replace(/(\w)\s+<\s+(?=\w)/g, "$1 is less than ");
     /* arithmetic said in words: keep "equals" for math expressions (both sides numeric), use "is" for definitions & terms */
     t = t.replace(/\(U\)\s*=\s*/g, "U means ").replace(/\(C\)\s*=\s*/g, "C means ");
-    t = t.replace(/(\d|squared|cubed|power of \d+)\s=\s(?=\d|(?:zero|one|two|three|four|five|six|seven|eight|nine|minus)\b)/gi, "$1 equals ");
+    t = t.replace(/(\d|squared|cubed|power of \d+|\)|\bbase (?:two|eight|ten|sixteen))\s=\s(?=\d|(?:zero|one|two|three|four|five|six|seven|eight|nine|minus)\b)/gi, "$1 equals ");
     t = t.replace(/([\w)\-])\s=\s(?=[\w(#“"‘'])/g, "$1 is ");
     t = t.replace(/(\d)\s?\+\s?(?=\d)/g, "$1 plus ").replace(/(\w)\s+\+\s+(?=\w)/g, "$1 plus ").replace(/(\w|\))\s*−\s*(?=\w)/g, "$1 minus ").replace(/([A-Za-z]+)\s*\/\s*(\d+)/g, "$1 divided by $2");
     t = t.replace(/\bis (\d+) (?:equal to|equals|is)\b/g, "is $1, which is");         /* A is 10 = 1010 */
@@ -712,7 +720,7 @@
       var tail = /^\s*(?:$|[.,;:!?])/.test(after) ? "" : ",";
       if (/\b(?:if|while)\s*$/i.test(before)) return " " + inner;
       if (/⟦ipa:/.test(inner)) return ", " + inner + tail;
-      if (/^(?:or|and|but|so|for example|that is|such as|which|who|where|when|why|how|not|no|never|from|to|in|on|at|by|with|without|under|after|before|see|compare|about|up to|page|pages|paragraph|paragraphs|week|weeks|version|hard|soft|bonus|supplementary|original|like|versus|meaning|short for|both|either|also|sometimes|usually|often|measured|used|written|spoken|called|e\.g\.|i\.e\.)\b/i.test(inner)) {
+      if (/^(?:or|and|but|so|for example|that is|such as|which|who|where|when|why|how|not|no|never|from|to|in|on|at|by|with|without|under|after|before|see|compare|about|up to|page|pages|paragraph|paragraphs|week|weeks|version|hard|soft|bonus|supplementary|original|like|versus|meaning|short for|both|either|also|sometimes|usually|often|measured|used|written|spoken|called|carry|carried|lent|borrowed|e\.g\.|i\.e\.)\b/i.test(inner)) {
         return ", " + inner + tail;
       }
       if (/^\d/.test(inner) || /\b(?:equals|plus|minus|times|divided by|squared|cubed|to the power of|base two|base eight|base ten|base sixteen)\b/i.test(inner) || /^[\d\s.,:%+-]+$/.test(inner)) {
@@ -721,12 +729,15 @@
       if (inner.indexOf(",") !== -1 && inner.split(",").length >= 2 && !/\b(?:is|are|was|were|has|have|can|will|does|do)\b/i.test(inner)) {
         return ", such as " + inner + tail;
       }
-      if (/:/.test(inner) || /\b(?:is|are|was|were|has|have|had|can|could|will|would|should|may|might|does|do|did|runs|uses|labels|varies|records|means|comes|takes|gives|shows|needs|makes)\b/i.test(inner)) {
+      if (/:/.test(inner) || /\b(?:is|are|was|were|has|have|had|can|could|will|would|should|may|might|does|do|did|runs|uses|labels|varies|records|means|comes|takes|gives|shows|needs|makes|adds|reaches)\b/i.test(inner)) {
         return ", " + inner + tail;
       }
       if (inner.split(/\s+/).length <= 6) return ", or " + inner + tail;
       return ", " + inner + tail;
     });
+    /* after "base sixteen" from a subscript (3A7₁₆), a short pause when more words follow: "three ay seven base
+       sixteen, plus one see nine base sixteen, column by column" */
+    t = t.replace(/\u2063(base [a-z]+)(?=\s+[^\s.,;:!?)\]…])/g, "$1,").replace(/\u2063/g, "");
     t = t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\u{FE0F}?/gu, "");
     return t.replace(/\s+([.,;:!?])/g, "$1").replace(/([,.])\s*,/g, "$1").replace(/^[\s,]+/, "").replace(/\s+/g, " ").trim();
   }
