@@ -171,6 +171,24 @@
     return w;
   };
 
+  /* replay a lab's animation on its own while it is on screen: it starts again when the reader scrolls to it, rests
+     between runs, and stops when it is scrolled away or the tab is hidden. Not with less motion (reduce). */
+  var SX_REST = 2600;
+  function sxAutoplay(w, replay, halt) {
+    var st = { on: false, held: false };
+    if (reduce || !("IntersectionObserver" in window)) return st;
+    new IntersectionObserver(function (es) {
+      var e = es[es.length - 1];
+      if (e.isIntersecting && !st.on) { st.on = true; replay(); }
+      else if (!e.isIntersecting && st.on) { st.on = false; halt(); }
+    }, { threshold: .35 }).observe(w);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden && st.on) { st.held = true; halt(); }
+      else if (!document.hidden && st.held) { st.held = false; if (st.on) replay(); }
+    });
+    return st;
+  }
+
   /* ---- 6.2 types of malware: a small lab of computers; choose a type and watch what it does.
      { items: [{ k: virus|worm|trojan|ransomware|spyware|keylogger|botnet, name, how, effect }] } */
   B.malwarelab = function (b) {
@@ -196,6 +214,9 @@
       stage.innerHTML = html;
       stage.dataset.k = k;
       run(k);
+      /* how long each animation runs (ms), then the rest and the next run; the keylogger waits for the reader's typing */
+      var END = { virus: 2900, worm: 3600, trojan: 2400, ransomware: 2700, botnet: 3700, spyware: 700 + (b.spyItems || ["", ""]).length * 700 };
+      if (auto && auto.on && END[k]) later(show, END[k] + SX_REST);
     }
     function run(k) {
       var q = function (s) { return stage.querySelector(s); }, qa = function (s) { return stage.querySelectorAll(s); };
@@ -236,7 +257,9 @@
     var grid = h("div", "sx-mal-grid");
     add(grid, stage, info);
     add(w, tabs, grid, play);
+    var auto = null;
     show();
+    auto = sxAutoplay(w, show, stop);
     return w;
   };
 
@@ -426,6 +449,8 @@
         "<span class='sx-z sx-z3'><b>" + (L.vendor || "the vendor knows") + "</b></span><span class='sx-z sx-z4'><b>" + (L.patch || "patch") + "</b></span></div>";
       stage.innerHTML = html; stage.dataset.k = k;
       run(k);
+      var END = { ddos: 3000, mitm: 3000, brute: 3000, stuffing: 2700, sqli: 400 + (L.sql || "malicious SQL").length * 60 + 900, zeroday: 3000 };
+      if (auto && auto.on && END[k]) later(show, END[k] + SX_REST);
     }
     function run(k) {
       var q = function (s) { return stage.querySelector(s); };
@@ -458,7 +483,9 @@
     again.addEventListener("click", show);
     var grid = h("div", "sx-mal-grid"); add(grid, stage, info);
     add(w, tabs, grid, again);
+    var auto = null;
     show();
+    auto = sxAutoplay(w, show, function () { t.forEach(clearTimeout); t = []; });
     return w;
   };
 
