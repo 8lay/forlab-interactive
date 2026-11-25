@@ -182,6 +182,68 @@
     drive: "<rect x='7' y='9' width='34' height='30' rx='6' class='f2'/><rect x='12' y='31' width='14' height='3' rx='1.5' class='f3'/><circle cx='34' cy='32.5' r='2.5' class='f1 led'/><path d='M12 15h24' class='s'/>"
   };
 
+  /* put things in order by tapping them: { t: "order", label?, low?, high?, items: [{ k, size? }] (in the right order,
+     smallest first), tray: [indexes] (the order they are shown in, as on the slide), by?: ["× 4", …] (between steps) }.
+     A right tap moves the item to the next step of a rising ladder and shows its size; a wrong tap shakes and says why.
+     One practice item: right when the order was built with no wrong tap. */
+  B.order = function (b) {
+    var ctx = CTX, items = b.items || [], n = items.length, by = b.by || [];
+    var tray = (b.tray && b.tray.length === n ? b.tray : items.map(function (x, i) { return i; }));
+    practiceTotal += 1;
+    var w = h("div", "od rv"), top = h("div", "od-top"), pool = h("div", "od-pool"), ladder = h("ol", "od-steps");
+    var msg = h("p", "od-msg"), again = button("btn sm ghost od-again", "Try again");
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", b.label || "Put the items in order");
+    msg.setAttribute("aria-live", "polite");
+    add(top, h("span", "od-lbl", b.label || "Tap them in order, smallest first"), again);
+    var next = 0, wrong = 0, chips = [], rows = [];
+    items.forEach(function (it, i) {
+      var li = h("li", "od-step");
+      li.style.setProperty("--od-w", (34 + Math.round(66 * i / Math.max(1, n - 1))) + "%");
+      li.innerHTML = "<span class='od-n'>" + (i + 1) + "</span><span class='od-slot'></span><span class='od-bar' aria-hidden='true'><i></i></span>" +
+        (i < n - 1 && by[i] ? "<span class='od-by' aria-hidden='true'>" + by[i] + "</span>" : "");
+      rows.push(li); add(ladder, li);
+    });
+    tray.forEach(function (ix) {
+      var c = button("od-chip", items[ix].k);
+      c.dataset.ix = ix;
+      c.addEventListener("click", function () { pickIt(c); });
+      chips.push(c); add(pool, c);
+    });
+    function say(t) { msg.innerHTML = t; }
+    function pickIt(c) {
+      var ix = +c.dataset.ix;
+      if (c.disabled || next >= n) return;
+      if (ix !== next) {
+        wrong++;
+        c.classList.remove("od-no"); void c.offsetWidth; c.classList.add("od-no");
+        clearTimeout(c._odT); c._odT = setTimeout(function () { c.classList.remove("od-no"); }, 1400);
+        say("<b>Not yet.</b> " + items[ix].k + " is bigger than " + items[next].k + ", which is still in the row. Find the smallest one left.");
+        if (typeof hitStreak === "function") hitStreak(false);
+        return;
+      }
+      c.disabled = true; c.classList.add("od-gone");
+      var row = rows[next];
+      row.querySelector(".od-slot").innerHTML = "<b>" + items[ix].k + "</b>" + (items[ix].size ? "<small>" + items[ix].size + "</small>" : "");
+      row.classList.add("od-on");
+      next++;
+      if (next < n) { say(next === 1 ? "<b>Right:</b> " + items[ix].k + " is the smallest. Now the next one up." : "<b>Right.</b> " + (n - next) + " to go."); return; }
+      var clean = wrong === 0;
+      w.classList.add("od-done");
+      say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> Wrong taps: " + wrong + ". Try again for a clean run. ") +
+        items.map(function (x) { return x.k; }).join(" → "));
+      if (typeof hitStreak === "function") hitStreak(clean);
+      record(ctx, clean);
+    }
+    again.addEventListener("click", function () {
+      next = 0; wrong = 0; say("");
+      w.classList.remove("od-done");
+      chips.forEach(function (c) { c.disabled = false; c.classList.remove("od-gone", "od-no"); });
+      rows.forEach(function (r) { r.classList.remove("od-on"); r.querySelector(".od-slot").innerHTML = ""; });
+    });
+    add(w, top, pool, ladder, msg);
+    return w;
+  };
+
   B.units = function (b) {
     var items = b.items, by = b.by || [], n = items.length;
     var w = h("div", "bxu rv"), stairs = h("ol", "bxu-st"), card = h("div", "bxu-card");
