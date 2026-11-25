@@ -939,7 +939,9 @@
     } else speakDevice(item, my);
   }
   /* the device voice cannot pronounce phonetic spellings: leave them out, and tidy the brackets they leave */
-  function deviceText(t) { return t.replace(/\s*⟦ipa:[^⟧]*⟧/g, "").replace(/\(\s*[,;]\s*/g, "(").replace(/\(\s*\)/g, "").replace(/\s+([.,;:!?)])/g, "$1").replace(/[:,;]+\./g, ".").replace(/\s+/g, " ").trim(); }
+  /* a sound on its own (/s/, /ɪz/) is named ("the s sound,"); a phonetic spelling of a whole word is left out */
+  var SOUND_NAMES = { s: "s", z: "z", "ɪz": "iz", f: "f", v: "v", k: "k", t: "t", d: "d", p: "p", b: "b", "ʃ": "sh", "θ": "th", "ð": "th", ks: "ks", ef: "ef", "eɪ": "ay", "iː": "ee" };
+  function deviceText(t) { return t.replace(/\s*⟦ipa:([^⟧]*)⟧/g, function (m, ph) { ph = ph.trim(); return SOUND_NAMES[ph] ? " the " + SOUND_NAMES[ph] + " sound," : ""; }).replace(/\(\s*[,;]\s*/g, "(").replace(/\(\s*\)/g, "").replace(/\s+([.,;:!?)])/g, "$1").replace(/[:,;]+\./g, ".").replace(/\s+/g, " ").trim(); }
   function speakDevice(item, my) {
     if (!synth) { setTimeout(function () { if (my === gen) playNext(); }, 0); return; }
     var st = STYLE[item.kind] || STYLE.body;
