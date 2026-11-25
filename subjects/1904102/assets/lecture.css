@@ -1146,7 +1146,7 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .licence { padding:18px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); }
 .li-range { width:100%; accent-color:var(--accent); margin:0; }
 .li-ticks { display:flex; justify-content:space-between; gap:4px; margin-top:4px; }
-.li-tick { flex:1; border:0; background:none; padding:4px 2px; font:600 .72rem/1.2 var(--sans); color:var(--muted); cursor:pointer; text-align:center; }
+.li-tick { flex:1; min-width:0; overflow-wrap:anywhere; hyphens:auto; border:0; background:none; padding:4px 2px; font:600 .72rem/1.2 var(--sans); color:var(--muted); cursor:pointer; text-align:center; }
 .li-tick.on { color:var(--accent-ink); }
 .li-ends { display:flex; justify-content:space-between; margin-top:2px; font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
 .li-card { margin-top:14px; padding:14px 16px; border-radius:var(--r-sm); background:var(--sunk); }
@@ -2634,7 +2634,8 @@ body.recall-mode .scene .rc-open {
 .cl-row.win { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
 .cl-row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; font-size: .88rem; }
 .cl-row-top span { font: 700 .8rem var(--mono); color: var(--muted); }
-.cl-win-tag { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 700 .68rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: .04em; vertical-align: middle; }
+/* ".cl-row-top span" would make the label grey on the accent: in light themes it disappeared */
+.cl-row-top .cl-win-tag, .cl-win-tag { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 700 .68rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: .04em; vertical-align: middle; }
 .cl-track { height: 7px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 18%, transparent); overflow: hidden; }
 .cl-fill { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--accent) 60%, var(--muted)); transition: width .65s cubic-bezier(.22, 1, .36, 1); }
 .cl-row.win .cl-fill { background: var(--accent); }
@@ -2986,6 +2987,14 @@ body.recall-mode .scene .rc-open {
      and dark frames */
   mix-blend-mode:difference; transition:left 2.6s ease-in-out, top 2.6s ease-in-out; }
 
+/* the controls' names: the site's own small card, like the text-selection toolbar (never the browser's tooltip) */
+.vp-ctip { position:absolute; z-index:6; left:0; top:0; display:flex; align-items:center; gap:7px; padding:5px 9px; border:1px solid var(--line-strong);
+  border-radius:9px; background:var(--surface); color:var(--ink); box-shadow:0 10px 26px rgba(0,0,0,.28); font:600 .76rem/1.2 var(--sans);
+  white-space:nowrap; pointer-events:none; opacity:0; transform:translateY(4px); transition:opacity .14s ease, transform .18s var(--ease); }
+.vp-ctip.on { opacity:1; transform:none; }
+.vp-ctip kbd { padding:1px 6px; border-radius:5px; border:1px solid var(--line); background:var(--sunk); color:var(--muted); font:600 .68rem var(--mono); }
+.vp-box.playing:not(.awake) .vp-ctip { opacity:0; }
+
 /* the large play button */
 .vp-big { position:absolute; z-index:4; left:50%; top:50%; display:grid; place-items:center; width:clamp(56px, 11vw, 84px); aspect-ratio:1;
   margin:0; padding:0 0 0 .3%; border:0; border-radius:50%; background:var(--accent); color:var(--on-accent); cursor:pointer;
@@ -3037,7 +3046,7 @@ body.recall-mode .scene .rc-open {
 .vp-fill { width:var(--p); background:var(--accent); }
 .vp-thumb { position:absolute; left:var(--p); top:50%; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; background:#fff;
   box-shadow:0 0 0 3px var(--accent), 0 2px 6px rgba(0,0,0,.4); transform:scale(0); transition:transform .15s var(--ease); }
-.vp-tip { position:absolute; left:var(--h); bottom:22px; padding:3px 7px; border-radius:6px; background:rgba(0,0,0,.82); color:#fff;
+.vp-tip { position:absolute; left:var(--h); bottom:22px; padding:3px 8px; border-radius:8px; border:1px solid var(--line-strong); background:var(--surface); color:var(--ink); box-shadow:0 8px 20px rgba(0,0,0,.28);
   font:600 .74rem var(--mono); transform:translateX(-50%); opacity:0; pointer-events:none; transition:opacity .15s; white-space:nowrap; }
 .vp-track:hover::before, .vp-track:hover .vp-buf, .vp-track:hover .vp-fill, .vp-track.drag::before, .vp-track.drag .vp-buf, .vp-track.drag .vp-fill,
 .vp-track:focus-visible::before, .vp-track:focus-visible .vp-buf, .vp-track:focus-visible .vp-fill { height:6px; margin-top:-3px; }

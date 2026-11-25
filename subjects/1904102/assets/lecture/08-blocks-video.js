@@ -76,16 +76,16 @@
     track.setAttribute("aria-valuemin", "0");
     var row = h("div", "vp-row");
     var playB = button("vp-btn vp-play", vpIcon("play")); playB.setAttribute("aria-label", "Play");
-    var backB = button("vp-btn", vpIcon("back")); backB.setAttribute("aria-label", "Back 10 seconds"); backB.title = "Back 10 s (←)";
-    var fwdB = button("vp-btn", vpIcon("fwd")); fwdB.setAttribute("aria-label", "Forward 10 seconds"); fwdB.title = "Forward 10 s (→)";
-    var muteB = button("vp-btn vp-mute", vpIcon("vol")); muteB.setAttribute("aria-label", "Mute"); muteB.title = "Mute (M)";
+    var backB = button("vp-btn", vpIcon("back")); backB.setAttribute("aria-label", "Back 10 seconds"); backB.dataset.key = "←";
+    var fwdB = button("vp-btn", vpIcon("fwd")); fwdB.setAttribute("aria-label", "Forward 10 seconds"); fwdB.dataset.key = "→";
+    var muteB = button("vp-btn vp-mute", vpIcon("vol")); muteB.setAttribute("aria-label", "Mute"); muteB.dataset.key = "M";
     var vol = document.createElement("input");
     vol.type = "range"; vol.min = "0"; vol.max = "1"; vol.step = "0.05"; vol.value = "1";
     vol.className = "vp-vol"; vol.setAttribute("aria-label", "Volume");
     var time = h("span", "vp-time", "0:00 <i>/</i> 0:00");
     var gap = h("span", "vp-gap");
-    var speedB = button("vp-btn vp-speed", "1×"); speedB.setAttribute("aria-label", "Playback speed: 1×"); speedB.title = "Speed";
-    var fullB = button("vp-btn vp-full", vpIcon("full")); fullB.setAttribute("aria-label", "Full screen"); fullB.title = "Full screen (F)";
+    var speedB = button("vp-btn vp-speed", "1×"); speedB.setAttribute("aria-label", "Playback speed: 1×"); 
+    var fullB = button("vp-btn vp-full", vpIcon("full")); fullB.setAttribute("aria-label", "Full screen"); fullB.dataset.key = "F";
     add(row, playB, backB, fwdB, h("span", "vp-volgrp"), time, gap, speedB, fullB);
     add(row.querySelector(".vp-volgrp"), muteB, vol);
     add(bar, track, row);
@@ -107,7 +107,6 @@
       box.classList.toggle("ended", v.ended);
       playB.innerHTML = vpIcon(v.ended ? "replay" : playing ? "pause" : "play");
       playB.setAttribute("aria-label", playing ? "Pause" : v.ended ? "Play again" : "Play");
-      playB.title = (playing ? "Pause" : "Play") + " (Space)";
       big.innerHTML = vpIcon(v.ended ? "replay" : "play");
       big.setAttribute("aria-label", v.ended ? "Play the video again" : "Play the video");
     }
@@ -209,6 +208,30 @@
 
     /* ---- the controls hide while the video plays and nothing moves */
     var idle = 0;
+    /* the controls' names, shown in the site's own small card above the control (never the browser's tooltip);
+       they read the control's current name, so Play / Pause and Mute / Unmute stay right */
+    playB.dataset.key = "Space";
+    var vtip = h("div", "vp-ctip"), vtipFor = null;
+    vtip.setAttribute("aria-hidden", "true");
+    add(box, vtip);
+    function vpShowTip(el) {
+      vtipFor = el;
+      var k = el.dataset.key;
+      vtip.innerHTML = esc(el.getAttribute("aria-label") || "") + (k ? "<kbd>" + esc(k) + "</kbd>" : "");
+      vtip.classList.add("on");
+      var br = el.getBoundingClientRect(), bx = box.getBoundingClientRect(), w = vtip.offsetWidth;
+      vtip.style.left = Math.round(Math.max(6, Math.min(bx.width - w - 6, br.left - bx.left + br.width / 2 - w / 2))) + "px";
+      vtip.style.top = Math.round(br.top - bx.top - vtip.offsetHeight - 10) + "px";
+    }
+    function vpHideTip() { vtipFor = null; vtip.classList.remove("on"); }
+    function vpTipTarget(t) { var el = t && t.closest ? t.closest(".vp-btn, .vp-vol") : null; return el && box.contains(el) ? el : null; }
+    box.addEventListener("pointerover", function (e) { if (e.pointerType !== "mouse") return; var el = vpTipTarget(e.target); if (el) vpShowTip(el); });
+    box.addEventListener("pointerout", function (e) { var el = vpTipTarget(e.target); if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) vpHideTip(); });
+    box.addEventListener("pointerleave", vpHideTip);
+    box.addEventListener("focusin", function (e) { var el = vpTipTarget(e.target); if (el && el.matches(":focus-visible")) vpShowTip(el); });
+    box.addEventListener("focusout", vpHideTip);
+    box.addEventListener("click", function () { var el = vtipFor; if (el) setTimeout(function () { if (vtipFor === el) vpShowTip(el); }, 0); });
+
     function wake() {
       box.classList.add("awake");
       clearTimeout(idle);
