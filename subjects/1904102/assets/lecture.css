@@ -3538,3 +3538,5 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
 @media (prefers-reduced-motion:reduce) { .al .al-plus.in, .al-chips i.now { animation:none; } }
 .al-dig:has(.al-eff.in) small.al-new { opacity:0; }
 @media (max-width:600px) { .cs-ar { display:none; } }
+/* the carry slot of the active column is highlighted only when something was carried into it */
+.cs-rc .cs-cell.now:not(.in) { background:none; box-shadow:none; }
