@@ -231,6 +231,7 @@
     var k = -1, run = 0, playing = false, used = false, speaking = false, voiced = false, waitTap = null, io = null;
     var rail = h("div", "st-rail"), fill = h("span", "st-fill");
     add(rail, fill);
+    rail._narr = narr; /* what each step says: lets a test read every step's spoken text */
     var dots = [];
     for (var i = 0; i < n; i++) (function (i) {
       var d = button("st-dot", "<span>" + (i + 1) + "</span>");

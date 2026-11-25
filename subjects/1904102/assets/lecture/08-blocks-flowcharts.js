@@ -501,6 +501,7 @@
       each(stage.querySelectorAll(".fn"), function (el) { el.classList.toggle("now", el.dataset.node === st.node); });
       each(stage.querySelectorAll(".fe"), function (el) { el.classList.toggle("now", st.edges.indexOf(el.dataset.edge) !== -1); });
       say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+      if (st.say) say.dataset.say = st.say; else delete say.dataset.say;
     }
     function load(autoPlay, startStep) {
       current = plan();
@@ -657,6 +658,7 @@
       each(stage.querySelectorAll(".fn"), function (el) { el.classList.toggle("now", el.dataset.node === st.node); });
       each(stage.querySelectorAll(".fe"), function (el) { el.classList.toggle("now", st.edges.indexOf(el.dataset.edge) !== -1); });
       say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+      if (st.say) say.dataset.say = st.say; else delete say.dataset.say;
     }
     function choose(id, autoPlay) {
       scen = id;
@@ -842,6 +844,7 @@
       outWrap.className = "ps-out" + (st.hi === "out" ? " on" : "");
       outWrap.innerHTML = "<span>Output</span><b>" + (st.hi === "out" ? st.avg : "—") + "</b>";
       say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + (needPred ? "<b>Predict the value!</b> Choose the right result above to unlock this step." : st.text) + "</span>";
+      if (st.say && !needPred) say.dataset.say = st.say; else delete say.dataset.say;
 
       if (needPred) {
         if (player) player.stop();
@@ -977,11 +980,11 @@
       steps: function (r) {
         var area = tlRound(3.14 * r * r);
         return [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Every step runs once, in order — this is a <b>sequence</b>." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(r), "—", "—"]], out: "—", text: "<b>INPUT r:</b> The user enters the radius <b>r = " + r + "</b>." },
-          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(r), "3.14 × " + r + " × " + r + " = " + area, "—"]], out: "—", text: "<b>AREA = 3.14 × r × r:</b> The area is calculated: 3.14 × " + r + " × " + r + " = <b>" + area + "</b>." },
-          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>PRINT AREA:</b> The result <b>" + area + "</b> is printed." },
-          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>END:</b> <i>Say:</i> The algorithm reads the radius, calculates the area of the circle and prints it." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Every step runs once, in order — this is a <b>sequence</b>.", say: "Start. Every step runs once, in order. This is a sequence." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(r), "—", "—"]], out: "—", text: "<b>INPUT r:</b> The user enters the radius <b>r = " + r + "</b>.", say: "Input r. The user enters the radius: r is " + r + "." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(r), "3.14 × " + r + " × " + r + " = " + area, "—"]], out: "—", text: "<b>AREA = 3.14 × r × r:</b> The area is calculated: 3.14 × " + r + " × " + r + " = <b>" + area + "</b>.", say: "Area equals 3.14 times r times r. So the area is 3.14 times " + r + " times " + r + ", which is " + area + "." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>PRINT AREA:</b> The result <b>" + area + "</b> is printed.", say: "Print area. The result, " + area + ", is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>END:</b> <i>Say:</i> The algorithm reads the radius, calculates the area of the circle and prints it.", say: "End. You can say: the algorithm reads the radius, calculates the area of the circle and prints it." }
         ];
       }
     },
@@ -1005,11 +1008,11 @@
       steps: function (f) {
         var c = tlRound((5 / 9) * (f - 32));
         return [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A three-step sequence converts Fahrenheit (F) into Celsius (C)." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(f), "—", "—"]], out: "—", text: "<b>INPUT F:</b> The user enters a temperature in Fahrenheit: <b>" + f + " °F</b>." },
-          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(f), "5/9 × (" + f + " − 32) = " + c, "—"]], out: "—", text: "<b>C = 5/9 × (F − 32):</b> 32 is subtracted from " + f + ", and the result is multiplied by 5/9 to get <b>" + c + " °C</b>." },
-          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>PRINT C:</b> The temperature in Celsius (<b>" + c + "</b>) is printed." },
-          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>END:</b> <i>Say:</i> The algorithm converts a temperature from Fahrenheit to Celsius." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A three-step sequence converts Fahrenheit (F) into Celsius (C).", say: "Start. This three-step sequence converts Fahrenheit, F, into Celsius, C." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(f), "—", "—"]], out: "—", text: "<b>INPUT F:</b> The user enters a temperature in Fahrenheit: <b>" + f + " °F</b>.", say: "Input F. The user enters a temperature in Fahrenheit: " + f + " degrees." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(f), "5/9 × (" + f + " − 32) = " + c, "—"]], out: "—", text: "<b>C = 5/9 × (F − 32):</b> 32 is subtracted from " + f + ", and the result is multiplied by 5/9 to get <b>" + c + " °C</b>.", say: "C equals five ninths times F minus 32. So 32 is subtracted from " + f + ", and the result is multiplied by five ninths. That gives " + c + " degrees Celsius." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>PRINT C:</b> The temperature in Celsius (<b>" + c + "</b>) is printed.", say: "Print C. The temperature in Celsius, " + c + ", is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>END:</b> <i>Say:</i> The algorithm converts a temperature from Fahrenheit to Celsius.", say: "End. You can say: the algorithm converts a temperature from Fahrenheit to Celsius." }
         ];
       }
     },
@@ -1032,11 +1035,11 @@
       steps: function (pair) {
         var a = pair[0], bVal = pair[1], c = tlRound(a + bVal);
         return [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test with positive, negative and decimal values." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> The user enters two numbers: A = <b>" + a + "</b> and B = <b>" + bVal + "</b>." },
-          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), a + " + " + bVal + " = " + c, "—"]], out: "—", text: "<b>C = A + B:</b> Their sum (<b>" + c + "</b>) is stored in C." },
-          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>PRINT C:</b> C (<b>" + c + "</b>) is printed." },
-          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>END:</b> <i>Say:</i> The algorithm reads two numbers, adds them and prints their sum." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test with positive, negative and decimal values.", say: "Start. Test it with positive, negative and decimal values." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> The user enters two numbers: A = <b>" + a + "</b> and B = <b>" + bVal + "</b>.", say: "Input ay and bee. The user enters two numbers: ay is " + a + ", and bee is " + bVal + "." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), a + " + " + bVal + " = " + c, "—"]], out: "—", text: "<b>C = A + B:</b> Their sum (<b>" + c + "</b>) is stored in C.", say: "C equals ay plus bee. Their sum, " + c + ", is stored in C." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>PRINT C:</b> C (<b>" + c + "</b>) is printed.", say: "Print C. C, which is " + c + ", is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>END:</b> <i>Say:</i> The algorithm reads two numbers, adds them and prints their sum.", say: "End. You can say: the algorithm reads two numbers, adds them and prints their sum." }
         ];
       }
     },
@@ -1064,13 +1067,13 @@
         var a = pair[0], bVal = pair[1], gt = a > bVal;
         var outStr = gt ? ("A = " + a) : ("B = " + bVal);
         return [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A decision diamond splits execution into two branches — only <b>one</b> branch runs." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> Reads A = <b>" + a + "</b> and B = <b>" + bVal + "</b>." },
-          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), gt ? "True" : "False", "—"]], out: "—", text: "<b>IF A &gt; B THEN:</b> Is " + a + " &gt; " + bVal + "? <b>" + (gt ? "True" : "False") + "</b>" + (a === bVal ? " (boundary case: they are equal, so the False branch runs!)." : ".") },
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A decision diamond splits execution into two branches — only <b>one</b> branch runs.", say: "Start. A decision diamond splits the algorithm into two branches, and only one branch runs." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> Reads A = <b>" + a + "</b> and B = <b>" + bVal + "</b>.", say: "Input ay and bee. It reads ay, which is " + a + ", and bee, which is " + bVal + "." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), gt ? "True" : "False", "—"]], out: "—", text: "<b>IF A &gt; B THEN:</b> Is " + a + " &gt; " + bVal + "? <b>" + (gt ? "True" : "False") + "</b>" + (a === bVal ? " (boundary case: they are equal, so the False branch runs!)." : "."), say: "If ay is greater than bee. Is " + a + " greater than " + bVal + "? " + (gt ? "Yes, that is true." : "No, that is false.") + (a === bVal ? " This is the boundary case: they are equal, so the false branch runs." : "") },
           gt
-            ? { node: "nA", edges: ["et"], ln: [3], rows: [[String(a), String(bVal), "True", outStr]], out: outStr, text: "<b>PRINT A:</b> Because A &gt; B is True, A (<b>" + a + "</b>) is printed and the ELSE branch is skipped." }
-            : { node: "nB", edges: ["ef"], ln: [4, 5], rows: [[String(a), String(bVal), "False", outStr]], out: outStr, text: "<b>ELSE → PRINT B:</b> Because A &gt; B is False, B (<b>" + bVal + "</b>) is printed." },
-          { node: "n4", edges: [gt ? "et2" : "ef2"], ln: [6, 7], rows: [[String(a), String(bVal), gt ? "True" : "False", outStr]], out: outStr, text: "<b>END:</b> Both branches meet again at END. <i>Say:</i> If A is greater than B, the algorithm prints A; otherwise, it prints B." }
+            ? { node: "nA", edges: ["et"], ln: [3], rows: [[String(a), String(bVal), "True", outStr]], out: outStr, text: "<b>PRINT A:</b> Because A &gt; B is True, A (<b>" + a + "</b>) is printed and the ELSE branch is skipped.", say: "Print ay. Because ay is greater than bee, ay, which is " + a + ", is printed, and the else branch is skipped." }
+            : { node: "nB", edges: ["ef"], ln: [4, 5], rows: [[String(a), String(bVal), "False", outStr]], out: outStr, text: "<b>ELSE → PRINT B:</b> Because A &gt; B is False, B (<b>" + bVal + "</b>) is printed.", say: "Else, print bee. Because ay is not greater than bee, bee, which is " + bVal + ", is printed." },
+          { node: "n4", edges: [gt ? "et2" : "ef2"], ln: [6, 7], rows: [[String(a), String(bVal), gt ? "True" : "False", outStr]], out: outStr, text: "<b>END:</b> Both branches meet again at END. <i>Say:</i> If A is greater than B, the algorithm prints A; otherwise, it prints B.", say: "End. Both branches meet again at the end. You can say: if ay is greater than bee, the algorithm prints ay; otherwise, it prints bee." }
         ];
       }
     },
@@ -1093,15 +1096,15 @@
       ],
       steps: function (limit) {
         var rows = [], st = [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> We want every even number strictly between 9 and 100 (10, 12, 14 … 98)." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>SET I = 10:</b> I starts at <b>10</b>, the first even number after 9." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> We want every even number strictly between 9 and 100 (10, 12, 14 … 98).", say: "Start. We want every even number between 9 and 100: 10, 12, 14, and so on, up to 98." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>SET I = 10:</b> I starts at <b>10</b>, the first even number after 9.", say: "Set I to 10. I starts at 10, the first even number after 9." }
         ];
         var seq = limit === 98 ? [10, 12, 14, -1, 96, 98] : [10, 12, 14, 16];
         var passMap = { 10: 1, 12: 2, 14: 3, 16: 4, 96: 44, 98: 45 };
         seq.forEach(function (v) {
           if (v === -1) {
             rows = rows.concat([["…", "…", "…", "…"]]);
-            st.push({ node: "n2", edges: ["eloop"], ln: [2, 3, 4], rows: rows.slice(), out: "10, 12, 14 …", text: "<b>Passes 4–43:</b> The loop keeps printing I and increasing I by 2 each pass." });
+            st.push({ node: "n2", edges: ["eloop"], ln: [2, 3, 4], rows: rows.slice(), out: "10, 12, 14 …", text: "<b>Passes 4–43:</b> The loop keeps printing I and increasing I by 2 each pass.", say: "Passes 4 to 43. The loop keeps printing I, and adding 2 to I on each pass." });
             return;
           }
           var nxt = v + 2, keep = nxt <= limit, pNum = passMap[v];
@@ -1109,10 +1112,10 @@
           st.push({
             node: keep ? "n4" : "n4", edges: pNum === 1 ? ["e2", "e3", "e4"] : ["eloop", "e3", "e4"],
             ln: [2, 3, 4], rows: rows.slice(), out: limit === 98 ? "10..98 (45 nums)" : "10, 12, 14, 16",
-            text: "<b>Pass " + pNum + ":</b> Prints <b>" + v + "</b>, then I = I + 2 becomes <b>" + nxt + "</b>. Is " + nxt + " ≤ " + limit + "? <b>" + (keep ? "Yes — loop back!" : "No — stop!") + "</b>"
+            text: "<b>Pass " + pNum + ":</b> Prints <b>" + v + "</b>, then I = I + 2 becomes <b>" + nxt + "</b>. Is " + nxt + " ≤ " + limit + "? <b>" + (keep ? "Yes — loop back!" : "No — stop!") + "</b>", say: "Pass " + pNum + ". It prints " + v + ", then adds 2 to I, so I becomes " + nxt + ". Is " + nxt + " less than or equal to " + limit + "? " + (keep ? "Yes, so loop back." : "No, so stop.")
           });
         });
-        st.push({ node: "n5", edges: ["eend"], ln: [5, 6], rows: rows.slice(), out: limit === 98 ? "45 even numbers" : "10, 12, 14, 16", text: "<b>END:</b> When I becomes " + (limit + 2) + ", the loop stops. Count = (" + limit + " − 10) ÷ 2 + 1 = <b>" + ((limit - 10) / 2 + 1) + "</b> numbers." });
+        st.push({ node: "n5", edges: ["eend"], ln: [5, 6], rows: rows.slice(), out: limit === 98 ? "45 even numbers" : "10, 12, 14, 16", text: "<b>END:</b> When I becomes " + (limit + 2) + ", the loop stops. Count = (" + limit + " − 10) ÷ 2 + 1 = <b>" + ((limit - 10) / 2 + 1) + "</b> numbers.", say: "End. When I becomes " + (limit + 2) + ", the loop stops. To count them: " + limit + " minus 10, divided by 2, plus 1, gives " + ((limit - 10) / 2 + 1) + " numbers." });
         return st;
       }
     },
@@ -1144,9 +1147,9 @@
       steps: function (n) {
         var rows = [], s = 0, wCount = 0, iVal = 1, printed = [];
         var st = [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Prints odd numbers below n, their running total <b>S</b> and their count <b>W</b>." },
-          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>INPUT n:</b> Reads <b>n = " + n + "</b>." },
-          { node: "n2", edges: ["e2"], ln: [2, 3, 4], rows: [], out: "—", text: "<b>Initialise:</b> SET S = 0, SET W = 0, SET I = 1. S and W must start at 0 so the total and count stay accurate." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Prints odd numbers below n, their running total <b>S</b> and their count <b>W</b>.", say: "Start. This prints the odd numbers below n, their running total, S, and how many there are, W." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>INPUT n:</b> Reads <b>n = " + n + "</b>.", say: "Input n. It reads n, which is " + n + "." },
+          { node: "n2", edges: ["e2"], ln: [2, 3, 4], rows: [], out: "—", text: "<b>Initialise:</b> SET S = 0, SET W = 0, SET I = 1. S and W must start at 0 so the total and count stay accurate.", say: "Initialise. Set S to 0, W to 0, and I to 1. S and W must start at 0, so the total and the count stay accurate." }
         ];
         while (iVal < n) {
           var nextS = s + iVal, nextW = wCount + 1, nextI = iVal + 2;
@@ -1155,22 +1158,22 @@
           st.push({
             node: "n5", edges: rows.length === 1 ? ["e3", "ey", "e4", "e5"] : ["eloop", "ey", "e4", "e5"],
             ln: [5, 6, 7, 8, 9], rows: rows.slice(), out: printed.join(", "),
-            text: "<b>I = " + iVal + " (&lt; " + n + "):</b> Prints <b>" + iVal + "</b>, adds it to S (" + s + " + " + iVal + " = <b>" + nextS + "</b>), increments W to <b>" + nextW + "</b>, and advances I to <b>" + nextI + "</b>."
+            text: "<b>I = " + iVal + " (&lt; " + n + "):</b> Prints <b>" + iVal + "</b>, adds it to S (" + s + " + " + iVal + " = <b>" + nextS + "</b>), increments W to <b>" + nextW + "</b>, and advances I to <b>" + nextI + "</b>.", say: "I is " + iVal + ", which is less than " + n + ", so the loop runs. It prints " + iVal + " and adds it to S: " + s + " plus " + iVal + " is " + nextS + ". W goes up to " + nextW + ", and I moves on to " + nextI + "."
           });
           s = nextS; wCount = nextW; iVal = nextI;
         }
         rows = rows.concat([[String(iVal), iVal + " < " + n + ": No", "—", String(s), String(wCount), "stop"]]);
         st.push({
           node: "n3", edges: ["eloop"], ln: [5, 10], rows: rows.slice(), out: "S=" + s + ", W=" + wCount,
-          text: "<b>Condition False:</b> I = " + iVal + ", and " + iVal + " &lt; " + n + " is <b>No</b> — exit the loop!"
+          text: "<b>Condition False:</b> I = " + iVal + ", and " + iVal + " &lt; " + n + " is <b>No</b> — exit the loop!", say: "Now I is " + iVal + ". Is " + iVal + " less than " + n + "? No, so the loop ends."
         });
         st.push({
           node: "n7", edges: ["en"], ln: [11, 12], rows: rows.slice(), out: "S = " + s + ", W = " + wCount,
-          text: "<b>PRINT S, PRINT W:</b> Displays total <b>S = " + s + "</b> (= " + wCount + "²) and count <b>W = " + wCount + "</b>."
+          text: "<b>PRINT S, PRINT W:</b> Displays total <b>S = " + s + "</b> (= " + wCount + "²) and count <b>W = " + wCount + "</b>.", say: "Print S and W. The total, S, is " + s + ", which is " + wCount + " squared, and the count, W, is " + wCount + "."
         });
         st.push({
           node: "n8", edges: ["eout"], ln: [13], rows: rows.slice(), out: "S = " + s + ", W = " + wCount,
-          text: "<b>END:</b> <i>Pattern:</i> The sum of the first " + wCount + " odd numbers is " + wCount + "² = <b>" + s + "</b>."
+          text: "<b>END:</b> <i>Pattern:</i> The sum of the first " + wCount + " odd numbers is " + wCount + "² = <b>" + s + "</b>.", say: "End. Here is the pattern: the sum of the first " + wCount + " odd numbers is " + wCount + " squared, which is " + s + "."
         });
         return st;
       }
@@ -1199,8 +1202,8 @@
       steps: function (arr) {
         var n = arr.length, rows = [], sum = 0;
         var st = [
-          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test small with <b>" + n + " scores</b> (same logic as 25 scores — just change N back to 25!)." },
-          { node: "n1", edges: ["e1"], ln: [1, 2], rows: [], out: "—", text: "<b>SET Sum = 0, SET C = 0:</b> Initialise both the running total Sum and counter C to 0." }
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test small with <b>" + n + " scores</b> (same logic as 25 scores — just change N back to 25!).", say: "Start. Test it small, with " + n + " scores. The logic is the same as for 25 scores: just change N back to 25." },
+          { node: "n1", edges: ["e1"], ln: [1, 2], rows: [], out: "—", text: "<b>SET Sum = 0, SET C = 0:</b> Initialise both the running total Sum and counter C to 0.", say: "Set Sum to 0 and C to 0. Both the running total, Sum, and the counter, C, start at 0." }
         ];
         arr.forEach(function (sc, idx) {
           var c = idx + 1, nextSum = sum + sc, done = c === n;
@@ -1208,7 +1211,7 @@
           st.push({
             node: "n5", edges: idx === 0 ? ["e2", "e3", "e4", "e5"] : ["eloop", "e3", "e4", "e5"],
             ln: [3, 4, 5, 6], rows: rows.slice(), out: "Sum = " + nextSum,
-            text: "<b>Score " + c + " (" + sc + "):</b> Sum becomes " + sum + " + " + sc + " = <b>" + nextSum + "</b>; C becomes <b>" + c + "</b>. Is C = " + n + "? <b>" + (done ? "Yes — exit loop!" : "No — repeat!") + "</b>"
+            text: "<b>Score " + c + " (" + sc + "):</b> Sum becomes " + sum + " + " + sc + " = <b>" + nextSum + "</b>; C becomes <b>" + c + "</b>. Is C = " + n + "? <b>" + (done ? "Yes — exit loop!" : "No — repeat!") + "</b>", say: "Score " + c + " is " + sc + ". Sum becomes " + sum + " plus " + sc + ", which is " + nextSum + ", and C becomes " + c + ". Is C equal to " + n + "? " + (done ? "Yes, so leave the loop." : "No, so repeat.")
           });
           sum = nextSum;
         });
@@ -1216,11 +1219,11 @@
         rows = rows.concat([["", "Av = " + sum + " / " + n, "", "PRINT " + av]]);
         st.push({
           node: "n6", edges: ["eyes"], ln: [7, 8], rows: rows.slice(), out: String(av),
-          text: "<b>Av = Sum / " + n + ":</b> Computes " + sum + " ÷ " + n + " = <b>" + av + "</b>."
+          text: "<b>Av = Sum / " + n + ":</b> Computes " + sum + " ÷ " + n + " = <b>" + av + "</b>.", say: "Av equals Sum divided by " + n + ". So " + sum + " divided by " + n + " is " + av + "."
         });
         st.push({
           node: "n7", edges: ["e6"], ln: [9, 10], rows: rows.slice(), out: String(av),
-          text: "<b>PRINT Av → END:</b> Prints average <b>" + av + "</b>. <i>Say:</i> The algorithm reads the scores, adds them up and prints their average."
+          text: "<b>PRINT Av → END:</b> Prints average <b>" + av + "</b>. <i>Say:</i> The algorithm reads the scores, adds them up and prints their average.", say: "Print Av, then end. It prints the average, " + av + ". You can say: the algorithm reads the scores, adds them up and prints their average."
         });
         return st;
       }
@@ -1255,6 +1258,7 @@
         : "<tr><td colspan='" + P.cols.length + "' class='tl-empty'>Step through to populate the trace table…</td></tr>";
       tblWrap.innerHTML = "<div class='tl-tbar'><span>Trace table</span><b class='tl-out-pill'>Output: " + esc(st.out) + "</b></div><table class='tl-tbl'><thead>" + head + "</thead><tbody>" + body + "</tbody></table>";
       say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+      if (st.say) say.dataset.say = st.say; else delete say.dataset.say;
     }
 
     function choose(id, pi, autoPlay) {
@@ -1275,7 +1279,7 @@
       steps = P.steps(P.presets[curPreset].val);
       if (player) player.stop();
       ctl.innerHTML = "";
-      player = stepper(steps.length, show, 2300, function (i) { return steps[i].text; });
+      player = stepper(steps.length, show, 2300, function (i) { return steps[i].say || steps[i].text; });
       add(ctl, player.rail, player.nav);
       player.go(0);
       if (autoPlay && !reduce) player.play(true);
