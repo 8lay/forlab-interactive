@@ -547,6 +547,8 @@
     if (node.dataset && node.dataset.say) return node.dataset.say;
     var c = node.cloneNode(true);
     Array.prototype.forEach.call(c.querySelectorAll("[data-say]"), function (x) { x.parentNode.replaceChild(document.createTextNode(" " + x.dataset.say + " "), x); });
+    /* a line break is a gap between words ("digit.<br><br>Example" must not run together) */
+    Array.prototype.forEach.call(c.querySelectorAll("br"), function (x) { x.parentNode.replaceChild(document.createTextNode(" "), x); });
     /* a superscript number right after a number is a power (10<sup>9</sup>): keep it as ⁹ so it is read "to the power
        of 9"; any other superscript is a footnote mark and is left out */
     Array.prototype.forEach.call(c.querySelectorAll("sup"), function (x) {
@@ -720,7 +722,7 @@
       var tail = /^\s*(?:$|[.,;:!?])/.test(after) ? "" : ",";
       if (/\b(?:if|while)\s*$/i.test(before)) return " " + inner;
       if (/⟦ipa:/.test(inner)) return ", " + inner + tail;
-      if (/^(?:or|and|but|so|for example|that is|such as|which|who|where|when|why|how|not|no|never|from|to|in|on|at|by|with|without|under|after|before|see|compare|about|up to|page|pages|paragraph|paragraphs|week|weeks|version|hard|soft|bonus|supplementary|original|like|versus|meaning|short for|both|either|also|sometimes|usually|often|measured|used|written|spoken|called|carry|carried|lent|borrowed|e\.g\.|i\.e\.)\b/i.test(inner)) {
+      if (/^(?:or|and|but|so|for example|that is|such as|which|who|where|when|why|how|not|no|never|from|to|in|on|at|by|with|without|under|after|before|see|compare|about|up to|page|pages|paragraph|paragraphs|week|weeks|version|hard|soft|bonus|supplementary|original|like|versus|meaning|short for|both|either|also|sometimes|usually|often|measured|used|written|spoken|called|carry|carried|lent|borrowed|base|e\.g\.|i\.e\.)\b/i.test(inner)) {
         return ", " + inner + tail;
       }
       if (/^\d/.test(inner) || /\b(?:equals|plus|minus|times|divided by|squared|cubed|to the power of|base two|base eight|base ten|base sixteen)\b/i.test(inner) || /^[\d\s.,:%+-]+$/.test(inner)) {
