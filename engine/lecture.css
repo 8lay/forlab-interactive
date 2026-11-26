@@ -4648,7 +4648,7 @@ html[data-subject="3400100"] .scene-ic svg { width:19px; height:19px; fill:none;
 html[data-subject="3400100"] .scene-num { padding:3px 10px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink); font-weight:700; }
 html[data-subject="3400100"] .scene-kicker { padding:3px 10px; border-radius:99px; border:1px solid var(--line); }
 /* the section's opening paragraph is its lead: larger, with a gold edge */
-html[data-subject="3400100"] .scene > h2 + .block > p:only-child { padding-inline-start:16px; border-inline-start:3px solid var(--nc-gold); font-size:1.07rem; color:var(--ink); }
+html[data-subject="3400100"] .scene > h2 + .block > p:only-child, html[data-subject="3400100"] .scene > h2 + .scene-art + .block > p:only-child { padding-inline-start:16px; border-inline-start:3px solid var(--nc-gold); font-size:1.07rem; color:var(--ink); }
 /* bold words in the text: a soft highlighter */
 html[data-subject="3400100"] .scene .block p b, html[data-subject="3400100"] .sl-t b:not(.sl-lead) { background:linear-gradient(transparent 58%, color-mix(in srgb, var(--nc-gold) 28%, transparent) 58%); border-radius:2px; }
 /* dates and numbers in amber */
