@@ -9,13 +9,16 @@
      tag: a short mark above the item, such as its year
      b + " " + html is the sentence, as in the lecture.
      count: words naming what is counted (from the lecture, such as "من مظاهر الفساد السياسي"); the list then opens
-     with how many there are, large, which is the number a student remembers ("7 …"). */
+     with how many there are, large, which is the number a student remembers ("7 …"). Only for words that name the
+     things counted: a sentence that leads into the list ("… من خلال:") is a head instead.
+     head: the lecture's words that lead into the list, as a heading over it, with no number */
   B.points = function (b) {
     var items = b.items || [];
     var w = h("ol", "sl-points" + (b.cols === 2 ? " sl-two" : "") + (b.tone === "warn" ? " sl-warn" : ""));
-    if (b.count) {
+    if (b.count || b.head) {
       var box = h("div", "sl-counted" + (b.tone === "warn" ? " sl-warn" : ""));
-      add(box, h("p", "sl-count rv", "<b class='sl-count-n'>" + items.length + "</b><span class='sl-count-t'>" + b.count + "</span>"));
+      add(box, b.count ? h("p", "sl-count rv", "<b class='sl-count-n'>" + items.length + "</b><span class='sl-count-t'>" + b.count + "</span>")
+        : h("p", "sl-head rv", b.head));
       add(box, w);
       fillPoints(w, items, b);
       return box;
@@ -100,8 +103,16 @@
       var k = pile.shift();
       if (knewIt) { if (known.indexOf(k) < 0) known.push(k); store.set(key, known); }
       else pile.push(k);
+      /* the answered card slides away; the next one is put face up while hidden (no turning back), then comes in */
       card.classList.add(knewIt ? "rc-out-ok" : "rc-out-again");
-      setTimeout(function () { card.classList.remove("rc-out-ok", "rc-out-again"); show(); }, reduce ? 0 : 260);
+      setTimeout(function () {
+        card.classList.add("rc-still");
+        card.classList.remove("rc-out-ok", "rc-out-again");
+        show();
+        void card.offsetWidth;
+        card.classList.remove("rc-still");
+        if (!reduce) { card.classList.remove("rc-in"); void card.offsetWidth; card.classList.add("rc-in"); }
+      }, reduce ? 0 : 280);
     }
     card.addEventListener("click", turn);
     card.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); turn(); } });
