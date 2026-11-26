@@ -194,6 +194,17 @@
         img.src = "/subjects/" + S.id + "/art/" + s.art;
         add(fig, img, h("span", "sc-bignum", pad(i + 1)));
         fig.lastChild.setAttribute("aria-hidden", "true");
+        /* s.artFront: the same scene's foreground, cut out on a transparent ground. It lies over the picture, with
+           the big number between the two, and comes towards the reader as the page scrolls (13-progress.js). The
+           picture is the whole scene, so a foreground that fails to load leaves nothing missing. */
+        if (s.artFront) {
+          var front = new Image();
+          front.alt = ""; front.className = "sc-front"; front.loading = img.loading; front.decoding = "async";
+          front.onerror = function () { this.remove(); };
+          front.onload = function () { this.classList.add("on"); };
+          front.src = "/subjects/" + S.id + "/art/" + s.artFront;
+          add(fig, front);
+        }
         top.classList.remove("rv"); h2.classList.remove("rv");
         add(cap, top, h2); add(cover, fig, cap); add(sec, cover);
       } else add(sec, top, h2);
