@@ -18,6 +18,8 @@
   var S = window.FORLAB_SUBJECT || { id: "1904102", name: "English for Computing", store: "efc", lang: "en", codes: [] };
   /* the lecture in keys shared by every subject (XP): English for Computing keeps its first keys ("4.2") */
   var XC = S.store === "efc" ? L.code : S.id + "/" + L.code;
+  /* how the page names itself: "Lecture 4.1", or "Unit 4" in a subject taught in units (one page per unit) */
+  var PAGE_NAME = S.period === "unit" ? "Unit " + L.week : "Lecture " + L.code;
   /* an Arabic subject reads right to left: "next" points left (←), "back" points right (→) */
   var RTL = S.lang === "ar", NEXT_ARROW = RTL ? "←" : "→", BACK_ARROW = RTL ? "→" : "←";
   var app = document.getElementById("app");
@@ -87,17 +89,17 @@
   }
 
   function gateShell(inner) {
-    document.title = "Lecture " + L.code + ": " + L.short + " — Forlab";
+    document.title = PAGE_NAME + ": " + L.short + " — Forlab";
     app.innerHTML = "<header class='bar'><div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
-      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>" + PAGE_NAME + "</b></nav>" +
       "<a class='bar-btn hide-s' href='../'>All lectures</a></div></header>" +
       "<main class='gate'><div class='gate-card'><div class='gate-ic' aria-hidden='true'><svg class='i' viewBox='0 0 24 24'><rect x='5' y='10.5' width='14' height='9.5' rx='2'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/></svg></div>" +
-      "<p class='gate-k'>" + S.name + (S.period === "unit" ? " · Unit " : " · Week ") + L.week + " · Lecture " + L.code + "</p>" + inner + "</div></main>";
+      "<p class='gate-k'>" + S.name + (S.period === "unit" ? " · Unit " + L.week : " · Week " + L.week + " · Lecture " + L.code) + "</p>" + inner + "</div></main>";
   }
   function gate() {
     gateShell("<h1>" + L.title + "</h1><p>Lectures are open to Forlab accounts. Sign in, or create a free account in a few seconds; your progress, notes and quiz scores are saved to it.</p>" +
       "<div class='gate-row'><button class='btn' type='button' id='gateIn'>Sign in or create an account</button><a class='btn ghost' href='../'>All lectures</a></div>");
-    document.getElementById("gateIn").addEventListener("click", function () { if (window.ForlabUI) window.ForlabUI.signIn("Sign in to read Lecture " + L.code + "."); });
+    document.getElementById("gateIn").addEventListener("click", function () { if (window.ForlabUI) window.ForlabUI.signIn("Sign in to read " + PAGE_NAME + "."); });
     window.addEventListener("forlab:account", function () { if (ACC && ACC.user()) location.reload(); });
   }
 
@@ -7967,7 +7969,7 @@
   }
 
   function build() {
-    document.title = "Lecture " + L.code + ": " + L.short + " — Forlab";
+    document.title = PAGE_NAME + ": " + L.short + " — Forlab";
     /* replace the "Opening the lecture…" card, keeping the buttons the site placed in its top bar */
     var keep = document.getElementById("forlab-account"), keepAdmin = document.getElementById("forlab-admin-link");
     app.innerHTML = "";
@@ -7975,7 +7977,7 @@
     var bar = h("header", "bar");
     var logoHref = document.documentElement.classList.contains("is-standalone") ? "../../" : "https://forlab.me";
     bar.innerHTML = "<div class='bar-in'><a class='logo' href='" + logoHref + "'>For<i>Lab</i>.</a>" +
-      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>" + PAGE_NAME + "</b></nav>" +
       "<button class='bar-btn' id='recallBtn' type='button' aria-label='Active recall mode' aria-pressed='false' title='Active recall: blur key terms and tap to reveal'>" + svg("eye") + "<span class='hide-s'>Recall</span></button>" +
       "<button class='bar-btn' id='findBtn' type='button' aria-label='Find' aria-expanded='false' aria-controls='findBox' title='Find in this lecture ( / )'>" + svg("search") + "<span class='hide-s'>Find</span></button>" +
       "<button class='bar-btn' id='menuBtn' type='button' aria-expanded='false' aria-controls='side'>" + svg("menu") + "Contents</button>" +
@@ -8005,8 +8007,13 @@
     add(side, toc);
 
     var tools = h("div", "side-tools");
+    /* the instructions switch only where the lecture has instructions to hide: "What to do" steps, or optional class
+       activities (an optional section that is not the Summary). Without it, everything always shows. */
+    var hasInstr = L.scenes.some(function (s) {
+      return (s.extra && !/^(summary|ملخص)$/i.test(s.nav || "")) || s.blocks.some(function (b) { return b.t === "callout" && b.tone === "todo"; });
+    });
     var sw = h("label", "switch", "<input type='checkbox' id='instrSw' checked><span class='tr'></span><span><b>Show lecture instructions</b>Class activities and the “What to do” steps from the slides. Turn off to keep only the material to revise.</span>");
-    add(tools, sw);
+    if (hasInstr) add(tools, sw);
     var sw2 = h("label", "switch", "<input type='checkbox' id='notesSw' checked><span class='tr'></span><span><b>Study notes</b>Highlight words that carry a note.</span>");
     add(tools, sw2);
     var sw3 = h("label", "switch", "<input type='checkbox' id='recallSw'><span class='tr'></span><span><b>Active recall mode</b>Blur key terms across the lecture; tap any blurred pill to test your memory.</span>");
@@ -8028,7 +8035,7 @@
     main.id = "main";
     var hero = h("section", "hero");
     var mins = Math.max(10, Math.round(L.scenes.length * 2.2 / 5) * 5);
-    add(hero, h("div", "eyebrow", S.name + (S.period === "unit" ? " · Unit " : " · Week ") + L.week + " · Lecture " + L.code),
+    add(hero, h("div", "eyebrow", S.name + (S.period === "unit" ? " · Unit " + L.week : " · Week " + L.week + " · Lecture " + L.code)),
       h("h1", null, L.title), h("p", "intro", L.intro));
     var facts = h("ul", "facts",
       "<li>" + svg("list") + L.scenes.length + " sections</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + QUIZ_SIZE + "-question quiz</li><li class='ref-li' title='Your reader reference'><span class='ref-code'></span></li>");
@@ -8159,8 +8166,10 @@
       rest: function () { return left.splice(0, left.length); }
     };
   }
-  /* the lecture's number with "Lecture" over it; each character its own span (--k: its turn) */
+  /* the lecture's number with "Lecture" over it; each character its own span (--k: its turn). A subject taught in
+     units, one page per unit, shows the unit's number under "Unit" */
   function num(code) {
+    if (S.period === "unit") return "<small>Unit</small><b>" + String(code).split(".")[0].split("").map(function (c, i) { return "<span style='--k:" + i + "'>" + tx(c) + "</span>"; }).join("") + "</b>";
     return "<small>Lecture</small><b>" + String(code).split("").map(function (c, i) { return "<span style='--k:" + i + "'>" + tx(c) + "</span>"; }).join("") + "</b>";
   }
   function ring(x, y) { return "<span class='op-ring' style='" + at(x, y) + "'></span>"; }
@@ -10144,10 +10153,10 @@
       store.set("forlab:" + S.store + ":prefs", all);
       if (window.ForlabAccount) window.ForlabAccount.setPref("lecture", all);
     }
-    var instrSw = el("instrSw"), notesSw = el("notesSw");
+    var instrSw = el("instrSw") || document.createElement("input"), notesSw = el("notesSw"); /* a lecture without instructions has no switch */
     function applyPrefs() {
       var p = prefAll();
-      instrSw.checked = p.instructions !== false;
+      instrSw.checked = !instrSw.isConnected || p.instructions !== false; /* no switch on the page: show everything */
       notesSw.checked = p.notes !== false;
       body.classList.toggle("no-instr", !instrSw.checked);
       body.classList.toggle("notes-off", !notesSw.checked);

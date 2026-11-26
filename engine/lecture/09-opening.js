@@ -42,8 +42,10 @@
       rest: function () { return left.splice(0, left.length); }
     };
   }
-  /* the lecture's number with "Lecture" over it; each character its own span (--k: its turn) */
+  /* the lecture's number with "Lecture" over it; each character its own span (--k: its turn). A subject taught in
+     units, one page per unit, shows the unit's number under "Unit" */
   function num(code) {
+    if (S.period === "unit") return "<small>Unit</small><b>" + String(code).split(".")[0].split("").map(function (c, i) { return "<span style='--k:" + i + "'>" + tx(c) + "</span>"; }).join("") + "</b>";
     return "<small>Lecture</small><b>" + String(code).split("").map(function (c, i) { return "<span style='--k:" + i + "'>" + tx(c) + "</span>"; }).join("") + "</b>";
   }
   function ring(x, y) { return "<span class='op-ring' style='" + at(x, y) + "'></span>"; }

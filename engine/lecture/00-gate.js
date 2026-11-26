@@ -18,6 +18,8 @@
   var S = window.FORLAB_SUBJECT || { id: "1904102", name: "English for Computing", store: "efc", lang: "en", codes: [] };
   /* the lecture in keys shared by every subject (XP): English for Computing keeps its first keys ("4.2") */
   var XC = S.store === "efc" ? L.code : S.id + "/" + L.code;
+  /* how the page names itself: "Lecture 4.1", or "Unit 4" in a subject taught in units (one page per unit) */
+  var PAGE_NAME = S.period === "unit" ? "Unit " + L.week : "Lecture " + L.code;
   /* an Arabic subject reads right to left: "next" points left (←), "back" points right (→) */
   var RTL = S.lang === "ar", NEXT_ARROW = RTL ? "←" : "→", BACK_ARROW = RTL ? "→" : "←";
   var app = document.getElementById("app");
@@ -87,17 +89,17 @@
   }
 
   function gateShell(inner) {
-    document.title = "Lecture " + L.code + ": " + L.short + " — Forlab";
+    document.title = PAGE_NAME + ": " + L.short + " — Forlab";
     app.innerHTML = "<header class='bar'><div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
-      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>" + PAGE_NAME + "</b></nav>" +
       "<a class='bar-btn hide-s' href='../'>All lectures</a></div></header>" +
       "<main class='gate'><div class='gate-card'><div class='gate-ic' aria-hidden='true'><svg class='i' viewBox='0 0 24 24'><rect x='5' y='10.5' width='14' height='9.5' rx='2'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/></svg></div>" +
-      "<p class='gate-k'>" + S.name + (S.period === "unit" ? " · Unit " : " · Week ") + L.week + " · Lecture " + L.code + "</p>" + inner + "</div></main>";
+      "<p class='gate-k'>" + S.name + (S.period === "unit" ? " · Unit " + L.week : " · Week " + L.week + " · Lecture " + L.code) + "</p>" + inner + "</div></main>";
   }
   function gate() {
     gateShell("<h1>" + L.title + "</h1><p>Lectures are open to Forlab accounts. Sign in, or create a free account in a few seconds; your progress, notes and quiz scores are saved to it.</p>" +
       "<div class='gate-row'><button class='btn' type='button' id='gateIn'>Sign in or create an account</button><a class='btn ghost' href='../'>All lectures</a></div>");
-    document.getElementById("gateIn").addEventListener("click", function () { if (window.ForlabUI) window.ForlabUI.signIn("Sign in to read Lecture " + L.code + "."); });
+    document.getElementById("gateIn").addEventListener("click", function () { if (window.ForlabUI) window.ForlabUI.signIn("Sign in to read " + PAGE_NAME + "."); });
     window.addEventListener("forlab:account", function () { if (ACC && ACC.user()) location.reload(); });
   }
 
