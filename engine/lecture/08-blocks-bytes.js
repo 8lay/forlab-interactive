@@ -330,7 +330,9 @@
      fills down to it with a burst, and the step's own line from the lecture opens under its name. Right taps in a row
      build a streak; a wrong tap shakes, breaks the streak and makes the next empty stop ask "?". At the end a light
      runs down the whole trail and a stamp says how it went.
-     { t: "order", seq: true, label?, items: [{ k, icon?, html? }] (right order), tray: [indexes] } */
+     { t: "order", seq: true, time?, label?, items: [{ k, icon?, html? }] (right order), tray: [indexes] }
+     time: true for things put in order of their date (events, laws): no "steps", the first stop says earliest and
+     the last latest, and the hints speak of earlier and later. */
   function orderSeq(b) {
     var ctx = CTX, items = b.items || [], n = items.length;
     var tray = (b.tray && b.tray.length === n ? b.tray : items.map(function (x, i) { return i; }));
@@ -342,7 +344,7 @@
     var R = 15, C = +(2 * Math.PI * R).toFixed(2);
     var ring = h("span", "od-ring", "<svg viewBox='0 0 36 36' aria-hidden='true'><circle cx='18' cy='18' r='" + R + "' class='od-ring-bg'/>" +
       "<circle cx='18' cy='18' r='" + R + "' class='od-ring-on' stroke-dasharray='" + C + "' stroke-dashoffset='" + C + "'/></svg><b>0/" + n + "</b>");
-    w.setAttribute("role", "group"); w.setAttribute("aria-label", b.label || "Put the steps in order"); w.style.setProperty("--n", n);
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", b.label || (b.time ? "Put them in order of time" : "Put the steps in order")); w.style.setProperty("--n", n);
     msg.setAttribute("aria-live", "polite"); streak.setAttribute("aria-hidden", "true"); stamp.setAttribute("aria-hidden", "true");
     add(top, h("span", "od-lbl", b.label || "Tap the steps in order"), h("span", "od-meta", null), again);
     add(top.querySelector(".od-meta"), streak, ring);
@@ -352,7 +354,7 @@
       var li = h("li", "od-stop" + (i % 2 ? " od-r" : ""));
       li.style.setProperty("--i", i);
       li.innerHTML = "<span class='od-node'><span class='od-num'>" + (i + 1) + "</span><span class='od-ic'>" + (it.icon ? ico(it.icon) : svg("check")) + "</span><span class='od-burst'></span></span>" +
-        "<div class='od-card'><span class='od-ph'>Step " + (i + 1) + " ?</span><b class='od-name'></b>" + (it.html ? "<span class='od-desc'>" + it.html + "</span>" : "") + "</div>";
+        "<div class='od-card'><span class='od-ph'>" + (!b.time ? "Step " + (i + 1) + " ?" : i === 0 ? "Earliest ?" : i === n - 1 ? "Latest ?" : "?") + "</span><b class='od-name'></b>" + (it.html ? "<span class='od-desc'>" + it.html + "</span>" : "") + "</div>";
       stops.push(li); add(trail, li);
     });
     tray.forEach(function (ix, j) {
@@ -413,7 +415,7 @@
         wrong++; run = 0; setStreak();
         bump(c, "od-no"); clearTimeout(c._odT); c._odT = setTimeout(function () { c.classList.remove("od-no"); }, 1400);
         var s = stops[next]; bump(s, "od-ask"); clearTimeout(s._odT); s._odT = setTimeout(function () { s.classList.remove("od-ask"); }, 1600);
-        say("<b>Not yet.</b> " + items[ix].k + " comes later. Which one comes at step " + (next + 1) + "?");
+        say("<b>Not yet.</b> " + items[ix].k + (b.time ? " is later. Find the earliest one left." : " comes later. Which one comes at step " + (next + 1) + "?"));
         if (typeof hitStreak === "function") hitStreak(false);
         return;
       }
@@ -427,7 +429,7 @@
         w.classList.remove("od-busy");
         stop.querySelector(".od-name").innerHTML = items[ix].k;
         stop.classList.add("od-on"); burst(stop); setFill(); setRing(next); setStreak();
-        if (next < n) { say(k === 0 ? "<b>Right:</b> " + items[ix].k + " comes first. Now step 2." : "<b>Right.</b> " + (n - next) + " to go."); return; }
+        if (next < n) { say(k === 0 ? "<b>Right:</b> " + items[ix].k + (b.time ? " is the earliest. Now the next one in time." : " comes first. Now step 2.") : "<b>Right.</b> " + (n - next) + " to go."); return; }
         finish();
       });
     }
