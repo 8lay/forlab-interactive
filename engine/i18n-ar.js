@@ -74,6 +74,8 @@
     /* order of time (order, time: true), and the owner's extra explanations (explain, {{…}}) */
     "Earliest ?": "الأقدم ؟", "?": "؟", "Latest ?": "الأحدث ؟", "Put them in order of time": "رتّبها بحسب الزمن",
     "Extra explanation": "توضيح إضافي",
+    /* exam anchors, the folding lists */
+    "Search the other lectures too": "ابحث في المحاضرات الأخرى أيضًا", "Key concept": "مفهوم مفتاحي", "Remember this": "ثبّت المعلومة", "Watch out": "انتبه", "Hide all": "أخفِ الكل",
     /* notes */
     "Your notes": "ملاحظاتك",
     /* the extra-quiz page */

@@ -217,7 +217,7 @@
         add(map, h("p", "sc-map-k", svg("list") + "<span>In this section</span>"));
         s.blocks.forEach(function (b, j) {
           if (b.t !== "sub") return;
-          var a = h("a", "sc-map-a", "<span class='sc-map-n'>" + (++k) + "</span><span class='sc-map-t'>" + String(b.html).replace(/^\s*[0-9٠-٩]+\s*[-–.)]\s*/, "") + "</span>");
+          var a = h("a", "sc-map-a", "<span class='sc-map-n'>" + badgeNum(++k) + "</span><span class='sc-map-t'>" + String(b.html).replace(/^\s*[0-9٠-٩]+\s*[-–.)]\s*/, "") + "</span>");
           a.href = "#s" + (i + 1) + "-p" + j;
           /* scroll there without changing the address, which always names a section (14-landing.js) */
           a.addEventListener("click", function (e) {

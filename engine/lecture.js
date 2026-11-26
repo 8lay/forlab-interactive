@@ -318,6 +318,7 @@
     exit: '<path d="M10 4.5H5.5v15H10M14 8l4 4-4 4M9.5 12H18"/>',
     bulb: '<path d="M12 3.5a5.5 5.5 0 0 0-3.4 9.8c.6.5.9 1.2.9 2v.7h5v-.7c0-.8.3-1.5.9-2A5.5 5.5 0 0 0 12 3.5zM9.8 19.5h4.4"/>',
     warn: '<path d="M12 4.5l8.5 14.5h-17z"/><path d="M12 10v4M12 16.4v.1"/>',
+    chevron: '<path d="M6.5 9.5l5.5 5.5 5.5-5.5"/>',
     info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/>',
     pencil: '<path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"/>',
     list: '<path d="M9 7h10M9 12h10M9 17h10M5 7h.1M5 12h.1M5 17h.1"/>',
@@ -420,6 +421,9 @@
     items.forEach(function (t) { add(ul, h("li", null, t)); });
     return ul;
   }
+  /* a number for a badge: Arabic-Indic digits (١ ٢ ٣) on an Arabic page. Only badges: the lecture's own numbers
+     (years, laws, figures) keep the digits the lecture uses. */
+  function badgeNum(n) { return S.lang === "ar" ? String(n).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }) : String(n); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function button(cls, html) { var b = h("button", cls, html); b.type = "button"; return b; }
 
@@ -577,7 +581,7 @@
     b.items.forEach(function (s) {
       var d = h("div", "stat");
       var big = h("div", "big", s.big);
-      if (s.count) { big.dataset.to = s.count.to; big.dataset.dec = s.count.dec || 0; big.dataset.suffix = s.count.suffix || ""; big.textContent = (0).toFixed(s.count.dec || 0) + (s.count.suffix || ""); }
+      if (s.count) { big.dataset.to = s.count.to; big.dataset.dec = s.count.dec || 0; big.dataset.suffix = s.count.suffix || ""; if (/\d,\d/.test(s.big)) big.dataset.sep = "1"; big.textContent = (0).toFixed(s.count.dec || 0) + (s.count.suffix || ""); }
       add(d, big, h("p", null, s.html), s.src ? h("small", null, s.src) : null);
       add(g, d);
     });
@@ -6934,7 +6938,8 @@
   /* ---- points: the sentences of a paragraph (or the items of a list) as tiles, each with a small marker. A point may
      start with a few of its own words in bold (b), which is how the eye finds it again. Numbers only where the lecture
      itself numbers the items (numbered: true): a paragraph's sentences are not a numbered list.
-     { t: "points", cols?: 1 | 2, tone?: "warn" (challenges, in red), numbered?, count?, items: [{ b?, html }] }
+     { t: "points", cols?: 1 | 2, tone?: "warn" (challenges, in red), numbered?, count?, items: [{ b?, html, tag? }] }
+     tag: a short mark above the item, such as its year
      b + " " + html is the sentence, as in the lecture.
      count: words naming what is counted (from the lecture, such as "من مظاهر الفساد السياسي"); the list then opens
      with how many there are, large, which is the number a student remembers ("7 …"). */
@@ -6955,8 +6960,8 @@
     items.forEach(function (it, i) {
       var li = h("li", "sl-point rv");
       li.style.setProperty("--d", Math.min(i, 8) * 60 + "ms");
-      li.innerHTML = (b.numbered ? "<span class='sl-n' aria-hidden='true'>" + (i + 1) + "</span>" : "<span class='sl-m' aria-hidden='true'></span>") + "<div class='sl-t'>" +
-        (it.b ? "<b class='sl-lead'>" + it.b + "</b> " : "") + it.html + "</div>";
+      li.innerHTML = (b.numbered ? "<span class='sl-n' aria-hidden='true'>" + badgeNum(i + 1) + "</span>" : "<span class='sl-m' aria-hidden='true'></span>") + "<div class='sl-t'>" +
+        (it.tag ? "<span class='sl-tag'>" + it.tag + "</span>" : "") + (it.b ? "<b class='sl-lead'>" + it.b + "</b> " : "") + it.html + "</div>";
       add(w, li);
     });
   }
@@ -7052,6 +7057,104 @@
     var a = h("aside", "ex rv");
     add(a, h("p", "ex-k", svg("bulb") + "<span>" + (b.title || "Extra explanation") + "</span>"), h("div", "ex-t", b.html));
     return a;
+  };
+
+  /* ---- anchor: what to hold on to for the exam, in the lecture's words. Three kinds, each with its own edge colour
+     and label: concept (a key concept, teal), fact (a fact to remember, gold) and warn (watch out, crimson).
+     { t: "anchor", kind: "concept" | "fact" | "warn", title?, html?, list?: [html], numbered? } */
+  var ANCHOR = { concept: ["Key concept", "bulb"], fact: ["Remember this", "pin"], warn: ["Watch out", "warn"] };
+  B.anchor = function (b) {
+    var k = ANCHOR[b.kind] ? b.kind : "fact";
+    var a = h("aside", "an an-" + k + " rv");
+    add(a, h("p", "an-pill", svg(ANCHOR[k][1]) + "<span>" + ANCHOR[k][0] + "</span>"));
+    if (b.title) add(a, h("h4", "an-title", b.title));
+    if (b.html) add(a, h("div", "an-t", b.html));
+    if (b.list) {
+      var ol = h(b.numbered ? "ol" : "ul", "an-list");
+      b.list.forEach(function (x, i) { add(ol, h("li", null, (b.numbered ? "<span class='an-n' aria-hidden='true'>" + badgeNum(i + 1) + "</span>" : "") + "<span>" + x + "</span>")); });
+      add(a, ol);
+    }
+    return a;
+  };
+
+  /* ---- statgrid: the unit's key numbers in a grid, four across (two on a phone); each counts up as it comes into view.
+     { t: "statgrid", label?, items: [{ n, count?: { to, dec?, prefix?, suffix? }, html }] }
+     n: the number as the lecture writes it (shown with reduced motion and before counting) */
+  B.statgrid = function (b) {
+    var w = h("div", "sg rv");
+    if (b.label) add(w, h("p", "sg-label", svg("chart") + "<span>" + b.label + "</span>"));
+    var g = h("ul", "sg-grid");
+    (b.items || []).forEach(function (it, i) {
+      var li = h("li", "sg-item");
+      li.style.setProperty("--d", Math.min(i, 8) * 70 + "ms");
+      var big = h("b", "sg-n", it.n);
+      if (it.count) {
+        big.dataset.to = it.count.to; big.dataset.dec = it.count.dec || 0;
+        big.dataset.suffix = it.count.suffix || ""; big.dataset.prefix = it.count.prefix || "";
+        if (/\d,\d/.test(it.n)) big.dataset.sep = "1";
+        big.classList.add("big");
+      }
+      add(li, big, h("span", "sg-t", it.html));
+      add(g, li);
+    });
+    add(w, g);
+    return w;
+  };
+
+  /* ---- fold: a list whose items open and close, one panel each. kind "stages": a vertical timeline, each stage with
+     its years in a pill (the first open); kind "list": numbered rows with round badges (all closed). "Show all" opens
+     every one. Closed text stays in the page (Find opens the item it lands in, 12-find.js).
+     { t: "fold", kind?: "list" | "stages", count?, open?: [indexes], items: [{ title, tag?, html }] }
+     count: as in points, the lecture's words for what is listed, after the number of items */
+  B.fold = function (b) {
+    var items = b.items || [], stages = b.kind === "stages";
+    var w = h("div", "fd " + (stages ? "fd-stages" : "fd-list") + " rv");
+    var head = h("div", "fd-head");
+    if (b.count) add(head, h("p", "sl-count fd-count", "<b class='sl-count-n'>" + items.length + "</b><span class='sl-count-t'>" + b.count + "</span>"));
+    var all = button("btn sm ghost fd-all", "Show all");
+    all.setAttribute("aria-pressed", "false");
+    add(head, all);
+    add(w, head);
+    var ol = h("ol", "fd-items"), rows = [];
+    var open = b.open || (stages ? [0] : []);
+    items.forEach(function (it, i) {
+      /* an item whose words all fit in its title has nothing to open: a plain numbered row */
+      if (!it.html) {
+        var row = h("li", "fd-item fd-static", "<div class='fd-btn'><span class='fd-n' aria-hidden='true'>" + (stages ? "" : badgeNum(i + 1)) + "</span>" +
+          "<span class='fd-title'>" + (it.tag ? "<span class='fd-tag'>" + it.tag + "</span>" : "") + "<b>" + it.title + "</b></span></div>");
+        add(ol, row);
+        return;
+      }
+      var li = h("li", "fd-item");
+      var btn = button("fd-btn", "<span class='fd-n' aria-hidden='true'>" + (stages ? "" : badgeNum(i + 1)) + "</span>" +
+        "<span class='fd-title'>" + (it.tag ? "<span class='fd-tag'>" + it.tag + "</span>" : "") + "<b>" + it.title + "</b></span>" +
+        "<span class='fd-chev' aria-hidden='true'>" + svg("chevron") + "</span>");
+      var panel = h("div", "fd-panel"), inner = h("div", "fd-inner", it.html);
+      var pid = "fd-" + CTX.replace(/\./g, "-") + "-" + i;
+      panel.id = pid; btn.setAttribute("aria-controls", pid); btn.setAttribute("aria-expanded", "false");
+      add(panel, inner); add(li, btn, panel); add(ol, li);
+      li._open = function (on) {
+        li.classList.toggle("open", on); btn.setAttribute("aria-expanded", on ? "true" : "false");
+        panel.setAttribute("aria-hidden", on ? "false" : "true"); inner.inert = !on;
+      };
+      li._open(open.indexOf(i) >= 0);
+      btn.addEventListener("click", function () { li._open(!li.classList.contains("open")); paintAll(); });
+      rows.push(li);
+    });
+    function paintAll() {
+      var every = rows.every(function (r) { return r.classList.contains("open"); });
+      all.textContent = every ? "Hide all" : "Show all";
+      all.setAttribute("aria-pressed", every ? "true" : "false");
+    }
+    if (!rows.length) all.hidden = true;
+    all.addEventListener("click", function () {
+      var every = rows.every(function (r) { return r.classList.contains("open"); });
+      rows.forEach(function (r) { r._open(!every); });
+      paintAll();
+    });
+    paintAll();
+    add(w, ol);
+    return w;
   };
 
   /* ---- quote: words someone said or wrote, as the lecture quotes them (its own «» marks), with who said it when the lecture says
@@ -8304,7 +8407,7 @@
         add(map, h("p", "sc-map-k", svg("list") + "<span>In this section</span>"));
         s.blocks.forEach(function (b, j) {
           if (b.t !== "sub") return;
-          var a = h("a", "sc-map-a", "<span class='sc-map-n'>" + (++k) + "</span><span class='sc-map-t'>" + String(b.html).replace(/^\s*[0-9٠-٩]+\s*[-–.)]\s*/, "") + "</span>");
+          var a = h("a", "sc-map-a", "<span class='sc-map-n'>" + badgeNum(++k) + "</span><span class='sc-map-t'>" + String(b.html).replace(/^\s*[0-9٠-٩]+\s*[-–.)]\s*/, "") + "</span>");
           a.href = "#s" + (i + 1) + "-p" + j;
           /* scroll there without changing the address, which always names a section (14-landing.js) */
           a.addEventListener("click", function (e) {
@@ -9758,6 +9861,8 @@
       /* bring the match into view even when it sits in a closed answer, an unplayed dialogue or a hidden definition */
       var answer = hit.closest(".reveal-a"), item = answer && answer.closest(".reveal-item");
       if (item && !item.classList.contains("open")) item.click();
+      var fold = hit.closest(".fd-item");
+      if (fold && !fold.classList.contains("open") && fold._open) fold._open(true);
       var chat = hit.closest(".chat");
       if (chat) each(chat.children, function (b) { b.classList.add("show"); });
       var card = hit.closest(".gcard");
@@ -10258,13 +10363,15 @@
   }
   /* ------------------------------------------------------------------ progress, contents, motion */
   function countUp(el) {
-    var to = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec, 10) || 0, suf = el.dataset.suffix || "";
-    if (reduce) { el.textContent = to.toFixed(dec) + suf; return; }
+    var to = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec, 10) || 0, suf = el.dataset.suffix || "", pre = el.dataset.prefix || "";
+    /* data-sep: thousands are grouped with commas, as the lecture writes the number (657,195) */
+    var fmt = function (v) { return pre + (el.dataset.sep ? Number(v.toFixed(dec)).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec)) + suf; };
+    if (reduce) { el.textContent = fmt(to); return; }
     var t0 = null, dur = 1300;
     function step(t) {
       if (t0 === null) t0 = t;
       var p = Math.min((t - t0) / dur, 1);
-      el.textContent = (to * (1 - Math.pow(1 - p, 3))).toFixed(dec) + suf;
+      el.textContent = fmt(to * (1 - Math.pow(1 - p, 3)));
       if (p < 1) requestAnimationFrame(step);
     }
     requestAnimationFrame(step);

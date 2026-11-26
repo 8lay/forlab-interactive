@@ -1,12 +1,14 @@
   /* ------------------------------------------------------------------ progress, contents, motion */
   function countUp(el) {
-    var to = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec, 10) || 0, suf = el.dataset.suffix || "";
-    if (reduce) { el.textContent = to.toFixed(dec) + suf; return; }
+    var to = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec, 10) || 0, suf = el.dataset.suffix || "", pre = el.dataset.prefix || "";
+    /* data-sep: thousands are grouped with commas, as the lecture writes the number (657,195) */
+    var fmt = function (v) { return pre + (el.dataset.sep ? Number(v.toFixed(dec)).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec)) + suf; };
+    if (reduce) { el.textContent = fmt(to); return; }
     var t0 = null, dur = 1300;
     function step(t) {
       if (t0 === null) t0 = t;
       var p = Math.min((t - t0) / dur, 1);
-      el.textContent = (to * (1 - Math.pow(1 - p, 3))).toFixed(dec) + suf;
+      el.textContent = fmt(to * (1 - Math.pow(1 - p, 3)));
       if (p < 1) requestAnimationFrame(step);
     }
     requestAnimationFrame(step);
