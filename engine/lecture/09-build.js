@@ -181,15 +181,43 @@
       /* s.icon: the section's badge, one of the engine's line icons (04-icons.js), shown before its number */
       var top = h("div", "scene-top rv", (s.icon && P[s.icon] ? "<span class='scene-ic' aria-hidden='true'>" + svg(s.icon) + "</span>" : "") + "<span class='scene-num'>" + pad(i + 1) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
         (s.extra ? "<span class='tag-extra'>Optional</span>" : ""));
-      add(sec, top, h("h2", "rv", s.title));
-      /* s.art: the section's picture, a file in subjects/<id>/art/ (decorative: the text says it all). It drifts a
-         little slower than the page (lecture.css); a picture that fails to load leaves no gap. */
+      var h2 = h("h2", "rv", s.title);
+      /* s.art: the section's picture, a file in subjects/<id>/art/ (decorative: the text says it all). With a picture
+         the section opens on a cover: the picture fills a frame, the section's number, kicker and title sit on it, and
+         the picture, its number and its title move at different speeds as the page scrolls (parallax, 13-progress.js).
+         A picture that fails to load leaves the title above the text, as without one. */
       if (s.art) {
-        var fig = h("figure", "scene-art rv"), img = new Image();
-        img.alt = ""; img.loading = "lazy"; img.decoding = "async";
-        img.onerror = function () { if (this.parentNode) this.parentNode.remove(); };
+        var cover = h("header", "scene-cover rv"), fig = h("figure", "scene-art"), img = new Image(), cap = h("div", "sc-cap");
+        img.alt = ""; img.loading = i < 2 ? "eager" : "lazy"; img.decoding = "async";
+        img.onerror = function () { cover.classList.add("sc-noimg"); if (fig.parentNode) fig.remove(); };
+        img.onload = function () { cover.classList.add("sc-ready"); };
         img.src = "/subjects/" + S.id + "/art/" + s.art;
-        add(fig, img); add(sec, fig);
+        add(fig, img, h("span", "sc-bignum", pad(i + 1)));
+        fig.lastChild.setAttribute("aria-hidden", "true");
+        top.classList.remove("rv"); h2.classList.remove("rv");
+        add(cap, top, h2); add(cover, fig, cap); add(sec, cover);
+      } else add(sec, top, h2);
+      /* the section's map, under its cover: its sub-headings, numbered, each a link down to its part. Only where
+         there are three or more, so a short section is not given a map it does not need. */
+      var subs = s.blocks.filter(function (b) { return b.t === "sub"; });
+      if (s.art && subs.length >= 3) {
+        var map = h("nav", "sc-map rv"), mol = h("ol", "sc-map-list"), k = 0;
+        map.setAttribute("aria-label", "In this section");
+        add(map, h("p", "sc-map-k", svg("list") + "<span>In this section</span>"));
+        s.blocks.forEach(function (b, j) {
+          if (b.t !== "sub") return;
+          var a = h("a", "sc-map-a", "<span class='sc-map-n'>" + (++k) + "</span><span class='sc-map-t'>" + String(b.html).replace(/^\s*[0-9٠-٩]+\s*[-–.)]\s*/, "") + "</span>");
+          a.href = "#s" + (i + 1) + "-p" + j;
+          /* scroll there without changing the address, which always names a section (14-landing.js) */
+          a.addEventListener("click", function (e) {
+            var t = document.getElementById(this.getAttribute("href").slice(1));
+            if (!t) return;
+            e.preventDefault();
+            t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+          });
+          var li = h("li"); add(li, a); add(mol, li);
+        });
+        add(map, mol); add(sec, map);
       }
       s.blocks.forEach(function (b, j) {
         /* a kind of block this version of the engine does not know (newer content, an older cached engine) is left out */
@@ -197,6 +225,7 @@
         var wrap = h("div", "block" + (b.plus ? " is-plus" : "") + (b.t === "callout" && b.tone === "todo" ? " is-instr" : ""));
         if (b.plus) wrap.insertAdjacentHTML("beforeend", plusTag());
         CTX = i + "." + j;
+        if (b.t === "sub") wrap.id = "s" + (i + 1) + "-p" + j;
         add(wrap, B[b.t](b));
         add(sec, wrap);
       });

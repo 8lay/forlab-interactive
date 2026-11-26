@@ -129,6 +129,41 @@
     window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
     upd();
 
+    /* section covers (09-build.js): three layers at three speeds. The picture drifts slower than the page and eases
+       out of a slight zoom, the big number behind it moves faster, and the title rises a little. Only covers on or
+       near the screen are moved, with transforms only, once per frame. Still with reduced motion. */
+    var covers = [].slice.call(document.querySelectorAll(".scene-cover"));
+    if (covers.length && !reduce && window.IntersectionObserver) {
+      var live = [], pTick = false;
+      var paintCovers = function () {
+        pTick = false;
+        var vh = window.innerHeight || 800;
+        live.forEach(function (c) {
+          var r = c.getBoundingClientRect();
+          /* p: -1 while the cover enters at the bottom, 0 in the middle, 1 as it leaves at the top */
+          var p = Math.max(-1, Math.min(1, ((vh - r.top) / (vh + r.height)) * 2 - 1));
+          if (c._img) c._img.style.transform = "translate3d(0," + (p * 9).toFixed(2) + "%,0) scale(" + (1.14 - Math.max(0, 1 - Math.abs(p + 0.35)) * 0.07).toFixed(4) + ")";
+          if (c._num) c._num.style.transform = "translate3d(0," + (p * -42).toFixed(1) + "px,0)";
+          if (c._cap) c._cap.style.transform = "translate3d(0," + (p * -12).toFixed(1) + "px,0)";
+        });
+      };
+      var askPaint = function () { if (!pTick) { pTick = true; requestAnimationFrame(paintCovers); } };
+      var near = new IntersectionObserver(function (es) {
+        es.forEach(function (en) {
+          var c = en.target, k = live.indexOf(c);
+          if (en.isIntersecting && k < 0) live.push(c); else if (!en.isIntersecting && k >= 0) live.splice(k, 1);
+        });
+        askPaint();
+      }, { rootMargin: "120px 0px" });
+      covers.forEach(function (c) {
+        c._img = c.querySelector(".scene-art img"); c._num = c.querySelector(".sc-bignum"); c._cap = c.querySelector(".sc-cap");
+        c.classList.add("sc-px");
+        near.observe(c);
+      });
+      window.addEventListener("scroll", function () { if (live.length) askPaint(); }, { passive: true });
+      window.addEventListener("resize", askPaint);
+    }
+
     /* contents drawer (small screens) */
     var menuBtn = document.getElementById("menuBtn");
     function menu(open) { body.classList.toggle("menu-open", open); menuBtn.setAttribute("aria-expanded", open ? "true" : "false"); }

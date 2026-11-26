@@ -5,11 +5,24 @@
   /* ---- points: the sentences of a paragraph (or the items of a list) as tiles, each with a small marker. A point may
      start with a few of its own words in bold (b), which is how the eye finds it again. Numbers only where the lecture
      itself numbers the items (numbered: true): a paragraph's sentences are not a numbered list.
-     { t: "points", cols?: 1 | 2, tone?: "warn" (challenges, in red), numbered?, items: [{ b?, html }] }
-     b + " " + html is the sentence, as in the lecture */
+     { t: "points", cols?: 1 | 2, tone?: "warn" (challenges, in red), numbered?, count?, items: [{ b?, html }] }
+     b + " " + html is the sentence, as in the lecture.
+     count: words naming what is counted (from the lecture, such as "من مظاهر الفساد السياسي"); the list then opens
+     with how many there are, large, which is the number a student remembers ("7 …"). */
   B.points = function (b) {
     var items = b.items || [];
     var w = h("ol", "sl-points" + (b.cols === 2 ? " sl-two" : "") + (b.tone === "warn" ? " sl-warn" : ""));
+    if (b.count) {
+      var box = h("div", "sl-counted" + (b.tone === "warn" ? " sl-warn" : ""));
+      add(box, h("p", "sl-count rv", "<b class='sl-count-n'>" + items.length + "</b><span class='sl-count-t'>" + b.count + "</span>"));
+      add(box, w);
+      fillPoints(w, items, b);
+      return box;
+    }
+    fillPoints(w, items, b);
+    return w;
+  };
+  function fillPoints(w, items, b) {
     items.forEach(function (it, i) {
       var li = h("li", "sl-point rv");
       li.style.setProperty("--d", Math.min(i, 8) * 60 + "ms");
@@ -17,6 +30,88 @@
         (it.b ? "<b class='sl-lead'>" + it.b + "</b> " : "") + it.html + "</div>";
       add(w, li);
     });
+  }
+
+  /* ---- recall: remember it now. Cards with a question on the front and the lecture's own answer on the back; tap
+     (or Space / Enter) to turn one over, then say whether you knew it. A card you knew leaves the pile, one you did
+     not goes to the back, so the pile ends with what you have learned. The dots and the bar show how many you know,
+     and what you knew is kept on this device. Nothing is counted as practice or in the quiz.
+     { t: "recall", label?, items: [{ q, a }] }   q: a question about the section; a: its answer in the lecture's words */
+  B.recall = function (b) {
+    var items = b.items || [];
+    var key = KEY + ":recall:" + CTX;
+    var known = store.get(key, []);
+    if (!Array.isArray(known)) known = [];
+    var w = h("div", "rc rv");
+    var head = h("div", "rc-head");
+    add(head, h("p", "rc-k", svg("deck") + "<span>" + (b.label || "Remember it") + "</span>"));
+    var meter = h("div", "rc-meter"), meterFill = h("span", "rc-meter-fill"), score = h("span", "rc-score");
+    meter.setAttribute("aria-hidden", "true");
+    add(meter, meterFill); add(head, score, meter);
+    var dots = h("div", "rc-dots");
+    dots.setAttribute("aria-hidden", "true");
+    var dotEls = items.map(function () { var d = h("i"); add(dots, d); return d; });
+    var stage = h("div", "rc-stage");
+    var card = h("div", "rc-card");
+    card.tabIndex = 0; card.setAttribute("role", "button");
+    var inner = h("span", "rc-inner"), front = h("span", "rc-face rc-front"), back = h("span", "rc-face rc-back");
+    add(inner, front, back); add(card, inner); add(stage, card);
+    var tip = h("p", "rc-tip", "Tap or press Space to flip");
+    var acts = h("div", "rc-acts");
+    var again = button("btn ghost rc-again", "← Review again"), got = button("btn rc-got", "Got it →");
+    add(acts, again, got);
+    var done = h("div", "rc-done");
+    var restart = button("btn ghost rc-restart", "Start again");
+    add(done, h("p", "rc-done-t", "<b>" + svg("check") + "</b><span>All cards known. Well done.</span>"), restart);
+    add(w, head, dots, stage, tip, acts, done);
+
+    var pile = [], cur = -1, flipped = false;
+    function paint() {
+      var n = known.length;
+      score.textContent = n + " of " + items.length + " known";
+      meterFill.style.transform = "scaleX(" + (items.length ? n / items.length : 0) + ")";
+      dotEls.forEach(function (d, k) { d.className = known.indexOf(k) >= 0 ? "ok" : (k === cur ? "now" : ""); });
+    }
+    function show() {
+      flipped = false;
+      card.classList.remove("flip");
+      w.classList.toggle("rc-fin", !pile.length);
+      if (!pile.length) { cur = -1; paint(); return; }
+      cur = pile[0];
+      var it = items[cur];
+      front.innerHTML = "<span class='rc-n'>" + (cur + 1) + " / " + items.length + "</span><span class='rc-q'>" + it.q + "</span><span class='rc-turn' aria-hidden='true'>" + svg("arrow") + "</span>";
+      back.innerHTML = "<span class='rc-n'>" + (cur + 1) + " / " + items.length + "</span><span class='rc-a'>" + it.a + "</span>";
+      card.setAttribute("aria-label", plainOf(it.q));
+      card.setAttribute("aria-expanded", "false");
+      w.classList.remove("rc-open");
+      paint();
+    }
+    function turn() {
+      if (cur < 0) return;
+      flipped = !flipped;
+      card.classList.toggle("flip", flipped);
+      card.setAttribute("aria-expanded", flipped ? "true" : "false");
+      if (flipped) { w.classList.add("rc-open"); card.setAttribute("aria-label", plainOf(items[cur].a)); }
+      else card.setAttribute("aria-label", plainOf(items[cur].q));
+    }
+    function next(knewIt) {
+      if (cur < 0) return;
+      var k = pile.shift();
+      if (knewIt) { if (known.indexOf(k) < 0) known.push(k); store.set(key, known); }
+      else pile.push(k);
+      card.classList.add(knewIt ? "rc-out-ok" : "rc-out-again");
+      setTimeout(function () { card.classList.remove("rc-out-ok", "rc-out-again"); show(); }, reduce ? 0 : 260);
+    }
+    card.addEventListener("click", turn);
+    card.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); turn(); } });
+    got.addEventListener("click", function () { next(true); });
+    again.addEventListener("click", function () { next(false); });
+    restart.addEventListener("click", function () { known = []; store.set(key, known); start(); card.focus(); });
+    function start() {
+      pile = items.map(function (_, k) { return k; }).filter(function (k) { return known.indexOf(k) < 0; });
+      show();
+    }
+    start();
     return w;
   };
 
