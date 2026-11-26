@@ -68,6 +68,9 @@
     /* flashcards */
     "Close flashcards": "أغلق البطاقات", "Flip card": "اقلب البطاقة", "Flip flashcard": "اقلب البطاقة",
     "Tap or press Space to flip": "انقر أو اضغط Space لقلب البطاقة",
+    /* the recall cards in a section, and a section's map */
+    "Remember it": "تذكّرها", "Start again": "ابدأ من جديد", "All cards known. Well done.": "عرفت البطاقات كلها. أحسنت.",
+    "In this section": "في هذا القسم",
     /* notes */
     "Your notes": "ملاحظاتك",
     /* the extra-quiz page */
@@ -166,6 +169,7 @@
     [/^Question (\d+) of (\d+)$/, "السؤال $1 من $2"],
     [/^Q(\d+)$/, "س$1"],
     [/^Step (\d+)$/, "الخطوة $1"],
+    [/^(\d+) of (\d+) known$/, "عرفت $1 من $2"],
     [/^Step (\d+) \?$/, "الخطوة $1 ؟"],
     [/^Step (\d+) of (\d+)$/, "الخطوة $1 من $2"],
     [/^Your answer for question (\d+)$/, "إجابتك عن السؤال $1"],

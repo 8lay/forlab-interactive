@@ -6927,11 +6927,24 @@
   /* ---- points: the sentences of a paragraph (or the items of a list) as tiles, each with a small marker. A point may
      start with a few of its own words in bold (b), which is how the eye finds it again. Numbers only where the lecture
      itself numbers the items (numbered: true): a paragraph's sentences are not a numbered list.
-     { t: "points", cols?: 1 | 2, tone?: "warn" (challenges, in red), numbered?, items: [{ b?, html }] }
-     b + " " + html is the sentence, as in the lecture */
+     { t: "points", cols?: 1 | 2, tone?: "warn" (challenges, in red), numbered?, count?, items: [{ b?, html }] }
+     b + " " + html is the sentence, as in the lecture.
+     count: words naming what is counted (from the lecture, such as "من مظاهر الفساد السياسي"); the list then opens
+     with how many there are, large, which is the number a student remembers ("7 …"). */
   B.points = function (b) {
     var items = b.items || [];
     var w = h("ol", "sl-points" + (b.cols === 2 ? " sl-two" : "") + (b.tone === "warn" ? " sl-warn" : ""));
+    if (b.count) {
+      var box = h("div", "sl-counted" + (b.tone === "warn" ? " sl-warn" : ""));
+      add(box, h("p", "sl-count rv", "<b class='sl-count-n'>" + items.length + "</b><span class='sl-count-t'>" + b.count + "</span>"));
+      add(box, w);
+      fillPoints(w, items, b);
+      return box;
+    }
+    fillPoints(w, items, b);
+    return w;
+  };
+  function fillPoints(w, items, b) {
     items.forEach(function (it, i) {
       var li = h("li", "sl-point rv");
       li.style.setProperty("--d", Math.min(i, 8) * 60 + "ms");
@@ -6939,6 +6952,88 @@
         (it.b ? "<b class='sl-lead'>" + it.b + "</b> " : "") + it.html + "</div>";
       add(w, li);
     });
+  }
+
+  /* ---- recall: remember it now. Cards with a question on the front and the lecture's own answer on the back; tap
+     (or Space / Enter) to turn one over, then say whether you knew it. A card you knew leaves the pile, one you did
+     not goes to the back, so the pile ends with what you have learned. The dots and the bar show how many you know,
+     and what you knew is kept on this device. Nothing is counted as practice or in the quiz.
+     { t: "recall", label?, items: [{ q, a }] }   q: a question about the section; a: its answer in the lecture's words */
+  B.recall = function (b) {
+    var items = b.items || [];
+    var key = KEY + ":recall:" + CTX;
+    var known = store.get(key, []);
+    if (!Array.isArray(known)) known = [];
+    var w = h("div", "rc rv");
+    var head = h("div", "rc-head");
+    add(head, h("p", "rc-k", svg("deck") + "<span>" + (b.label || "Remember it") + "</span>"));
+    var meter = h("div", "rc-meter"), meterFill = h("span", "rc-meter-fill"), score = h("span", "rc-score");
+    meter.setAttribute("aria-hidden", "true");
+    add(meter, meterFill); add(head, score, meter);
+    var dots = h("div", "rc-dots");
+    dots.setAttribute("aria-hidden", "true");
+    var dotEls = items.map(function () { var d = h("i"); add(dots, d); return d; });
+    var stage = h("div", "rc-stage");
+    var card = h("div", "rc-card");
+    card.tabIndex = 0; card.setAttribute("role", "button");
+    var inner = h("span", "rc-inner"), front = h("span", "rc-face rc-front"), back = h("span", "rc-face rc-back");
+    add(inner, front, back); add(card, inner); add(stage, card);
+    var tip = h("p", "rc-tip", "Tap or press Space to flip");
+    var acts = h("div", "rc-acts");
+    var again = button("btn ghost rc-again", "← Review again"), got = button("btn rc-got", "Got it →");
+    add(acts, again, got);
+    var done = h("div", "rc-done");
+    var restart = button("btn ghost rc-restart", "Start again");
+    add(done, h("p", "rc-done-t", "<b>" + svg("check") + "</b><span>All cards known. Well done.</span>"), restart);
+    add(w, head, dots, stage, tip, acts, done);
+
+    var pile = [], cur = -1, flipped = false;
+    function paint() {
+      var n = known.length;
+      score.textContent = n + " of " + items.length + " known";
+      meterFill.style.transform = "scaleX(" + (items.length ? n / items.length : 0) + ")";
+      dotEls.forEach(function (d, k) { d.className = known.indexOf(k) >= 0 ? "ok" : (k === cur ? "now" : ""); });
+    }
+    function show() {
+      flipped = false;
+      card.classList.remove("flip");
+      w.classList.toggle("rc-fin", !pile.length);
+      if (!pile.length) { cur = -1; paint(); return; }
+      cur = pile[0];
+      var it = items[cur];
+      front.innerHTML = "<span class='rc-n'>" + (cur + 1) + " / " + items.length + "</span><span class='rc-q'>" + it.q + "</span><span class='rc-turn' aria-hidden='true'>" + svg("arrow") + "</span>";
+      back.innerHTML = "<span class='rc-n'>" + (cur + 1) + " / " + items.length + "</span><span class='rc-a'>" + it.a + "</span>";
+      card.setAttribute("aria-label", plainOf(it.q));
+      card.setAttribute("aria-expanded", "false");
+      w.classList.remove("rc-open");
+      paint();
+    }
+    function turn() {
+      if (cur < 0) return;
+      flipped = !flipped;
+      card.classList.toggle("flip", flipped);
+      card.setAttribute("aria-expanded", flipped ? "true" : "false");
+      if (flipped) { w.classList.add("rc-open"); card.setAttribute("aria-label", plainOf(items[cur].a)); }
+      else card.setAttribute("aria-label", plainOf(items[cur].q));
+    }
+    function next(knewIt) {
+      if (cur < 0) return;
+      var k = pile.shift();
+      if (knewIt) { if (known.indexOf(k) < 0) known.push(k); store.set(key, known); }
+      else pile.push(k);
+      card.classList.add(knewIt ? "rc-out-ok" : "rc-out-again");
+      setTimeout(function () { card.classList.remove("rc-out-ok", "rc-out-again"); show(); }, reduce ? 0 : 260);
+    }
+    card.addEventListener("click", turn);
+    card.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); turn(); } });
+    got.addEventListener("click", function () { next(true); });
+    again.addEventListener("click", function () { next(false); });
+    restart.addEventListener("click", function () { known = []; store.set(key, known); start(); card.focus(); });
+    function start() {
+      pile = items.map(function (_, k) { return k; }).filter(function (k) { return known.indexOf(k) < 0; });
+      show();
+    }
+    start();
     return w;
   };
 
@@ -8156,15 +8251,43 @@
       /* s.icon: the section's badge, one of the engine's line icons (04-icons.js), shown before its number */
       var top = h("div", "scene-top rv", (s.icon && P[s.icon] ? "<span class='scene-ic' aria-hidden='true'>" + svg(s.icon) + "</span>" : "") + "<span class='scene-num'>" + pad(i + 1) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
         (s.extra ? "<span class='tag-extra'>Optional</span>" : ""));
-      add(sec, top, h("h2", "rv", s.title));
-      /* s.art: the section's picture, a file in subjects/<id>/art/ (decorative: the text says it all). It drifts a
-         little slower than the page (lecture.css); a picture that fails to load leaves no gap. */
+      var h2 = h("h2", "rv", s.title);
+      /* s.art: the section's picture, a file in subjects/<id>/art/ (decorative: the text says it all). With a picture
+         the section opens on a cover: the picture fills a frame, the section's number, kicker and title sit on it, and
+         the picture, its number and its title move at different speeds as the page scrolls (parallax, 13-progress.js).
+         A picture that fails to load leaves the title above the text, as without one. */
       if (s.art) {
-        var fig = h("figure", "scene-art rv"), img = new Image();
-        img.alt = ""; img.loading = "lazy"; img.decoding = "async";
-        img.onerror = function () { if (this.parentNode) this.parentNode.remove(); };
+        var cover = h("header", "scene-cover rv"), fig = h("figure", "scene-art"), img = new Image(), cap = h("div", "sc-cap");
+        img.alt = ""; img.loading = i < 2 ? "eager" : "lazy"; img.decoding = "async";
+        img.onerror = function () { cover.classList.add("sc-noimg"); if (fig.parentNode) fig.remove(); };
+        img.onload = function () { cover.classList.add("sc-ready"); };
         img.src = "/subjects/" + S.id + "/art/" + s.art;
-        add(fig, img); add(sec, fig);
+        add(fig, img, h("span", "sc-bignum", pad(i + 1)));
+        fig.lastChild.setAttribute("aria-hidden", "true");
+        top.classList.remove("rv"); h2.classList.remove("rv");
+        add(cap, top, h2); add(cover, fig, cap); add(sec, cover);
+      } else add(sec, top, h2);
+      /* the section's map, under its cover: its sub-headings, numbered, each a link down to its part. Only where
+         there are three or more, so a short section is not given a map it does not need. */
+      var subs = s.blocks.filter(function (b) { return b.t === "sub"; });
+      if (s.art && subs.length >= 3) {
+        var map = h("nav", "sc-map rv"), mol = h("ol", "sc-map-list"), k = 0;
+        map.setAttribute("aria-label", "In this section");
+        add(map, h("p", "sc-map-k", svg("list") + "<span>In this section</span>"));
+        s.blocks.forEach(function (b, j) {
+          if (b.t !== "sub") return;
+          var a = h("a", "sc-map-a", "<span class='sc-map-n'>" + (++k) + "</span><span class='sc-map-t'>" + String(b.html).replace(/^\s*[0-9٠-٩]+\s*[-–.)]\s*/, "") + "</span>");
+          a.href = "#s" + (i + 1) + "-p" + j;
+          /* scroll there without changing the address, which always names a section (14-landing.js) */
+          a.addEventListener("click", function (e) {
+            var t = document.getElementById(this.getAttribute("href").slice(1));
+            if (!t) return;
+            e.preventDefault();
+            t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+          });
+          var li = h("li"); add(li, a); add(mol, li);
+        });
+        add(map, mol); add(sec, map);
       }
       s.blocks.forEach(function (b, j) {
         /* a kind of block this version of the engine does not know (newer content, an older cached engine) is left out */
@@ -8172,6 +8295,7 @@
         var wrap = h("div", "block" + (b.plus ? " is-plus" : "") + (b.t === "callout" && b.tone === "todo" ? " is-instr" : ""));
         if (b.plus) wrap.insertAdjacentHTML("beforeend", plusTag());
         CTX = i + "." + j;
+        if (b.t === "sub") wrap.id = "s" + (i + 1) + "-p" + j;
         add(wrap, B[b.t](b));
         add(sec, wrap);
       });
@@ -10234,6 +10358,41 @@
     }
     window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
     upd();
+
+    /* section covers (09-build.js): three layers at three speeds. The picture drifts slower than the page and eases
+       out of a slight zoom, the big number behind it moves faster, and the title rises a little. Only covers on or
+       near the screen are moved, with transforms only, once per frame. Still with reduced motion. */
+    var covers = [].slice.call(document.querySelectorAll(".scene-cover"));
+    if (covers.length && !reduce && window.IntersectionObserver) {
+      var live = [], pTick = false;
+      var paintCovers = function () {
+        pTick = false;
+        var vh = window.innerHeight || 800;
+        live.forEach(function (c) {
+          var r = c.getBoundingClientRect();
+          /* p: -1 while the cover enters at the bottom, 0 in the middle, 1 as it leaves at the top */
+          var p = Math.max(-1, Math.min(1, ((vh - r.top) / (vh + r.height)) * 2 - 1));
+          if (c._img) c._img.style.transform = "translate3d(0," + (p * 9).toFixed(2) + "%,0) scale(" + (1.14 - Math.max(0, 1 - Math.abs(p + 0.35)) * 0.07).toFixed(4) + ")";
+          if (c._num) c._num.style.transform = "translate3d(0," + (p * -42).toFixed(1) + "px,0)";
+          if (c._cap) c._cap.style.transform = "translate3d(0," + (p * -12).toFixed(1) + "px,0)";
+        });
+      };
+      var askPaint = function () { if (!pTick) { pTick = true; requestAnimationFrame(paintCovers); } };
+      var near = new IntersectionObserver(function (es) {
+        es.forEach(function (en) {
+          var c = en.target, k = live.indexOf(c);
+          if (en.isIntersecting && k < 0) live.push(c); else if (!en.isIntersecting && k >= 0) live.splice(k, 1);
+        });
+        askPaint();
+      }, { rootMargin: "120px 0px" });
+      covers.forEach(function (c) {
+        c._img = c.querySelector(".scene-art img"); c._num = c.querySelector(".sc-bignum"); c._cap = c.querySelector(".sc-cap");
+        c.classList.add("sc-px");
+        near.observe(c);
+      });
+      window.addEventListener("scroll", function () { if (live.length) askPaint(); }, { passive: true });
+      window.addEventListener("resize", askPaint);
+    }
 
     /* contents drawer (small screens) */
     var menuBtn = document.getElementById("menuBtn");
