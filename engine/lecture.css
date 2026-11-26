@@ -1281,6 +1281,14 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .op[data-week="3"] { --op-wall:#5c40da; --op-wall2:#2e1f96; --op-cover:#100926; --op-ink:#fff6ea; --op-dot:#ff5f57; --op-pill:#ffd23f; --op-glow:rgba(255,95,87,.38); }
 .op[data-week="4"] { --op-wall:#2b4fe8; --op-wall2:#152ea2; --op-cover:#09103a; --op-ink:#f4efe2; --op-dot:#ff4b2b; --op-pill:#ffd6e4; --op-glow:rgba(255,75,43,.38); }
 .op[data-week="5"] { --op-wall:#8f252c; --op-wall2:#4a1015; --op-cover:#240a0d; --op-ink:#fff6e6; --op-dot:#ffd166; --op-pill:#ffd166; --op-glow:rgba(255,209,102,.4); }
+/* National Culture (3400100), Unit 4: an archive desk, warm khaki, with a stamp-red seal */
+.op[data-subject="3400100"][data-week="4"] { --op-wall:#6b5532; --op-wall2:#3b2c17; --op-cover:#1d140a; --op-ink:#fff7e8; --op-dot:#c8102e; --op-pill:#f3e3c3; --op-glow:rgba(200,16,46,.35); }
+.op-pp-sheet { opacity:0; animation:op-pp-land .7s var(--ease) both; animation-delay:var(--d); transform-box:fill-box; transform-origin:center; }
+@keyframes op-pp-land { 0% { opacity:0; transform:translateY(-60px) scale(.4) rotate(-30deg); } 70% { opacity:1; } 100% { opacity:1; } }
+.op-pp-seal { opacity:0; animation:op-pp-seal .5s cubic-bezier(.3,1.6,.5,1) both; animation-delay:var(--d); transform-box:fill-box; transform-origin:center; }
+@keyframes op-pp-seal { 0% { opacity:0; transform:scale(2.2); } 100% { opacity:1; transform:scale(1); } }
+.op-pp-word .op-w b { background:#f6ead2; color:#3b2c17; }
+@media (prefers-reduced-motion:reduce) { .op-pp-sheet, .op-pp-seal { animation:none; opacity:1; } }
 .op[data-week="6"] { --op-wall:#0e3b43; --op-wall2:#062227; --op-cover:#061a1e; --op-ink:#eefbf8; --op-dot:#ffb703; --op-pill:#ffd27a; --op-glow:rgba(255,183,3,.38); }
 .op-vault path, .op-vault circle { fill:none; stroke:#9fe7d6; stroke-width:2; opacity:.18; }
 .op-vault .op-vsweep { fill:rgba(255,183,3,.22); stroke:none; opacity:1; transform-origin:0 0; }
@@ -4387,6 +4395,101 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
 }
 
 
+/* ================================================================== narration (08-blocks-narration.js)
+   paperstory: sheets of paper on a stage that stays on screen while the reader scrolls. The paper is the theme's
+   surface warmed a little; creases are drawn with the theme's ink, so every theme works. */
+.pp { --pp-paper:color-mix(in srgb, var(--surface) 90%, #d9c49a); --pp-crease:color-mix(in srgb, var(--ink) 8%, transparent);
+  --pp-flat:polygon(0% 1.6%, 18% 0%, 37% 1.2%, 55% .2%, 74% 1.5%, 100% 0%, 99.2% 25%, 100% 50%, 99.4% 75%, 100% 100%, 82% 98.5%, 63% 100%, 45% 98.8%, 26% 99.8%, 8% 98.6%, 0% 100%, .8% 75%, 0% 50%, .6% 25%);
+  --pp-ball:polygon(32% 34%, 41% 24%, 52% 31%, 60% 21%, 69% 31%, 79% 27%, 72% 41%, 81% 52%, 70% 61%, 76% 75%, 62% 69%, 55% 79%, 46% 70%, 36% 77%, 31% 65%, 21% 71%, 28% 56%, 19% 46%, 29% 41%);
+  margin:16px 0; -webkit-user-select:text; user-select:text; }
+.pp-label { margin:0 0 10px; font:650 .9rem/1.4 var(--sans); color:var(--ink); }
+.pp-track { display:grid; }
+.pp-stage, .pp-steps { grid-area:1 / 1; }
+.pp-steps { pointer-events:none; }
+.pp-step { height:68vh; }
+.pp-stage { position:sticky; top:66px; height:min(76vh, 580px); border-radius:var(--r); overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent-soft) 70%, var(--sunk)), var(--sunk)); border:1px solid var(--line); }
+/* the layers behind: scraps of paper and the big date, each moving at its own speed */
+.pp-bg { position:absolute; inset:0; pointer-events:none; }
+.pp-scrap { position:absolute; left:var(--x); top:var(--y); width:min(120px, 20%); aspect-ratio:10 / 7; background:var(--pp-paper); opacity:.5;
+  clip-path:polygon(4% 10%, 30% 0%, 62% 8%, 100% 2%, 94% 46%, 100% 92%, 58% 100%, 22% 92%, 0% 100%, 6% 52%);
+  transform:translateY(calc(var(--p, 0) * var(--sp) * -1px)) rotate(var(--r)) scale(var(--s)); box-shadow:0 2px 6px rgba(0,0,0,.08); }
+.pp-big { position:absolute; inset-inline:0; bottom:8%; text-align:center; font:800 clamp(4rem, 14vw, 9rem)/1 var(--sans); color:color-mix(in srgb, var(--ink) 7%, transparent);
+  transform:translateY(calc(var(--p, 0) * -70px)); white-space:nowrap; }
+.pp-big.in { animation:pp-big .8s var(--ease); }
+@keyframes pp-big { from { opacity:0; letter-spacing:.2em; } }
+/* the sheets */
+.pp-desk { list-style:none; margin:0; padding:0; position:absolute; inset:7% 9% 64px; }
+.pp-sheet { position:absolute; inset:0; display:flex; flex-direction:column; gap:8px; padding:clamp(16px, 3.4vw, 30px); overflow:auto;
+  background:var(--pp-paper); color:var(--ink); box-shadow:0 14px 30px rgba(0,0,0,.14), 0 2px 4px rgba(0,0,0,.06);
+  clip-path:var(--pp-ball); opacity:0; transform:translateY(50px) scale(.45) rotate(-24deg); --crease:1;
+  transition:clip-path .8s var(--ease), transform .8s var(--ease), opacity .45s; }
+.pp-sheet::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:var(--crease); transition:opacity .9s;
+  background:linear-gradient(115deg, transparent 38%, var(--pp-crease) 40%, transparent 43%), linear-gradient(62deg, transparent 55%, var(--pp-crease) 57%, transparent 60%),
+    linear-gradient(170deg, transparent 18%, var(--pp-crease) 20%, transparent 24%), linear-gradient(20deg, transparent 70%, var(--pp-crease) 72%, transparent 75%); }
+/* the text above the creases (the crease layer is positioned, so it would otherwise paint over the text) */
+.pp-sheet > * { position:relative; z-index:1; }
+/* the sheet being read lies straight (turned text is drawn soft); the pile behind it keeps the tilt */
+.pp-sheet.on { clip-path:var(--pp-flat); opacity:1; transform:none; --crease:.45; z-index:5; }
+.pp-sheet.past { clip-path:var(--pp-flat); opacity:calc(1 - var(--k) * .22); --crease:.6; z-index:calc(5 - var(--k));
+  transform:translate(calc(var(--k) * 16px), calc(var(--k) * -9px)) rotate(calc(var(--k) * -2.4deg + var(--tilt))) scale(calc(1 - var(--k) * .04)); }
+.pp-sheet.past > * { visibility:hidden; }
+.pp-sheet.gone { opacity:0; }
+.pp-tag { align-self:flex-start; padding:2px 10px; border-radius:99px; background:var(--accent); color:var(--on-accent); font:700 .8rem/1.6 var(--sans); }
+.pp-h { margin:0; font:700 clamp(1.05rem, 2.4vw, 1.3rem)/1.4 var(--sans); color:var(--ink); }
+.pp-text { font-size:clamp(.92rem, 2vw, 1.02rem); line-height:1.8; color:var(--body); }
+.pp-text p { margin:0 0 6px; } .pp-text ul, .pp-text ol { margin:4px 0 0; padding-inline-start:20px; }
+.pp-sheet.on > * { animation:pp-ink .6s .35s var(--ease) both; }
+/* a short page sits in the middle of the sheet; a long one still starts at the top and scrolls */
+.pp-sheet > :first-child { margin-top:auto; } .pp-sheet > :last-child { margin-bottom:auto; }
+.pp-flat .pp-sheet > :first-child, .pp-flat .pp-sheet > :last-child { margin-top:0; margin-bottom:0; }
+@keyframes pp-ink { from { opacity:0; transform:translateY(6px); } }
+/* the dots: one per sheet, a date where there is one */
+.pp-rail { position:absolute; inset-inline:0; bottom:12px; display:flex; justify-content:center; flex-wrap:wrap; gap:6px; padding:0 12px; z-index:9; }
+.pp-dot { min-width:30px; height:30px; padding:0 9px; border:1px solid var(--line-strong); border-radius:99px; background:var(--surface); color:var(--muted); font:650 .76rem/1 var(--sans); cursor:pointer; transition:background .25s, color .25s, border-color .25s; }
+.pp-dot.seen { color:var(--ink); border-color:color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.pp-dot.on { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+.pp-dot:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+/* a column of flat pages: less motion, or no sticky stage */
+.pp-flat .pp-steps, .pp-flat .pp-bg, .pp-flat .pp-rail { display:none; }
+.pp-flat .pp-stage { position:static; height:auto; background:none; border:0; overflow:visible; }
+.pp-flat .pp-desk { position:static; display:grid; gap:14px; }
+.pp-flat .pp-sheet { position:relative; inset:auto; opacity:1; transform:none; clip-path:var(--pp-flat); overflow:visible; transition:none; }
+.pp-flat .pp-sheet > * { animation:none; }
+@media (max-width:560px) { .pp-desk { inset:5% 5% 60px; } .pp-step { height:62vh; } .pp-stage { height:min(78vh, 560px); } }
+@media (prefers-reduced-motion:reduce) { .pp-big.in { animation:none; } }
+
+/* rings: levels inside levels (B.rings) */
+.rg { margin:16px 0; }
+.rg-label { margin:0 0 10px; font:650 .9rem/1.4 var(--sans); color:var(--ink); }
+.rg-wrap { display:grid; place-items:center; }
+.rg-stage { position:relative; width:min(100%, 380px); aspect-ratio:1; }
+.rg-ring { position:absolute; left:50%; top:50%; width:var(--size); height:var(--size); transform:translate(-50%, -50%); border-radius:50%;
+  border:2px solid color-mix(in srgb, var(--accent) 30%, var(--line)); background:var(--surface);
+  cursor:pointer; padding:0; color:var(--ink); transition:border-color .25s, box-shadow .25s, background .25s; }
+.rg-ring[data-i="0"] { background:color-mix(in srgb, var(--accent-soft) 90%, var(--surface)); }
+.rg-ring[data-i="1"] { background:color-mix(in srgb, var(--accent-soft) 60%, var(--surface)); }
+.rg-ring[data-i="2"] { background:color-mix(in srgb, var(--accent-soft) 35%, var(--surface)); }
+.rg-ring[data-i="3"] { background:color-mix(in srgb, var(--accent-soft) 15%, var(--surface)); }
+.rg-ring .rg-in { position:absolute; inset-inline:0; top:7%; font:650 clamp(.72rem, 2.4vw, .86rem)/1.3 var(--sans); padding:0 8%; }
+.rg-ring[data-i="0"] .rg-in { top:50%; transform:translateY(-50%); }
+.rg-ring.on { border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+.rg-ring.on .rg-in { color:var(--accent-ink, var(--accent)); }
+.rg-ring:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.rg.in .rg-ring { animation:rg-ripple .9s var(--ease) both; animation-delay:calc(var(--i) * .18s); }
+@keyframes rg-ripple { from { opacity:0; transform:translate(-50%, -50%) scale(.55); } }
+.rg-names { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:14px 0 10px; }
+.rg-name { display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border:1px solid var(--line-strong); border-radius:99px; background:var(--surface); color:var(--ink); font:600 .88rem var(--sans); cursor:pointer; }
+.rg-name i { display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--sunk); font:700 .72rem var(--mono); font-style:normal; }
+.rg-name.on { border-color:var(--accent); background:var(--accent-soft); }
+.rg-card { padding:14px 16px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); }
+.rg-card h5 { margin:0 0 6px; font:700 1rem var(--sans); color:var(--ink); }
+.rg-card.in { animation:rg-card .45s var(--ease); }
+@keyframes rg-card { from { opacity:0; transform:translateY(6px); } }
+@media (prefers-reduced-motion:reduce) { .rg.in .rg-ring, .rg-card.in { animation:none; } }
+/* right to left: the pile leans the other way */
+html[dir="rtl"] .pp-sheet.past { transform:translate(calc(var(--k) * -16px), calc(var(--k) * -9px)) rotate(calc(var(--k) * 2.4deg)) scale(calc(1 - var(--k) * .04)); }
+
 /* ================================================================== Arabic subjects (html lang="ar" dir="rtl")
    The pages of an Arabic subject read right to left. Grid and flex layouts turn round by themselves; the rules
    below turn round what is placed with left / right, and keep Arabic letters as they are written:
@@ -4402,6 +4505,8 @@ html[lang="ar"] :is(p, li, td, th, dd, h1, h2, h3, h4, blockquote, figcaption) >
 html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3 { line-height:1.45; }
 /* the logo is a Latin word: it keeps its own order (the dot after it) */
 html[dir="rtl"] .logo { direction:ltr; unicode-bidi:isolate; }
+/* the lecture's number on the opening stage is drawn one character at a time: it keeps its order (4.1, not 1.4) */
+html[dir="rtl"] .op-code b { direction:ltr; unicode-bidi:isolate; }
 /* top bar, contents and side panel */
 html[dir="rtl"] #forlab-account.bar-btn { margin-left:0; margin-right:4px; }
 html[dir="rtl"] .toc { border-left:0; border-right:1px solid var(--line-strong); }

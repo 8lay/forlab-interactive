@@ -30,7 +30,7 @@
     var st = document.createElement("style");
     st.id = "forlab-cliq-css";
     st.textContent =
-      ".cq-box{text-align:left;color:var(--t-text,var(--ink,#1b2230));font-family:'IBM Plex Sans',system-ui,-apple-system,sans-serif}" +
+      ".cq-box{text-align:start;color:var(--t-text,var(--ink,#1b2230));font-family:'IBM Plex Sans',system-ui,-apple-system,sans-serif}" +
       ".cq-box *{box-sizing:border-box}" +
       ".cq-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--t-line,var(--line,#e2dfd6));border-radius:10px;background:var(--t-sunk,var(--sunk,#f1efe9));margin:14px 0}" +
       ".cq-price b{font:700 1.35rem/1 'JetBrains Mono',ui-monospace,monospace;color:var(--t-text,var(--ink,#1b2230))}" +

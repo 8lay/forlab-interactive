@@ -14,7 +14,9 @@
      - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
        taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
      - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
-  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace", "6.1": "shield", "6.2": "phish", "6.3": "respond" };
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace", "6.1": "shield", "6.2": "phish", "6.3": "respond",
+    /* National Culture (3400100) */
+    "3400100/4.1": "papers" };
   var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
   var WEEK_COLOURS = 6; /* weeks with colours of their own: raise it when a new week gets its colours */
   var SC = {};
@@ -822,6 +824,35 @@
     return { art: art, html: html, focus: [400, 136], zoom: 2.4, tc: 2.05 };
   };
 
+  /* National Culture (3400100), Unit 4: crumpled sheets of an archive land on a desk, a round seal is pressed on the
+     middle one, the unit's own words settle onto paper strips around it, and the unit's number is stamped last. */
+  SC.papers = function (W, code) {
+    var sheet = function (x, y, r, d) {
+      /* the place is on the outer group; the inner one is animated (a CSS transform would replace the attribute) */
+      return "<g transform='translate(" + x + " " + y + ") rotate(" + r + ")'><g class='op-pp-sheet' style='--d:" + d + "s'>" +
+        "<path d='M-70 -52 L-30 -56 L12 -50 L70 -55 L66 -10 L71 52 L24 55 L-22 50 L-71 54 L-66 4 Z' fill='#f6ead2'/>" +
+        "<path d='M-70 -52 L-30 -56 L12 -50 L70 -55 L66 -10 L71 52 L24 55 L-22 50 L-71 54 L-66 4 Z' fill='url(#opg-pp-crease)'/>" +
+        "<path d='M-46 -24 H40 M-46 -8 H32 M-46 8 H44 M-46 24 H18' stroke='#b9a37a' stroke-width='3' stroke-linecap='round' opacity='.7'/></g></g>";
+    };
+    var art = "<defs><linearGradient id='opg-pp-crease' x1='0' y1='0' x2='1' y2='1'>" +
+        "<stop offset='0' stop-color='#000' stop-opacity='0'/><stop offset='.42' stop-color='#000' stop-opacity='.08'/><stop offset='.45' stop-color='#fff' stop-opacity='.2'/>" +
+        "<stop offset='.7' stop-color='#000' stop-opacity='0'/><stop offset='.72' stop-color='#000' stop-opacity='.07'/><stop offset='1' stop-color='#000' stop-opacity='0'/></linearGradient>" +
+        "<radialGradient id='opg-pp-lamp'><stop offset='0' stop-color='#ffe2a8' stop-opacity='.32'/><stop offset='1' stop-color='#ffe2a8' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='140' rx='280' ry='140' fill='url(#opg-pp-lamp)'/>" +
+      "<ellipse cx='400' cy='250' rx='220' ry='12' fill='rgba(0,0,0,.28)'/>" +
+      sheet(290, 150, -9, .25) + sheet(512, 146, 8, .4) + sheet(400, 136, -2, .55) +
+      "<g class='op-pp-seal' style='--d:1.05s'><circle cx='400' cy='136' r='30' fill='#c8102e'/><circle cx='400' cy='136' r='23' fill='none' stroke='#fbe3c7' stroke-width='2' stroke-dasharray='4 3'/>" +
+      "<path d='M400 120 L405 131 L417 132 L408 140 L411 152 L400 146 L389 152 L392 140 L383 132 L395 131 Z' fill='#fbe3c7'/></g>";
+    var spots = [[400, 30], [600, 52], [200, 52], [640, 230], [160, 230], [560, 290], [240, 290], [400, 300]];
+    var html = "";
+    W.rest().forEach(function (w, i) {
+      var p = spots[i]; if (!p) return;
+      html += slot("op-num op-burst op-pp-word", p[0], p[1], 1.2 + i * .1, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 136));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 214, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 218);
+    return { art: art, html: html, focus: [400, 136], zoom: 2.3, tc: 2.05, bg: "none" };
+  };
+
   /* ================================================================ the stage */
   function opening(hero) {
     /* a copy of lecture.css from before the openings (still in the browser's cache) cannot draw one: leave the page as it was */
@@ -837,6 +868,7 @@
     stage.className = "op";
     stage.setAttribute("aria-hidden", "true");
     stage.dataset.week = week;
+    stage.dataset.subject = S.id; /* a subject's own colours: .op[data-subject="…"][data-week="…"] in lecture.css */
     stage.dataset.scene = name;
     stage.style.cssText = "--fx:" + n2(sc.focus[0] / 8) + "%;--fy:" + n2(sc.focus[1] / 3.2) + "%;--zoom:" + sc.zoom + ";--tc:" + sc.tc + "s";
     stage.innerHTML = "<div class='op-cam'><div class='op-bg'>" + (sc.bg === "rain" ? rain(L.code) : sc.bg === "none" ? "" : decor(week)) + "</div>" +

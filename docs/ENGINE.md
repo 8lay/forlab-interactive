@@ -45,6 +45,12 @@ share an XP key. A page built before the move has no `FORLAB_SUBJECT`: the engin
 copy `subjects/1904102/index.html` as its list page and change its text (keep the `FORLAB_SUBJECT` line and the
 `lectures` markers), add its content to `content/<id>/` in forlab, then run `node tools/build-course.mjs`.
 
+**Each subject looks like itself.** A lecture of another subject has an opening only with its own
+`OPENINGS["<id>/<code>"]` scene (09-opening.js), and its colours are `.op[data-subject="<id>"][data-week="<n>"]` in
+`lecture.css`; it never borrows English for Computing's scenes, week colours or summary scenes. `"period": "unit"` in
+`course.json` names the groups units (National Culture) instead of weeks. Check a lecture of another subject with
+`SUBJECT=<id> node .claude/skills/check-lecture/scripts/check-lecture.cjs 4-1`.
+
 ## Arabic subjects
 
 A subject with `"lang": "ar"` in its `course.json` is drawn right to left, without changing how its Arabic is written:

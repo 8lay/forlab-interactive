@@ -15,6 +15,7 @@
      store  where progress is kept (forlab:<store>:… and the account's progress.<store>). English for Computing
             keeps "efc"; every other subject uses "s<id>" (the default), which an account reset also clears.
      lang   "en" (the default) or "ar": an Arabic subject's pages are lang="ar" dir="rtl".
+     period "week" (the default) or "unit": what the lectures are grouped by, in the list and on the pages.
    The lecture content itself is not here: it is in the forlab repository (content/<id>/), served by the API.
    Its checker (node tools/check-content.mjs there) gives the numbers course.json needs for each lecture. */
 import fs from "node:fs";
@@ -51,7 +52,10 @@ if (lang !== "en" && lang !== "ar") subjectProblems.push(`${where0}: "lang" must
 if (!Array.isArray(L) || !L.length) subjectProblems.push(`${where0}: "lectures" is empty`);
 if (subjectProblems.length) { console.error(subjectProblems.join("\n")); process.exit(1); }
 /* what the shared engine reads from every page of this subject (engine/lecture/00-gate.js) */
-const SUBJ = { id, name: course.name, store, lang, codes: L.map((x) => x.code) };
+const period = course.period === undefined ? "week" : course.period;
+if (period !== "week" && period !== "unit") { console.error(`${where0}: "period" must be "week" or "unit"`); process.exit(1); }
+const PERIOD = period === "unit" ? "Unit" : "Week";
+const SUBJ = { id, name: course.name, store, lang, period, codes: L.map((x) => x.code) };
 const ASSETS = path.join(root, "engine");
 const V = {};
 for (const f of ["lecture.css", "extra.css", "summary.css", "cliq.js", "extra.js", "summary.js", "i18n-ar.js"]) V[f] = fingerprint(fs.readFileSync(path.join(ASSETS, f), "utf8"));
@@ -262,7 +266,7 @@ if (!list.includes(START) || !list.includes(END)) { console.error(`subjects/${id
 const weeks = [...new Set(L.map((x) => x.week))];
 /* each week is a <details> card: open in the HTML (so the list works without the script), and the page's script
    folds every week but the one the student is working in. The summary line lists the week's lectures. */
-const rows = weeks.map((w) => `    <details class="week" id="week-${w}" data-week="${w}" open><summary class="wk-head"><span class="wk-no">Week ${w}</span>` +
+const rows = weeks.map((w) => `    <details class="week" id="week-${w}" data-week="${w}" open><summary class="wk-head"><span class="wk-no">${PERIOD} ${w}</span>` +
   `<span class="wk-titles">${L.filter((x) => x.week === w).map((x) => x.short).join(" · ")}</span><span class="wk-stat"></span>` +
   `<svg class="i wk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="rows">\n` +
   L.filter((x) => x.week === w).map((x) => `      <div class="item"><a class="row" href="${slug(x.code)}/" data-code="${x.code}" data-req="${x.requiredSections}" data-summary="${x.summarySection}" data-quiz="${x.quizQuestions}"${x.wasOptional ? ` data-was-opt="${x.wasOptional.join(",")}"` : ""}${x.requiredBefore ? ` data-req-before="${reqBefore(x).map((r) => r.join("@")).join(",")}"` : ""}><span class="no">${x.code}</span><div><h3>${x.short}</h3><p>${x.blurb}</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>\n`).join("") +
@@ -270,7 +274,8 @@ const rows = weeks.map((w) => `    <details class="week" id="week-${w}" data-wee
 list = list.slice(0, list.indexOf(START) + START.length) + rows + list.slice(list.indexOf(END));
 list = list.replace(/<b id="oCount">0 of \d+<\/b>/, `<b id="oCount">0 of ${L.length}</b>`);
 /* the list page loads the shared engine's styles and CliQ, and reads the subject like every other page */
-const SUBJ_LINE = /^  <script>window\.FORLAB_SUBJECT = .*<\/script>\n/m;
+/* the subject's line, and the Arabic words' line under it on an Arabic subject's page: both are written anew */
+const SUBJ_LINE = /^  <script>window\.FORLAB_SUBJECT = .*<\/script>\n(?:  <script src="\/engine\/i18n-ar\.js[^"]*"><\/script>\n)*/m;
 if (!SUBJ_LINE.test(list)) { console.error(`subjects/${id}/index.html: add the line  <script>window.FORLAB_SUBJECT = {};</script>  in <head> (the build fills it in)`); process.exit(1); }
 list = list.replace(SUBJ_LINE, subjectScript);
 /* its language and direction, and where its progress is kept, as on the lecture pages */
@@ -281,7 +286,7 @@ out.set(listFile, list);
 
 /* lecture pages on disk that course.json no longer lists */
 for (const d of fs.readdirSync(SUB)) if (/^lecture-\d+-\d+$/.test(d) && !L.some((x) => slug(x.code) === d)) console.warn(`note: subjects/${id}/${d}/ is not in course.json (remove the folder if the lecture is gone)`);
-done.push(`${id} (${L.length} lectures)`);
+done.push(`${id} (${L.length} lecture${L.length === 1 ? "" : "s"})`);
 }
 
 /* ---------------------------------------------------------------- write, or report */

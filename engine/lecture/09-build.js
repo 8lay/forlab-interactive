@@ -147,7 +147,7 @@
     main.id = "main";
     var hero = h("section", "hero");
     var mins = Math.max(10, Math.round(L.scenes.length * 2.2 / 5) * 5);
-    add(hero, h("div", "eyebrow", S.name + " · Week " + L.week + " · Lecture " + L.code),
+    add(hero, h("div", "eyebrow", S.name + (S.period === "unit" ? " · Unit " : " · Week ") + L.week + " · Lecture " + L.code),
       h("h1", null, L.title), h("p", "intro", L.intro));
     var facts = h("ul", "facts",
       "<li>" + svg("list") + L.scenes.length + " sections</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + QUIZ_SIZE + "-question quiz</li><li class='ref-li' title='Your reader reference'><span class='ref-code'></span></li>");

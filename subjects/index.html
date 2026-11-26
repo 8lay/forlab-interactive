@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-page="subjects" data-progress="efc" data-mobile-settings="tab">
+<html lang="en" data-page="subjects" data-progress="efc,s3400100" data-mobile-settings="tab">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1423,6 +1423,21 @@
           href: "1904102/"
         },
         {
+          id: "3400100",
+          live: true,
+          art: "ث",
+          artStyle: "--c:#9a6b2f;--tint:color-mix(in srgb,#9a6b2f 12%,var(--card))",
+          shape: "shape-1",
+          category: "NATIONAL CULTURE · 3400100",
+          catStyle: "--c:#9a6b2f",
+          title: "<span lang='ar' dir='rtl'>الثقافة الوطنية</span>",
+          desc: "<span lang='ar' dir='rtl'>الوحدة الرابعة: الأمن الوطني الأردني، مفهومه ومستوياته وأبعاده ومرتكزاته وتحدياته.</span>",
+          href: "3400100/",
+          /* where its progress is kept, and its lectures (subjects/3400100/course.json) */
+          store: "s3400100",
+          codes: ["4.1"]
+        },
+        {
           id: "discrete-math",
           live: false,
           art: "Σ",
@@ -1632,10 +1647,11 @@
       paintDaily();
 
       /* ---- Read real per-lecture progress & XP / Account state ---- */
-      function readLectureState(code) {
+      /* store: where a subject keeps its progress ("efc" for English for Computing, "s<course code>" for others) */
+      function readLectureState(code, store) {
         if (!isSignedIn()) return null;
         try {
-          var raw = localStorage.getItem("forlab:efc:" + code + ":state");
+          var raw = localStorage.getItem("forlab:" + (store || "efc") + ":" + code + ":state");
           if (!raw) return null;
           return JSON.parse(raw);
         } catch (_) { return null; }
@@ -1705,12 +1721,23 @@
           pct: cPct
         };
 
+        /* each live subject's own progress (English for Computing's is efcStats above) */
+        function statsOf(sub) {
+          if (sub.id === "1904102" || !sub.codes) return efcStats;
+          var n = 0;
+          sub.codes.forEach(function (code) {
+            var s = readLectureState(code, sub.store), items = (s && s.items) || {}, qv = items.q && items.q.v;
+            if ((qv && qv.total && qv.best / qv.total >= 0.7) || (items.done && items.done.v === 1)) n++;
+          });
+          return { detail: n + " of " + sub.codes.length + (sub.codes.length === 1 ? " lecture" : " lectures"), pct: Math.round((n / Math.max(1, sub.codes.length)) * 100) };
+        }
+
         /* Render Favourite Subjects on Tab 1 (Overview) and All Courses on Tab 2 (All subjects) */
         var favs = getFavs();
         var favCards = SUBJECT_CATALOG.filter(function (sub) { return favs.indexOf(sub.id) !== -1; });
         var favGrid = $("favCourseGrid"), favEmpty = $("favEmptyState");
         if (favGrid) {
-          favGrid.innerHTML = favCards.map(function (sub) { return renderCourseCard(sub, true, efcStats, true); }).join("");
+          favGrid.innerHTML = favCards.map(function (sub) { return renderCourseCard(sub, true, statsOf(sub), true); }).join("");
           favGrid.hidden = favCards.length === 0;
         }
         if (favEmpty) favEmpty.hidden = favCards.length > 0;
@@ -1723,7 +1750,7 @@
             "<h3>Suggest a subject</h3><p class='course-desc'>Studying a tough university course that deserves interactive visual lectures? Tell us what to build next.</p>" +
             "<a class='continue-button alt' href='https://forlab.me/#contact' style='margin-top:auto'>Send suggestion ↗</a></div></article>";
           allGrid.innerHTML = SUBJECT_CATALOG.map(function (sub) {
-            return renderCourseCard(sub, favs.indexOf(sub.id) !== -1, efcStats, false);
+            return renderCourseCard(sub, favs.indexOf(sub.id) !== -1, statsOf(sub), false);
           }).join("") + suggestCard;
         }
 

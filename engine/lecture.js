@@ -12,6 +12,7 @@
        name   shown in the breadcrumb and on the sign-in card
        store  where its progress is kept: forlab:<store>:… in the browser, progress.<store> on the account
        lang   "en" or "ar" (an Arabic subject is drawn right to left)
+       period "week" or "unit": what its lectures are grouped by (National Culture has units)
        codes  its lectures, in order (Find looks in them)
      A page built before the engine was shared has none: it is English for Computing. */
   var S = window.FORLAB_SUBJECT || { id: "1904102", name: "English for Computing", store: "efc", lang: "en", codes: [] };
@@ -91,7 +92,7 @@
       "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
       "<a class='bar-btn hide-s' href='../'>All lectures</a></div></header>" +
       "<main class='gate'><div class='gate-card'><div class='gate-ic' aria-hidden='true'><svg class='i' viewBox='0 0 24 24'><rect x='5' y='10.5' width='14' height='9.5' rx='2'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/></svg></div>" +
-      "<p class='gate-k'>" + S.name + " · Week " + L.week + " · Lecture " + L.code + "</p>" + inner + "</div></main>";
+      "<p class='gate-k'>" + S.name + (S.period === "unit" ? " · Unit " : " · Week ") + L.week + " · Lecture " + L.code + "</p>" + inner + "</div></main>";
   }
   function gate() {
     gateShell("<h1>" + L.title + "</h1><p>Lectures are open to Forlab accounts. Sign in, or create a free account in a few seconds; your progress, notes and quiz scores are saved to it.</p>" +
@@ -257,7 +258,7 @@
     var read0 = 0;
     Object.keys(items).forEach(function (id) {
       var i = +id.slice(2);
-      if (id.indexOf("s:") === 0 && items[id].v === 1 && !(L.scenes[i] && /^summary$/i.test(L.scenes[i].nav || ""))) read0++;
+      if (id.indexOf("s:") === 0 && items[id].v === 1 && !(L.scenes[i] && /^(summary|ملخص)$/i.test(L.scenes[i].nav || ""))) read0++;
     });
     return rb.some(function (r) { return when <= r[1] && read0 >= r[0]; });
   }
@@ -5324,6 +5325,138 @@
     return w;
   };
 
+  /* ================================================================== narration: telling a unit in pictures
+     Made for the Arabic courses (National Culture), whose units are told, not drilled. Both blocks work in either
+     direction and follow the site's themes. */
+
+  /* ---- a story on paper: one sheet per moment. As the reader scrolls, the stage stays on screen; each new sheet
+     unfolds out of a crumpled ball, the earlier ones settle into a tilted pile behind it, and scraps of paper and the
+     big date behind the sheets drift at different speeds (parallax). The dots under the stage jump to a sheet.
+     With less motion (prefers-reduced-motion), or where the stage cannot stay on screen, the sheets are simply a
+     column of flat pages.
+     { t: "paperstory", label?, items: [{ tag?, title, html }] }   tag: a date or a short mark, shown big behind */
+  /* the text of some HTML, for labels */
+  function plainOf(html) { var d = document.createElement("div"); d.innerHTML = String(html || ""); return d.textContent.replace(/\s+/g, " ").trim(); }
+  var PP_TILT = ["-1.6deg", "1.2deg", "-0.8deg", "1.8deg", "-1.2deg", "0.6deg"];
+  B.paperstory = function (b) {
+    var items = b.items || [], n = items.length;
+    var w = h("div", "pp rv"), track = h("div", "pp-track"), steps = h("div", "pp-steps");
+    var stage = h("div", "pp-stage"), desk = h("ol", "pp-desk"), rail = h("div", "pp-rail");
+    w.setAttribute("role", "group");
+    w.setAttribute("aria-label", b.label || "A story in pages");
+    if (b.label) add(w, h("p", "pp-label", b.label));
+    /* the layers behind the sheets: scraps that drift at their own speed, and the current sheet's tag, big */
+    var bg = h("div", "pp-bg");
+    bg.setAttribute("aria-hidden", "true");
+    /* each scrap stays inside the stage: --x plus its width (at most 20% of the stage, scaled and turned) < 100% */
+    bg.innerHTML = "<i class='pp-scrap' style='--x:5%;--y:14%;--s:1.1;--r:-14deg;--sp:90'></i>" +
+      "<i class='pp-scrap' style='--x:70%;--y:8%;--s:.8;--r:22deg;--sp:150'></i>" +
+      "<i class='pp-scrap' style='--x:72%;--y:66%;--s:1;--r:-8deg;--sp:60'></i>" +
+      "<i class='pp-scrap' style='--x:4%;--y:72%;--s:.7;--r:30deg;--sp:180'></i>" +
+      "<b class='pp-big'></b>";
+    var sheets = items.map(function (it, i) {
+      var li = h("li", "pp-sheet");
+      li.style.setProperty("--tilt", PP_TILT[i % PP_TILT.length]);
+      li.innerHTML = (it.tag ? "<span class='pp-tag'>" + it.tag + "</span>" : "") + "<h4 class='pp-h'>" + it.title + "</h4>" +
+        "<div class='pp-text'>" + it.html + "</div>";
+      add(desk, li);
+      var dot = button("pp-dot", it.tag ? "<span>" + it.tag + "</span>" : "<span>" + (i + 1) + "</span>");
+      dot.setAttribute("aria-label", plainOf(it.title));
+      dot.addEventListener("click", function () { go(i); });
+      add(rail, dot);
+      add(steps, h("div", "pp-step"));
+      return li;
+    });
+    add(stage, bg, desk, rail);
+    add(track, stage, steps);
+    add(w, track);
+
+    var cur = -1, big = bg.querySelector(".pp-big");
+    function show(k) {
+      if (k === cur) return;
+      cur = k;
+      sheets.forEach(function (s, i) {
+        var past = k - i;
+        s.classList.toggle("on", i === k);
+        s.classList.toggle("past", past > 0);
+        s.classList.toggle("gone", past > 3);
+        s.style.setProperty("--k", past > 0 ? past : 0);
+        if (i === k) s.setAttribute("aria-current", "step"); else s.removeAttribute("aria-current");
+      });
+      each(rail.children, function (d, i) { d.classList.toggle("on", i === k); d.classList.toggle("seen", i < k); });
+      big.classList.remove("in"); void big.offsetWidth;
+      big.textContent = items[k] && items[k].tag ? plainOf(items[k].tag) : "";
+      big.classList.add("in");
+    }
+    /* the stage stays on screen (sticky) while the steps behind it scroll past: one step per sheet */
+    function frame() {
+      ticking = false;
+      if (flat) return;
+      var r = track.getBoundingClientRect(), H = window.innerHeight || 800;
+      var stepH = r.height / Math.max(1, n), at = H * 0.45 - r.top;
+      show(Math.max(0, Math.min(n - 1, Math.floor(at / stepH))));
+      stage.style.setProperty("--p", Math.max(0, Math.min(1, at / r.height)).toFixed(3));
+    }
+    var ticking = false, near = false;
+    function onScroll() { if (near && !ticking) { ticking = true; requestAnimationFrame(frame); } }
+    /* a dot: scroll to its sheet (with less motion, to the page itself) */
+    function go(i) {
+      if (flat) { sheets[i].scrollIntoView({ block: "center" }); return; }
+      var r = track.getBoundingClientRect(), H = window.innerHeight || 800, stepH = r.height / Math.max(1, n);
+      window.scrollTo({ top: window.pageYOffset + r.top + stepH * i + stepH * 0.5 - H * 0.45, behavior: reduce ? "auto" : "smooth" });
+    }
+    /* flat: a column of pages; chosen once, when the page is built */
+    var flat = reduce || !window.IntersectionObserver || !(window.CSS && CSS.supports && CSS.supports("position", "sticky"));
+    if (flat) {
+      w.classList.add("pp-flat");
+      sheets.forEach(function (s) { s.classList.add("on"); });
+      big.textContent = "";
+    } else {
+      show(0);
+      new IntersectionObserver(function (es) { near = es[0].isIntersecting; if (near) onScroll(); }, { rootMargin: "200px 0px" }).observe(track);
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll);
+    }
+    return w;
+  };
+
+  /* ---- levels inside levels: rings, the innermost first. Tap a ring (or its name) to read about it; the rings
+     ripple outward when they come into view.
+     { t: "rings", label?, items: [{ name, html }] }   two to four items, innermost first */
+  B.rings = function (b) {
+    var items = (b.items || []).slice(0, 4), n = items.length;
+    var w = h("div", "rg rv"), stage = h("div", "rg-stage"), names = h("div", "rg-names"), card = h("div", "rg-card");
+    card.setAttribute("aria-live", "polite");
+    if (b.label) add(w, h("p", "rg-label", b.label));
+    var rings = [], tabs = [];
+    /* the outermost ring first in the page, so the inner ones sit above it and take their own taps */
+    for (var j = n - 1; j >= 0; j--) (function (i) {
+      var r = button("rg-ring", "<span class='rg-in'>" + items[i].name + "</span>");
+      r.style.setProperty("--size", (34 + (66 * i) / Math.max(1, n - 1)).toFixed(1) + "%");
+      r.style.setProperty("--i", i);
+      r.dataset.i = i;
+      r.setAttribute("aria-label", plainOf(items[i].name));
+      r.addEventListener("click", function () { pick(i); });
+      rings[i] = r;
+      add(stage, r);
+    })(j);
+    items.forEach(function (it, i) {
+      var t = button("rg-name", "<i>" + (i + 1) + "</i>" + it.name);
+      t.addEventListener("click", function () { pick(i); });
+      tabs.push(t);
+      add(names, t);
+    });
+    function pick(i) {
+      rings.forEach(function (r, k) { r.classList.toggle("on", k === i); });
+      tabs.forEach(function (t, k) { t.classList.toggle("on", k === i); t.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+      card.innerHTML = "<h5>" + items[i].name + "</h5><div>" + items[i].html + "</div>";
+      card.classList.remove("in"); void card.offsetWidth; card.classList.add("in");
+    }
+    add(w, h("div", "rg-wrap", null), names, card);
+    add(w.querySelector(".rg-wrap"), stage);
+    if (n) pick(0);
+    return w;
+  };
   /* ------------------------------------------------------------------ number-systems lab blocks (4.1)
      wild:      numbers as they appear in real places (a style sheet, a router label, a terminal, a textbook, code).
                 Guess the system, then the answer opens with the allowed digits lit up and a live tool to play with.
@@ -7895,7 +8028,7 @@
     main.id = "main";
     var hero = h("section", "hero");
     var mins = Math.max(10, Math.round(L.scenes.length * 2.2 / 5) * 5);
-    add(hero, h("div", "eyebrow", S.name + " · Week " + L.week + " · Lecture " + L.code),
+    add(hero, h("div", "eyebrow", S.name + (S.period === "unit" ? " · Unit " : " · Week ") + L.week + " · Lecture " + L.code),
       h("h1", null, L.title), h("p", "intro", L.intro));
     var facts = h("ul", "facts",
       "<li>" + svg("list") + L.scenes.length + " sections</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + QUIZ_SIZE + "-question quiz</li><li class='ref-li' title='Your reader reference'><span class='ref-code'></span></li>");
@@ -7998,7 +8131,9 @@
      - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
        taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
      - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
-  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace", "6.1": "shield", "6.2": "phish", "6.3": "respond" };
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace", "6.1": "shield", "6.2": "phish", "6.3": "respond",
+    /* National Culture (3400100) */
+    "3400100/4.1": "papers" };
   var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
   var WEEK_COLOURS = 6; /* weeks with colours of their own: raise it when a new week gets its colours */
   var SC = {};
@@ -8806,6 +8941,35 @@
     return { art: art, html: html, focus: [400, 136], zoom: 2.4, tc: 2.05 };
   };
 
+  /* National Culture (3400100), Unit 4: crumpled sheets of an archive land on a desk, a round seal is pressed on the
+     middle one, the unit's own words settle onto paper strips around it, and the unit's number is stamped last. */
+  SC.papers = function (W, code) {
+    var sheet = function (x, y, r, d) {
+      /* the place is on the outer group; the inner one is animated (a CSS transform would replace the attribute) */
+      return "<g transform='translate(" + x + " " + y + ") rotate(" + r + ")'><g class='op-pp-sheet' style='--d:" + d + "s'>" +
+        "<path d='M-70 -52 L-30 -56 L12 -50 L70 -55 L66 -10 L71 52 L24 55 L-22 50 L-71 54 L-66 4 Z' fill='#f6ead2'/>" +
+        "<path d='M-70 -52 L-30 -56 L12 -50 L70 -55 L66 -10 L71 52 L24 55 L-22 50 L-71 54 L-66 4 Z' fill='url(#opg-pp-crease)'/>" +
+        "<path d='M-46 -24 H40 M-46 -8 H32 M-46 8 H44 M-46 24 H18' stroke='#b9a37a' stroke-width='3' stroke-linecap='round' opacity='.7'/></g></g>";
+    };
+    var art = "<defs><linearGradient id='opg-pp-crease' x1='0' y1='0' x2='1' y2='1'>" +
+        "<stop offset='0' stop-color='#000' stop-opacity='0'/><stop offset='.42' stop-color='#000' stop-opacity='.08'/><stop offset='.45' stop-color='#fff' stop-opacity='.2'/>" +
+        "<stop offset='.7' stop-color='#000' stop-opacity='0'/><stop offset='.72' stop-color='#000' stop-opacity='.07'/><stop offset='1' stop-color='#000' stop-opacity='0'/></linearGradient>" +
+        "<radialGradient id='opg-pp-lamp'><stop offset='0' stop-color='#ffe2a8' stop-opacity='.32'/><stop offset='1' stop-color='#ffe2a8' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='140' rx='280' ry='140' fill='url(#opg-pp-lamp)'/>" +
+      "<ellipse cx='400' cy='250' rx='220' ry='12' fill='rgba(0,0,0,.28)'/>" +
+      sheet(290, 150, -9, .25) + sheet(512, 146, 8, .4) + sheet(400, 136, -2, .55) +
+      "<g class='op-pp-seal' style='--d:1.05s'><circle cx='400' cy='136' r='30' fill='#c8102e'/><circle cx='400' cy='136' r='23' fill='none' stroke='#fbe3c7' stroke-width='2' stroke-dasharray='4 3'/>" +
+      "<path d='M400 120 L405 131 L417 132 L408 140 L411 152 L400 146 L389 152 L392 140 L383 132 L395 131 Z' fill='#fbe3c7'/></g>";
+    var spots = [[400, 30], [600, 52], [200, 52], [640, 230], [160, 230], [560, 290], [240, 290], [400, 300]];
+    var html = "";
+    W.rest().forEach(function (w, i) {
+      var p = spots[i]; if (!p) return;
+      html += slot("op-num op-burst op-pp-word", p[0], p[1], 1.2 + i * .1, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 136));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 214, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 218);
+    return { art: art, html: html, focus: [400, 136], zoom: 2.3, tc: 2.05, bg: "none" };
+  };
+
   /* ================================================================ the stage */
   function opening(hero) {
     /* a copy of lecture.css from before the openings (still in the browser's cache) cannot draw one: leave the page as it was */
@@ -8821,6 +8985,7 @@
     stage.className = "op";
     stage.setAttribute("aria-hidden", "true");
     stage.dataset.week = week;
+    stage.dataset.subject = S.id; /* a subject's own colours: .op[data-subject="…"][data-week="…"] in lecture.css */
     stage.dataset.scene = name;
     stage.style.cssText = "--fx:" + n2(sc.focus[0] / 8) + "%;--fy:" + n2(sc.focus[1] / 3.2) + "%;--zoom:" + sc.zoom + ";--tc:" + sc.tc + "s";
     stage.innerHTML = "<div class='op-cam'><div class='op-bg'>" + (sc.bg === "rain" ? rain(L.code) : sc.bg === "none" ? "" : decor(week)) + "</div>" +

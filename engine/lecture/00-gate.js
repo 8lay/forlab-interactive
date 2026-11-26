@@ -12,6 +12,7 @@
        name   shown in the breadcrumb and on the sign-in card
        store  where its progress is kept: forlab:<store>:… in the browser, progress.<store> on the account
        lang   "en" or "ar" (an Arabic subject is drawn right to left)
+       period "week" or "unit": what its lectures are grouped by (National Culture has units)
        codes  its lectures, in order (Find looks in them)
      A page built before the engine was shared has none: it is English for Computing. */
   var S = window.FORLAB_SUBJECT || { id: "1904102", name: "English for Computing", store: "efc", lang: "en", codes: [] };
@@ -91,7 +92,7 @@
       "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
       "<a class='bar-btn hide-s' href='../'>All lectures</a></div></header>" +
       "<main class='gate'><div class='gate-card'><div class='gate-ic' aria-hidden='true'><svg class='i' viewBox='0 0 24 24'><rect x='5' y='10.5' width='14' height='9.5' rx='2'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/></svg></div>" +
-      "<p class='gate-k'>" + S.name + " · Week " + L.week + " · Lecture " + L.code + "</p>" + inner + "</div></main>";
+      "<p class='gate-k'>" + S.name + (S.period === "unit" ? " · Unit " : " · Week ") + L.week + " · Lecture " + L.code + "</p>" + inner + "</div></main>";
   }
   function gate() {
     gateShell("<h1>" + L.title + "</h1><p>Lectures are open to Forlab accounts. Sign in, or create a free account in a few seconds; your progress, notes and quiz scores are saved to it.</p>" +

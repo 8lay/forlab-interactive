@@ -28,7 +28,9 @@ straight from `../forlab/content/`, so content edits show on reload.
 node .claude/skills/check-lecture/scripts/check-lecture.cjs 4-2 <scratchpad>/check-4-2
 ```
 
-The argument is the lecture code with a dash (`4-2` for Lecture 4.2). Playwright and Chromium must already be installed. Exit code 0 means every view is clean;
+The argument is the lecture code with a dash (`4-2` for Lecture 4.2). For another subject, set `SUBJECT`
+(`SUBJECT=3400100 node .claude/skills/check-lecture/scripts/check-lecture.cjs 4-1 <out>`); the summary page is checked
+only where the lecture has one. Playwright and Chromium must already be installed. Exit code 0 means every view is clean;
 each `PROBLEM` line names the width, theme and what is wrong. Look at the screenshots it saves, not only the
 verdict.
 
