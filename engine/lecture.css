@@ -4572,15 +4572,16 @@ html[dir="rtl"] .od-done .od-on .od-card { box-shadow:inset -4px 0 0 var(--ok), 
 .sl-point { display:flex; gap:13px; align-items:flex-start; padding:14px 16px; border:1px solid var(--line); border-inline-start:3px solid var(--accent); border-radius:var(--r-sm); background:var(--surface); box-shadow:var(--shadow); transition:opacity .55s var(--ease), transform .3s var(--ease), box-shadow .3s var(--ease), border-color .2s; }
 .sl-point:hover { transform:translateY(-2px); box-shadow:0 10px 24px -14px color-mix(in srgb, var(--ink) 45%, transparent); }
 .sl-n { flex:none; width:28px; height:28px; display:grid; place-items:center; border-radius:50%; background:var(--accent-soft); color:var(--accent-ink); font:700 .82rem/1 var(--sans); font-variant-numeric:tabular-nums; }
+/* the marker: a small diamond, level with the first line */
+.sl-m { flex:none; width:8px; height:8px; margin-block-start:.72em; border-radius:2px; transform:rotate(45deg); background:var(--accent); }
 .sl-t { min-width:0; line-height:1.75; }
 .sl-lead { color:var(--ink); }
-.sl-warn .sl-point { border-inline-start-color:var(--bad); } .sl-warn .sl-n { background:var(--bad-soft); color:var(--bad); }
+.sl-warn .sl-point { border-inline-start-color:var(--bad); } .sl-warn .sl-n { background:var(--bad-soft); color:var(--bad); } .sl-warn .sl-m { background:var(--bad); }
 /* quote: a pull quote with a large quotation mark */
-.sl-quote { position:relative; margin:0; padding:22px 24px 20px; border-radius:var(--r); background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface)); border:1px solid color-mix(in srgb, var(--accent) 25%, var(--line)); overflow:hidden; }
-.sl-q-mark { position:absolute; inset-block-start:-26px; inset-inline-end:12px; font:700 7rem/1 Georgia, serif; color:color-mix(in srgb, var(--accent) 22%, transparent); pointer-events:none; }
-.sl-q-k { position:relative; margin:0 0 8px; font:700 .78rem var(--sans); letter-spacing:.08em; color:var(--accent-ink); }
-.sl-q-t { position:relative; margin:0; font-size:1.08rem; line-height:1.85; color:var(--ink); }
-.sl-q-by { position:relative; margin-top:10px; font-size:.86rem; color:var(--muted); }
+.sl-quote { margin:0; padding:18px 22px; border-radius:var(--r); background:color-mix(in srgb, var(--accent) 6%, var(--surface)); border:1px solid var(--line); border-inline-start:4px solid var(--accent); }
+.sl-q-k { margin:0 0 8px; font:700 .8rem var(--sans); color:var(--accent-ink); }
+.sl-q-t { margin:0; font-size:1.06rem; line-height:1.85; color:var(--ink); }
+.sl-q-by { margin-top:10px; font-size:.86rem; color:var(--muted); }
 /* timeline: a line that fills as the reader scrolls, with dated steps */
 .sl-tl { position:relative; }
 .sl-tl-label { margin:0 0 12px; font:650 .9rem var(--sans); color:var(--muted); }
@@ -4642,7 +4643,8 @@ html[data-subject="3400100"] main .scene > * { position:relative; z-index:1; }
   @keyframes nc-drift { from { transform:translateY(-30px); } to { transform:translateY(60px); } }
 }
 html[data-subject="3400100"] .scene-top { align-items:center; }
-html[data-subject="3400100"] .scene-ic { display:inline-grid; place-items:center; width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg, var(--nc-date-soft), var(--surface)); border:1px solid color-mix(in srgb, var(--nc-gold) 40%, var(--line)); font-size:1.15rem; box-shadow:0 4px 10px -6px color-mix(in srgb, var(--nc-gold) 60%, transparent); }
+html[data-subject="3400100"] .scene-ic { display:inline-grid; place-items:center; width:36px; height:36px; border-radius:11px; background:var(--nc-date-soft); color:var(--nc-date); border:1px solid color-mix(in srgb, var(--nc-gold) 35%, transparent); }
+html[data-subject="3400100"] .scene-ic svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 html[data-subject="3400100"] .scene-num { padding:3px 10px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink); font-weight:700; }
 html[data-subject="3400100"] .scene-kicker { padding:3px 10px; border-radius:99px; border:1px solid var(--line); }
 /* the section's opening paragraph is its lead: larger, with a gold edge */
@@ -4655,14 +4657,15 @@ html[data-subject="3400100"] .sl-tl-when, html[data-subject="3400100"] .pp-tag {
 html[data-subject="3400100"] .sl-kn-n { color:var(--nc-date); }
 html[data-subject="3400100"] .sl-kn-item { border-block-start:3px solid var(--nc-gold); }
 /* quotes in plum */
-html[data-subject="3400100"] .sl-quote { background:linear-gradient(135deg, var(--nc-quote-soft), var(--surface)); border-color:color-mix(in srgb, var(--nc-quote) 30%, var(--line)); }
-html[data-subject="3400100"] .sl-q-mark { color:color-mix(in srgb, var(--nc-quote) 28%, transparent); }
+html[data-subject="3400100"] .sl-quote { background:var(--nc-quote-soft); border-color:color-mix(in srgb, var(--nc-quote) 22%, var(--line)); border-inline-start-color:var(--nc-quote); }
 html[data-subject="3400100"] .sl-q-k { color:var(--nc-quote); }
 /* points in gold; points that list challenges (tone: "warn") in red */
 html[data-subject="3400100"] .sl-point { border-inline-start-color:var(--nc-gold); }
 html[data-subject="3400100"] .sl-n { background:var(--nc-date-soft); color:var(--nc-date); }
 html[data-subject="3400100"] .sl-warn .sl-point { border-inline-start-color:var(--bad); }
 html[data-subject="3400100"] .sl-warn .sl-n { background:var(--bad-soft); color:var(--bad); }
+html[data-subject="3400100"] .sl-m { background:var(--nc-gold); }
+html[data-subject="3400100"] .sl-warn .sl-m { background:var(--bad); }
 /* cards, numbers and steps lift a little under the pointer */
 html[data-subject="3400100"] .card, html[data-subject="3400100"] .stat { transition:transform .3s var(--ease), box-shadow .3s var(--ease); }
 html[data-subject="3400100"] .card:hover, html[data-subject="3400100"] .stat:hover { transform:translateY(-3px); box-shadow:0 14px 28px -16px color-mix(in srgb, var(--ink) 50%, transparent); }
@@ -4671,3 +4674,32 @@ html[data-subject="3400100"] .stat .big, html[data-subject="3400100"] .stat b:fi
   html[data-subject="3400100"] main .scene::after { animation:none; }
   html[data-subject="3400100"] .card:hover, html[data-subject="3400100"] .stat:hover { transform:none; }
 }
+
+/* ================================================================== Arabic subjects: tables on a phone
+   An Arabic table of long sentences cannot be read by scrolling it sideways: under 640px each row becomes a card,
+   its first cell the card's title and every other cell under its column's heading (data-th, 06-blocks-text.js). */
+@media (max-width:640px) {
+  html[lang="ar"] .table-wrap { overflow:visible; border:0; background:none; box-shadow:none; }
+  html[lang="ar"] .table-wrap table, html[lang="ar"] .table-wrap tbody, html[lang="ar"] .table-wrap tr, html[lang="ar"] .table-wrap td { display:block; width:auto; min-width:0; }
+  html[lang="ar"] .table-wrap thead { display:none; }
+  html[lang="ar"] .table-wrap tr { margin-block-end:12px; padding:12px 14px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); box-shadow:var(--shadow); }
+  html[lang="ar"] .table-wrap td { padding:6px 0; border:0; white-space:normal; text-align:start; }
+  html[lang="ar"] .table-wrap td:first-child { padding-block-start:0; font-size:1.05rem; color:var(--ink); }
+  html[lang="ar"] .table-wrap td + td { border-block-start:1px dashed var(--line); }
+  html[lang="ar"] .table-wrap td + td[data-th]::before { content:attr(data-th); display:block; margin-block-end:2px; font:700 .76rem var(--sans); color:var(--accent-ink); }
+}
+/* National Culture: grey text dark enough to read easily on the light theme (WCAG AA), and the same for the
+   order placeholders and a section marked as read */
+html[data-subject="3400100"]:not([data-themed]) { --muted:#55606d; }
+html[data-subject="3400100"] .od-ph { opacity:1; }
+html[data-subject="3400100"] .mark.on { color:var(--ok-ink); }
+
+/* ================================================================== a section's picture (s.art, 09-build.js) */
+.scene-art { position:relative; margin:18px 0 6px; aspect-ratio:16 / 9; max-height:380px; width:100%; overflow:hidden; border-radius:var(--r); background:var(--sunk); box-shadow:0 18px 40px -26px color-mix(in srgb, var(--ink) 60%, transparent); }
+.scene-art img { position:absolute; inset:-8% 0; width:100%; height:116%; object-fit:cover; display:block; }
+.scene-art::after { content:""; position:absolute; inset:auto 0 0; height:28%; background:linear-gradient(transparent, color-mix(in srgb, var(--paper, var(--surface)) 35%, transparent)); pointer-events:none; }
+@supports (animation-timeline: view()) {
+  .scene-art img { animation:art-drift linear both; animation-timeline:view(); }
+  @keyframes art-drift { from { transform:translateY(-6%); } to { transform:translateY(6%); } }
+}
+@media (prefers-reduced-motion:reduce) { .scene-art img { animation:none; inset:0; height:100%; } }

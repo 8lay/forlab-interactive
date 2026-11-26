@@ -178,10 +178,19 @@
     L.scenes.forEach(function (s, i) {
       var sec = h("section", "scene" + (s.extra ? " is-extra" : ""));
       sec.id = "s" + (i + 1); sec.dataset.i = i; sec.dataset.n = pad(i + 1);
-      /* s.icon: the section's badge, shown before its number (a subject's stylesheet may draw it) */
-      var top = h("div", "scene-top rv", (s.icon ? "<span class='scene-ic' aria-hidden='true'>" + s.icon + "</span>" : "") + "<span class='scene-num'>" + pad(i + 1) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
+      /* s.icon: the section's badge, one of the engine's line icons (04-icons.js), shown before its number */
+      var top = h("div", "scene-top rv", (s.icon && P[s.icon] ? "<span class='scene-ic' aria-hidden='true'>" + svg(s.icon) + "</span>" : "") + "<span class='scene-num'>" + pad(i + 1) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
         (s.extra ? "<span class='tag-extra'>Optional</span>" : ""));
       add(sec, top, h("h2", "rv", s.title));
+      /* s.art: the section's picture, a file in subjects/<id>/art/ (decorative: the text says it all). It drifts a
+         little slower than the page (lecture.css); a picture that fails to load leaves no gap. */
+      if (s.art) {
+        var fig = h("figure", "scene-art rv"), img = new Image();
+        img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+        img.onerror = function () { if (this.parentNode) this.parentNode.remove(); };
+        img.src = "/subjects/" + S.id + "/art/" + s.art;
+        add(fig, img); add(sec, fig);
+      }
       s.blocks.forEach(function (b, j) {
         /* a kind of block this version of the engine does not know (newer content, an older cached engine) is left out */
         if (!B[b.t]) { if (window.console) console.warn("Unknown block type: " + b.t); return; }
