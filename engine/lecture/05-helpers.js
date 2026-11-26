@@ -31,6 +31,9 @@
     items.forEach(function (t) { add(ul, h("li", null, t)); });
     return ul;
   }
+  /* a number for a badge: Arabic-Indic digits (١ ٢ ٣) on an Arabic page. Only badges: the lecture's own numbers
+     (years, laws, figures) keep the digits the lecture uses. */
+  function badgeNum(n) { return S.lang === "ar" ? String(n).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }) : String(n); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function button(cls, html) { var b = h("button", cls, html); b.type = "button"; return b; }
 

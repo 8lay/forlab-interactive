@@ -152,7 +152,7 @@
     b.items.forEach(function (s) {
       var d = h("div", "stat");
       var big = h("div", "big", s.big);
-      if (s.count) { big.dataset.to = s.count.to; big.dataset.dec = s.count.dec || 0; big.dataset.suffix = s.count.suffix || ""; big.textContent = (0).toFixed(s.count.dec || 0) + (s.count.suffix || ""); }
+      if (s.count) { big.dataset.to = s.count.to; big.dataset.dec = s.count.dec || 0; big.dataset.suffix = s.count.suffix || ""; if (/\d,\d/.test(s.big)) big.dataset.sep = "1"; big.textContent = (0).toFixed(s.count.dec || 0) + (s.count.suffix || ""); }
       add(d, big, h("p", null, s.html), s.src ? h("small", null, s.src) : null);
       add(g, d);
     });
