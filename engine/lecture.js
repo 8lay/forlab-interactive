@@ -389,8 +389,11 @@
 
   /* ------------------------------------------------------------------ helpers */
   function esc(s) { return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  /* {{words}} in a lecture's text: an extra explanation the owner added, in its own colour (ex-in, lecture.css) */
   function notes(html) {
-    if (typeof html !== "string" || html.indexOf("[[") === -1) return html;
+    if (typeof html !== "string") return html;
+    if (html.indexOf("{{") !== -1) html = html.replace(/\{\{([\s\S]+?)\}\}/g, "<span class='ex-in'>$1</span>");
+    if (html.indexOf("[[") === -1) return html;
     return html.replace(/\[\[([\s\S]+?)::([\s\S]+?)\]\]/g, function (_, text, note) {
       return '<span class="mn" tabindex="0" role="button" aria-label="' + esc(text.replace(/<[^>]+>/g, "")) + ' (study note)" data-note="' + esc(note) + '">' + text + "</span>";
     });
@@ -1646,7 +1649,7 @@
       mb.title = on ? "Mute voice" : "Unmute voice";
     }
   }
-  function stepper(n, show, ms, narr) {
+  function stepper(n, show, ms, narr, notSteps) {
     /* the voices are English: an Arabic subject's steps play without them (no voice or mute buttons) */
     if (S.lang === "ar") narr = null;
     var k = -1, run = 0, playing = false, used = false, speaking = false, voiced = false, waitTap = null, io = null;
@@ -1656,7 +1659,7 @@
     var dots = [];
     for (var i = 0; i < n; i++) (function (i) {
       var d = button("st-dot", "<span>" + (i + 1) + "</span>");
-      d.setAttribute("aria-label", "Step " + (i + 1));
+      d.setAttribute("aria-label", notSteps ? String(i + 1) : "Step " + (i + 1));
       d.addEventListener("click", function () { stop(); used = true; go(i, true); });
       dots.push(d); add(rail, d);
     })(i);
@@ -1833,7 +1836,9 @@
       play: function (mode) { if (mode === "auto") { auto(); return; } if (mode) used = true; if (!playing) start(!!mode); } };
   }
 
-  /* ---- a process, step by step (3.3 automatic update) */
+  /* ---- a process, step by step (3.3 automatic update)
+     { t: "steps", title?, list?, steps: [{ icon?, title, html? }] }   list: true for items that are not steps of a
+     process (issues, challenges): each card is numbered "2 of 6", never "Step 2 of 6" */
   B.steps = function (b) {
     var w = h("div", "steps rv");
     if (b.title) add(w, h("h4", "st-title", b.title));
@@ -1842,11 +1847,11 @@
     var s = stepper(b.steps.length, function (k, dir) {
       var it = b.steps[k];
       var card = h("div", "st-card " + (dir > 0 ? "from-r" : "from-l"),
-        "<span class='st-n'>Step " + (k + 1) + " of " + b.steps.length + "</span>" + (it.icon ? "<span class='st-ico'>" + ico(it.icon) + "</span>" : "") +
+        "<span class='st-n'>" + (b.list ? "" : "Step ") + (k + 1) + " of " + b.steps.length + "</span>" + (it.icon ? "<span class='st-ico'>" + ico(it.icon) + "</span>" : "") +
         "<h5>" + it.title + "</h5>" + (it.html ? "<p>" + wordsIn(it.html, "st-w") + "</p>" : ""));
       stage.innerHTML = "";
       add(stage, card);
-    }, b.ms, function (k) { var it = b.steps[k]; return "Step " + (k + 1) + ". " + it.title + ". " + (it.html || ""); });
+    }, b.ms, function (k) { var it = b.steps[k]; return (b.list ? "" : "Step " + (k + 1) + ". ") + it.title + ". " + (it.html || ""); }, b.list);
     add(w, s.rail, stage, s.nav);
     s.go(0);
     w.dataset.inview = "play";
@@ -2489,7 +2494,9 @@
      fills down to it with a burst, and the step's own line from the lecture opens under its name. Right taps in a row
      build a streak; a wrong tap shakes, breaks the streak and makes the next empty stop ask "?". At the end a light
      runs down the whole trail and a stamp says how it went.
-     { t: "order", seq: true, label?, items: [{ k, icon?, html? }] (right order), tray: [indexes] } */
+     { t: "order", seq: true, time?, label?, items: [{ k, icon?, html? }] (right order), tray: [indexes] }
+     time: true for things put in order of their date (events, laws): no "steps", the first stop says earliest and
+     the last latest, and the hints speak of earlier and later. */
   function orderSeq(b) {
     var ctx = CTX, items = b.items || [], n = items.length;
     var tray = (b.tray && b.tray.length === n ? b.tray : items.map(function (x, i) { return i; }));
@@ -2501,7 +2508,7 @@
     var R = 15, C = +(2 * Math.PI * R).toFixed(2);
     var ring = h("span", "od-ring", "<svg viewBox='0 0 36 36' aria-hidden='true'><circle cx='18' cy='18' r='" + R + "' class='od-ring-bg'/>" +
       "<circle cx='18' cy='18' r='" + R + "' class='od-ring-on' stroke-dasharray='" + C + "' stroke-dashoffset='" + C + "'/></svg><b>0/" + n + "</b>");
-    w.setAttribute("role", "group"); w.setAttribute("aria-label", b.label || "Put the steps in order"); w.style.setProperty("--n", n);
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", b.label || (b.time ? "Put them in order of time" : "Put the steps in order")); w.style.setProperty("--n", n);
     msg.setAttribute("aria-live", "polite"); streak.setAttribute("aria-hidden", "true"); stamp.setAttribute("aria-hidden", "true");
     add(top, h("span", "od-lbl", b.label || "Tap the steps in order"), h("span", "od-meta", null), again);
     add(top.querySelector(".od-meta"), streak, ring);
@@ -2511,7 +2518,7 @@
       var li = h("li", "od-stop" + (i % 2 ? " od-r" : ""));
       li.style.setProperty("--i", i);
       li.innerHTML = "<span class='od-node'><span class='od-num'>" + (i + 1) + "</span><span class='od-ic'>" + (it.icon ? ico(it.icon) : svg("check")) + "</span><span class='od-burst'></span></span>" +
-        "<div class='od-card'><span class='od-ph'>Step " + (i + 1) + " ?</span><b class='od-name'></b>" + (it.html ? "<span class='od-desc'>" + it.html + "</span>" : "") + "</div>";
+        "<div class='od-card'><span class='od-ph'>" + (!b.time ? "Step " + (i + 1) + " ?" : i === 0 ? "Earliest ?" : i === n - 1 ? "Latest ?" : "?") + "</span><b class='od-name'></b>" + (it.html ? "<span class='od-desc'>" + it.html + "</span>" : "") + "</div>";
       stops.push(li); add(trail, li);
     });
     tray.forEach(function (ix, j) {
@@ -2572,7 +2579,7 @@
         wrong++; run = 0; setStreak();
         bump(c, "od-no"); clearTimeout(c._odT); c._odT = setTimeout(function () { c.classList.remove("od-no"); }, 1400);
         var s = stops[next]; bump(s, "od-ask"); clearTimeout(s._odT); s._odT = setTimeout(function () { s.classList.remove("od-ask"); }, 1600);
-        say("<b>Not yet.</b> " + items[ix].k + " comes later. Which one comes at step " + (next + 1) + "?");
+        say("<b>Not yet.</b> " + items[ix].k + (b.time ? " is later. Find the earliest one left." : " comes later. Which one comes at step " + (next + 1) + "?"));
         if (typeof hitStreak === "function") hitStreak(false);
         return;
       }
@@ -2586,7 +2593,7 @@
         w.classList.remove("od-busy");
         stop.querySelector(".od-name").innerHTML = items[ix].k;
         stop.classList.add("od-on"); burst(stop); setFill(); setRing(next); setStreak();
-        if (next < n) { say(k === 0 ? "<b>Right:</b> " + items[ix].k + " comes first. Now step 2." : "<b>Right.</b> " + (n - next) + " to go."); return; }
+        if (next < n) { say(k === 0 ? "<b>Right:</b> " + items[ix].k + (b.time ? " is the earliest. Now the next one in time." : " comes first. Now step 2.") : "<b>Right.</b> " + (n - next) + " to go."); return; }
         finish();
       });
     }
@@ -7035,6 +7042,16 @@
     }
     start();
     return w;
+  };
+
+  /* ---- explain: an extra explanation the owner adds to the lecture, where students need it. It is drawn in its
+     own colour, with its own label and a dashed edge, so it is never taken for the lecture's text. Inside any other
+     text, {{words}} does the same for a few words (05-helpers.js).
+     { t: "explain", title?, html }   title: the label (default "Extra explanation") */
+  B.explain = function (b) {
+    var a = h("aside", "ex rv");
+    add(a, h("p", "ex-k", svg("bulb") + "<span>" + (b.title || "Extra explanation") + "</span>"), h("div", "ex-t", b.html));
+    return a;
   };
 
   /* ---- quote: words someone said or wrote, as the lecture quotes them (its own «» marks), with who said it when the lecture says

@@ -1,7 +1,10 @@
   /* ------------------------------------------------------------------ helpers */
   function esc(s) { return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  /* {{words}} in a lecture's text: an extra explanation the owner added, in its own colour (ex-in, lecture.css) */
   function notes(html) {
-    if (typeof html !== "string" || html.indexOf("[[") === -1) return html;
+    if (typeof html !== "string") return html;
+    if (html.indexOf("{{") !== -1) html = html.replace(/\{\{([\s\S]+?)\}\}/g, "<span class='ex-in'>$1</span>");
+    if (html.indexOf("[[") === -1) return html;
     return html.replace(/\[\[([\s\S]+?)::([\s\S]+?)\]\]/g, function (_, text, note) {
       return '<span class="mn" tabindex="0" role="button" aria-label="' + esc(text.replace(/<[^>]+>/g, "")) + ' (study note)" data-note="' + esc(note) + '">' + text + "</span>";
     });

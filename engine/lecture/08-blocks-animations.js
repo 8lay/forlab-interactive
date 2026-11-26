@@ -227,7 +227,7 @@
       mb.title = on ? "Mute voice" : "Unmute voice";
     }
   }
-  function stepper(n, show, ms, narr) {
+  function stepper(n, show, ms, narr, notSteps) {
     /* the voices are English: an Arabic subject's steps play without them (no voice or mute buttons) */
     if (S.lang === "ar") narr = null;
     var k = -1, run = 0, playing = false, used = false, speaking = false, voiced = false, waitTap = null, io = null;
@@ -237,7 +237,7 @@
     var dots = [];
     for (var i = 0; i < n; i++) (function (i) {
       var d = button("st-dot", "<span>" + (i + 1) + "</span>");
-      d.setAttribute("aria-label", "Step " + (i + 1));
+      d.setAttribute("aria-label", notSteps ? String(i + 1) : "Step " + (i + 1));
       d.addEventListener("click", function () { stop(); used = true; go(i, true); });
       dots.push(d); add(rail, d);
     })(i);
@@ -414,7 +414,9 @@
       play: function (mode) { if (mode === "auto") { auto(); return; } if (mode) used = true; if (!playing) start(!!mode); } };
   }
 
-  /* ---- a process, step by step (3.3 automatic update) */
+  /* ---- a process, step by step (3.3 automatic update)
+     { t: "steps", title?, list?, steps: [{ icon?, title, html? }] }   list: true for items that are not steps of a
+     process (issues, challenges): each card is numbered "2 of 6", never "Step 2 of 6" */
   B.steps = function (b) {
     var w = h("div", "steps rv");
     if (b.title) add(w, h("h4", "st-title", b.title));
@@ -423,11 +425,11 @@
     var s = stepper(b.steps.length, function (k, dir) {
       var it = b.steps[k];
       var card = h("div", "st-card " + (dir > 0 ? "from-r" : "from-l"),
-        "<span class='st-n'>Step " + (k + 1) + " of " + b.steps.length + "</span>" + (it.icon ? "<span class='st-ico'>" + ico(it.icon) + "</span>" : "") +
+        "<span class='st-n'>" + (b.list ? "" : "Step ") + (k + 1) + " of " + b.steps.length + "</span>" + (it.icon ? "<span class='st-ico'>" + ico(it.icon) + "</span>" : "") +
         "<h5>" + it.title + "</h5>" + (it.html ? "<p>" + wordsIn(it.html, "st-w") + "</p>" : ""));
       stage.innerHTML = "";
       add(stage, card);
-    }, b.ms, function (k) { var it = b.steps[k]; return "Step " + (k + 1) + ". " + it.title + ". " + (it.html || ""); });
+    }, b.ms, function (k) { var it = b.steps[k]; return (b.list ? "" : "Step " + (k + 1) + ". ") + it.title + ". " + (it.html || ""); }, b.list);
     add(w, s.rail, stage, s.nav);
     s.go(0);
     w.dataset.inview = "play";

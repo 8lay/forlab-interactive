@@ -115,6 +115,16 @@
     return w;
   };
 
+  /* ---- explain: an extra explanation the owner adds to the lecture, where students need it. It is drawn in its
+     own colour, with its own label and a dashed edge, so it is never taken for the lecture's text. Inside any other
+     text, {{words}} does the same for a few words (05-helpers.js).
+     { t: "explain", title?, html }   title: the label (default "Extra explanation") */
+  B.explain = function (b) {
+    var a = h("aside", "ex rv");
+    add(a, h("p", "ex-k", svg("bulb") + "<span>" + (b.title || "Extra explanation") + "</span>"), h("div", "ex-t", b.html));
+    return a;
+  };
+
   /* ---- quote: words someone said or wrote, as the lecture quotes them (its own «» marks), with who said it when the lecture says
      { t: "quote", title?, html, by? } */
   B.quote = function (b) {

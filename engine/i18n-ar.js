@@ -71,6 +71,9 @@
     /* the recall cards in a section, and a section's map */
     "Remember it": "تذكّرها", "Start again": "ابدأ من جديد", "All cards known. Well done.": "عرفت البطاقات كلها. أحسنت.",
     "In this section": "في هذا القسم",
+    /* order of time (order, time: true), and the owner's extra explanations (explain, {{…}}) */
+    "Earliest ?": "الأقدم ؟", "?": "؟", "Latest ?": "الأحدث ؟", "Put them in order of time": "رتّبها بحسب الزمن",
+    "Extra explanation": "توضيح إضافي",
     /* notes */
     "Your notes": "ملاحظاتك",
     /* the extra-quiz page */
@@ -170,6 +173,9 @@
     [/^Q(\d+)$/, "س$1"],
     [/^Step (\d+)$/, "الخطوة $1"],
     [/^(\d+) of (\d+) known$/, "عرفت $1 من $2"],
+    [/^(\d+) of (\d+)$/, "$1 من $2"],
+    [/^(.+) is later\. Find the earliest one left\.$/, "«$1» أحدث. ابحث عن الأقدم مما بقي."],
+    [/^(.+) is the earliest\. Now the next one in time\.$/, "«$1» أقدمها. والآن ما يليه زمنيًا."],
     [/^Step (\d+) \?$/, "الخطوة $1 ؟"],
     [/^Step (\d+) of (\d+)$/, "الخطوة $1 من $2"],
     [/^Your answer for question (\d+)$/, "إجابتك عن السؤال $1"],
