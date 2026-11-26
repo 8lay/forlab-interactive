@@ -38,6 +38,10 @@
     "Sign in or create an account": "سجّل الدخول أو أنشئ حسابًا",
     "This lecture could not be loaded. Check your connection and try again.": "تعذّر تحميل هذه المحاضرة. تحقّق من اتصالك وحاول مرة أخرى.",
     "Access from your network is blocked.": "الوصول من شبكتك محظور.",
+    "The extra quiz is open to Forlab accounts. Sign in, or create a free account in a few seconds.": "الاختبار الإضافي متاح لحسابات Forlab. سجّل الدخول، أو أنشئ حسابًا مجانيًا في ثوانٍ.",
+    "Sign in to play the extra quiz.": "سجّل الدخول لتلعب الاختبار الإضافي.", "Please sign in again.": "سجّل الدخول مرة أخرى.", "Check your connection and try again.": "تحقّق من اتصالك وحاول مرة أخرى.", "The quiz could not be loaded": "تعذّر تحميل الاختبار",
+    "The summary is for Forlab accounts, like the lecture. Sign in, or create a free account in a few seconds.": "الملخص لحسابات Forlab، مثل المحاضرة. سجّل الدخول، أو أنشئ حسابًا مجانيًا في ثوانٍ.",
+    "The summary could not be loaded. Check your connection and try again.": "تعذّر تحميل الملخص. تحقّق من اتصالك وحاول مرة أخرى.",
     /* the opening of the lecture */
     "Opening the lecture…": "جارٍ فتح المحاضرة…", "Start the lecture": "ابدأ المحاضرة", "Flashcards": "البطاقات",
     "Go to the quiz": "اذهب إلى الاختبار", "By the end, you will be able to": "في نهاية هذه المحاضرة ستكون قادرًا على:",
