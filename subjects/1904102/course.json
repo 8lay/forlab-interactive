@@ -46,6 +46,7 @@
       "blurb": "Describe your studies, match IT jobs to their duties, talk about your skills, and hold a careers-day conversation.",
       "requiredSections": 8,
       "wasOptional": [4],
+      "requiredBefore": [{ "sections": 7, "until": "2026-11-25T07:05:00Z" }],
       "summarySection": 10,
       "quizQuestions": 12,
       "summary": {
@@ -173,6 +174,7 @@
       "blurb": "Decimal, binary, octal and hexadecimal: bases, digits, place value, and how to say the numbers aloud.",
       "requiredSections": 9,
       "wasOptional": [8],
+      "requiredBefore": [{ "sections": 7, "until": "2026-11-24T21:59:00Z" }, { "sections": 8, "until": "2026-11-25T13:47:00Z" }],
       "summarySection": 9,
       "quizQuestions": 10,
       "summary": {
@@ -192,6 +194,7 @@
       "blurb": "Bits, nibbles, bytes and bigger units, what one byte can hold, and conversions between binary, decimal and hex, explained step by step in clear English.",
       "requiredSections": 11,
       "wasOptional": [0, 9],
+      "requiredBefore": [{ "sections": 9, "until": "2026-11-25T07:05:00Z" }],
       "summarySection": 11,
       "quizQuestions": 12,
       "summary": {
@@ -211,6 +214,7 @@
       "blurb": "Core algorithm terms, standard ISO 5807 flowchart symbols, sequence, selection and iteration, pseudocode tracing, and describing every path in clear English.",
       "requiredSections": 10,
       "wasOptional": [0],
+      "requiredBefore": [{ "sections": 9, "until": "2026-11-25T07:05:00Z" }],
       "summarySection": 11,
       "quizQuestions": 12,
       "summary": {
@@ -230,6 +234,7 @@
       "blurb": "Worked step-by-step conversions across binary, octal, decimal and hexadecimal, plus addition and subtraction with carries, borrows and decimal checks.",
       "requiredSections": 10,
       "wasOptional": [0],
+      "requiredBefore": [{ "sections": 9, "until": "2026-11-25T07:05:00Z" }],
       "summarySection": 10,
       "quizQuestions": 12,
       "summary": {
@@ -249,6 +254,7 @@
       "blurb": "Seven worked problems across sequence, selection and iteration, matched symbol-for-symbol to pseudocode, traced with test data, enriched with boundary checks, and explained in clear English.",
       "requiredSections": 9,
       "wasOptional": [0],
+      "requiredBefore": [{ "sections": 8, "until": "2026-11-25T07:05:00Z" }],
       "summarySection": 9,
       "quizQuestions": 12,
       "summary": {

@@ -58,7 +58,8 @@
       el("pStatus").textContent = st.done ? "Lecture completed." : "To complete: read every section and score " + need + " or more in the quiz.";
     }
     onProgress = paint;
-    var paintSeen = function () { paint(stats()); };
+    /* a lecture already completed (or completed on another device) saves its "done" item now (03-storage.js) */
+    var paintSeen = function () { var st = stats(); if (stampDone(st)) save(); else paint(st); };
     each(marks, function (m) {
       m.addEventListener("click", function () { var i = +m.dataset.i, on = !isSeen(i); if (!on) offByHand[i] = true; setSeen(i, on); });
     });

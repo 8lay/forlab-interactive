@@ -185,6 +185,7 @@
                   "s:<n>"  required section n marked as read (v 1) or unmarked by hand (v 0); "o:<n>" the same for an optional section
                   "p:<id>" a practice item answered correctly (v 1) or not (v 0)
                   "q"      the final quiz, v = { best, last, attempts, total }
+                  "done"   v 1: the lecture was completed; it stays completed when more sections become required later
        resetAt  time of the last reset; items older than this no longer count
        last     index of the section the reader was in most recently
        at       time of the last change
@@ -225,7 +226,34 @@
     var reqSeen = REQUIRED.filter(isSeen).length, pDone = 0, pOk = 0;
     Object.keys(state.items).forEach(function (k) { if (k.indexOf("p:") === 0) { pDone++; if (state.items[k].v === 1) pOk++; } });
     var q = quizRecord(), passed = !!q && q.best / q.total >= PASS;
-    return { req: REQUIRED.length, reqSeen: reqSeen, pTotal: practiceTotal, pDone: pDone, pOk: pOk, passed: passed, done: reqSeen === REQUIRED.length && passed };
+    return { req: REQUIRED.length, reqSeen: reqSeen, pTotal: practiceTotal, pDone: pDone, pOk: pOk, passed: passed,
+      done: (reqSeen === REQUIRED.length && passed) || doneBefore(passed) };
+  }
+  /* A lecture completed under the rules of its time stays completed (the same rule as the lecture list):
+     the "done" item, or a quiz passed while fewer sections were required (course.json "requiredBefore",
+     LECTURE_META.requiredBefore = [[sections, until ms], …]) with that many sections read. */
+  function doneBefore(passed) {
+    var items = state.items;
+    if (items.done && items.done.v === 1) return true;
+    var rb = window.LECTURE_META && window.LECTURE_META.requiredBefore;
+    if (!passed || !rb || !rb.length) return false;
+    var when = +(items.q && items.q.at) || 0;
+    /* a signed-in reader's XP record keeps the time of the first pass, even after a later attempt */
+    var xp = store.get("forlab:efc:xp:state", null), xq = xp && xp.items && xp.items["quiz-pass:" + L.code];
+    if (xq && +xq.at > (+state.resetAt || 0) && +xq.at > (+xp.resetAt || 0) && (!when || +xq.at < when)) when = +xq.at;
+    if (!when) return false;
+    var read0 = 0;
+    Object.keys(items).forEach(function (id) {
+      var i = +id.slice(2);
+      if (id.indexOf("s:") === 0 && items[id].v === 1 && !(L.scenes[i] && /^summary$/i.test(L.scenes[i].nav || ""))) read0++;
+    });
+    return rb.some(function (r) { return when <= r[1] && read0 >= r[0]; });
+  }
+  /* save the "done" item once, so a later change to the lecture cannot undo the completion */
+  function stampDone(st) {
+    if (!st.done || (state.items.done && state.items.done.v === 1)) return false;
+    state.items.done = { v: 1, at: stamp() };
+    return true;
   }
   var onProgress = function () {};
   function syncLastCookie() {
@@ -237,6 +265,7 @@
   syncLastCookie();
   function save() {
     var st = stats();
+    stampDone(st);
     state.req = st.req; state.pTotal = st.pTotal; state.at = Date.now();
     store.set(KEY + ":state", state);
     var last = { code: L.code, section: state.last, at: state.at };
@@ -9790,7 +9819,8 @@
       el("pStatus").textContent = st.done ? "Lecture completed." : "To complete: read every section and score " + need + " or more in the quiz.";
     }
     onProgress = paint;
-    var paintSeen = function () { paint(stats()); };
+    /* a lecture already completed (or completed on another device) saves its "done" item now (03-storage.js) */
+    var paintSeen = function () { var st = stats(); if (stampDone(st)) save(); else paint(st); };
     each(marks, function (m) {
       m.addEventListener("click", function () { var i = +m.dataset.i, on = !isSeen(i); if (!on) offByHand[i] = true; setSeen(i, on); });
     });
