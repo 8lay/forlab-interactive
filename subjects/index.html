@@ -1556,7 +1556,8 @@
         var pill = sub.live ? "<span class='live-pill'><i></i> Live</span>" : "<span class='lab-pill'>In the lab</span>";
         var metaAndCta = "";
         if (sub.live) {
-          var ctaText = isOverview ? "Continue learning →" : "Open course →";
+          /* nothing done yet: the course starts; once begun, it continues */
+          var ctaText = isOverview ? (efcStats.begun ? "Continue learning →" : "Start learning →") : "Open course →";
           metaAndCta = "<div class='course-meta'><span>" + efcStats.detail + "</span><strong>" + efcStats.pct + "%</strong></div>" +
             "<div class='progress-track course-progress'><div style='width:" + efcStats.pct + "%'></div></div>" +
             "<a class='continue-button' href='" + sub.href + "'>" + ctaText + "</a>";
@@ -1705,10 +1706,13 @@
         };
 
         /* Real lecture completion across CODES */
-        var completed = 0;
+        var completed = 0, begun = false;
+        /* begun: anything of a lecture kept (a section read, a quiz answered) */
+        function hasItems(items) { return Object.keys(items).length > 0; }
         LECTURES.forEach(function (lec) {
           var s = readLectureState(lec.code);
           var items = (s && s.items) || {};
+          if (hasItems(items)) begun = true;
           var qv = items.q && items.q.v;
           var passed = !!(qv && qv.total && (qv.best / qv.total) >= 0.7);
           /* "done": the lecture page saved that the lecture was completed */
@@ -1718,18 +1722,20 @@
         var cPct = Math.round((completed / Math.max(1, CODES.length)) * 100);
         var efcStats = {
           detail: completed + " of " + CODES.length + " lectures",
-          pct: cPct
+          pct: cPct,
+          begun: begun
         };
 
         /* each live subject's own progress (English for Computing's is efcStats above) */
         function statsOf(sub) {
           if (sub.id === "1904102" || !sub.codes) return efcStats;
-          var n = 0;
+          var n = 0, begun = false;
           sub.codes.forEach(function (code) {
             var s = readLectureState(code, sub.store), items = (s && s.items) || {}, qv = items.q && items.q.v;
+            if (hasItems(items)) begun = true;
             if ((qv && qv.total && qv.best / qv.total >= 0.7) || (items.done && items.done.v === 1)) n++;
           });
-          return { detail: n + " of " + sub.codes.length + (sub.codes.length === 1 ? " lecture" : " lectures"), pct: Math.round((n / Math.max(1, sub.codes.length)) * 100) };
+          return { detail: n + " of " + sub.codes.length + (sub.codes.length === 1 ? " lecture" : " lectures"), pct: Math.round((n / Math.max(1, sub.codes.length)) * 100), begun: begun };
         }
 
         /* Render Favourite Subjects on Tab 1 (Overview) and All Courses on Tab 2 (All subjects) */

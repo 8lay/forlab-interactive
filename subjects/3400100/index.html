@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <script>window.FORLAB_SUBJECT = {"id":"3400100","name":"الثقافة الوطنية","store":"s3400100","lang":"ar","period":"unit","codes":["4.1"]};</script>
-  <script src="/engine/i18n-ar.js?v=80d9bdb942"></script>
+  <script src="/engine/i18n-ar.js?v=9fa2851288"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="index, follow">
   <meta name="description" content="الثقافة الوطنية (3400100) على ForLab: وحدات مصوّرة تفاعلية مع تمارين واختبارات. الوحدة الرابعة: الأمن الوطني الأردني.">
@@ -44,7 +44,7 @@
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
   <title>الثقافة الوطنية (3400100) — ForLab</title>
-  <link rel="stylesheet" href="/engine/lecture.css?v=700050f026">
+  <link rel="stylesheet" href="/engine/lecture.css?v=7df5d4fb98">
   <style>
     .page { max-width:860px; margin:auto; padding:54px 20px 80px; }
     .page .hero h1 { max-width:18ch; }
@@ -88,6 +88,8 @@
     .wk-chev { flex:none; width:18px; height:18px; color:var(--muted); transition:transform .2s var(--ease); }
     .week[open] .wk-chev { transform:rotate(180deg); }
     .week .rows { border-top:1px solid var(--line); }
+    .units .rows { border-top:0; } /* units: one card, no week to unfold */
+    .units .row .no { font-size:1.05rem; font-weight:700; text-align:center; }
     .item { border-top:1px solid var(--line); }
     .item:first-child, .item.wk-first { border-top:0; }
     .item[hidden] { display:none; }
@@ -190,9 +192,9 @@
 
 
     <!-- lectures: built from course.json by tools/build-course.mjs; edit course.json, not this list -->
-    <details class="week" id="week-4" data-week="4" open><summary class="wk-head"><span class="wk-no">Unit 4</span><span class="wk-titles">الأمن الوطني الأردني</span><span class="wk-stat"></span><svg class="i wk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="rows">
-      <div class="item"><a class="row" href="lecture-4-1/" data-code="4.1" data-req="13" data-summary="13" data-quiz="12"><span class="no">4.1</span><div><h3>الأمن الوطني الأردني</h3><p>نشأة مفهوم الأمن الوطني الأردني ومستوياته وأبعاده ومرتكزاته، والتحديات الداخلية والخارجية التي تواجهه، والإجراءات التي اتخذتها الحكومات المتعاقبة لمواجهتها.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
-    </div></details>
+    <div class="week units" id="units"><div class="rows">
+      <div class="item"><a class="row" href="lecture-4-1/" data-code="4.1" data-req="13" data-summary="13" data-quiz="12"><span class="no">4</span><div><h3>الأمن الوطني الأردني</h3><p>نشأة مفهوم الأمن الوطني الأردني ومستوياته وأبعاده ومرتكزاته، والتحديات الداخلية والخارجية التي تواجهه، والإجراءات التي اتخذتها الحكومات المتعاقبة لمواجهتها.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+    </div></div>
     <!-- /lectures -->
     <p class="foot" id="where">A lecture is completed when you have read every required section and scored 80% or more in its quiz.</p>
     <p class="foot">© 2026 Forlab. All rights reserved.</p>

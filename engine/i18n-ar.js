@@ -21,7 +21,7 @@
     "Contents": "المحتويات", "Find": "بحث", "Recall": "الاسترجاع", "All lectures": "كل المحاضرات",
     "All lectures →": "كل المحاضرات ←", "← All lectures": "→ كل المحاضرات",
     "Breadcrumb": "مسار التنقل", "Lecture contents": "محتويات المحاضرة", "In this lecture": "في هذه المحاضرة",
-    "Final quiz": "الاختبار النهائي", "Summary page": "صفحة الملخص", "Lecture": "المحاضرة",
+    "Final quiz": "الاختبار النهائي", "Summary page": "صفحة الملخص", "Lecture": "المحاضرة", "Unit": "الوحدة",
     "Find in this lecture": "ابحث في هذه المحاضرة", "Find in this lecture ( / )": "ابحث في هذه المحاضرة ( / )",
     "Close find": "أغلق البحث", "Next match": "النتيجة التالية", "Previous match": "النتيجة السابقة",
     "Active recall mode": "وضع الاسترجاع النشط",
@@ -153,6 +153,9 @@
     [/^Speed Flashcards · Lecture (\d+\.\d+)$/, "بطاقات سريعة · المحاضرة $1"],
     [/^(.+) · Week (\d+) · Lecture (\d+\.\d+)$/, "$1 · الأسبوع $2 · المحاضرة $3"],
     [/^(.+) · Unit (\d+) · Lecture (\d+\.\d+)$/, "$1 · الوحدة $2 · المحاضرة $3"],
+    [/^(.+) · Unit (\d+)$/, "$1 · الوحدة $2"],
+    [/^Unit (\d+): (.+)$/, "الوحدة $1: $2"],
+    [/^Sign in to read Unit (\d+)\.$/, "سجّل الدخول لتقرأ الوحدة $1."],
     [/^Unit (\d+)$/, "الوحدة $1"],
     [/^(\d+) sections$/, function (m, n) { return count(n, "قسم واحد", "قسمان", "أقسام", "قسمًا"); }],
     [/^about (\d+) minutes$/, function (m, n) { return "نحو " + (+n >= 3 && +n <= 10 ? n + " دقائق" : n + " دقيقة"); }],
@@ -237,6 +240,17 @@
   var DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   var missing = DEV ? (window.FORLAB_I18N_MISSING = []) : null;
 
+  /* a subject taught in units, one page per unit (course.json "period": "unit"), never speaks of lectures: the engine's
+     "المحاضرة 4.1" is "الوحدة 4" there. Both words are feminine, so the words around them stay right. Only the engine's
+     own words pass through here, never the unit's text. */
+  var UNIT = (window.FORLAB_SUBJECT || {}).period === "unit";
+  function unitWords(s) {
+    if (!UNIT) return s;
+    return s.replace(/محاضرات/g, "وحدات").replace(/محاضرة/g, "وحدة")
+      .replace(/(وحد(?:ة|ات)(?: من)?|إلى) (\d+)\.\d+/g, "$1 $2")
+      .replace(/الوحدة (\d+) · الوحدة \1$/, "الوحدة $1");
+  }
+
   /* the Arabic for one text, or null to leave it as it is */
   function tr(text) {
     var t = text.replace(/\s+/g, " ").trim();
@@ -252,6 +266,7 @@
       if (missing && missing.indexOf(t) === -1) { missing.push(t); if (window.console) console.debug("i18n-ar: no Arabic for “" + t + "”"); }
       return null;
     }
+    hit = unitWords(hit);
     /* keep the spaces around it, which the layout may need */
     var lead = text.match(/^\s*/)[0], tail = text.match(/\s*$/)[0];
     return lead + hit + tail;

@@ -86,7 +86,7 @@
   }
 
   function build() {
-    document.title = "Lecture " + L.code + ": " + L.short + " — Forlab";
+    document.title = PAGE_NAME + ": " + L.short + " — Forlab";
     /* replace the "Opening the lecture…" card, keeping the buttons the site placed in its top bar */
     var keep = document.getElementById("forlab-account"), keepAdmin = document.getElementById("forlab-admin-link");
     app.innerHTML = "";
@@ -94,7 +94,7 @@
     var bar = h("header", "bar");
     var logoHref = document.documentElement.classList.contains("is-standalone") ? "../../" : "https://forlab.me";
     bar.innerHTML = "<div class='bar-in'><a class='logo' href='" + logoHref + "'>For<i>Lab</i>.</a>" +
-      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>" + PAGE_NAME + "</b></nav>" +
       "<button class='bar-btn' id='recallBtn' type='button' aria-label='Active recall mode' aria-pressed='false' title='Active recall: blur key terms and tap to reveal'>" + svg("eye") + "<span class='hide-s'>Recall</span></button>" +
       "<button class='bar-btn' id='findBtn' type='button' aria-label='Find' aria-expanded='false' aria-controls='findBox' title='Find in this lecture ( / )'>" + svg("search") + "<span class='hide-s'>Find</span></button>" +
       "<button class='bar-btn' id='menuBtn' type='button' aria-expanded='false' aria-controls='side'>" + svg("menu") + "Contents</button>" +
@@ -124,8 +124,13 @@
     add(side, toc);
 
     var tools = h("div", "side-tools");
+    /* the instructions switch only where the lecture has instructions to hide: "What to do" steps, or optional class
+       activities (an optional section that is not the Summary). Without it, everything always shows. */
+    var hasInstr = L.scenes.some(function (s) {
+      return (s.extra && !/^(summary|ملخص)$/i.test(s.nav || "")) || s.blocks.some(function (b) { return b.t === "callout" && b.tone === "todo"; });
+    });
     var sw = h("label", "switch", "<input type='checkbox' id='instrSw' checked><span class='tr'></span><span><b>Show lecture instructions</b>Class activities and the “What to do” steps from the slides. Turn off to keep only the material to revise.</span>");
-    add(tools, sw);
+    if (hasInstr) add(tools, sw);
     var sw2 = h("label", "switch", "<input type='checkbox' id='notesSw' checked><span class='tr'></span><span><b>Study notes</b>Highlight words that carry a note.</span>");
     add(tools, sw2);
     var sw3 = h("label", "switch", "<input type='checkbox' id='recallSw'><span class='tr'></span><span><b>Active recall mode</b>Blur key terms across the lecture; tap any blurred pill to test your memory.</span>");
@@ -147,7 +152,7 @@
     main.id = "main";
     var hero = h("section", "hero");
     var mins = Math.max(10, Math.round(L.scenes.length * 2.2 / 5) * 5);
-    add(hero, h("div", "eyebrow", S.name + (S.period === "unit" ? " · Unit " : " · Week ") + L.week + " · Lecture " + L.code),
+    add(hero, h("div", "eyebrow", S.name + (S.period === "unit" ? " · Unit " + L.week : " · Week " + L.week + " · Lecture " + L.code)),
       h("h1", null, L.title), h("p", "intro", L.intro));
     var facts = h("ul", "facts",
       "<li>" + svg("list") + L.scenes.length + " sections</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + QUIZ_SIZE + "-question quiz</li><li class='ref-li' title='Your reader reference'><span class='ref-code'></span></li>");

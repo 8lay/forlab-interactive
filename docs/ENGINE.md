@@ -48,7 +48,11 @@ copy `subjects/1904102/index.html` as its list page and change its text (keep th
 **Each subject looks like itself.** A lecture of another subject has an opening only with its own
 `OPENINGS["<id>/<code>"]` scene (09-opening.js), and its colours are `.op[data-subject="<id>"][data-week="<n>"]` in
 `lecture.css`; it never borrows English for Computing's scenes, week colours or summary scenes. `"period": "unit"` in
-`course.json` names the groups units (National Culture) instead of weeks. Check a lecture of another subject with
+`course.json` makes a subject of units (National Culture): one page per unit (the build refuses two), listed as one card
+of units that open straight away (no week to unfold), and named "Unit 4" everywhere a student reads it (title, crumb,
+opening, the Arabic words: `unitWords` in `i18n-ar.js` turns المحاضرة 4.1 into الوحدة 4). The code (4.1) stays in the
+links, the progress keys and the paywall. The "Show lecture instructions" switch appears only in a lecture with
+instructions ("What to do" callouts, or optional sections other than the Summary); without it everything shows. Check a lecture of another subject with
 `SUBJECT=<id> node .claude/skills/check-lecture/scripts/check-lecture.cjs 4-1`.
 
 ## Arabic subjects

@@ -266,10 +266,14 @@ if (!list.includes(START) || !list.includes(END)) { console.error(`subjects/${id
 const weeks = [...new Set(L.map((x) => x.week))];
 /* each week is a <details> card: open in the HTML (so the list works without the script), and the page's script
    folds every week but the one the student is working in. The summary line lists the week's lectures. */
-const rows = weeks.map((w) => `    <details class="week" id="week-${w}" data-week="${w}" open><summary class="wk-head"><span class="wk-no">${PERIOD} ${w}</span>` +
+const rowOf = (x) => `      <div class="item"><a class="row" href="${slug(x.code)}/" data-code="${x.code}" data-req="${x.requiredSections}" data-summary="${x.summarySection}" data-quiz="${x.quizQuestions}"${x.wasOptional ? ` data-was-opt="${x.wasOptional.join(",")}"` : ""}${x.requiredBefore ? ` data-req-before="${reqBefore(x).map((r) => r.join("@")).join(",")}"` : ""}><span class="no">${period === "unit" ? x.week : x.code}</span><div><h3>${x.short}</h3><p>${x.blurb}</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>\n`;
+/* a subject taught in units has one page per unit: one card that lists the units, each opening straight away, with
+   no week to unfold and no lecture code (the code stays in the link and the data, for progress and access) */
+if (period === "unit") for (const w of weeks) if (L.filter((x) => x.week === w).length > 1) { console.error(`${where0}: unit ${w} has more than one page; a subject with "period": "unit" has one per unit`); process.exit(1); }
+const rows = period === "unit" ? `    <div class="week units" id="units"><div class="rows">\n` + L.map(rowOf).join("") + `    </div></div>\n` : weeks.map((w) => `    <details class="week" id="week-${w}" data-week="${w}" open><summary class="wk-head"><span class="wk-no">${PERIOD} ${w}</span>` +
   `<span class="wk-titles">${L.filter((x) => x.week === w).map((x) => x.short).join(" · ")}</span><span class="wk-stat"></span>` +
   `<svg class="i wk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="rows">\n` +
-  L.filter((x) => x.week === w).map((x) => `      <div class="item"><a class="row" href="${slug(x.code)}/" data-code="${x.code}" data-req="${x.requiredSections}" data-summary="${x.summarySection}" data-quiz="${x.quizQuestions}"${x.wasOptional ? ` data-was-opt="${x.wasOptional.join(",")}"` : ""}${x.requiredBefore ? ` data-req-before="${reqBefore(x).map((r) => r.join("@")).join(",")}"` : ""}><span class="no">${x.code}</span><div><h3>${x.short}</h3><p>${x.blurb}</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>\n`).join("") +
+  L.filter((x) => x.week === w).map(rowOf).join("") +
   `    </div></details>\n`).join("\n");
 list = list.slice(0, list.indexOf(START) + START.length) + rows + list.slice(list.indexOf(END));
 list = list.replace(/<b id="oCount">0 of \d+<\/b>/, `<b id="oCount">0 of ${L.length}</b>`);

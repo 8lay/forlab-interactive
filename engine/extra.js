@@ -10,6 +10,8 @@
   var META = window.EXTRA_META || {};
   /* the page's subject (written into the page by tools/build-course.mjs; see engine/lecture/00-gate.js) */
   var S = window.FORLAB_SUBJECT || { id: "1904102", name: "English for Computing", store: "efc", lang: "en", codes: [] };
+  /* the letters of the options, as in the lecture's final quiz: أ ب ج د in an Arabic subject (the keys stay A to E) */
+  var OPT_LETTERS = S.lang === "ar" ? ["أ", "ب", "ج", "د", "هـ"] : ["A", "B", "C", "D", "E"];
   var XC = S.store === "efc" ? META.code : S.id + "/" + META.code;
   /* an Arabic subject reads right to left: "next" points left, "back" points right */
   var NEXT_ARROW = S.lang === "ar" ? "←" : "→", BACK_ARROW = S.lang === "ar" ? "→" : "←";
@@ -257,7 +259,7 @@
         var opts = h("div", "xq-opts");
         opts.setAttribute("role", "radiogroup");
         R.order[n].forEach(function (k, pos) {
-          var b = h("button", "xq-opt", "<kbd>" + "ABCDE".charAt(pos) + "</kbd><span>" + it.options[k] + "</span>");
+          var b = h("button", "xq-opt", "<kbd>" + OPT_LETTERS[pos] + "</kbd><span>" + it.options[k] + "</span>");
           b.type = "button";
           b.setAttribute("role", "radio");
           b.setAttribute("aria-checked", R.answers[n] === k ? "true" : "false");

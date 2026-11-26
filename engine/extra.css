@@ -69,7 +69,7 @@
 .xq-qn { flex: none; width: 26px; height: 26px; border-radius: 8px; display: inline-grid; place-items: center; background: var(--sunk); font: 700 .78rem var(--mono); color: var(--muted); }
 .xq-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
 /* answers are keycaps: pressed, they sink */
-.xq-opt { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--body); font: inherit; font-size: .97rem; text-align: left; cursor: pointer;
+.xq-opt { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--body); font: inherit; font-size: .97rem; text-align:start; cursor: pointer;
   box-shadow: 0 3px 0 var(--line-strong); transition: transform .1s, box-shadow .1s, border-color .15s, background .15s; }
 .xq-opt:hover { border-color: var(--accent); }
 .xq-opt kbd { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--sunk); font: 700 .78rem var(--mono); color: var(--muted); transition: background .15s, color .15s; }
@@ -106,7 +106,7 @@
 .xq-clues { flex: 1 1 260px; min-width: min(260px, 100%); display: grid; gap: 18px; }
 .xq-clues h3 { margin: 0 0 6px; font: 700 .72rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .xq-clues ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-.xq-clues button { display: flex; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--body); font: inherit; font-size: .93rem; text-align: left; cursor: pointer; line-height: 1.45; }
+.xq-clues button { display: flex; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--body); font: inherit; font-size: .93rem; text-align:start; cursor: pointer; line-height: 1.45; }
 .xq-clues button:hover { background: var(--sunk); }
 .xq-clues b { font-family: var(--mono); color: var(--ink); min-width: 1.4em; }
 .xq-clues i { color: var(--muted); font-style: normal; font-family: var(--mono); font-size: .8rem; }
@@ -183,7 +183,7 @@
   .xq-board .num { top: 1px; left: 2px; }
   .xq-bins { grid-template-columns: 1fr; }
   .xq-result { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .xq-bars li { text-align: left; }
+  .xq-bars li { text-align:start; }
   .xq-again { justify-content: center; }
 }
 

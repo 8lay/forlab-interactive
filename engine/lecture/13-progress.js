@@ -149,10 +149,10 @@
       store.set("forlab:" + S.store + ":prefs", all);
       if (window.ForlabAccount) window.ForlabAccount.setPref("lecture", all);
     }
-    var instrSw = el("instrSw"), notesSw = el("notesSw");
+    var instrSw = el("instrSw") || document.createElement("input"), notesSw = el("notesSw"); /* a lecture without instructions has no switch */
     function applyPrefs() {
       var p = prefAll();
-      instrSw.checked = p.instructions !== false;
+      instrSw.checked = !instrSw.isConnected || p.instructions !== false; /* no switch on the page: show everything */
       notesSw.checked = p.notes !== false;
       body.classList.toggle("no-instr", !instrSw.checked);
       body.classList.toggle("notes-off", !notesSw.checked);
