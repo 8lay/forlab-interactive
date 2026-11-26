@@ -68,7 +68,7 @@
     var read0 = 0;
     Object.keys(items).forEach(function (id) {
       var i = +id.slice(2);
-      if (id.indexOf("s:") === 0 && items[id].v === 1 && !(L.scenes[i] && /^summary$/i.test(L.scenes[i].nav || ""))) read0++;
+      if (id.indexOf("s:") === 0 && items[id].v === 1 && !(L.scenes[i] && /^(summary|ملخص)$/i.test(L.scenes[i].nav || ""))) read0++;
     });
     return rb.some(function (r) { return when <= r[1] && read0 >= r[0]; });
   }

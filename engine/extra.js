@@ -292,7 +292,8 @@
     var penBox = null;
     var SPAN_MAX = 4;
     function tokens(text) { return text.split(/\s+/); }
-    function bare(w) { return w.replace(/^[^\w']+|[^\w']+$/g, ""); }
+    /* a word without the punctuation around it; letters of any script (Arabic too) and digits stay */
+    function bare(w) { return w.replace(/^[^\p{L}\p{N}_']+|[^\p{L}\p{N}_']+$/gu, ""); }
     /* where a phrase sits in a sentence, as a span, or null */
     function spanOf(t, phrase) {
       var want = phrase.split(/\s+/), plain = t.map(bare);

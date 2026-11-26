@@ -3,6 +3,7 @@
 // sideways scrolling, elements wider than the screen, and empty interactive stages, and saves a screenshot.
 //
 //   node check-lecture.cjs 4-2 [out-dir]
+//   SUBJECT=3400100 node check-lecture.cjs 4-1 [out-dir]     (another subject; English for Computing by default)
 //
 // Needs the two local servers (see SKILL.md): this repository on http://127.0.0.1:8765 and forlab's fake API on
 // http://localhost:3999. Exit code 1 if any view has a problem.
@@ -16,7 +17,8 @@ const out = path.resolve(process.argv[3] || 'lecture-check-' + code);
 fs.mkdirSync(out, { recursive: true });
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const API = process.env.FORLAB_API || 'http://localhost:3999';
-const BASE = `${SITE}/subjects/1904102/lecture-${code}/`;
+const SUBJECT = process.env.SUBJECT || '1904102';
+const BASE = `${SITE}/subjects/${SUBJECT}/lecture-${code}/`;
 const VIEWS = [
   [1280, 860, null, 'no-preference'],
   [768, 1024, 'midnight', 'no-preference'],
@@ -71,7 +73,9 @@ const init = ([api, pref]) => {
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  for (const sub of ['extra-quiz/', 'summary/']) {
+  /* the summary page only where the lecture has one (built from course.json "summary") */
+  const hasSummary = fs.existsSync(path.join(__dirname, '../../../../subjects', SUBJECT, 'lecture-' + code, 'summary', 'index.html'));
+  for (const sub of hasSummary ? ['extra-quiz/', 'summary/'] : ['extra-quiz/']) {
     const res = await p.goto(BASE + sub, { waitUntil: 'load' });
     await p.waitForTimeout(3500);
     const text = await p.evaluate(() => document.body.innerText.trim().length);

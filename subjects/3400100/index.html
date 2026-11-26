@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-subject="3400100" data-progress="s3400100">
+<head>
+  <meta charset="UTF-8">
+  <script>window.FORLAB_SUBJECT = {"id":"3400100","name":"الثقافة الوطنية","store":"s3400100","lang":"ar","period":"unit","codes":["4.1"]};</script>
+  <script src="/engine/i18n-ar.js?v=e265e36bdb"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="الثقافة الوطنية (3400100) على ForLab: وحدات مصوّرة تفاعلية مع تمارين واختبارات. الوحدة الرابعة: الأمن الوطني الأردني.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ForLab">
+  <link rel="canonical" href="https://interactive.forlab.me/subjects/3400100/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ForLab">
+  <meta property="og:title" content="الثقافة الوطنية (3400100) — ForLab">
+  <meta property="og:description" content="وحدات مصوّرة تفاعلية مع تمارين واختبارات في الثقافة الوطنية (3400100) على ForLab.">
+  <meta property="og:url" content="https://interactive.forlab.me/subjects/3400100/">
+  <meta property="og:image" content="https://interactive.forlab.me/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    "name": "الثقافة الوطنية",
+    "courseCode": "3400100",
+    "inLanguage": "ar",
+    "description": "وحدات مصوّرة تفاعلية في الثقافة الوطنية: الوحدة الرابعة، الأمن الوطني الأردني.",
+    "url": "https://interactive.forlab.me/subjects/3400100/",
+    "provider": {
+      "@type": "EducationalOrganization",
+      "name": "ForLab",
+      "url": "https://forlab.me/"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <script src="/theme.js"></script>
+  <title>الثقافة الوطنية (3400100) — ForLab</title>
+  <link rel="stylesheet" href="/engine/lecture.css?v=700050f026">
+  <style>
+    .page { max-width:860px; margin:auto; padding:54px 20px 80px; }
+    .page .hero h1 { max-width:18ch; }
+    /* ---- the weeks: one card per week that folds, a sticky row of week buttons, and a lecture search */
+    .wk-nav { position:sticky; top:var(--wk-top, 54px); z-index:20; display:flex; align-items:center; gap:10px; margin:28px -20px 0; padding:9px 20px; background:var(--bar-bg); -webkit-backdrop-filter:saturate(1.4) blur(10px); backdrop-filter:saturate(1.4) blur(10px); border-bottom:1px solid transparent; transition:border-color .2s; }
+    .wk-nav.stuck { border-bottom-color:var(--line); }
+    .wk-nav-k { flex:none; font:700 .7rem/1 var(--sans); letter-spacing:.13em; text-transform:uppercase; color:var(--muted); }
+    .wk-chips { display:flex; gap:6px; min-width:0; overflow-x:auto; scrollbar-width:none; padding:2px; margin:-2px; }
+    .wk-chips::-webkit-scrollbar { display:none; }
+    .wk-chip { flex:none; position:relative; min-width:34px; height:34px; padding:0 9px; display:inline-grid; place-items:center; border:1px solid var(--line-strong); border-radius:99px; background:var(--surface); color:var(--ink); font:650 .86rem/1 var(--mono); cursor:pointer; transition:border-color .15s, background .15s, opacity .15s; }
+    .wk-chip:hover { border-color:var(--accent); }
+    .wk-chip.done { background:var(--ok-soft); border-color:color-mix(in srgb, var(--ok) 40%, var(--line)); color:var(--ok); }
+    .wk-chip.done::after { content:""; position:absolute; top:-3px; right:-3px; width:13px; height:13px; border-radius:50%; background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/9px no-repeat; box-shadow:0 0 0 2px var(--paper); }
+    .wk-chip.now { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+    .wk-chip.off { opacity:.35; }
+    .wk-find-row { display:flex; align-items:center; gap:10px; margin-top:14px; }
+    .wk-find { flex:1; min-width:0; position:relative; display:flex; align-items:center; }
+    .wk-find svg { position:absolute; left:12px; width:16px; height:16px; color:var(--muted); pointer-events:none; }
+    .wk-find input { width:100%; height:40px; padding:0 12px 0 36px; border:1px solid var(--line-strong); border-radius:99px; background:var(--surface); color:var(--ink); font:inherit; font-size:.92rem; }
+    .wk-find input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+    .wk-find input::-webkit-search-cancel-button { cursor:pointer; }
+    .wk-find-row .tiny { margin-left:0; height:40px; padding:0 14px; border-radius:99px; white-space:nowrap; }
+    .wk-find-row .tiny:hover { color:var(--accent-ink); border-color:var(--accent); }
+    .wk-none { margin:18px 0 0; padding:18px; border:1px dashed var(--line-strong); border-radius:var(--r); text-align:center; color:var(--muted); }
+    .week { margin-top:12px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); box-shadow:var(--shadow); overflow:hidden; scroll-margin-top:var(--wk-gap, 120px); }
+    .wk-nav + .wk-find-row + .wk-none + .week, .wk-none + .week { margin-top:16px; }
+    .wk-head { display:flex; align-items:center; gap:14px; padding:14px 18px; cursor:pointer; list-style:none; -webkit-user-select:none; user-select:none; transition:background .15s; }
+    .wk-head::-webkit-details-marker { display:none; }
+    .wk-head:hover { background:var(--hover); }
+    .wk-head:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .wk-no { flex:none; font:700 .74rem/1 var(--sans); letter-spacing:.13em; text-transform:uppercase; color:var(--ink); }
+    .wk-titles { flex:1; min-width:0; font-size:.88rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .week[open] .wk-titles { visibility:hidden; }
+    .wk-stat { flex:none; display:inline-flex; align-items:center; gap:8px; font-size:.8rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .wk-stat:empty { display:none; }
+    .wk-dots { display:inline-flex; gap:4px; }
+    .wk-dots i { width:8px; height:8px; border-radius:50%; background:var(--line-strong); }
+    .wk-dots i.going { background:var(--accent); }
+    .wk-dots i.done { background:var(--ok); }
+    .wk-up { padding:2px 9px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink); font:650 .72rem/1.5 var(--sans); }
+    .wk-chev { flex:none; width:18px; height:18px; color:var(--muted); transition:transform .2s var(--ease); }
+    .week[open] .wk-chev { transform:rotate(180deg); }
+    .week .rows { border-top:1px solid var(--line); }
+    .item { border-top:1px solid var(--line); }
+    .item:first-child, .item.wk-first { border-top:0; }
+    .item[hidden] { display:none; }
+    .row { display:grid; grid-template-columns:3.2em 1fr auto; gap:4px 14px; align-items:start; padding:16px 18px 10px; transition:background .15s; }
+    .row:hover { background:var(--hover); }
+    .row:hover .go { transform:translateX(3px); color:var(--accent); }
+    .row .no { font:500 .9rem/1.7 var(--mono); color:var(--accent-ink); }
+    .row h3 { margin:0; font:600 1.14rem/1.3 var(--serif); }
+    .row p { margin:3px 0 0; font-size:.93rem; color:var(--muted); }
+    .row .go { align-self:center; color:var(--line-strong); transition:transform .2s var(--ease), color .2s; }
+    .row-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:0 18px 14px calc(18px + 3.2em + 14px); font-size:.82rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .chip-s { padding:2px 9px; border-radius:99px; font:650 .74rem/1.5 var(--sans); background:var(--sunk); color:var(--muted); }
+    .chip-s.going { background:var(--accent-soft); color:var(--accent-ink); }
+    .chip-s.done { background:var(--ok-soft); color:var(--ok); }
+    .row-bar .pbar { flex:0 0 90px; height:5px; }
+    .tiny { margin-left:auto; border:1px solid var(--line-strong); background:var(--surface); color:var(--muted); border-radius:var(--r-sm); padding:3px 9px; font:600 .76rem/1.5 var(--sans); cursor:pointer; }
+    .tiny:hover { color:var(--bad); border-color:var(--bad); }
+    .tiny.att { display:inline-flex; align-items:center; gap:6px; }
+    .tiny.att:hover { color:var(--accent-ink); border-color:var(--accent); }
+    .tiny.att + .tiny { margin-left:0; }
+    .row-acts { display:inline-flex; align-items:center; gap:8px; flex:none; margin-left:auto; }
+    .row-acts .tiny { margin-left:0; }
+    .tiny.att .n { min-width:1.5em; padding:0 5px; border-radius:99px; background:var(--sunk); font:650 .7rem/1.5 var(--mono); text-align:center; }
+    /* the extra-quiz attempts record, centred over the page */
+    .att-pop { position:fixed; inset:0; z-index:2147481000; display:grid; place-items:center; padding:20px; background:rgba(15,18,24,.48); opacity:0; transition:opacity .18s; }
+    .att-pop.on { opacity:1; }
+    .att-card { width:min(480px, 100%); max-height:min(640px, calc(100vh - 40px)); max-height:min(640px, calc(100dvh - 40px)); display:flex; flex-direction:column; border:1px solid var(--line); border-radius:calc(var(--r) + 4px); background:var(--surface); box-shadow:0 24px 70px rgba(0,0,0,.28); transform:translateY(10px) scale(.98); transition:transform .22s var(--ease); overflow:hidden; }
+    .att-pop.on .att-card { transform:none; }
+    .att-head { position:relative; padding:20px 56px 14px 22px; border-bottom:1px solid var(--line); }
+    .att-head .k { margin:0 0 4px; font:600 .72rem/1.4 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--accent-ink); }
+    .att-head h2 { margin:0; font:600 1.3rem/1.25 var(--serif); }
+    .att-x { position:absolute; top:14px; right:14px; width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--line); border-radius:50%; background:var(--surface); color:var(--muted); cursor:pointer; }
+    .att-x:hover { color:var(--ink); border-color:var(--line-strong); }
+    .att-stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:1px; background:var(--line); border-bottom:1px solid var(--line); }
+    .att-stats div { padding:12px 14px; background:var(--surface); }
+    .att-stats b { display:block; font:600 1.15rem/1.2 var(--serif); color:var(--ink); font-variant-numeric:tabular-nums; }
+    .att-stats span { font-size:.76rem; color:var(--muted); }
+    .att-list { margin:0; padding:6px 0; list-style:none; overflow:auto; }
+    .att-list li { display:grid; grid-template-columns:2.2em 1fr auto; gap:2px 12px; align-items:center; padding:10px 22px; }
+    .att-list li + li { border-top:1px solid var(--line); }
+    .att-list .no { font:500 .82rem var(--mono); color:var(--muted); }
+    .att-list .when { font-size:.88rem; color:var(--ink); }
+    .att-list .when small { display:block; color:var(--muted); font-size:.76rem; }
+    .att-list .sc { text-align:right; font:600 .95rem var(--mono); color:var(--ink); font-variant-numeric:tabular-nums; }
+    .att-list .sc small { display:block; font:500 .74rem var(--sans); color:var(--muted); }
+    .att-list .meter { grid-column:2 / 4; height:4px; border-radius:99px; background:var(--sunk); overflow:hidden; }
+    .att-list .meter span { display:block; height:100%; border-radius:inherit; background:var(--accent); transform-origin:left; }
+    .att-list .best .meter span { background:var(--ok); }
+    .att-list .tag { margin-right:6px; padding:1px 7px; border-radius:99px; background:var(--ok-soft); color:var(--ok); font:650 .66rem/1.5 var(--sans); vertical-align:1px; }
+    .att-empty { margin:0; padding:26px 22px; color:var(--muted); text-align:center; }
+    .att-foot { display:flex; justify-content:flex-end; gap:10px; padding:14px 22px; border-top:1px solid var(--line); }
+    .overall { margin-top:30px; padding:18px 20px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); box-shadow:var(--shadow); }
+    .o-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+    .o-top p { margin:0; font-size:1.02rem; } .o-top b { font:600 1.3rem var(--serif); }
+    .o-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; font-size:.86rem; color:var(--muted); }
+    .o-foot .tiny { margin-left:0; }
+    .access-bar { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-top:16px; padding:15px 18px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); box-shadow:var(--shadow); }
+    .access-bar.ok { border-color:color-mix(in srgb, var(--ok) 35%, var(--line)); background:color-mix(in srgb, var(--ok-soft) 50%, var(--surface)); }
+    .access-bar .ab-text { display:grid; gap:2px; font-size:.92rem; }
+    .access-bar .ab-text b { font-size:.96rem; }
+    .access-bar .ab-text span { color:var(--muted); font-size:.86rem; }
+    .chip-lock { padding:2px 9px; border-radius:99px; font:650 .72rem/1.5 var(--sans); background:var(--sunk); color:var(--muted); }
+    .chip-lock.ok { background:var(--ok-soft); color:var(--ok); }
+    .chip-lock.warn { background:rgba(217,119,6,.15); color:#9a5b00; }
+    .foot { margin-top:34px; font-size:.9rem; color:var(--muted); }
+    @media(max-width:600px) {
+      .row { grid-template-columns:2.6em 1fr; } .row .go { display:none; } .row-bar { padding-left:18px; }
+      .wk-nav { margin:22px -16px 0; padding:8px 16px; }
+      .wk-nav-k { display:none; }
+      .wk-head { flex-wrap:wrap; gap:6px 12px; padding:13px 16px; }
+      .wk-titles { order:5; flex-basis:100%; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+      .week[open] .wk-titles { display:none; }
+      .wk-stat { margin-left:auto; }
+    }
+    @media(max-width:380px) { .wk-up + .wk-dots { display:none; } }
+    @media(prefers-reduced-motion:reduce) { .wk-chev { transition:none; } }
+  </style>
+</head>
+<body>
+  <header class="bar"><div class="bar-in"><a class="logo" href="https://forlab.me">For<i>Lab</i>.</a><nav class="crumb" aria-label="Breadcrumb"><b>الثقافة الوطنية</b></nav><a class="bar-btn" href="../">All subjects</a></div></header>
+  <main class="page">
+    <section class="hero">
+      <div class="eyebrow">الثقافة الوطنية · 3400100</div>
+      <h1>اختر وحدة</h1>
+      <p class="intro">كل وحدة تُروى في أجزاء مصوّرة تتحرك وأنت تمرّر الصفحة، مع تمارين خلال الشرح واختبار في النهاية. المحتوى من نص الوحدة فقط.</p>
+    </section>
+
+    <section class="overall" aria-label="Your progress">
+      <div class="o-top"><p><b id="oCount">0 of 1</b> lectures completed</p><a class="btn" id="oGo" href="lecture-4-1/">Start with Lecture 4.1</a></div>
+      <div class="pbar" aria-hidden="true"><span id="oBar"></span></div>
+      <div class="o-foot"><span id="oLine"></span><button type="button" class="tiny" id="resetAll">Reset this subject</button></div>
+    </section>
+    <section class="access-bar" id="accessBar" aria-label="Lectures 4.1+ access" hidden></section>
+    <nav class="wk-nav" id="wkNav" aria-label="Jump to a unit" hidden><span class="wk-nav-k">Units</span><div class="wk-chips" id="wkChips"></div></nav>
+    <div class="wk-find-row" id="wkFindRow" hidden>
+      <label class="wk-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="wkFind" placeholder="Find a lecture: title, code or topic" aria-label="Find a lecture" autocomplete="off" spellcheck="false"></label>
+      <button type="button" class="tiny" id="wkAll">Open all units</button>
+    </div>
+    <p class="wk-none" id="wkNone" hidden></p>
+
+
+    <!-- lectures: built from course.json by tools/build-course.mjs; edit course.json, not this list -->
+    <details class="week" id="week-4" data-week="4" open><summary class="wk-head"><span class="wk-no">Unit 4</span><span class="wk-titles">الأمن الوطني الأردني</span><span class="wk-stat"></span><svg class="i wk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="rows">
+      <div class="item"><a class="row" href="lecture-4-1/" data-code="4.1" data-req="13" data-summary="13" data-quiz="12"><span class="no">4.1</span><div><h3>الأمن الوطني الأردني</h3><p>نشأة مفهوم الأمن الوطني الأردني ومستوياته وأبعاده ومرتكزاته، والتحديات الداخلية والخارجية التي تواجهه، والإجراءات التي اتخذتها الحكومات المتعاقبة لمواجهتها.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+    </div></details>
+    <!-- /lectures -->
+    <p class="foot" id="where">A lecture is completed when you have read every required section and scored 80% or more in its quiz.</p>
+    <p class="foot">© 2026 Forlab. All rights reserved.</p>
+  </main>
+  <script>
+    (function () {
+      /* the subject (written into the page by tools/build-course.mjs from course.json) */
+      var SUBJ = window.FORLAB_SUBJECT || {};
+      var PASS = 0.8, SUBJECT = SUBJ.store || "efc", PREFIX = "forlab:" + SUBJECT + ":";
+      /* what the lectures are grouped by: weeks, or units (course.json "period") */
+      var WEEK_WORD = SUBJ.period === "unit" ? "Unit " : "Week ";
+      var rows = document.querySelectorAll(".row[data-code]");
+      function read(k) { try { var v = localStorage.getItem(k); return v === null ? null : JSON.parse(v); } catch (e) { return null; } }
+      function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+      function account() { return window.ForlabAccount || null; }
+      /* a themed in-page dialog (theme.js); falls back to the browser's own if that script is missing */
+      function ask(o) {
+  /* on an Arabic page the dialog (theme.js, out of reach of engine/i18n-ar.js) gets its words in Arabic first */
+      var I = window.ForlabI18n;
+      if (I) { o = Object.assign({}, o); ["title", "message", "confirmLabel"].forEach(function (k) { if (o[k]) o[k] = I.t(o[k]); }); o.cancelLabel = I.t(o.cancelLabel || "Cancel"); }
+        return window.ForlabUI ? window.ForlabUI.confirm(o) : Promise.resolve(window.confirm(o.message));
+      }
+
+      function info(row) {
+        var req = +row.dataset.req, quizN = +row.dataset.quiz;
+        var st = read(PREFIX + row.dataset.code + ":state") || {};
+        var seen = 0, practised = 0, pOk = 0, quiz = null, wasOpt = (row.dataset.wasOpt || "").split(",");
+        if (st.items) {
+          Object.keys(st.items).forEach(function (id) {
+            var it = st.items[id];
+            /* the Summary used to be a required section; a record of it from then is not counted */
+            if (id.indexOf("s:") === 0) { if (it.v === 1 && id !== "s:" + row.dataset.summary) seen++; }
+            /* a section that used to be optional (course.json "wasOptional"): a read recorded then still counts */
+            else if (id.indexOf("o:") === 0) { if (it.v === 1 && wasOpt.indexOf(id.slice(2)) !== -1 && !st.items["s:" + id.slice(2)]) seen++; }
+            else if (id.indexOf("p:") === 0) { practised++; if (it.v === 1) pOk++; }
+            else if (id === "q") quiz = it.v;
+          });
+        } else {
+          /* a record from before items carried their own time */
+          seen = (st.seen || []).length; quiz = st.quiz || null;
+          Object.keys(st.practice || {}).forEach(function (id) { practised++; if (st.practice[id]) pOk++; });
+        }
+        seen = Math.min(req, seen);
+        if (quiz && quiz.total !== quizN) quiz = null;
+        var passed = !!quiz && quiz.best / quiz.total >= PASS;
+        return { st: st, req: req, seen: seen, quiz: quiz, pOk: pOk, started: seen > 0 || !!quiz || practised > 0,
+          done: (seen >= req && passed) || doneBefore(row, st, passed) };
+      }
+      /* A lecture stays completed when more of its sections become required later:
+         - the lecture page saves a "done" item once the lecture is completed;
+         - a lecture completed before that item existed: the quiz was passed while fewer sections were required
+           (course.json "requiredBefore", data-req-before="sections@until,…") and that many sections were read. */
+      function doneBefore(row, st, passed) {
+        var items = st.items || {};
+        if (items.done && items.done.v === 1) return true;
+        if (!passed || !row.dataset.reqBefore) return false;
+        var when = +(items.q && items.q.at) || 0;
+        /* a signed-in reader's XP record keeps the time of the first pass, even after a later attempt */
+        var xp = read("forlab:efc:xp:state"), xq = xp && xp.items && xp.items["quiz-pass:" + (SUBJECT === "efc" ? row.dataset.code : SUBJ.id + "/" + row.dataset.code)];
+        if (xq && +xq.at > (+st.resetAt || 0) && +xq.at > (+xp.resetAt || 0) && (!when || +xq.at < when)) when = +xq.at;
+        if (!when) return false;
+        var read0 = 0;
+        Object.keys(items).forEach(function (id) { if (id.indexOf("s:") === 0 && id !== "s:" + row.dataset.summary && items[id].v === 1) read0++; });
+        return row.dataset.reqBefore.split(",").some(function (r) {
+          var p = r.split("@");
+          return when <= +p[1] && read0 >= +p[0];
+        });
+      }
+
+      function render() {
+        var completed = 0, secSeen = 0, secAll = 0, firstOpen = null, started = {}, infos = {};
+        rows.forEach(function (row) {
+          var i = info(row), parts = [];
+          infos[row.dataset.code] = i;
+          secSeen += i.seen; secAll += i.req;
+          started[row.dataset.code] = i.started;
+          if (i.done) completed++; else if (!firstOpen) firstOpen = row;
+          parts.push("<span class='chip-s " + (i.done ? "done" : i.started ? "going" : "") + "'>" + (i.done ? "Completed" : i.started ? "In progress" : "Not started") + "</span>");
+          if (i.started) {
+            var share = (i.seen / i.req) * 0.6 + (i.quiz ? i.quiz.best / i.quiz.total : 0) * 0.4;
+            parts.push("<span class='pbar" + (i.done ? " done" : "") + "' aria-hidden='true'><span style='transform:scaleX(" + share.toFixed(3) + ")'></span></span>");
+            parts.push("<span>" + i.seen + " / " + i.req + " sections</span>");
+            if (i.st.pTotal) parts.push("<span>practice " + i.pOk + " / " + i.st.pTotal + "</span>");
+            parts.push("<span>" + (i.quiz ? "quiz best " + i.quiz.best + " / " + i.quiz.total : "quiz not taken") + "</span>");
+          }
+          /* the buttons stay together at the right, and move to the next line together when there is no room */
+          var tries = attempts(row.dataset.code);
+          var acts = ["<button type='button' class='tiny att' data-attempts='" + row.dataset.code + "' aria-label='Extra quiz attempts for Lecture " + row.dataset.code + "'>Extra quiz attempts <span class='n'>" + tries.length + "</span></button>"];
+          if (i.started) acts.push("<button type='button' class='tiny' data-reset='" + row.dataset.code + "' aria-label='Reset progress for Lecture " + row.dataset.code + "'>Reset</button>");
+          parts.push("<span class='row-acts'>" + acts.join("") + "</span>");
+          row.parentNode.querySelector(".row-bar").innerHTML = parts.join("");
+        });
+
+        document.getElementById("oCount").textContent = completed + " of " + rows.length;
+        document.getElementById("oBar").style.transform = "scaleX(" + (secAll ? secSeen / secAll : 0) + ")";
+        document.getElementById("oBar").parentNode.classList.toggle("done", completed === rows.length);
+        document.getElementById("oLine").textContent = secSeen + " of " + secAll + " sections read across all lectures.";
+
+        var go = document.getElementById("oGo"), last = read(PREFIX + "last");
+        var lastRow = last && document.querySelector(".row[data-code='" + last.code + "']");
+        if (lastRow && started[last.code] && !info(lastRow).done) {
+          go.href = lastRow.getAttribute("href") + "#s" + ((last.section || 0) + 1);
+          go.textContent = "Continue Lecture " + last.code + ", section " + ((last.section || 0) + 1);
+        } else if (!firstOpen) {
+          go.href = rows[0].getAttribute("href"); go.textContent = "Revise from Lecture " + rows[0].dataset.code;
+        } else if (completed || started[firstOpen.dataset.code]) {
+          go.href = firstOpen.getAttribute("href"); go.textContent = (started[firstOpen.dataset.code] ? "Continue" : "Next:") + " Lecture " + firstOpen.dataset.code;
+        } else {
+          go.href = rows[0].getAttribute("href"); go.textContent = "Start with Lecture " + rows[0].dataset.code;
+        }
+        /* the week to open and mark "Up next": the one with the lecture the Continue button leads to */
+        var nowCode = lastRow && started[last.code] && !infos[last.code].done ? last.code : firstOpen ? firstOpen.dataset.code : null;
+        weeks.update(infos, nowCode);
+
+        var user = account() && account().user();
+        document.getElementById("where").textContent = "A lecture is completed when you have read every required section and scored 80% or more in its quiz. " +
+          (user ? "Your progress is saved to your account (" + user + ")." : "Progress is kept in this browser; sign in from the settings button to keep it on every device.");
+      }
+
+      /* ---- the weeks: each week is a card that folds (<details>, open in the HTML so the list works without this
+         script). Only the week the student is working in starts open; the weeks they open or close themselves are
+         kept for this visit. A sticky row of week buttons jumps to a week, and the search box filters the lectures. */
+      var weeks = (function () {
+        var cards = Array.prototype.slice.call(document.querySelectorAll("details.week"));
+        var nav = document.getElementById("wkNav"), chipsBox = document.getElementById("wkChips");
+        var findRow = document.getElementById("wkFindRow"), find = document.getElementById("wkFind");
+        var allBtn = document.getElementById("wkAll"), none = document.getElementById("wkNone");
+        var KEY = PREFIX + "weeks-open", touched = false, busy = false, query = "", nowWeek = null;
+        if (!cards.length) return { update: function () {} };
+        function sget() { try { var v = sessionStorage.getItem(KEY); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+        function sset(v) { try { sessionStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* not kept */ } }
+        function setOpen(card, on) { busy = true; card.open = !!on; busy = false; }
+        function openWeeks() { return cards.filter(function (c) { return c.open; }).map(function (c) { return c.dataset.week; }); }
+        function save() { if (!query) sset(openWeeks()); }
+        function apply(list) { cards.forEach(function (c) { setOpen(c, list.indexOf(c.dataset.week) !== -1); }); syncAll(); }
+        function syncAll() { allBtn.textContent = cards.every(function (c) { return c.open || c.hidden; }) ? (WEEK_WORD === "Unit " ? "Close all units" : "Close all weeks") : (WEEK_WORD === "Unit " ? "Open all units" : "Open all weeks"); }
+        var chips = cards.map(function (c) {
+          var b = document.createElement("a");
+          b.className = "wk-chip"; b.href = "#" + c.id; b.textContent = c.dataset.week;
+          b.setAttribute("aria-label", WEEK_WORD + c.dataset.week);
+          chipsBox.appendChild(b);
+          return b;
+        });
+        /* the bars' heights: the week buttons stick under the top bar, and a week scrolls to just below them */
+        function measure() {
+          var bar = document.querySelector(".bar"), top = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 54;
+          document.documentElement.style.setProperty("--wk-top", top + "px");
+          /* the page already keeps scroll-padding-top above every target: add only what the week buttons need */
+          var pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+          document.documentElement.style.setProperty("--wk-gap", Math.max(0, top + nav.offsetHeight + 12 - pad) + "px");
+        }
+        function stuck() { nav.classList.toggle("stuck", nav.getBoundingClientRect().top <= parseFloat(getComputedStyle(nav).top) + 0.5 && window.scrollY > 0); }
+        function go(card, smooth) {
+          if (query) { find.value = ""; filter(); }
+          setOpen(card, true); touched = true; save(); syncAll();
+          var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+          card.scrollIntoView({ behavior: smooth && !reduce ? "smooth" : "auto", block: "start" });
+          try { history.replaceState(null, "", "#" + card.id); } catch (e) { /* no history */ }
+        }
+        function fromHash() {
+          var m = /^#week-(\d+)$/.exec(location.hash || ""), card = m && document.getElementById("week-" + m[1]);
+          if (card) { go(card, false); return true; }
+          return false;
+        }
+        /* the search: every word must appear in the lecture's code, title or description */
+        function norm(t) { return (t || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+        function filter() {
+          query = norm(find.value);
+          var words = query ? query.split(" ") : [], hits = 0;
+          cards.forEach(function (c, k) {
+            var items = c.querySelectorAll(".item"), shown = 0, first = null;
+            Array.prototype.forEach.call(items, function (it) {
+              var row = it.querySelector(".row");
+              var text = norm("lecture " + row.dataset.code + " week " + c.dataset.week + " " + row.querySelector("h3").textContent + " " + row.querySelector("p").textContent);
+              var ok = words.every(function (w) { return text.indexOf(w) !== -1; });
+              it.hidden = !ok;
+              it.classList.remove("wk-first");
+              if (ok) { shown++; if (!first) first = it; }
+            });
+            if (first) first.classList.add("wk-first");
+            c.hidden = !shown;
+            chips[k].classList.toggle("off", !shown);
+            hits += shown;
+          });
+          if (query) cards.forEach(function (c) { if (!c.hidden) setOpen(c, true); });
+          else apply(sget() || defaults());
+          none.hidden = !!hits;
+          if (!hits) none.textContent = "No lecture matches \u201c" + find.value.trim() + "\u201d. Try a shorter word or a lecture code such as 4.2.";
+          syncAll();
+        }
+        function defaults() { return nowWeek ? [nowWeek] : []; }
+        cards.forEach(function (c) {
+          c.addEventListener("toggle", function () { if (busy || query) return; touched = true; save(); syncAll(); });
+        });
+        chips.forEach(function (b, k) { b.addEventListener("click", function (e) { e.preventDefault(); go(cards[k], true); }); });
+        allBtn.addEventListener("click", function () {
+          var open = !cards.every(function (c) { return c.open || c.hidden; });
+          cards.forEach(function (c) { if (!c.hidden) setOpen(c, open); });
+          touched = true; save(); syncAll();
+        });
+        find.addEventListener("input", filter);
+        find.addEventListener("keydown", function (e) { if (e.key === "Escape" && find.value) { e.preventDefault(); find.value = ""; filter(); } });
+        window.addEventListener("hashchange", fromHash);
+        window.addEventListener("resize", measure);
+        window.addEventListener("scroll", stuck, { passive: true });
+        window.addEventListener("forlab:prefs", measure);
+        nav.hidden = false; findRow.hidden = false;
+        measure();
+        var first = true;
+        return {
+          update: function (infos, nowCode) {
+            nowWeek = nowCode ? nowCode.split(".")[0] : null;
+            cards.forEach(function (c, k) {
+              var codes = Array.prototype.map.call(c.querySelectorAll(".row[data-code]"), function (r) { return r.dataset.code; });
+              var done = 0, going = 0;
+              var dots = codes.map(function (code) { var i = infos[code] || {}; if (i.done) done++; else if (i.started) going++; return "<i class='" + (i.done ? "done" : i.started ? "going" : "") + "'></i>"; }).join("");
+              var isNow = c.dataset.week === nowWeek, allDone = done === codes.length;
+              c.querySelector(".wk-stat").innerHTML = (isNow ? "<span class='wk-up'>Up next</span>" : "") +
+                "<span class='wk-dots' aria-hidden='true'>" + dots + "</span><span>" + (allDone ? "Completed" : done + " / " + codes.length + " done") + "</span>";
+              c.querySelector(".wk-head").setAttribute("aria-label", WEEK_WORD + c.dataset.week + ", " + done + " of " + codes.length + " lectures completed" + (isNow ? ", up next" : ""));
+              chips[k].classList.toggle("done", allDone);
+              chips[k].classList.toggle("now", isNow);
+              chips[k].setAttribute("aria-label", WEEK_WORD + c.dataset.week + (allDone ? ", completed" : isNow ? ", up next" : ""));
+            });
+            /* the week buttons scroll so that the "up next" week is in sight (only the row of buttons scrolls) */
+            var nowChip = chipsBox.querySelector(".wk-chip.now");
+            if (nowChip && first) chipsBox.scrollLeft = Math.max(0, nowChip.offsetLeft - chipsBox.offsetLeft - chipsBox.clientWidth / 2 + nowChip.offsetWidth / 2);
+            /* fold the weeks: from the visit's own choices, else only the "up next" week. Progress that arrives a
+               moment later (from the account) may move the "up next" week, until the student has used the list. */
+            if (first) {
+              first = false;
+              var kept = sget();
+              if (kept) { touched = true; apply(kept); } else apply(defaults());
+              fromHash();
+            } else if (!touched && !query && window.scrollY < 200) apply(defaults());
+            measure(); stuck();
+          }
+        };
+      })();
+
+      /* ---- extra-quiz attempts: saved by the game at every hand-in (newest last), shown here in a pop-up */
+      function attempts(code) {
+        var rec = read(PREFIX + "extra-" + code + ":state");
+        return rec && Array.isArray(rec.attempts) ? rec.attempts.filter(function (t) { return t && +t.t > 0; }) : [];
+      }
+      function when(at) {
+        var d = new Date(at);
+        return { day: d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }), time: d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) };
+      }
+      function mmss(ms) { var s = Math.round((+ms || 0) / 1000); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+      var pop = null, popFrom = null;
+      function closeAttempts() {
+        if (!pop) return;
+        var el = pop; pop = null;
+        el.classList.remove("on");
+        setTimeout(function () { el.remove(); }, 200);
+        document.removeEventListener("keydown", popKeys, true);
+        if (popFrom && popFrom.focus) popFrom.focus();
+      }
+      function popKeys(e) { if (e.key === "Escape") { e.preventDefault(); closeAttempts(); } }
+      function showAttempts(code, from) {
+        closeAttempts();
+        var row = document.querySelector(".row[data-code='" + code + "']");
+        var list = attempts(code), best = null;
+        list.forEach(function (t) { if (!best || t.s / t.t > best.s / best.t) best = t; });
+        var title = row.querySelector("h3").textContent;
+        var html = "<div class='att-card' role='dialog' aria-modal='true' aria-labelledby='attTitle'>" +
+          "<div class='att-head'><p class='k'>Lecture " + code + " · Extra quiz</p><h2 id='attTitle'>Your attempts</h2>" +
+          "<button type='button' class='att-x' aria-label='Close'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round'><path d='M6 6l12 12M18 6L6 18'/></svg></button></div>";
+        if (list.length) {
+          var last = list[list.length - 1];
+          html += "<div class='att-stats'><div><b>" + list.length + "</b><span>attempt" + (list.length === 1 ? "" : "s") + "</span></div>" +
+            "<div><b>" + best.s + " / " + best.t + "</b><span>best (" + Math.round(best.s / best.t * 100) + "%)</span></div>" +
+            "<div><b>" + Math.round(last.s / last.t * 100) + "%</b><span>latest</span></div></div>";
+          html += "<ol class='att-list'>" + list.map(function (t, k) {
+            var w = when(t.at), pct = Math.round(t.s / t.t * 100), isBest = t === best;
+            return { k: k, html: "<li" + (isBest ? " class='best'" : "") + "><span class='no'>" + (k + 1) + "</span>" +
+              "<span class='when'>" + w.day + "<small>" + (isBest ? "<span class='tag'>Best</span>" : "") + w.time + " · time " + mmss(t.ms) + "</small></span>" +
+              "<span class='sc'>" + t.s + " / " + t.t + "<small>" + pct + "%</small></span>" +
+              "<span class='meter' aria-hidden='true'><span style='transform:scaleX(" + (t.s / t.t).toFixed(3) + ")'></span></span></li>" };
+          }).reverse().map(function (x) { return x.html; }).join("") + "</ol>";
+        } else {
+          html += "<p class='att-empty'>No attempts yet. Play the extra quiz for <b>" + title.replace(/[<&]/g, "") + "</b> and every mark you hand in will be listed here.</p>";
+        }
+        html += "<div class='att-foot'><a class='btn' href='" + row.getAttribute("href") + "extra-quiz/'>" + (list.length ? "Play again" : "Play the extra quiz") + "</a></div></div>";
+        pop = document.createElement("div");
+        pop.className = "att-pop";
+        pop.innerHTML = html;
+        pop.addEventListener("click", function (e) { if (e.target === pop || e.target.closest(".att-x")) closeAttempts(); });
+        document.body.appendChild(pop);
+        document.addEventListener("keydown", popKeys, true);
+        popFrom = from || null;
+        requestAnimationFrame(function () { if (pop) { pop.classList.add("on"); pop.querySelector(".att-x").focus(); } });
+      }
+
+      /* A reset is a dated, empty record: everything older than resetAt stops counting, on the user's other devices too. */
+      function reset(codes) {
+        var now = Date.now();
+        codes.forEach(function (code) {
+          var row = document.querySelector(".row[data-code='" + code + "']");
+          var old = read(PREFIX + code + ":state") || {};
+          var blank = { items: {}, resetAt: now, last: 0, req: +row.dataset.req, pTotal: old.pTotal || 0, at: now };
+          write(PREFIX + code + ":state", blank);
+          if (account()) account().saveProgress(SUBJECT, code, blank);
+        });
+        render();
+      }
+
+      document.addEventListener("click", function (e) {
+        var at = e.target.closest ? e.target.closest("[data-attempts]") : null;
+        if (at) { showAttempts(at.dataset.attempts, at); return; }
+        var b = e.target.closest ? e.target.closest("[data-reset]") : null;
+        if (b) {
+          ask({ title: "Reset Lecture " + b.dataset.reset + "?", message: "Your reading, practice and quiz progress for this lecture will be cleared.", confirmLabel: "Reset lecture", danger: true })
+            .then(function (yes) { if (yes) reset([b.dataset.reset]); });
+        } else if (e.target.id === "resetAll") {
+          ask({ title: "Reset this subject?", message: "Your reading, practice and quiz progress for every lecture in this subject will be cleared.", confirmLabel: "Reset subject", danger: true })
+            .then(function (yes) { if (yes) reset(Array.prototype.map.call(rows, function (r) { return r.dataset.code; })); });
+        }
+      });
+      window.addEventListener("forlab:progress", render);
+      window.addEventListener("forlab:account", render);
+      window.addEventListener("pageshow", render);
+      render();
+    })();
+  </script>
+  <script src="/engine/cliq.js?v=f6f9e798c5"></script>
+  <script>
+    /* CliQ access banner & lock badges for Lectures 4.1+ (UI status from server; server enforces gating) */
+    (function () {
+      var SUBJECT_ID = (window.FORLAB_SUBJECT && window.FORLAB_SUBJECT.id) || "1904102", SUBJECT_NAME = (window.FORLAB_SUBJECT && window.FORLAB_SUBJECT.name) || "English for Computing";
+      var bar = document.getElementById("accessBar");
+      function refreshAccess() {
+        var ACC = window.ForlabAccount, CQ = window.ForlabCliQ;
+        if (!bar || !CQ) return;
+        var user = ACC && ACC.user && ACC.user();
+        if (!user) {
+          bar.hidden = false;
+          bar.className = "access-bar";
+          bar.innerHTML = "<div class='ab-text'><b>Lectures 4.1+ require subject access</b><span>Lectures 1.1 – 3.3 are free. Sign in to check your access or unlock Lectures 4.1+ via CliQ.</span></div>" +
+            "<button type='button' class='btn' id='abSignIn'>Sign in</button>";
+          bar.querySelector("#abSignIn").addEventListener("click", function () { if (window.ForlabUI) window.ForlabUI.signIn("Sign in to unlock " + SUBJECT_NAME + "."); });
+          markRows("locked");
+          return;
+        }
+        CQ.fetchStatus().then(function (st) {
+          if (!st) { bar.hidden = true; return; }
+          var unlocked = !!st.isAdmin || (st.entitlements || []).some(function (e) { return e.subjectId === SUBJECT_ID; });
+          var orders = (st.orders || []).filter(function (o) { return o.subjectId === SUBJECT_ID; });
+          var submitted = orders.filter(function (o) { return o.status === "SUBMITTED"; })[0];
+          var pending = orders.filter(function (o) { return o.status === "PENDING"; })[0];
+          bar.hidden = false;
+          if (unlocked) {
+            bar.className = "access-bar ok";
+            bar.innerHTML = "<div class='ab-text'><b>Full access unlocked</b><span>You have access to all lectures in " + SUBJECT_NAME + ", including Lectures 4.1+.</span></div>" +
+              "<span class='chip-lock ok'>" + (st.isAdmin ? "Admin access" : "Unlocked") + "</span>";
+            markRows("unlocked");
+          } else if (submitted) {
+            bar.className = "access-bar";
+            bar.innerHTML = "<div class='ab-text'><b>CliQ payment pending verification (" + submitted.referenceCode + ")</b><span>Proof submitted for " + submitted.amountJod + " JOD. Access unlocks once verified by an admin.</span></div>" +
+              "<button type='button' class='btn' id='abOpen'>View payment status</button>";
+            bar.querySelector("#abOpen").addEventListener("click", openCheckout);
+            markRows("pending");
+          } else if (pending) {
+            bar.className = "access-bar";
+            bar.innerHTML = "<div class='ab-text'><b>Pending CliQ order (" + pending.referenceCode + ") · " + pending.amountJod + " JOD</b><span>Complete your CliQ transfer and submit proof to unlock Lectures 4.1+.</span></div>" +
+              "<button type='button' class='btn' id='abOpen'>Continue checkout</button>";
+            bar.querySelector("#abOpen").addEventListener("click", openCheckout);
+            markRows("locked");
+          } else {
+            var p = st.pricing || { finalAmountJod: "7.000", baseAmountJod: "7.000", discountPercent: 0 };
+            var priceTxt = p.discountPercent > 0 ? p.finalAmountJod + " JOD (" + p.discountPercent + "% off " + p.baseAmountJod + " JOD)" : p.finalAmountJod + " JOD";
+            bar.className = "access-bar";
+            bar.innerHTML = "<div class='ab-text'><b>Unlock Lectures 4.1+ · " + priceTxt + "</b><span>Lectures 1.1 – 3.3 are free. Unlock all Lectures 4.1+ with a one-time CliQ transfer.</span></div>" +
+              "<button type='button' class='btn' id='abOpen'>Unlock via CliQ</button>";
+            bar.querySelector("#abOpen").addEventListener("click", openCheckout);
+            markRows("locked");
+          }
+        });
+      }
+      function openCheckout() {
+        window.ForlabCliQ.openModal({ subjectId: SUBJECT_ID, subjectName: SUBJECT_NAME, onUnlocked: refreshAccess });
+      }
+      function markRows(state) {
+        var CQ = window.ForlabCliQ;
+        document.querySelectorAll(".row[data-code]").forEach(function (row) {
+          if (!CQ || !CQ.isPaidCode(row.dataset.code)) return;
+          var barEl = row.parentNode.querySelector(".row-bar");
+          if (!barEl) return;
+          var old = barEl.querySelector(".chip-lock");
+          if (old) old.remove();
+          var chip = document.createElement("span");
+          chip.className = "chip-lock" + (state === "unlocked" ? " ok" : state === "pending" ? " warn" : "");
+          chip.textContent = state === "unlocked" ? "Unlocked" : state === "pending" ? "Pending verification" : "CliQ · Locked";
+          barEl.insertBefore(chip, barEl.firstChild);
+        });
+      }
+      window.addEventListener("forlab:account", refreshAccess);
+      window.addEventListener("pageshow", refreshAccess);
+      refreshAccess();
+    })();
+  </script>
+</body>
+</html>
