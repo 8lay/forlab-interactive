@@ -4563,3 +4563,111 @@ html[dir="rtl"] .od-done .od-on .od-card { box-shadow:inset -4px 0 0 var(--ok), 
 @media (max-width:480px) {
   html[dir="rtl"] .od-card::after { left:auto; right:-12px; }
 }
+
+/* ================================================================== study layouts (08-blocks-study.js)
+   Logical properties throughout, so they read the same way in Arabic (right to left) and English. */
+/* points: numbered tiles, one sentence (or list item) each */
+.sl-points { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.sl-points.sl-two { grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.sl-point { display:flex; gap:13px; align-items:flex-start; padding:14px 16px; border:1px solid var(--line); border-inline-start:3px solid var(--accent); border-radius:var(--r-sm); background:var(--surface); box-shadow:var(--shadow); transition:opacity .55s var(--ease), transform .3s var(--ease), box-shadow .3s var(--ease), border-color .2s; }
+.sl-point:hover { transform:translateY(-2px); box-shadow:0 10px 24px -14px color-mix(in srgb, var(--ink) 45%, transparent); }
+.sl-n { flex:none; width:28px; height:28px; display:grid; place-items:center; border-radius:50%; background:var(--accent-soft); color:var(--accent-ink); font:700 .82rem/1 var(--sans); font-variant-numeric:tabular-nums; }
+.sl-t { min-width:0; line-height:1.75; }
+.sl-lead { color:var(--ink); }
+.sl-warn .sl-point { border-inline-start-color:var(--bad); } .sl-warn .sl-n { background:var(--bad-soft); color:var(--bad); }
+/* quote: a pull quote with a large quotation mark */
+.sl-quote { position:relative; margin:0; padding:22px 24px 20px; border-radius:var(--r); background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface)); border:1px solid color-mix(in srgb, var(--accent) 25%, var(--line)); overflow:hidden; }
+.sl-q-mark { position:absolute; inset-block-start:-26px; inset-inline-end:12px; font:700 7rem/1 Georgia, serif; color:color-mix(in srgb, var(--accent) 22%, transparent); pointer-events:none; }
+.sl-q-k { position:relative; margin:0 0 8px; font:700 .78rem var(--sans); letter-spacing:.08em; color:var(--accent-ink); }
+.sl-q-t { position:relative; margin:0; font-size:1.08rem; line-height:1.85; color:var(--ink); }
+.sl-q-by { position:relative; margin-top:10px; font-size:.86rem; color:var(--muted); }
+/* timeline: a line that fills as the reader scrolls, with dated steps */
+.sl-tl { position:relative; }
+.sl-tl-label { margin:0 0 12px; font:650 .9rem var(--sans); color:var(--muted); }
+.sl-tl-line { position:absolute; inset-block:46px 18px; inset-inline-start:13px; width:3px; border-radius:3px; background:var(--line); }
+.sl-tl:not(:has(.sl-tl-label)) .sl-tl-line { inset-block-start:14px; }
+.sl-tl-fill { display:block; height:100%; border-radius:3px; background:linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 55%, var(--ok))); transform-origin:50% 0; transform:scaleY(0); }
+.sl-tl-list { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+.sl-tl-item { position:relative; padding:12px 16px; margin-inline-start:38px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); cursor:pointer; transition:border-color .25s, box-shadow .25s, transform .25s var(--ease), opacity .4s; opacity:.82; }
+.sl-tl-item.on, .sl-tl-item.pin { opacity:1; }
+.sl-tl-item.pin { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.sl-tl-item:hover { transform:translateY(-2px); }
+.sl-tl-item:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.sl-tl-dot { position:absolute; inset-block-start:16px; inset-inline-start:-32px; width:15px; height:15px; border-radius:50%; background:var(--surface); border:3px solid var(--line-strong); transition:background .25s, border-color .25s, transform .25s; }
+.sl-tl-item.on .sl-tl-dot { background:var(--accent); border-color:var(--accent); transform:scale(1.12); }
+.sl-tl-when { display:inline-block; margin-block-end:6px; padding:2px 10px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink); font:700 .8rem/1.6 var(--sans); font-variant-numeric:tabular-nums; }
+.sl-tl-dash { display:none; }
+.sl-tl-t { line-height:1.75; }
+/* key numbers: a strip that scrolls sideways inside itself */
+.sl-kn-label { margin:0 0 10px; font:650 .9rem var(--sans); color:var(--muted); }
+.sl-kn-strip { list-style:none; margin:0; padding:4px 2px 12px; display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:thin; }
+.sl-kn-strip:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:var(--r-sm); }
+.sl-kn-item { flex:0 0 min(200px, 70%); scroll-snap-align:start; display:grid; gap:6px; align-content:start; padding:14px 16px; border-radius:var(--r); border:1px solid var(--line); background:var(--surface); box-shadow:var(--shadow); transition:transform .25s var(--ease), box-shadow .25s; }
+.sl-kn-item:hover { transform:translateY(-3px); }
+.sl-kn-n { font:800 1.45rem/1.2 var(--sans); color:var(--accent-ink); font-variant-numeric:tabular-nums; }
+.sl-kn-t { font-size:.88rem; line-height:1.6; color:var(--body); }
+.sl-kn.in .sl-kn-item { animation:sl-pop .5s var(--d, 0ms) var(--ease) both; }
+@keyframes sl-pop { from { opacity:0; transform:translateY(10px) scale(.96); } to { opacity:1; transform:none; } }
+/* a year or number badge inside the lecture's text (content: <span class='lx-yr'>1989</span>) */
+.lx-yr { display:inline; padding:1px 4px; border-radius:5px; -webkit-box-decoration-break:clone; box-decoration-break:clone; background:color-mix(in srgb, var(--accent) 13%, transparent); color:var(--accent-ink); font-weight:700; font-variant-numeric:tabular-nums; unicode-bidi:isolate; }
+/* the reading progress bar grows from where the line starts: the right in Arabic */
+html[dir="rtl"] .bar-progress span { transform-origin:100% 50%; }
+@media (prefers-reduced-motion:reduce) {
+  .sl-point, .sl-tl-item, .sl-kn-item, .sl-tl-dot { transition:none; animation:none !important; }
+  .sl-point:hover, .sl-tl-item:hover, .sl-kn-item:hover { transform:none; }
+  .sl-tl-item { opacity:1; }
+  .sl-tl-fill { transform:none; }
+}
+
+/* ================================================================== National Culture (3400100): the study look
+   Colour codes the unit's kinds of text: definitions (info callouts) in the reader's accent, quotes in plum, key
+   dates in amber, challenges and warnings in red. Its own design: English for Computing never uses it. */
+html[data-subject="3400100"] {
+  --nc-date:#a35a08; --nc-date-soft:#fbeed8; --nc-quote:#7b3f8c; --nc-quote-soft:#f3e8f6; --nc-gold:#b8862b;
+}
+html[data-subject="3400100"][data-themed="dark"], html[data-subject="3400100"][data-themed="midnight"] {
+  --nc-date:#f3b45a; --nc-date-soft:color-mix(in srgb, #f3b45a 16%, transparent); --nc-quote:#d9a7e6; --nc-quote-soft:color-mix(in srgb, #d9a7e6 14%, transparent); --nc-gold:#e0b45c;
+}
+/* a reading progress bar that is easy to see */
+html[data-subject="3400100"] .bar-progress { height:3px; }
+html[data-subject="3400100"] .bar-progress span { background:linear-gradient(90deg, var(--nc-gold), var(--accent)); }
+/* sections: a divider with a seal, a badge for the section, and its number large behind the title, drifting
+   slower than the page (parallax) where the browser can tie it to scrolling */
+html[data-subject="3400100"] main .scene { position:relative; }
+html[data-subject="3400100"] main .scene + .scene::before { content:""; display:block; height:2px; margin:0 auto 34px; max-width:min(420px, 70%); background:linear-gradient(90deg, transparent, var(--nc-gold), transparent); opacity:.55; }
+html[data-subject="3400100"] main .scene::after { content:attr(data-n); position:absolute; inset-block-start:18px; inset-inline-end:0; font:800 clamp(4.5rem, 12vw, 8rem)/1 var(--sans); color:color-mix(in srgb, var(--nc-gold) 13%, transparent); pointer-events:none; z-index:0; }
+html[data-subject="3400100"] main .scene > * { position:relative; z-index:1; }
+@supports (animation-timeline: view()) {
+  html[data-subject="3400100"] main .scene::after { animation:nc-drift linear both; animation-timeline:view(); }
+  @keyframes nc-drift { from { transform:translateY(-30px); } to { transform:translateY(60px); } }
+}
+html[data-subject="3400100"] .scene-top { align-items:center; }
+html[data-subject="3400100"] .scene-ic { display:inline-grid; place-items:center; width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg, var(--nc-date-soft), var(--surface)); border:1px solid color-mix(in srgb, var(--nc-gold) 40%, var(--line)); font-size:1.15rem; box-shadow:0 4px 10px -6px color-mix(in srgb, var(--nc-gold) 60%, transparent); }
+html[data-subject="3400100"] .scene-num { padding:3px 10px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink); font-weight:700; }
+html[data-subject="3400100"] .scene-kicker { padding:3px 10px; border-radius:99px; border:1px solid var(--line); }
+/* the section's opening paragraph is its lead: larger, with a gold edge */
+html[data-subject="3400100"] .scene > h2 + .block > p:only-child { padding-inline-start:16px; border-inline-start:3px solid var(--nc-gold); font-size:1.07rem; color:var(--ink); }
+/* bold words in the text: a soft highlighter */
+html[data-subject="3400100"] .scene .block p b, html[data-subject="3400100"] .sl-t b:not(.sl-lead) { background:linear-gradient(transparent 58%, color-mix(in srgb, var(--nc-gold) 28%, transparent) 58%); border-radius:2px; }
+/* dates and numbers in amber */
+html[data-subject="3400100"] .lx-yr { background:var(--nc-date-soft); color:var(--nc-date); }
+html[data-subject="3400100"] .sl-tl-when, html[data-subject="3400100"] .pp-tag { background:var(--nc-date-soft); color:var(--nc-date); }
+html[data-subject="3400100"] .sl-kn-n { color:var(--nc-date); }
+html[data-subject="3400100"] .sl-kn-item { border-block-start:3px solid var(--nc-gold); }
+/* quotes in plum */
+html[data-subject="3400100"] .sl-quote { background:linear-gradient(135deg, var(--nc-quote-soft), var(--surface)); border-color:color-mix(in srgb, var(--nc-quote) 30%, var(--line)); }
+html[data-subject="3400100"] .sl-q-mark { color:color-mix(in srgb, var(--nc-quote) 28%, transparent); }
+html[data-subject="3400100"] .sl-q-k { color:var(--nc-quote); }
+/* points in gold; points that list challenges (tone: "warn") in red */
+html[data-subject="3400100"] .sl-point { border-inline-start-color:var(--nc-gold); }
+html[data-subject="3400100"] .sl-n { background:var(--nc-date-soft); color:var(--nc-date); }
+html[data-subject="3400100"] .sl-warn .sl-point { border-inline-start-color:var(--bad); }
+html[data-subject="3400100"] .sl-warn .sl-n { background:var(--bad-soft); color:var(--bad); }
+/* cards, numbers and steps lift a little under the pointer */
+html[data-subject="3400100"] .card, html[data-subject="3400100"] .stat { transition:transform .3s var(--ease), box-shadow .3s var(--ease); }
+html[data-subject="3400100"] .card:hover, html[data-subject="3400100"] .stat:hover { transform:translateY(-3px); box-shadow:0 14px 28px -16px color-mix(in srgb, var(--ink) 50%, transparent); }
+html[data-subject="3400100"] .stat .big, html[data-subject="3400100"] .stat b:first-child { color:var(--nc-date); }
+@media (prefers-reduced-motion:reduce) {
+  html[data-subject="3400100"] main .scene::after { animation:none; }
+  html[data-subject="3400100"] .card:hover, html[data-subject="3400100"] .stat:hover { transform:none; }
+}

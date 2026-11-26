@@ -177,8 +177,9 @@
 
     L.scenes.forEach(function (s, i) {
       var sec = h("section", "scene" + (s.extra ? " is-extra" : ""));
-      sec.id = "s" + (i + 1); sec.dataset.i = i;
-      var top = h("div", "scene-top rv", "<span class='scene-num'>" + pad(i + 1) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
+      sec.id = "s" + (i + 1); sec.dataset.i = i; sec.dataset.n = pad(i + 1);
+      /* s.icon: the section's badge, shown before its number (a subject's stylesheet may draw it) */
+      var top = h("div", "scene-top rv", (s.icon ? "<span class='scene-ic' aria-hidden='true'>" + s.icon + "</span>" : "") + "<span class='scene-num'>" + pad(i + 1) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
         (s.extra ? "<span class='tag-extra'>Optional</span>" : ""));
       add(sec, top, h("h2", "rv", s.title));
       s.blocks.forEach(function (b, j) {
