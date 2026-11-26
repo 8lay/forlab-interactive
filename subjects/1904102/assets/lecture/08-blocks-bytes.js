@@ -267,6 +267,7 @@
      A right tap moves the item to the next step of a rising ladder and shows its size; a wrong tap shakes and says why.
      One practice item: right when the order was built with no wrong tap. */
   B.order = function (b) {
+    if (b.seq) return orderSeq(b);
     var ctx = CTX, items = b.items || [], n = items.length, by = b.by || [];
     var tray = (b.tray && b.tray.length === n ? b.tray : items.map(function (x, i) { return i; }));
     practiceTotal += 1;
@@ -324,6 +325,134 @@
     add(w, top, pool, ladder, msg);
     return w;
   };
+
+  /* put steps in order (seq: true): a trail of numbered stops. A right tap flies the chip onto its stop, the trail
+     fills down to it with a burst, and the step's own line from the lecture opens under its name. Right taps in a row
+     build a streak; a wrong tap shakes, breaks the streak and makes the next empty stop ask "?". At the end a light
+     runs down the whole trail and a stamp says how it went.
+     { t: "order", seq: true, label?, items: [{ k, icon?, html? }] (right order), tray: [indexes] } */
+  function orderSeq(b) {
+    var ctx = CTX, items = b.items || [], n = items.length;
+    var tray = (b.tray && b.tray.length === n ? b.tray : items.map(function (x, i) { return i; }));
+    var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    practiceTotal += 1;
+    var w = h("div", "od od-seq rv"), top = h("div", "od-top"), pool = h("div", "od-pool"), trail = h("ol", "od-trail");
+    var fill = h("span", "od-fill"), msg = h("p", "od-msg"), again = button("btn sm ghost od-again", "Try again");
+    var streak = h("span", "od-streak"), stamp = h("div", "od-stamp");
+    var R = 15, C = +(2 * Math.PI * R).toFixed(2);
+    var ring = h("span", "od-ring", "<svg viewBox='0 0 36 36' aria-hidden='true'><circle cx='18' cy='18' r='" + R + "' class='od-ring-bg'/>" +
+      "<circle cx='18' cy='18' r='" + R + "' class='od-ring-on' stroke-dasharray='" + C + "' stroke-dashoffset='" + C + "'/></svg><b>0/" + n + "</b>");
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", b.label || "Put the steps in order"); w.style.setProperty("--n", n);
+    msg.setAttribute("aria-live", "polite"); streak.setAttribute("aria-hidden", "true"); stamp.setAttribute("aria-hidden", "true");
+    add(top, h("span", "od-lbl", b.label || "Tap the steps in order"), h("span", "od-meta", null), again);
+    add(top.querySelector(".od-meta"), streak, ring);
+    add(trail, fill);
+    var next = 0, wrong = 0, run = 0, gen = 0, chips = [], stops = [];
+    items.forEach(function (it, i) {
+      var li = h("li", "od-stop" + (i % 2 ? " od-r" : ""));
+      li.style.setProperty("--i", i);
+      li.innerHTML = "<span class='od-node'><span class='od-num'>" + (i + 1) + "</span><span class='od-ic'>" + (it.icon ? ico(it.icon) : svg("check")) + "</span><span class='od-burst'></span></span>" +
+        "<div class='od-card'><span class='od-ph'>Step " + (i + 1) + " ?</span><b class='od-name'></b>" + (it.html ? "<span class='od-desc'>" + it.html + "</span>" : "") + "</div>";
+      stops.push(li); add(trail, li);
+    });
+    tray.forEach(function (ix, j) {
+      var it = items[ix];
+      var c = button("od-chip", (it.icon ? "<span class='od-cic'>" + ico(it.icon) + "</span>" : "") + "<span>" + it.k + "</span>");
+      c.dataset.ix = ix; c.style.setProperty("--j", j);
+      c.addEventListener("click", function () { pickIt(c); });
+      chips.push(c); add(pool, c);
+    });
+    function say(t) { msg.innerHTML = t; }
+    function setRing(k) {
+      ring.querySelector(".od-ring-on").setAttribute("stroke-dashoffset", (C * (1 - k / n)).toFixed(2));
+      ring.querySelector("b").textContent = k + "/" + n;
+    }
+    /* the filled part of the trail runs from the first stop's node to the newest filled one */
+    function setFill() {
+      w.classList.toggle("od-go", next > 0);
+      if (!next) { fill.style.height = "0px"; return; }
+      var a = stops[0].querySelector(".od-node"), z = stops[next - 1].querySelector(".od-node");
+      var top0 = a.offsetTop + stops[0].offsetTop + a.offsetHeight / 2;
+      fill.style.top = top0 + "px";
+      fill.style.height = Math.max(0, z.offsetTop + stops[next - 1].offsetTop + z.offsetHeight / 2 - top0) + "px";
+    }
+    function deal() { bump(pool, "od-deal"); clearTimeout(pool._odT); pool._odT = setTimeout(function () { pool.classList.remove("od-deal"); }, 400 + n * 55 + 100); }
+    function bump(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+    function burst(stop) {
+      var bz = stop.querySelector(".od-burst"), s = "";
+      for (var k = 0; k < 10; k++) s += "<i style='--a:" + (k * 36 + (k % 2 ? 14 : 0)) + "deg;--d:" + (k % 3 ? 26 : 34) + "px'></i>";
+      bz.innerHTML = s; bump(stop, "od-pop");
+    }
+    function setStreak() {
+      if (run >= 2) { streak.innerHTML = "<b>" + run + "</b> in a row"; bump(streak, "od-hot"); }
+      else streak.classList.remove("od-hot");
+    }
+    /* the chip flies along an arc from the tray onto the stop's card */
+    function fly(c, a, card, done) {
+      if (calm || !c.animate) { done(); return; }
+      var z = card.getBoundingClientRect();
+      if (!a.width || !z.width) { done(); return; }
+      var g = c.cloneNode(true);
+      g.className = "od-chip od-fly"; g.removeAttribute("style");
+      g.style.left = a.left + "px"; g.style.top = a.top + "px"; g.style.width = a.width + "px"; g.style.height = a.height + "px";
+      document.body.appendChild(g);
+      var dx = z.left + 12 - a.left, dy = z.top + 6 - a.top, lift = Math.min(90, 30 + Math.abs(dy) * 0.25);
+      var an = g.animate([
+        { transform: "translate(0,0) scale(1) rotate(0deg)" },
+        { transform: "translate(" + dx * 0.45 + "px," + (dy * 0.45 - lift) + "px) scale(1.18) rotate(" + (dx > 0 ? 8 : -8) + "deg)", offset: 0.45 },
+        { transform: "translate(" + dx + "px," + dy + "px) scale(.92) rotate(0deg)", opacity: 0.2 }
+      ], { duration: 520, easing: "cubic-bezier(.45,.05,.3,1)" });
+      var fin = false;
+      function end() { if (fin) return; fin = true; g.remove(); done(); }
+      an.onfinish = end; setTimeout(end, 700);
+    }
+    function pickIt(c) {
+      var ix = +c.dataset.ix;
+      if (c.disabled || next >= n || w.classList.contains("od-busy")) return;
+      if (ix !== next) {
+        wrong++; run = 0; setStreak();
+        bump(c, "od-no"); clearTimeout(c._odT); c._odT = setTimeout(function () { c.classList.remove("od-no"); }, 1400);
+        var s = stops[next]; bump(s, "od-ask"); clearTimeout(s._odT); s._odT = setTimeout(function () { s.classList.remove("od-ask"); }, 1600);
+        say("<b>Not yet.</b> " + items[ix].k + " comes later. Which one comes at step " + (next + 1) + "?");
+        if (typeof hitStreak === "function") hitStreak(false);
+        return;
+      }
+      var stop = stops[next], k = next, r0 = c.getBoundingClientRect();
+      c.disabled = true; c.classList.add("od-gone");
+      next++; run++;
+      w.classList.add("od-busy");
+      var my = gen;
+      fly(c, r0, stop.querySelector(".od-card"), function () {
+        if (my !== gen) return;
+        w.classList.remove("od-busy");
+        stop.querySelector(".od-name").innerHTML = items[ix].k;
+        stop.classList.add("od-on"); burst(stop); setFill(); setRing(next); setStreak();
+        if (next < n) { say(k === 0 ? "<b>Right:</b> " + items[ix].k + " comes first. Now step 2." : "<b>Right.</b> " + (n - next) + " to go."); return; }
+        finish();
+      });
+    }
+    function finish() {
+      var clean = wrong === 0;
+      w.classList.add("od-done");
+      stamp.innerHTML = clean ? "<b>Clean run</b><small>" + n + " of " + n + ", no wrong tap</small>" : "<b>All in order</b><small>Wrong taps: " + wrong + "</small>";
+      stamp.classList.toggle("od-clean", clean);
+      say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> Wrong taps: " + wrong + ". Try again for a clean run. ") +
+        items.map(function (x) { return x.k; }).join(" → "));
+      if (typeof hitStreak === "function") hitStreak(clean);
+      record(ctx, clean);
+    }
+    again.addEventListener("click", function () {
+      gen++; next = 0; wrong = 0; run = 0; say(""); setStreak(); setRing(0); setFill();
+      w.classList.remove("od-done", "od-busy");
+      chips.forEach(function (c) { c.disabled = false; c.classList.remove("od-gone", "od-no"); });
+      deal();
+      stops.forEach(function (s) { s.classList.remove("od-on", "od-pop", "od-ask"); s.querySelector(".od-name").innerHTML = ""; s.querySelector(".od-burst").innerHTML = ""; });
+    });
+    window.addEventListener("resize", function () { if (next) setFill(); });
+    deal();
+    add(w, top, pool, trail, stamp, msg);
+    return w;
+  }
 
   B.units = function (b) {
     var items = b.items, by = b.by || [], n = items.length;
