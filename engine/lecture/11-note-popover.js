@@ -63,5 +63,10 @@
   }
 
   /* a themed in-page dialog (theme.js); falls back to the browser's own if that script is missing */
-  function ask(o) { return window.ForlabUI ? window.ForlabUI.confirm(o) : Promise.resolve(window.confirm(o.message)); }
+  function ask(o) {
+    /* on an Arabic page the dialog (theme.js, out of reach of engine/i18n-ar.js) gets its words in Arabic first */
+    var I = window.ForlabI18n;
+    if (I) { o = Object.assign({}, o); ["title", "message", "confirmLabel"].forEach(function (k) { if (o[k]) o[k] = I.t(o[k]); }); o.cancelLabel = I.t(o.cancelLabel || "Cancel"); }
+    return window.ForlabUI ? window.ForlabUI.confirm(o) : Promise.resolve(window.confirm(o.message));
+  }
 

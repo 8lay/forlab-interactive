@@ -52,8 +52,14 @@ if (!Array.isArray(L) || !L.length) subjectProblems.push(`${where0}: "lectures" 
 if (subjectProblems.length) { console.error(subjectProblems.join("\n")); process.exit(1); }
 /* what the shared engine reads from every page of this subject (engine/lecture/00-gate.js) */
 const SUBJ = { id, name: course.name, store, lang, codes: L.map((x) => x.code) };
-const subjectScript = `  <script>window.FORLAB_SUBJECT = ${JSON.stringify(SUBJ).replace(/</g, "\\u003c")};</script>\n`;
-const htmlLang = `lang="${lang}"${lang === "ar" ? ' dir="rtl"' : ""}`;
+const ASSETS = path.join(root, "engine");
+const V = {};
+for (const f of ["lecture.css", "extra.css", "summary.css", "cliq.js", "extra.js", "summary.js", "i18n-ar.js"]) V[f] = fingerprint(fs.readFileSync(path.join(ASSETS, f), "utf8"));
+V["lecture.js"] = fingerprint(buildEngine().built);
+/* an Arabic subject also loads the Arabic words for the engine's own buttons and labels (engine/i18n-ar.js) */
+const subjectScript = `  <script>window.FORLAB_SUBJECT = ${JSON.stringify(SUBJ).replace(/</g, "\\u003c")};</script>\n` +
+  (lang === "ar" ? `  <script src="/engine/i18n-ar.js?v=${V["i18n-ar.js"]}"></script>\n` : "");
+const htmlLang = `lang="${lang}"${lang === "ar" ? ' dir="rtl"' : ""} data-subject="${id}"`;
 const NAME = esc(course.name);
 
 /* ---------------------------------------------------------------- the catalogue must make sense */
@@ -80,7 +86,7 @@ L.forEach((x, i) => {
   }
   if (i && compare(L[i - 1].code, x.code) >= 0) problems.push(`${where}: lectures must be in order (after ${L[i - 1].code})`);
   if (x.summary !== undefined) {
-    if (!/^[A-Z]{4,9}$/.test(x.summary.word || "")) problems.push(`${where}: summary.word must be 4 to 9 capital letters`);
+    if (lang === "ar" ? !/^[\u0621-\u064A]{2,9}$/.test(x.summary.word || "") : !/^[A-Z]{4,9}$/.test(x.summary.word || "")) problems.push(`${where}: summary.word must be ${lang === "ar" ? "one Arabic word of 2 to 9 letters, without diacritics" : "4 to 9 capital letters"}`);
     if (!Array.isArray(x.summary.screen) || x.summary.screen.length !== 3 || x.summary.screen.some((t) => typeof t !== "string" || !t || t.length > 9)) problems.push(`${where}: summary.screen must be three short lines (up to 9 characters each)`);
   }
 });
@@ -116,10 +122,7 @@ if (id === "1904102") codesIn("subjects/index.html", "CODES");
 
 /* each page asks for its scripts and styles with ?v=<fingerprint>, so a browser loads a new copy as soon as one is
    published instead of an old one it kept */
-const ASSETS = path.join(root, "engine");
-const V = {};
-for (const f of ["lecture.css", "extra.css", "summary.css", "cliq.js", "extra.js", "summary.js"]) V[f] = fingerprint(fs.readFileSync(path.join(ASSETS, f), "utf8"));
-V["lecture.js"] = fingerprint(buildEngine().built);
+
 
 for (const x of L) {
   const lecSlug = slug(x.code);
@@ -178,6 +181,11 @@ ${subjectScript}  <script>window.EXTRA_META = ${json({ code: x.code, short: x.sh
    shared (engine/summary.css, engine/summary.js), and what it shows comes from the lecture's summaryDeck, behind
    sign-in like the lecture */
 function title(x) {
+  /* Arabic letters join: the word arrives whole (lecture.css / summary.css, .word.ar-word), never as separate letters */
+  if (lang === "ar") return `    <h1 class="title" aria-label="${esc(x.summary.word)}، المحاضرة ${x.code}">
+      <span class="word ar-word" aria-hidden="true">${esc(x.summary.word)}</span>
+      <span class="sfx" aria-hidden="true"><i class="tdot"></i><span>${x.code}</span></span>
+    </h1>`;
   const w = x.summary.word, cap = w[0] + w.slice(1).toLowerCase();
   /* the fourth letter arrives lying on its back, then stands up; the letters after it wait for it */
   const letters = w.split("").map((c, i) => `<span class="ch${i === 3 ? " flat" : ""}" style="--i:${i < 3 ? i : i === 3 ? 3 : i + 7}">${esc(c)}</span>`).join("");
@@ -186,6 +194,9 @@ function title(x) {
       <span class="sfx" aria-hidden="true"><i class="tdot"></i><span>${x.code}</span></span>
     </h1>`;
 }
+/* the summary scenes (summary-scenes.mjs) are English for Computing's weeks: another subject gets summary pages only
+   once it has scenes of its own there */
+if (id !== "1904102" && L.some((l) => l.summary)) { console.error(`subjects/${id}/course.json: "summary" pages need this subject's own scenes in tools/summary-scenes.mjs first (the week scenes there belong to English for Computing)`); process.exit(1); }
 for (const x of L.filter((l) => l.summary)) {
   /* each week has its own scene: its colours, the things on the floor and what drifts on the wall (summary-scenes.mjs) */
   const sc = scene(x.week, x.summary.screen);
@@ -262,6 +273,8 @@ list = list.replace(/<b id="oCount">0 of \d+<\/b>/, `<b id="oCount">0 of ${L.len
 const SUBJ_LINE = /^  <script>window\.FORLAB_SUBJECT = .*<\/script>\n/m;
 if (!SUBJ_LINE.test(list)) { console.error(`subjects/${id}/index.html: add the line  <script>window.FORLAB_SUBJECT = {};</script>  in <head> (the build fills it in)`); process.exit(1); }
 list = list.replace(SUBJ_LINE, subjectScript);
+/* its language and direction, and where its progress is kept, as on the lecture pages */
+list = list.replace(/<html[^>]*>/, `<html ${htmlLang} data-progress="${store}">`);
 for (const [f, re] of [["lecture.css", /"(?:assets\/|\/engine\/)lecture\.css(?:\?v=\w+)?"/g], ["cliq.js", /"(?:assets\/|\/engine\/)cliq\.js(?:\?v=\w+)?"/g]]) list = list.replace(re, `"/engine/${f}?v=${V[f]}"`);
 out.set(listFile, list);
 

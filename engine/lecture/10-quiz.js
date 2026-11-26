@@ -137,6 +137,8 @@
       var k = e.key.toLowerCase();
       var pos = "abcd".indexOf(k);
       if (pos === -1 && /^[1-4]$/.test(k)) pos = +k - 1;
+      /* the A–D keys by their place on the keyboard, so they also work with an Arabic keyboard layout (A types ش there) */
+      if (pos === -1 && /^Key[A-D]$/.test(e.code || "")) { pos = e.code.charCodeAt(3) - 65; k = "x"; }
       var optsEl = box.querySelectorAll(".qopt");
       if (pos !== -1 && k.length === 1 && optsEl[pos] && !optsEl[pos].disabled) { e.preventDefault(); optsEl[pos].click(); }
     });

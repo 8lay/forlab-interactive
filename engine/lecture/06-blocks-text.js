@@ -357,7 +357,52 @@
     if (t.sub && !a.sub && !t.pre) return false;
     return /^0./.test(a.d) ? t.d === a.d : t.d.replace(/^0+(?=.)/, "") === a.d;
   }
+  /* Type the answer, plainly: a question, a box and a Check button. Used on the pages of an Arabic subject, where the
+     terminal below (English prompts, a left-to-right command line) does not fit. An Arabic answer is compared without
+     diacritics or tatweel, and with the letters people type either way made the same: أ إ آ ٱ → ا, ة → ه, ى → ي.
+     A right answer counts once; "Show the answer" counts as missed. */
+  function arNorm(s) {
+    return String(s).replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+      .replace(/[؟?!.،,؛;:«»"'()]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+  function typePlain(b) {
+    var ctx = CTX, items = b.items || [], total = items.length;
+    practiceTotal += total;
+    var wrap = h("div", "ty rv"), count = tally(wrap, total), recorded = {};
+    items.forEach(function (it, i) {
+      var card = h("div", "ty-item"), row = h("div", "ty-row"), fb = h("p", "ty-fb");
+      fb.setAttribute("aria-live", "polite");
+      var inp = h("input", "ty-in");
+      inp.type = "text"; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.setAttribute("dir", "auto"); inp.setAttribute("autocapitalize", "off"); inp.setAttribute("enterkeyhint", "go");
+      inp.placeholder = b.placeholder || "Type the answer";
+      inp.setAttribute("aria-label", "Your answer for question " + (i + 1));
+      var go = button("btn sm", "Check"), show = button("btn sm ghost", "Show the answer");
+      function once(ok) { if (recorded[i]) return; recorded[i] = true; count(ok); if (typeof hitStreak === "function") hitStreak(ok); record(ctx + "." + i, ok); }
+      function finish() { inp.disabled = true; go.disabled = true; show.hidden = true; }
+      function check() {
+        var v = inp.value;
+        if (!arNorm(v)) { inp.focus(); return; }
+        var ok = (it.answers || []).some(function (a) { return arNorm(a) === arNorm(v) || sameNumber(a, v.trim()); });
+        card.classList.toggle("ok", ok); card.classList.toggle("no", !ok);
+        if (ok) { once(true); finish(); fb.innerHTML = "<b>Right.</b> " + (it.why || ""); }
+        else fb.innerHTML = "<b>Not yet.</b> Try again, or show the answer.";
+      }
+      go.addEventListener("click", check);
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); check(); } });
+      show.addEventListener("click", function () {
+        once(false); finish(); card.classList.remove("ok"); card.classList.add("no");
+        fb.innerHTML = "<b>The answer:</b> " + esc(String((it.answers || [""])[0])) + (it.why ? " " + it.why : "");
+      });
+      add(row, inp, go, show);
+      add(card, h("p", "ty-q", notes(it.q)), row, fb);
+      add(wrap, card);
+    });
+    return wrap;
+  }
+
   B.type = function (b) {
+    if (S.lang === "ar") return typePlain(b);
     var ctx = CTX;
     var items = b.items || [];
     var total = items.length;

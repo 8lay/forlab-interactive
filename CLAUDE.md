@@ -44,6 +44,9 @@ and `../forlab/docs/ADDING-A-LECTURE.md` and `../forlab/docs/session/HANDOFF.md`
 
 ## Traps learned the hard way
 
+- **Arabic subjects** (`"lang": "ar"`) are drawn right to left: new interface text in the engine needs its Arabic in
+  `engine/i18n-ar.js`, and new CSS uses logical properties (or an `html[dir="rtl"]` rule). See "Arabic subjects" in
+  `docs/ENGINE.md`.
 - `lecture.css` class names are global. Short names such as `.pop`, `.show` or `.type` are already used by other
   features: prefix new ones (`.bx-`, `.cl-`, `.st-`…).
 - New blocks must use the theme tokens (`--surface`, `--sunk`, `--line`, `--ink`, `--muted`, `--accent`,

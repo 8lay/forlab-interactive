@@ -11,6 +11,8 @@
   /* the page's subject (written into the page by tools/build-course.mjs; see engine/lecture/00-gate.js) */
   var S = window.FORLAB_SUBJECT || { id: "1904102", name: "English for Computing", store: "efc", lang: "en", codes: [] };
   var XC = S.store === "efc" ? META.code : S.id + "/" + META.code;
+  /* an Arabic subject reads right to left: "next" points left, "back" points right */
+  var NEXT_ARROW = S.lang === "ar" ? "←" : "→", BACK_ARROW = S.lang === "ar" ? "→" : "←";
   var app = document.getElementById("app");
   var ACC = window.ForlabAccount;
   var API = (window.FORLAB_API || "https://forlab-api-8lay-ecb3cmfpd7gxbmba.italynorth-01.azurewebsites.net").replace(/\/$/, "");
@@ -237,8 +239,8 @@
       ({ choice: drawChoice, spot: drawSpot, crossword: drawCross, sort: drawSort })[d.type](R, body);
       card.appendChild(body);
       var nav = h("nav", "xq-nav");
-      nav.innerHTML = (i > 0 ? "<button type='button' class='btn ghost' data-x='prev'>← " + esc(rounds[i - 1].def.name) + "</button>" : "<span></span>") +
-        (i < rounds.length - 1 ? "<button type='button' class='btn' data-x='next'>" + esc(rounds[i + 1].def.name) + " →</button>" : "<button type='button' class='btn' data-x='submit'>Hand in your paper</button>");
+      nav.innerHTML = (i > 0 ? "<button type='button' class='btn ghost' data-x='prev'>" + BACK_ARROW + " " + esc(rounds[i - 1].def.name) + "</button>" : "<span></span>") +
+        (i < rounds.length - 1 ? "<button type='button' class='btn' data-x='next'>" + esc(rounds[i + 1].def.name) + " " + NEXT_ARROW + "</button>" : "<button type='button' class='btn' data-x='submit'>Hand in your paper</button>");
       card.appendChild(nav);
       stage.innerHTML = "";
       stage.appendChild(card);
@@ -652,7 +654,10 @@
     /* ================================================================ handing in and marking */
     function handIn() {
       var left = QUESTIONS - rounds.reduce(function (s, R) { return s + answered(R); }, 0);
-      var ask = left > 0 && window.ForlabUI ? window.ForlabUI.confirm({ title: "Hand in your paper?", message: left + (left === 1 ? " question is" : " questions are") + " still unanswered. Unanswered questions get no mark.", confirmLabel: "Hand in", cancelLabel: "Keep going" }) : Promise.resolve(true);
+      var o = { title: "Hand in your paper?", message: left + (left === 1 ? " question is" : " questions are") + " still unanswered. Unanswered questions get no mark.", confirmLabel: "Hand in", cancelLabel: "Keep going" };
+      /* on an Arabic page the dialog (theme.js) gets its words in Arabic first (engine/i18n-ar.js) */
+      if (window.ForlabI18n) ["title", "message", "confirmLabel", "cancelLabel"].forEach(function (k) { o[k] = window.ForlabI18n.t(o[k]); });
+      var ask = left > 0 && window.ForlabUI ? window.ForlabUI.confirm(o) : Promise.resolve(true);
       ask.then(function (yes) { if (yes) mark(); });
     }
     function mark() {
@@ -671,7 +676,7 @@
           var t = tokens(it.text), wrong = spanOf(t, it.wrong), you = R.answers[n], ok = spotRight(it, t, you); if (ok) got += R.each[n];
           items.push({ mk: R.each[n], ok: ok, q: t.map(function (w, wi) {
               return (wi === wrong.a ? "<mark>" : "") + esc(w) + (wi === wrong.b ? "</mark>" : "");
-            }).join(" "), you: you ? spanText(t, you) : null, right: "“" + esc(it.wrong) + "” → “" + esc(it.fix) + "”", why: it.why });
+            }).join(" "), you: you ? spanText(t, you) : null, right: "“" + esc(it.wrong) + "” " + NEXT_ARROW + " “" + esc(it.fix) + "”", why: it.why });
         });
         if (d.type === "crossword") R.grid.placed.map(function (p, k) { return { p: p, k: k }; }).sort(function (a, b) { return (a.p.down - b.p.down) || a.p.n - b.p.n; }).forEach(function (x) {
           var p = x.p, guess = wordGuess(R, p), ok = guess === p.word; if (ok) got += R.each[x.k];

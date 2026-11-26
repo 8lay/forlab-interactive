@@ -3,7 +3,8 @@
      its week's colours (as on its summary page): a point of light in the dark, an iris that opens from it while the
      camera pulls back, the scene building itself out of the lecture's own words (L.words), and the lecture's number
      arriving last. The title rises in word by word with it, then the introduction, the facts and the buttons.
-     - The scene for each lecture is named in OPENINGS (by code). A lecture without one gets its week's scene
+     - The scene for each lecture is named in OPENINGS (by XC: "4.2" for English for Computing, "<subject id>/1.1" for
+       any other subject, so a subject never borrows another's scenes). A lecture without one gets its week's scene
        (WEEK_OPENING); a scene gives a word a special look or place only when the word fits a pattern, so any words work.
      - It plays once the fonts are in, the site's loading screen has gone and the stage is on screen; the button on the
        stage plays it again. It pauses while scrolled away. With less motion (prefers-reduced-motion) the finished
@@ -825,9 +826,12 @@
   function opening(hero) {
     /* a copy of lecture.css from before the openings (still in the browser's cache) cannot draw one: leave the page as it was */
     if (getComputedStyle(document.documentElement).getPropertyValue("--op-css").trim() !== "1") return;
+    /* the week scenes, colours and wall designs are English for Computing's: a lecture of another subject has an
+       opening only once it has a scene of its own in OPENINGS ("<subject id>/<code>") */
+    if (S.store !== "efc" && !OPENINGS[XC]) return;
     /* each week has its own colours on the stage (lecture.css, .op[data-week]); a new week without its own yet
        borrows an earlier week's until they are added (WEEK_COLOURS) */
-    var wk = +L.week || 1, name = OPENINGS[L.code] || WEEK_OPENING[(wk - 1) % 4], week = (wk - 1) % WEEK_COLOURS + 1, sc;
+    var wk = +L.week || 1, name = OPENINGS[XC] || WEEK_OPENING[(wk - 1) % 4], week = (wk - 1) % WEEK_COLOURS + 1, sc;
     try { sc = SC[name](cast(L.words), L.code); } catch (err) { if (window.console) console.warn("The opening could not be drawn: " + err.message); return; }
     var box = h("div", "op-box"), stage = document.createElement("div");
     stage.className = "op";

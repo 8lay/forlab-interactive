@@ -3508,6 +3508,21 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
   .u8-ch.u8-new, .cs-cc.in i, .cs-cr.in b, .cs-check.on { animation:none; }
 }
 
+/* type the answer, plainly (typePlain in 06-blocks-text.js; the pages of an Arabic subject) */
+.ty { display:grid; gap:12px; margin:14px 0; }
+.ty-item { padding:14px 16px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); transition:border-color .2s; }
+.ty-item.ok { border-color:color-mix(in srgb, var(--ok) 55%, var(--line)); }
+.ty-item.no { border-color:color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.ty-q { margin:0 0 10px; color:var(--ink); }
+.ty-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.ty-in { flex:1 1 220px; min-width:0; padding:9px 12px; border:1px solid var(--line-strong); border-radius:var(--r-sm); background:var(--surface); color:var(--ink); font:inherit; -webkit-user-select:text; user-select:text; }
+.ty-in:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.ty-in:disabled { background:var(--sunk); }
+.ty-fb { margin:10px 0 0; min-height:1.2em; font-size:.92rem; color:var(--body); }
+.ty-fb:empty { display:none; }
+.ty-item.ok .ty-fb b { color:var(--ok); }
+.ty-item.no .ty-fb b { color:var(--bad); }
+
 /* order: tap the items in order onto a rising ladder (B.order) */
 .od { margin:14px 0; padding:16px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); -webkit-user-select:none; user-select:none; }
 .od-top { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
@@ -4371,3 +4386,73 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
   .tt-live i, .tt-prompt-row.tt-shake { animation: none; }
 }
 
+
+/* ================================================================== Arabic subjects (html lang="ar" dir="rtl")
+   The pages of an Arabic subject read right to left. Grid and flex layouts turn round by themselves; the rules
+   below turn round what is placed with left / right, and keep Arabic letters as they are written:
+   - no letter spacing (it pulls joined letters apart) and no uppercase spacing on small headings;
+   - no slanted or thickened letters made up by the browser (Arabic has no italic; real weights are in fonts/);
+   - headings use the Arabic face of the site's fonts ('ForLab Arabic', ar-hints.js) for Arabic letters;
+   - a little more line height for the dots and marks above and below the letters. */
+html[lang="ar"] { --serif:"ForLab Arabic","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; }
+html[lang="ar"] body { line-height:1.75; font-synthesis:none; }
+html[lang="ar"] *, html[lang="ar"] *::before, html[lang="ar"] *::after { letter-spacing:0 !important; }
+html[lang="ar"] i, html[lang="ar"] em, html[lang="ar"] .toc li.is-extra a { font-style:normal; }
+html[lang="ar"] :is(p, li, td, th, dd, h1, h2, h3, h4, blockquote, figcaption) > :is(i, em) { font-weight:600; }
+html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3 { line-height:1.45; }
+/* the logo is a Latin word: it keeps its own order (the dot after it) */
+html[dir="rtl"] .logo { direction:ltr; unicode-bidi:isolate; }
+/* top bar, contents and side panel */
+html[dir="rtl"] #forlab-account.bar-btn { margin-left:0; margin-right:4px; }
+html[dir="rtl"] .toc { border-left:0; border-right:1px solid var(--line-strong); }
+html[dir="rtl"] .toc a { padding:5px 14px 5px 10px; margin-left:0; margin-right:-1px; border-left:0; border-right:2px solid transparent; }
+html[dir="rtl"] .toc a.now { border-right-color:var(--accent); }
+html[dir="rtl"] .switch .tr::after { left:auto; right:2px; }
+html[dir="rtl"] .switch input:checked + .tr::after { transform:translateX(-14px); }
+html[dir="rtl"] .tag-extra { margin-left:0; margin-right:auto; }
+@media(max-width:1060px) {
+  html[dir="rtl"] .side { left:auto; right:0; padding:22px 20px 30px 16px; border-right:0; border-left:1px solid var(--line); transform:translateX(102%); }
+  html[dir="rtl"] body.menu-open .side { transform:none; box-shadow:-10px 0 40px rgba(27,36,48,.18); }
+}
+/* "Next section": the arrow points left */
+html[dir="rtl"] .sec-end .next svg.i { transform:scaleX(-1); }
+html[dir="rtl"] .sec-end .next:hover svg.i { transform:scaleX(-1) translateX(3px); }
+/* text blocks: list marks, table headings, callouts, plus-material, options */
+html[dir="rtl"] .bullets li { padding-left:0; padding-right:20px; }
+html[dir="rtl"] .bullets li::before { left:auto; right:3px; }
+html[dir="rtl"] .callout .bullets li { padding-left:0; padding-right:18px; }
+html[dir="rtl"] .callout .bullets li::before { left:auto; right:2px; }
+html[dir="rtl"] .callout ol { padding-left:0; padding-right:20px; }
+html[dir="rtl"] .callout::before { left:auto; right:0; border-radius:99px 0 0 99px; }
+html[dir="rtl"] th, html[dir="rtl"] .opt, html[dir="rtl"] .legend button, html[dir="rtl"] .so-chip, html[dir="rtl"] .so-head,
+html[dir="rtl"] .my-notes button, html[dir="rtl"] .find-all-btn, html[dir="rtl"] .gate-form { text-align:right; }
+html[dir="rtl"] .block.is-plus { padding-left:0; padding-right:14px; border-left:0; border-right:2px dashed var(--line-strong); }
+html[dir="rtl"] .find-lec > span { margin-left:0; margin-right:7px; }
+html[dir="rtl"] .fa-lec h3 em, html[dir="rtl"] .find-lec > em { margin-left:0; margin-right:auto; }
+html[dir="rtl"] .ntool-sn-quote { border-left:0; border-right:3px solid var(--sun); }
+html[dir="rtl"] .voice-ctl { left:auto; right:18px; }
+/* the steps block: the rail fills from the first step, on the right */
+html[dir="rtl"] .st-rail::before, html[dir="rtl"] .st-fill { left:14px; right:14px; }
+html[dir="rtl"] .st-fill { left:auto; right:14px; }
+/* the order trail (seq): the spine and its fill on the right, each card joined to its stop */
+html[dir="rtl"] .od-trail::before { left:auto; right:calc(var(--od-node) / 2 - 2px); }
+html[dir="rtl"] .od-fill { left:auto; right:calc(var(--od-node) / 2 - 3px); }
+html[dir="rtl"] .od-card::after { left:auto; right:-14px; }
+html[dir="rtl"] .od-on .od-card { box-shadow:inset -4px 0 0 var(--accent), var(--shadow); }
+html[dir="rtl"] .od-done .od-on .od-card { box-shadow:inset -4px 0 0 var(--ok), var(--shadow); }
+@media (min-width:720px) {
+  /* the spine in the middle; the cards in the second column are on the left, those of .od-r on the right */
+  html[dir="rtl"] .od-trail::before { right:auto; left:calc(50% - 2px); }
+  html[dir="rtl"] .od-fill { right:auto; left:calc(50% - 3px); }
+  html[dir="rtl"] .od-card::after { left:auto; right:-14px; }
+  html[dir="rtl"] .od-r .od-card { text-align:right; }
+  html[dir="rtl"] .od-r .od-card::after { right:auto; left:-14px; }
+  html[dir="rtl"] .od-on .od-card { box-shadow:inset -4px 0 0 var(--accent), var(--shadow); }
+  html[dir="rtl"] .od-r.od-on .od-card { box-shadow:inset 4px 0 0 var(--accent), var(--shadow); }
+  html[dir="rtl"] .od-done .od-on .od-card { box-shadow:inset -4px 0 0 var(--ok), var(--shadow); }
+  html[dir="rtl"] .od-done .od-r.od-on .od-card { box-shadow:inset 4px 0 0 var(--ok), var(--shadow); }
+}
+}
+@media (max-width:480px) {
+  html[dir="rtl"] .od-card::after { left:auto; right:-12px; }
+}

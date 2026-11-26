@@ -199,3 +199,15 @@
 .xq-mkt.two { background: var(--accent-soft); color: var(--accent-ink); }
 .xq-chip .xq-mkt { margin-left: 8px; vertical-align: 1px; }
 .xq-mkline { margin: 8px 0 0; text-align: right; }
+
+/* Arabic subjects (html dir="rtl"): what is placed with left / right turns round (see the same block in lecture.css) */
+html[dir="rtl"] .lvl { margin-left: 0; margin-right: 10px; }
+html[dir="rtl"] .xq-map::before { left: auto; right: 19px; }
+html[dir="rtl"] .xq-rail li + li::before { right: calc(-50% + 16px); left: calc(50% + 16px); }
+html[dir="rtl"] .xq-board .num { left: auto; right: 4px; }
+html[dir="rtl"] .xq-rv li { border-left: 1px solid var(--line); border-right: 4px solid var(--ok); }
+html[dir="rtl"] .xq-rv li.no { border-right-color: var(--bad); }
+html[dir="rtl"] .xq-mk { margin-left: 0; margin-right: 6px; }
+html[dir="rtl"] .xq-mkt { margin-left: 0; margin-right: auto; }
+html[dir="rtl"] .xq-chip .xq-mkt { margin-left: 0; margin-right: 8px; }
+@media (max-width: 760px) { html[dir="rtl"] .xq-board .num { right: 2px; } }
