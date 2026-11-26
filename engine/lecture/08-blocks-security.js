@@ -542,7 +542,7 @@
      as the language appears. The text stays in this browser only.
      { choices: [..], checks: [{ k: when|cont|passive|perfect|recs, label }], min, max } */
   B.writecheck = function (b) {
-    var w = h("div", "sx sx-write rv"), KEY = "forlab:efc:" + L.code + ":write";
+    var w = h("div", "sx sx-write rv"), KEY = "forlab:" + S.store + ":" + L.code + ":write";
     var chips = h("div", "sx-chips"), ta = h("textarea", "sx-w-text"), meter = h("div", "sx-w-count"), list = h("ul", "sx-w-checks");
     ta.rows = 7; ta.placeholder = b.placeholder || ""; ta.setAttribute("aria-label", "Your incident description");
     (b.choices || []).forEach(function (c) {

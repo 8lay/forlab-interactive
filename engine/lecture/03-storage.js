@@ -62,7 +62,7 @@
     if (!passed || !rb || !rb.length) return false;
     var when = +(items.q && items.q.at) || 0;
     /* a signed-in reader's XP record keeps the time of the first pass, even after a later attempt */
-    var xp = store.get("forlab:efc:xp:state", null), xq = xp && xp.items && xp.items["quiz-pass:" + L.code];
+    var xp = store.get("forlab:efc:xp:state", null), xq = xp && xp.items && xp.items["quiz-pass:" + XC];
     if (xq && +xq.at > (+state.resetAt || 0) && +xq.at > (+xp.resetAt || 0) && (!when || +xq.at < when)) when = +xq.at;
     if (!when) return false;
     var read0 = 0;
@@ -83,7 +83,7 @@
     if (!window.ForlabCookies || !window.ForlabCookies.saveLast) return;
     var sec = Math.max(0, state.last || 0);
     var url = location.origin + location.pathname + (sec > 0 ? "#s" + (sec + 1) : "");
-    window.ForlabCookies.saveLast({ subject: "1904102", code: L.code, short: L.short || L.title, section: sec, total: L.scenes.length, url: url });
+    window.ForlabCookies.saveLast({ subject: S.id, code: L.code, short: L.short || L.title, section: sec, total: L.scenes.length, url: url });
   }
   syncLastCookie();
   function save() {
@@ -92,16 +92,16 @@
     state.req = st.req; state.pTotal = st.pTotal; state.at = Date.now();
     store.set(KEY + ":state", state);
     var last = { code: L.code, section: state.last, at: state.at };
-    store.set("forlab:efc:last", last);
+    store.set("forlab:" + S.store + ":last", last);
     syncLastCookie();
     /* a signed-in user's progress is also saved to their account (theme.js) */
     var account = window.ForlabAccount;
-    if (account) { account.saveProgress("efc", L.code, state); account.saveProgress("efc", "last", last); }
+    if (account) { account.saveProgress(S.store, L.code, state); account.saveProgress(S.store, "last", last); }
     onProgress(st);
   }
   function record(id, ok) {
     state.items["p:" + id] = { v: ok ? 1 : 0, at: stamp() };
     save();
-    if (ok && window.ForlabXP) window.ForlabXP.earn("prac:" + L.code + ":" + id, 15, "Practice correct");
+    if (ok && window.ForlabXP) window.ForlabXP.earn("prac:" + XC + ":" + id, 15, "Practice correct");
   }
 

@@ -1,15 +1,21 @@
-/* Builds everything on this site that lists the lectures, from one file: subjects/1904102/course.json.
+/* Builds every subject's pages from its course.json (subjects/<id>/course.json, one per subject).
 
      node tools/build-course.mjs           write the files
      node tools/build-course.mjs --check   change nothing; exit 1 if a file is out of date
 
-   From course.json it writes:
+   From each course.json it writes:
      - lecture-x-y/index.html and lecture-x-y/extra-quiz/index.html for every lecture (new ones are created)
      - lecture-x-y/summary/index.html for every lecture with a "summary" (its title word and screen lines)
-     - the week-by-week list on subjects/1904102/index.html (between the "lectures" markers) and its "0 of N"
-     - the lecture codes in subjects/index.html (progress on the subjects page) and in the engine's Find
-       (assets/lecture/12-find.js), then rebuilds assets/lecture.js from its parts
-   The lecture content itself is not here: it is in the forlab repository (content/1904102/), served by the API.
+     - the week-by-week list on subjects/<id>/index.html (between the "lectures" markers) and its "0 of N"
+     - window.FORLAB_SUBJECT in every page: the subject's id, name, store, language and lecture codes, which the
+       shared engine (engine/) reads instead of anything fixed to one subject
+     - for 1904102, the lecture codes in subjects/index.html (progress on the subjects page)
+   then rebuilds engine/lecture.js from its parts.
+   course.json: { "subject": "<id>", "name": "…", "store"?: "s<id>", "lang"?: "en" | "ar", "lectures": [ … ] }
+     store  where progress is kept (forlab:<store>:… and the account's progress.<store>). English for Computing
+            keeps "efc"; every other subject uses "s<id>" (the default), which an account reset also clears.
+     lang   "en" (the default) or "ar": an Arabic subject's pages are lang="ar" dir="rtl".
+   The lecture content itself is not here: it is in the forlab repository (content/<id>/), served by the API.
    Its checker (node tools/check-content.mjs there) gives the numbers course.json needs for each lecture. */
 import fs from "node:fs";
 import path from "node:path";
@@ -19,16 +25,42 @@ import { scene } from "./summary-scenes.mjs";
 import { buildEngine, fingerprint } from "./build-lecture.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SUB = path.join(root, "subjects/1904102");
 const check = process.argv.includes("--check");
+const out = new Map(); /* path → wanted content */
+const SUBJECTS = fs.readdirSync(path.join(root, "subjects")).filter((d) => fs.existsSync(path.join(root, "subjects", d, "course.json"))).sort();
+const done = []; /* "1904102 (17 lectures)" */
+for (const id of SUBJECTS) buildSubject(id);
+
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+
+function buildSubject(id) {
+const SUB = path.join(root, "subjects", id);
 const course = JSON.parse(fs.readFileSync(path.join(SUB, "course.json"), "utf8"));
 const L = course.lectures;
+
+/* ---------------------------------------------------------------- the subject */
+const subjectProblems = [];
+const where0 = `subjects/${id}/course.json`;
+if (course.subject !== id) subjectProblems.push(`${where0}: "subject" must be "${id}" (the folder's name)`);
+if (!/^\d{4,10}$/.test(id)) subjectProblems.push(`${where0}: the folder must be named by the course code (4 to 10 digits)`);
+if (typeof course.name !== "string" || !course.name.trim()) subjectProblems.push(`${where0}: "name" is missing`);
+const store = course.store === undefined ? (id === "1904102" ? "efc" : "s" + id) : course.store;
+if (store !== (id === "1904102" ? "efc" : "s" + id)) subjectProblems.push(`${where0}: "store" must be "${id === "1904102" ? "efc" : "s" + id}" (an account reset clears forlab:s<id>:… only in that form)`);
+const lang = course.lang === undefined ? "en" : course.lang;
+if (lang !== "en" && lang !== "ar") subjectProblems.push(`${where0}: "lang" must be "en" or "ar"`);
+if (!Array.isArray(L) || !L.length) subjectProblems.push(`${where0}: "lectures" is empty`);
+if (subjectProblems.length) { console.error(subjectProblems.join("\n")); process.exit(1); }
+/* what the shared engine reads from every page of this subject (engine/lecture/00-gate.js) */
+const SUBJ = { id, name: course.name, store, lang, codes: L.map((x) => x.code) };
+const subjectScript = `  <script>window.FORLAB_SUBJECT = ${JSON.stringify(SUBJ).replace(/</g, "\\u003c")};</script>\n`;
+const htmlLang = `lang="${lang}"${lang === "ar" ? ' dir="rtl"' : ""}`;
+const NAME = esc(course.name);
 
 /* ---------------------------------------------------------------- the catalogue must make sense */
 const problems = [];
 const seen = new Set();
 L.forEach((x, i) => {
-  const where = `course.json lecture ${i + 1} (${x.code || "no code"})`;
+  const where = `${where0} lecture ${i + 1} (${x.code || "no code"})`;
   if (!/^\d+\.\d+$/.test(x.code || "")) problems.push(`${where}: code must look like 4.2`);
   if (seen.has(x.code)) problems.push(`${where}: the code is used twice`);
   seen.add(x.code);
@@ -61,9 +93,6 @@ const slug = (code) => "lecture-" + code.replace(".", "-");
 const json = (o) => JSON.stringify(o);
 
 /* ---------------------------------------------------------------- the files */
-const out = new Map(); /* path → wanted content */
-
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const stripTags = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 const FAVICONS = `  <meta name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
@@ -76,70 +105,68 @@ const FAVICONS = `  <meta name="theme-color" content="#ffffff">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">`;
 
-/* the codes, where scripts need the whole list */
+/* the codes, where a script needs the whole list (the subjects page shows English for Computing's progress) */
 const codes = json(L.map((x) => x.code)).replace(/,/g, ", ");
 function codesIn(file, name) {
   const f = path.join(root, file), s = fs.readFileSync(f, "utf8"), re = new RegExp(`var ${name} = \\[[^\\]]*\\]`);
   if (!re.test(s)) { console.error(`${file}: "var ${name} = [...]" not found`); process.exit(1); }
   out.set(f, s.replace(re, `var ${name} = ${codes}`));
 }
-codesIn("subjects/index.html", "CODES");
-codesIn("subjects/1904102/assets/lecture/12-find.js", "LECTURE_CODES");
+if (id === "1904102") codesIn("subjects/index.html", "CODES");
 
 /* each page asks for its scripts and styles with ?v=<fingerprint>, so a browser loads a new copy as soon as one is
    published instead of an old one it kept */
-const ASSETS = path.join(SUB, "assets");
-const findPart = path.join(SUB, "assets/lecture/12-find.js");
+const ASSETS = path.join(root, "engine");
 const V = {};
 for (const f of ["lecture.css", "extra.css", "summary.css", "cliq.js", "extra.js", "summary.js"]) V[f] = fingerprint(fs.readFileSync(path.join(ASSETS, f), "utf8"));
-V["lecture.js"] = fingerprint(buildEngine(out.has(findPart) ? { "12-find.js": out.get(findPart) } : {}).built);
+V["lecture.js"] = fingerprint(buildEngine().built);
 
 for (const x of L) {
   const lecSlug = slug(x.code);
   const lecDesc = esc(`Lecture ${x.code} (${x.short}) — ${stripTags(x.blurb)} Interactive lecture on ForLab.`);
   out.set(path.join(SUB, lecSlug, "index.html"), `<!doctype html>
-<html lang="en" data-progress="efc">
+<html ${htmlLang} data-progress="${store}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="index, follow">
   <meta name="description" content="${lecDesc}">
-  <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/${lecSlug}/">
+  <link rel="canonical" href="https://interactive.forlab.me/subjects/${id}/${lecSlug}/">
 ${FAVICONS}
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
-  <title>Lecture ${x.code}: ${esc(x.short)} — English for Computing — ForLab</title>
-  <link rel="stylesheet" href="../assets/lecture.css?v=${V["lecture.css"]}">
+  <title>Lecture ${x.code}: ${esc(x.short)} — ${NAME} — ForLab</title>
+  <link rel="stylesheet" href="/engine/lecture.css?v=${V["lecture.css"]}">
 </head>
 <body>
   <div id="app"></div>
   <noscript><p style="padding:40px;text-align:center">This interactive lecture needs JavaScript. Please enable it and reload the page.</p></noscript>
-  <script>window.LECTURE_META = ${json(Object.assign({ code: x.code, week: x.week, short: x.short, title: x.title }, x.requiredBefore ? { requiredBefore: reqBefore(x) } : {}))};</script>
-  <script src="../assets/cliq.js?v=${V["cliq.js"]}"></script>
-  <script src="../assets/lecture.js?v=${V["lecture.js"]}"></script>
+${subjectScript}  <script>window.LECTURE_META = ${json(Object.assign({ code: x.code, week: x.week, short: x.short, title: x.title }, x.requiredBefore ? { requiredBefore: reqBefore(x) } : {}))};</script>
+  <script src="/engine/cliq.js?v=${V["cliq.js"]}"></script>
+  <script src="/engine/lecture.js?v=${V["lecture.js"]}"></script>
 </body>
 </html>
 `);
   out.set(path.join(SUB, lecSlug, "extra-quiz", "index.html"), `<!doctype html>
-<html lang="en" data-progress="efc">
+<html ${htmlLang} data-progress="${store}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="${esc(`Extra practice quiz for Lecture ${x.code} (${x.short}) — English for Computing on ForLab.`)}">
-  <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/${lecSlug}/extra-quiz/">
+  <meta name="description" content="${esc(`Extra practice quiz for Lecture ${x.code} (${x.short}) — ${course.name} on ForLab.`)}">
+  <link rel="canonical" href="https://interactive.forlab.me/subjects/${id}/${lecSlug}/extra-quiz/">
 ${FAVICONS}
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
   <title>Extra quiz · Lecture ${x.code} — ForLab</title>
-  <link rel="stylesheet" href="../../assets/lecture.css?v=${V["lecture.css"]}">
-  <link rel="stylesheet" href="../../assets/extra.css?v=${V["extra.css"]}">
+  <link rel="stylesheet" href="/engine/lecture.css?v=${V["lecture.css"]}">
+  <link rel="stylesheet" href="/engine/extra.css?v=${V["extra.css"]}">
 </head>
 <body>
   <div id="app"></div>
   <noscript><p style="padding:40px;text-align:center">The extra quiz needs JavaScript. Please enable it and reload the page.</p></noscript>
-  <script>window.EXTRA_META = ${json({ code: x.code, short: x.short })};</script>
-  <script src="../../assets/cliq.js?v=${V["cliq.js"]}"></script>
-  <script src="../../assets/extra.js?v=${V["extra.js"]}"></script>
+${subjectScript}  <script>window.EXTRA_META = ${json({ code: x.code, short: x.short })};</script>
+  <script src="/engine/cliq.js?v=${V["cliq.js"]}"></script>
+  <script src="/engine/extra.js?v=${V["extra.js"]}"></script>
 </body>
 </html>
 `);
@@ -148,7 +175,7 @@ ${FAVICONS}
 
 /* the animated summary page of each lecture that has one (course.json "summary": the title word and the three short
    lines shown in the opening scene); the scene is the week's (tools/summary-scenes.mjs), its styles and code are
-   shared (assets/summary.css, assets/summary.js), and what it shows comes from the lecture's summaryDeck, behind
+   shared (engine/summary.css, engine/summary.js), and what it shows comes from the lecture's summaryDeck, behind
    sign-in like the lecture */
 function title(x) {
   const w = x.summary.word, cap = w[0] + w.slice(1).toLowerCase();
@@ -164,17 +191,17 @@ for (const x of L.filter((l) => l.summary)) {
   const sc = scene(x.week, x.summary.screen);
   const lecSlug = slug(x.code);
   out.set(path.join(SUB, lecSlug, "summary", "index.html"), `<!doctype html>
-<html lang="en" data-loader="off" data-week="${sc.theme}">
+<html ${htmlLang} data-loader="off" data-week="${sc.theme}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="${esc(`Visual summary of Lecture ${x.code} (${x.short}) — English for Computing on ForLab.`)}">
-  <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/${lecSlug}/summary/">
+  <meta name="description" content="${esc(`Visual summary of Lecture ${x.code} (${x.short}) — ${course.name} on ForLab.`)}">
+  <link rel="canonical" href="https://interactive.forlab.me/subjects/${id}/${lecSlug}/summary/">
 ${FAVICONS}
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
   <title>Lecture ${x.code} summary — ForLab</title>
-  <link rel="stylesheet" href="../../assets/summary.css?v=${V["summary.css"]}">
+  <link rel="stylesheet" href="/engine/summary.css?v=${V["summary.css"]}">
 </head>
 <body>
   <header>
@@ -206,11 +233,11 @@ ${sc.right}
     <nav class="jump reveal" id="jump" aria-label="Parts of the summary"></nav>
     <div id="content"><p class="gatebox">Loading the summary…</p></div>
   </main>
-  <footer>Forlab · English for Computing (1904102)</footer>
+  <footer>Forlab · ${NAME} (${id})</footer>
 
-  <script>window.SUMMARY_META = ${json({ code: x.code })};</script>
-  <script src="../../assets/cliq.js?v=${V["cliq.js"]}"></script>
-  <script src="../../assets/summary.js?v=${V["summary.js"]}"></script>
+${subjectScript}  <script>window.SUMMARY_META = ${json({ code: x.code })};</script>
+  <script src="/engine/cliq.js?v=${V["cliq.js"]}"></script>
+  <script src="/engine/summary.js?v=${V["summary.js"]}"></script>
 </body>
 </html>
 `);
@@ -220,7 +247,7 @@ ${sc.right}
 const listFile = path.join(SUB, "index.html");
 let list = fs.readFileSync(listFile, "utf8");
 const START = "    <!-- lectures: built from course.json by tools/build-course.mjs; edit course.json, not this list -->\n", END = "    <!-- /lectures -->\n";
-if (!list.includes(START) || !list.includes(END)) { console.error("subjects/1904102/index.html has lost its lectures markers"); process.exit(1); }
+if (!list.includes(START) || !list.includes(END)) { console.error(`subjects/${id}/index.html has lost its lectures markers`); process.exit(1); }
 const weeks = [...new Set(L.map((x) => x.week))];
 /* each week is a <details> card: open in the HTML (so the list works without the script), and the page's script
    folds every week but the one the student is working in. The summary line lists the week's lectures. */
@@ -231,8 +258,18 @@ const rows = weeks.map((w) => `    <details class="week" id="week-${w}" data-wee
   `    </div></details>\n`).join("\n");
 list = list.slice(0, list.indexOf(START) + START.length) + rows + list.slice(list.indexOf(END));
 list = list.replace(/<b id="oCount">0 of \d+<\/b>/, `<b id="oCount">0 of ${L.length}</b>`);
+/* the list page loads the shared engine's styles and CliQ, and reads the subject like every other page */
+const SUBJ_LINE = /^  <script>window\.FORLAB_SUBJECT = .*<\/script>\n/m;
+if (!SUBJ_LINE.test(list)) { console.error(`subjects/${id}/index.html: add the line  <script>window.FORLAB_SUBJECT = {};</script>  in <head> (the build fills it in)`); process.exit(1); }
+list = list.replace(SUBJ_LINE, subjectScript);
+for (const [f, re] of [["lecture.css", /"(?:assets\/|\/engine\/)lecture\.css(?:\?v=\w+)?"/g], ["cliq.js", /"(?:assets\/|\/engine\/)cliq\.js(?:\?v=\w+)?"/g]]) list = list.replace(re, `"/engine/${f}?v=${V[f]}"`);
 out.set(listFile, list);
 
+
+/* lecture pages on disk that course.json no longer lists */
+for (const d of fs.readdirSync(SUB)) if (/^lecture-\d+-\d+$/.test(d) && !L.some((x) => slug(x.code) === d)) console.warn(`note: subjects/${id}/${d}/ is not in course.json (remove the folder if the lecture is gone)`);
+done.push(`${id} (${L.length} lectures)`);
+}
 
 /* ---------------------------------------------------------------- write, or report */
 const stale = [];
@@ -242,14 +279,12 @@ for (const [f, want] of out) {
   stale.push(path.relative(root, f) + (now === null ? " (new)" : ""));
   if (!check) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, want); }
 }
-/* lecture pages on disk that course.json no longer lists */
-for (const d of fs.readdirSync(SUB)) if (/^lecture-\d+-\d+$/.test(d) && !L.some((x) => slug(x.code) === d)) console.warn(`note: ${d}/ is not in course.json (remove the folder if the lecture is gone)`);
 
 if (check) {
   if (stale.length) { console.error("Out of date (run node tools/build-course.mjs):\n  " + stale.join("\n  ")); process.exit(1); }
-  console.log(`Course pages match course.json (${L.length} lectures).`);
+  console.log(`Course pages match course.json: ${done.join(", ")}.`);
   execFileSync(process.execPath, [path.join(root, "tools/build-lecture.mjs"), "--check"], { stdio: "inherit" });
 } else {
-  console.log(stale.length ? "Written:\n  " + stale.join("\n  ") : `Already up to date (${L.length} lectures).`);
+  console.log(stale.length ? "Written:\n  " + stale.join("\n  ") : `Already up to date: ${done.join(", ")}.`);
   execFileSync(process.execPath, [path.join(root, "tools/build-lecture.mjs")], { stdio: "inherit" });
 }

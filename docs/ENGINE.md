@@ -8,18 +8,42 @@ To add a lecture, follow `docs/ADDING-A-LECTURE.md` in forlab. It covers both re
 
 | Path | What it is |
 |---|---|
-| `subjects/1904102/course.json` | **the lecture list**: code, week, titles, blurb and three numbers per lecture. Everything that lists lectures is built from it. |
-| `subjects/1904102/lecture-x-y/index.html` | a lecture page (built) |
-| `subjects/1904102/lecture-x-y/extra-quiz/index.html` | its extra quiz (built) |
-| `subjects/1904102/index.html` | the lecture list page; the rows between the `lectures` markers are built |
-| `subjects/1904102/assets/lecture/*.js` | **the lecture engine**, one part per feature (below) |
-| `subjects/1904102/assets/lecture.js` | the engine as the pages load it (built from the parts) |
-| `subjects/1904102/assets/lecture.css` | its styles, one section per feature |
-| `subjects/1904102/assets/extra.js`, `extra.css` | the extra-quiz game |
-| `subjects/1904102/assets/tools.js` | the reader's notes and voice |
+| `subjects/<id>/course.json` | **one subject**: its id (the course code), name, language and the lecture list (code, week, titles, blurb and three numbers per lecture). Everything that lists its lectures is built from it. English for Computing is `subjects/1904102/`. |
+| `subjects/<id>/lecture-x-y/index.html` | a lecture page (built) |
+| `subjects/<id>/lecture-x-y/extra-quiz/index.html` | its extra quiz (built) |
+| `subjects/<id>/index.html` | the subject's lecture list page; the rows between the `lectures` markers and its `FORLAB_SUBJECT` line are built |
+| `engine/lecture/*.js` | **the lecture engine**, shared by every subject, one part per feature (below) |
+| `engine/lecture.js` | the engine as the pages load it (built from the parts) |
+| `engine/lecture.css` | its styles, one section per feature |
+| `engine/extra.js`, `extra.css` | the extra-quiz game |
+| `engine/summary.js`, `summary.css` | the animated summary pages |
+| `engine/tools.js` | the reader's notes and voice |
+| `engine/cliq.js` | the CliQ payment card |
+| `subjects/1904102/assets/` | short stubs that load `/engine/` for pages a browser saved before the move (delete from 10 December 2026) |
 | `theme.js` | shared with forlab.me: account, top bar, text protection, pull-to-refresh. Keep it identical in both repositories. |
-| `tools/build-course.mjs` | builds the pages, the list rows and the lecture codes from `course.json`, then the engine |
+| `tools/build-course.mjs` | builds every subject's pages, list rows and `FORLAB_SUBJECT` from its `course.json`, then the engine |
 | `tools/build-lecture.mjs` | joins the engine's parts into `lecture.js` |
+
+## One engine, many subjects
+
+Every page carries `window.FORLAB_SUBJECT = { id, name, store, lang, codes }`, written by `tools/build-course.mjs`
+from the subject's `course.json`. The engine reads the subject from there and from nowhere else:
+
+- `id`: the course code. The API serves the lectures at `/api/lectures/<id>/<code>`; payments use it too.
+- `name`: shown in the breadcrumb, the gate and the hero.
+- `store`: where progress is kept, `forlab:<store>:…` in the browser and `progress.<store>` on the account.
+  English for Computing keeps `efc` (nobody loses progress); every other subject is `s<id>`, which an account reset
+  also clears (`isProgressKey` in `theme.js`).
+- `lang`: `en`, or `ar` for an Arabic subject (its pages are `lang="ar" dir="rtl"`).
+- `codes`: the subject's lectures, for Find.
+
+XP is one record for the whole site (`forlab:efc:xp:state`). Its keys name the lecture as `XC`: the plain code
+(`4.2`) for English for Computing, and `<id>/4.2` for every other subject, so two subjects' Lecture 4.2 never
+share an XP key. A page built before the move has no `FORLAB_SUBJECT`: the engine then assumes English for Computing.
+
+**Adding a subject:** make `subjects/<id>/course.json` (`"subject": "<id>"`, `"name"`, optional `"lang": "ar"`),
+copy `subjects/1904102/index.html` as its list page and change its text (keep the `FORLAB_SUBJECT` line and the
+`lectures` markers), add its content to `content/<id>/` in forlab, then run `node tools/build-course.mjs`.
 
 After any change to `course.json` or to an engine part, run:
 

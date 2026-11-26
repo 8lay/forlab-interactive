@@ -23,7 +23,7 @@
       if (isSeen(i) === on) return;
       state.items[sectionKey(i)] = { v: on ? 1 : 0, at: stamp() };
       save();
-      if (on && window.ForlabXP) window.ForlabXP.earn("sec:" + L.code + ":" + i, 25, "Section read");
+      if (on && window.ForlabXP) window.ForlabXP.earn("sec:" + XC + ":" + i, 25, "Section read");
     }
     function paintXp() {
       if (!window.ForlabXP) return;
@@ -140,13 +140,13 @@
     /* switches: preferences that follow a signed-in user (theme.js keeps and syncs them) */
     function prefAll() {
       var account = window.ForlabAccount;
-      var saved = (account && account.getPref("lecture", null)) || store.get("forlab:efc:prefs", null);
-      return saved || { instructions: !store.get("forlab:efc:focus", false), notes: store.get("forlab:efc:notes", true) !== false };
+      var saved = (account && account.getPref("lecture", null)) || store.get("forlab:" + S.store + ":prefs", null);
+      return saved || { instructions: !store.get("forlab:" + S.store + ":focus", false), notes: store.get("forlab:" + S.store + ":notes", true) !== false };
     }
     function prefSet(key, value) {
       var all = prefAll();
       all[key] = value;
-      store.set("forlab:efc:prefs", all);
+      store.set("forlab:" + S.store + ":prefs", all);
       if (window.ForlabAccount) window.ForlabAccount.setPref("lecture", all);
     }
     var instrSw = el("instrSw"), notesSw = el("notesSw");
@@ -205,7 +205,7 @@
   }
   /* the reader's tools (notes, voice) work on the finished page */
   var tools = document.createElement("script");
-  tools.src = "../assets/tools.js?v=__TOOLS_V__";
+  tools.src = "/engine/tools.js?v=__TOOLS_V__";
   document.body.appendChild(tools);
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");

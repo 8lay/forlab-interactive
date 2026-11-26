@@ -583,6 +583,9 @@
      extra quiz games. Deduplicated per event ID in localStorage (`forlab:efc:xp:state`), synced to the user's
      account via CRDT progress merge, and mirrored to a `.forlab.me` cookie (`forlab_xp`) for cross-subdomain display. */
   var CK_XP = "forlab_xp", XP_LS = "forlab:efc:xp:state", XP_HYD = "forlab:xp:hydrated";
+  /* progress kept in this browser: English for Computing ("forlab:efc:…", which also holds the XP record), every other
+     subject ("forlab:s<course code>:…", see tools/build-course.mjs) and the daily challenge */
+  function isProgressKey(k) { return k.indexOf("forlab:efc:") === 0 || /^forlab:s\d{4,10}:/.test(k) || k.indexOf("forlab:daily_done:") === 0; }
   var RANKS = [
     [20, "Lab Legend"], [16, "Forlab Grandmaster"], [13, "Systems Virtuoso"],
     [10, "Algorithm Architect"], [7, "Circuit Crafter"], [5, "Logic Builder"],
@@ -768,7 +771,7 @@
     resetLocal: function (ts) {
       var now = Number(ts) || Date.now();
       lsKeys().forEach(function (k) {
-        if (k.indexOf("forlab:efc:") === 0 || k.indexOf("forlab:daily_done:") === 0) lsSet(k, null);
+        if (isProgressKey(k)) lsSet(k, null);
       });
       lsSet(XP_RESET, String(now));
       lsSet(XP_HYD, "1");
@@ -893,7 +896,7 @@
   }
   function wipeLocal() {
     lsKeys().forEach(function (k) {
-      if (k.indexOf("forlab:efc:") === 0 || k.indexOf("forlab:daily_done:") === 0) lsSet(k, null);
+      if (isProgressKey(k)) lsSet(k, null);
     });
     subjects.forEach(function (s) { Object.keys(localProgress(s)).forEach(function (k) { lsSet(localKey(s, k), null); }); });
     lsSet(XP_HYD, null);

@@ -1,9 +1,9 @@
 name: Built files match their sources
 on:
   push:
-    paths: ["subjects/**", "tools/**"]
+    paths: ["subjects/**", "engine/**", "tools/**"]
   pull_request:
-    paths: ["subjects/**", "tools/**"]
+    paths: ["subjects/**", "engine/**", "tools/**"]
 jobs:
   check:
     runs-on: ubuntu-latest

@@ -7,9 +7,19 @@
 (function main() {
   "use strict";
   var L = window.LECTURE || window.LECTURE_META;
+  /* The subject this page belongs to, written into every page by tools/build-course.mjs from its course.json:
+       id     the course code, used by the API (/api/lectures/<id>/…) and payments
+       name   shown in the breadcrumb and on the sign-in card
+       store  where its progress is kept: forlab:<store>:… in the browser, progress.<store> on the account
+       lang   "en" or "ar" (an Arabic subject is drawn right to left)
+       codes  its lectures, in order (Find looks in them)
+     A page built before the engine was shared has none: it is English for Computing. */
+  var S = window.FORLAB_SUBJECT || { id: "1904102", name: "English for Computing", store: "efc", lang: "en", codes: [] };
+  /* the lecture in keys shared by every subject (XP): English for Computing keeps its first keys ("4.2") */
+  var XC = S.store === "efc" ? L.code : S.id + "/" + L.code;
   var app = document.getElementById("app");
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var KEY = "forlab:efc:" + L.code;
+  var KEY = "forlab:" + S.store + ":" + L.code;
 
   /* ------------------------------------------------------------------ who may read
      Lectures are for signed-in users; everyone else sees a sign-in card. ?trace opens the owner's tool for
@@ -33,8 +43,8 @@
       if (err && err.status === 403 && err.paymentRequired && window.ForlabCliQ) {
         gateShell("<h1>" + L.title + "</h1><div id='gatePaywall'></div>");
         window.ForlabCliQ.renderPaywall(document.getElementById("gatePaywall"), {
-          subjectId: err.subjectId || "1904102",
-          subjectName: "English for Computing",
+          subjectId: err.subjectId || S.id,
+          subjectName: S.name,
           lectureCode: L.code,
           backHref: "../",
           onUnlocked: function () { location.reload(); }
@@ -56,8 +66,8 @@
   /* a lecture's source, from the API (or, in local tests only, from FORLAB_LECTURES_FROM) */
   function fetchSource(code) {
     var local = window.FORLAB_LECTURES_FROM && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? window.FORLAB_LECTURES_FROM : null;
-    if (local) return fetch(local + code).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); });
-    var path = "/api/lectures/1904102/" + encodeURIComponent(code);
+    if (local) return fetch(local + (S.id === "1904102" ? "" : S.id + "/") + code).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); });
+    var path = "/api/lectures/" + encodeURIComponent(S.id) + "/" + encodeURIComponent(code);
     var fail = function (status, json) {
       var e = new Error((json && json.error) || "Could not load the lecture");
       e.status = status;
@@ -76,10 +86,10 @@
   function gateShell(inner) {
     document.title = "Lecture " + L.code + ": " + L.short + " — Forlab";
     app.innerHTML = "<header class='bar'><div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
-      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>English for Computing</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
       "<a class='bar-btn hide-s' href='../'>All lectures</a></div></header>" +
       "<main class='gate'><div class='gate-card'><div class='gate-ic' aria-hidden='true'><svg class='i' viewBox='0 0 24 24'><rect x='5' y='10.5' width='14' height='9.5' rx='2'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/></svg></div>" +
-      "<p class='gate-k'>English for Computing · Week " + L.week + " · Lecture " + L.code + "</p>" + inner + "</div></main>";
+      "<p class='gate-k'>" + S.name + " · Week " + L.week + " · Lecture " + L.code + "</p>" + inner + "</div></main>";
   }
   function gate() {
     gateShell("<h1>" + L.title + "</h1><p>Lectures are open to Forlab accounts. Sign in, or create a free account in a few seconds; your progress, notes and quiz scores are saved to it.</p>" +

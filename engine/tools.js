@@ -43,8 +43,10 @@
      Personal notes are anchored by section, exact words and occurrence, and synced to the user's own account.
      Universal study notes (admin-only button -> yellow .mn highlight) are saved on the server and rendered for all
      readers identically to built-in study-guide notes. */
-  var SUBJECT = (location.pathname.match(/\/subjects\/(\d{4,10})\//) || [])[1] || "1904102";
-  var NKEY = "forlab:efc:notes-" + L.code + ":state";
+  /* the page's subject (see engine/lecture/00-gate.js) */
+  var SUBJ = window.FORLAB_SUBJECT || { id: (location.pathname.match(/\/subjects\/(\d{4,10})\//) || [])[1] || "1904102", store: "efc" };
+  var SUBJECT = SUBJ.id;
+  var NKEY = "forlab:" + SUBJ.store + ":notes-" + L.code + ":state";
   function loadNotes() {
     try { var s = JSON.parse(localStorage.getItem(NKEY) || "null"); if (s && s.items) return s; } catch (e) { /* unreadable */ }
     return { items: {}, resetAt: 0 };
@@ -61,7 +63,7 @@
   function saveNotes() {
     notes.at = Date.now();
     try { localStorage.setItem(NKEY, JSON.stringify(notes)); } catch (e) { /* storage unavailable */ }
-    if (window.ForlabAccount) window.ForlabAccount.saveProgress("efc", "notes-" + L.code, notes);
+    if (window.ForlabAccount) window.ForlabAccount.saveProgress(SUBJ.store, "notes-" + L.code, notes);
   }
   function liveNotes() {
     return Object.keys(notes.items).filter(function (id) { return notes.items[id] && notes.items[id].v; })
