@@ -94,7 +94,7 @@
     var bar = h("header", "bar");
     var logoHref = document.documentElement.classList.contains("is-standalone") ? "../../" : "https://forlab.me";
     bar.innerHTML = "<div class='bar-in'><a class='logo' href='" + logoHref + "'>For<i>Lab</i>.</a>" +
-      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>English for Computing</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>Lecture " + L.code + "</b></nav>" +
       "<button class='bar-btn' id='recallBtn' type='button' aria-label='Active recall mode' aria-pressed='false' title='Active recall: blur key terms and tap to reveal'>" + svg("eye") + "<span class='hide-s'>Recall</span></button>" +
       "<button class='bar-btn' id='findBtn' type='button' aria-label='Find' aria-expanded='false' aria-controls='findBox' title='Find in this lecture ( / )'>" + svg("search") + "<span class='hide-s'>Find</span></button>" +
       "<button class='bar-btn' id='menuBtn' type='button' aria-expanded='false' aria-controls='side'>" + svg("menu") + "Contents</button>" +
@@ -147,7 +147,7 @@
     main.id = "main";
     var hero = h("section", "hero");
     var mins = Math.max(10, Math.round(L.scenes.length * 2.2 / 5) * 5);
-    add(hero, h("div", "eyebrow", "English for Computing · Week " + L.week + " · Lecture " + L.code),
+    add(hero, h("div", "eyebrow", S.name + " · Week " + L.week + " · Lecture " + L.code),
       h("h1", null, L.title), h("p", "intro", L.intro));
     var facts = h("ul", "facts",
       "<li>" + svg("list") + L.scenes.length + " sections</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + QUIZ_SIZE + "-question quiz</li><li class='ref-li' title='Your reader reference'><span class='ref-code'></span></li>");

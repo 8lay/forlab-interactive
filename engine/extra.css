@@ -1,0 +1,201 @@
+/* Forlab extra quiz. Uses the lecture tokens from lecture.css (colours follow the site theme). */
+
+.xq { max-width: 980px; margin: 0 auto; padding: 86px 20px 80px; }
+.xq-kicker { margin: 0 0 8px; font: 600 .74rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+.lvl { display: inline-block; margin-left: 10px; padding: 2px 9px; border-radius: 99px; font: 600 .68rem/1.5 var(--mono); letter-spacing: .06em; text-transform: uppercase; font-style: normal; vertical-align: 3px; }
+.lvl-easy { background: var(--ok-soft); color: var(--ok-ink); }
+.lvl-medium { background: var(--accent-soft); color: var(--accent-ink); }
+.lvl-hard { background: var(--sun-soft, #fff1d6); color: #8a5a00; }
+.lvl-extreme { background: var(--bad-soft); color: var(--bad-ink); }
+
+/* ---------- sign-in, loading */
+.xq-gate { min-height: 70vh; display: grid; place-items: center; }
+.xq-gate-card { width: min(520px, 100%); padding: 32px; text-align: center; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
+.xq-gate-card h1 { margin: 0 0 10px; font-family: var(--serif); font-size: 1.7rem; line-height: 1.2; }
+.xq-gate-card p { color: var(--muted); }
+.xq-wait { color: var(--muted); font: 600 .9rem var(--mono); }
+.xq-wait::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: var(--accent); animation: xq-pulse 1.1s ease-in-out infinite; }
+@keyframes xq-pulse { 50% { opacity: .2; } }
+
+/* ---------- the intro: a printed exam paper with its round map */
+.xq-intro { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; align-items: center; min-height: 64vh; }
+.xq-intro h1 { margin: 0 0 14px; font-family: var(--serif); font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.05; letter-spacing: -.01em; }
+.xq-lede { margin: 0 0 20px; max-width: 46ch; color: var(--body); font-size: 1.04rem; line-height: 1.6; }
+.xq-facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 28px; padding: 0; list-style: none; color: var(--muted); font-size: .92rem; }
+.xq-facts b { color: var(--ink); font-family: var(--mono); }
+.xq-go { display: inline-flex; align-items: center; gap: 14px; padding: 14px 16px 14px 24px; border: 0; border-radius: 14px; background: var(--ink); color: var(--paper); font: 700 1.05rem var(--sans); cursor: pointer; box-shadow: 0 6px 0 color-mix(in srgb, var(--ink) 55%, transparent); transition: transform .12s, box-shadow .12s; }
+.xq-go:hover { transform: translateY(-1px); box-shadow: 0 7px 0 color-mix(in srgb, var(--ink) 55%, transparent); }
+.xq-go:active { transform: translateY(5px); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 55%, transparent); }
+.xq-go kbd { padding: 3px 8px; border-radius: 6px; background: color-mix(in srgb, var(--paper) 18%, transparent); font: 600 .72rem var(--mono); }
+.xq-map { position: relative; margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.xq-map::before { content: ""; position: absolute; left: 19px; top: 20px; bottom: 20px; width: 3px; border-radius: 3px; background: repeating-linear-gradient(var(--line-strong) 0 8px, transparent 8px 14px); }
+.xq-map li { position: relative; display: flex; align-items: center; gap: 16px; }
+.xq-map-n { position: relative; flex: none; width: 41px; height: 41px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--line-strong); font: 700 .95rem var(--mono); color: var(--ink); }
+.xq-map li:last-child .xq-map-n { border-color: var(--bad); color: var(--bad-ink); }
+.xq-map b { font-weight: 650; }
+@media (prefers-reduced-motion: no-preference) {
+  .xq-map li { animation: xq-rise .5s cubic-bezier(.2, .8, .3, 1) both; }
+  .xq-map li:nth-child(2) { animation-delay: .07s; } .xq-map li:nth-child(3) { animation-delay: .14s; }
+  .xq-map li:nth-child(4) { animation-delay: .21s; } .xq-map li:nth-child(5) { animation-delay: .28s; } .xq-map li:nth-child(6) { animation-delay: .35s; }
+}
+@keyframes xq-rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---------- the HUD: a metro line of rounds; each station fills as you answer */
+.xq-hud { position: sticky; top: 54px; z-index: 20; display: flex; align-items: center; gap: 16px; margin: 0 -20px 24px; padding: 10px 20px; background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.xq-rail { flex: 1; display: flex; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.xq-rail li { position: relative; flex: 1; min-width: 0; }
+.xq-rail li + li::before { content: ""; position: absolute; top: 15px; right: calc(50% + 16px); left: calc(-50% + 16px); height: 3px; border-radius: 3px; background: var(--line-strong); }
+.xq-rail button { width: 100%; display: grid; justify-items: center; gap: 4px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--muted); }
+.xq-rail .st { --p: 0; width: 32px; height: 32px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--p) * 360deg), var(--line) 0); display: grid; place-items: center; transition: transform .2s; }
+.xq-rail .st::after { content: ""; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); }
+.xq-rail .full .st::after { background: var(--accent); box-shadow: inset 0 0 0 7px var(--paper); }
+.xq-rail .now .st { transform: scale(1.15); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+.xq-rail .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .74rem; font-weight: 600; }
+.xq-rail .now .nm { color: var(--ink); }
+.xq-meta { display: flex; align-items: center; gap: 14px; flex: none; }
+.xq-clock { font: 600 .9rem var(--mono); color: var(--ink); min-width: 3.4em; text-align: right; }
+.xq-count { font-size: .8rem; color: var(--muted); }
+.xq-submit { border: 1.5px solid var(--ink); background: none; color: var(--ink); border-radius: 10px; padding: 7px 12px; font: 700 .86rem var(--sans); cursor: pointer; }
+.xq-submit:hover { background: var(--ink); color: var(--paper); }
+
+/* ---------- a round */
+.xq-round.enter { animation: xq-slide .38s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes xq-slide { from { opacity: 0; transform: translateX(18px); } }
+.xq-rh h2 { margin: 0 0 6px; font-family: var(--serif); font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.15; }
+.xq-rh > p:last-child { margin: 0 0 22px; color: var(--muted); max-width: 62ch; }
+.xq-body { display: grid; gap: 18px; }
+.xq-q { padding: 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.xq-qt { display: flex; gap: 12px; margin: 0 0 14px; font-size: 1.04rem; line-height: 1.55; color: var(--ink); }
+.xq-qn { flex: none; width: 26px; height: 26px; border-radius: 8px; display: inline-grid; place-items: center; background: var(--sunk); font: 700 .78rem var(--mono); color: var(--muted); }
+.xq-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+/* answers are keycaps: pressed, they sink */
+.xq-opt { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--body); font: inherit; font-size: .97rem; text-align: left; cursor: pointer;
+  box-shadow: 0 3px 0 var(--line-strong); transition: transform .1s, box-shadow .1s, border-color .15s, background .15s; }
+.xq-opt:hover { border-color: var(--accent); }
+.xq-opt kbd { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--sunk); font: 700 .78rem var(--mono); color: var(--muted); transition: background .15s, color .15s; }
+.xq-opt[aria-checked="true"] { transform: translateY(3px); box-shadow: 0 0 0 var(--line-strong); border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.xq-opt[aria-checked="true"] kbd { background: var(--accent); color: var(--on-accent); }
+
+/* spot the error: a red-pen circle around the word you pick */
+.xq-sentence { margin: 0; font-family: var(--serif); font-size: 1.18rem; line-height: 2.1; color: var(--ink); }
+.xq-sentence .xq-qn { margin-right: 10px; vertical-align: 3px; font-family: var(--mono); }
+.xq-word { position: relative; border: 0; background: none; padding: 0 1px; margin: 0 -1px; font: inherit; color: inherit; cursor: pointer; border-radius: 4px; }
+.xq-word:hover { background: var(--accent-soft); }
+.xq-sentence { position: relative; }
+.xq-sentence .pen { position: absolute; overflow: visible; pointer-events: none; fill: none; stroke: #d0342c; stroke-width: 2.4px; stroke-linecap: round; }
+.xq-sentence .pen.drawn path { stroke-dashoffset: 0 !important; transition: stroke-dashoffset .45s cubic-bezier(.4, .1, .3, 1); }
+.xq-word.picked { color: #b42318; }
+
+/* crossword */
+/* The squares take the width the crossword really has, whatever the screen or the zoom: up to 38px each, smaller
+   when the board would not fit. The clues sit beside the board when there is room and go under it when not. */
+.xq-cross { display: flex; flex-wrap: wrap; gap: 24px 28px; align-items: flex-start; container-type: inline-size; }
+.xq-board { --pad: 12px; --gap: 3px; --cell: min(38px, calc((100vw - 64px - 2 * var(--pad) - (var(--cols) - 1) * var(--gap)) / var(--cols)));
+  flex: none; display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); grid-template-rows: repeat(var(--rows), var(--cell));
+  gap: var(--gap); padding: var(--pad); border-radius: 14px; background: var(--sunk); width: max-content; max-width: 100%; }
+@supports (width: 1cqw) {
+  .xq-board { --cell: min(38px, calc((100cqw - 2 * var(--pad) - (var(--cols) - 1) * var(--gap)) / var(--cols))); }
+}
+.xq-board .cell { position: relative; border-radius: 6px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.xq-board .void { background: none; box-shadow: none; }
+.xq-board .num { position: absolute; top: 2px; left: 4px; font: 600 clamp(7px, calc(var(--cell) * .24), .58rem) var(--mono); color: var(--muted); pointer-events: none; }
+.xq-board input { width: 100%; height: 100%; min-width: 0; border: 0; background: none; text-align: center; font: 700 clamp(12px, calc(var(--cell) * .48), 1.1rem) var(--mono); text-transform: uppercase; color: var(--ink); caret-color: transparent; border-radius: 6px; padding: 6px 0 0; }
+.xq-board input:focus { outline: none; }
+.xq-board .lit { background: var(--accent-soft); }
+.xq-board .here { box-shadow: inset 0 0 0 2.5px var(--accent); }
+.xq-clues { flex: 1 1 260px; min-width: min(260px, 100%); display: grid; gap: 18px; }
+.xq-clues h3 { margin: 0 0 6px; font: 700 .72rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.xq-clues ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.xq-clues button { display: flex; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--body); font: inherit; font-size: .93rem; text-align: left; cursor: pointer; line-height: 1.45; }
+.xq-clues button:hover { background: var(--sunk); }
+.xq-clues b { font-family: var(--mono); color: var(--ink); min-width: 1.4em; }
+.xq-clues i { color: var(--muted); font-style: normal; font-family: var(--mono); font-size: .8rem; }
+.xq-clues .on button { background: var(--accent-soft); color: var(--ink); }
+
+/* sort it */
+.xq-hint { margin: 0 0 12px; color: var(--muted); font-size: .9rem; }
+.xq-tray { display: flex; flex-wrap: wrap; gap: 8px; min-height: 56px; padding: 12px; margin-bottom: 14px; border: 1.5px dashed var(--line-strong); border-radius: 14px; }
+.xq-tray.empty::after { content: "All placed. Tap a placed item to move it again."; color: var(--muted); font-size: .88rem; align-self: center; }
+.xq-bins { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
+.xq-bin { min-height: 150px; padding: 12px; border: 1.5px solid var(--line-strong); border-radius: 14px; background: var(--surface); cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+.xq-bin h3 { margin: 0 0 10px; font: 700 .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.xq-slot { display: flex; flex-wrap: wrap; gap: 6px; }
+.holding .xq-bin { border-style: dashed; border-color: var(--accent); }
+.holding .xq-bin:hover, .xq-bin.over { background: var(--accent-soft); transform: translateY(-2px); }
+.xq-chip { padding: 8px 12px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: 600 .9rem var(--sans); cursor: grab; box-shadow: 0 2px 0 var(--line-strong); transition: transform .15s, box-shadow .15s, border-color .15s; }
+.xq-chip.held { transform: translateY(-4px) rotate(-1.5deg); border-color: var(--accent); box-shadow: 0 10px 18px rgba(20, 30, 50, .18); }
+
+.xq-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); }
+
+/* ---------- the result: a marked paper with the teacher's stamp */
+.xq-result { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 44px; align-items: center; padding: 18px 0 30px; }
+.xq-score { position: relative; width: 230px; height: 230px; margin-bottom: 26px; }
+.ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 9; }
+.ring-bg { stroke: var(--line); }
+.ring-fg { --pct: 0; stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 326.7; stroke-dashoffset: calc(326.7 - 326.7 * var(--pct) / 100); }
+@media (prefers-reduced-motion: no-preference) { .ring-fg { animation: xq-ring 1.1s cubic-bezier(.3, .1, .2, 1) both; } }
+@keyframes xq-ring { from { stroke-dashoffset: 326.7; } }
+.xq-mark { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.xq-mark b { font: 700 3.4rem/1 var(--serif); color: var(--ink); }
+.xq-mark span { font: 600 1rem var(--mono); color: var(--muted); }
+/* the stamp sits under the ring, centred, so it never runs into the round list; a solid background keeps it readable in every theme */
+.xq-stamp { position: absolute; left: 50%; bottom: -24px; padding: 6px 14px; border: 3px solid var(--ok); border-radius: 8px; color: var(--ok); font: 800 .95rem var(--sans); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; transform: translateX(-50%) rotate(-6deg); background: var(--surface); box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+.xq-stamp.low { border-color: var(--bad); color: var(--bad); }
+@media (prefers-reduced-motion: no-preference) { .xq-stamp { animation: xq-stamp .45s 1.05s cubic-bezier(.3, 1.6, .5, 1) both; } }
+@keyframes xq-stamp { from { opacity: 0; transform: translateX(-50%) rotate(-6deg) scale(2.2); } }
+.xq-sum h1 { margin: 0 0 4px; font: 700 clamp(2.6rem, 6vw, 3.6rem)/1 var(--serif); }
+.xq-sum > p { margin: 0 0 18px; color: var(--muted); }
+.xq-bars { margin: 0 0 22px; padding: 0; list-style: none; display: grid; gap: 10px; }
+.xq-bars li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 4.2em; gap: 12px; align-items: center; font-size: .92rem; }
+.xq-bars .xq-meter { height: 8px; border-radius: 8px; background: var(--line); overflow: hidden; }
+.xq-bars .xq-meter span { --w: 0; display: block; height: 100%; width: calc(var(--w) * 100%); border-radius: 8px; background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .xq-bars .xq-meter span { animation: xq-grow .9s .3s cubic-bezier(.2, .8, .3, 1) both; } }
+@keyframes xq-grow { from { width: 0; } }
+.xq-bars b { font-family: var(--mono); text-align: right; }
+.xq-again { display: flex; gap: 10px; flex-wrap: wrap; }
+.xq-review { margin-top: 30px; }
+.xq-review h2 { font-family: var(--serif); font-size: 1.6rem; margin: 0 0 16px; }
+.xq-rv { margin-bottom: 26px; }
+.xq-rv h3 { margin: 0 0 10px; font-size: 1rem; }
+.xq-rv ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.xq-rv li { padding: 14px 16px; border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 10px; background: var(--surface); }
+.xq-rv li.no { border-left-color: var(--bad); }
+.xq-rv .q { margin: 0 0 6px; color: var(--ink); }
+.xq-rv .q mark { background: var(--bad-soft); color: var(--bad-ink); border-radius: 3px; padding: 0 3px; }
+.xq-rv .a { margin: 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; font-size: .93rem; }
+.xq-rv .tag { font: 700 .66rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.xq-rv li.ok .tag { color: var(--ok-ink); }
+.xq-rv s { color: var(--bad-ink); }
+.xq-rv .a b { color: var(--ok-ink); }
+.xq-rv .xq-why { margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
+
+@media (max-width: 760px) {
+  .xq { padding-top: 74px; }
+  .xq-intro { grid-template-columns: 1fr; min-height: 0; gap: 28px; }
+  .xq-hud { flex-wrap: wrap; gap: 8px; }
+  .xq-rail .nm { display: none; }
+  .xq-meta { width: 100%; justify-content: space-between; }
+  /* tighter board on phones; letters stay 16px so phones do not zoom in when typing */
+  .xq-board { --pad: 6px; --gap: 2px; border-radius: 10px; }
+  .xq-board .cell { border-radius: 4px; }
+  .xq-board input { font-size: 16px; padding: 0; }
+  .xq-board .num { top: 1px; left: 2px; }
+  .xq-bins { grid-template-columns: 1fr; }
+  .xq-result { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .xq-bars li { text-align: left; }
+  .xq-again { justify-content: center; }
+}
+
+
+/* marks: each round's share of the 100, and what each question was worth */
+.xq-mk { margin-left: 6px; font: 600 .74rem var(--mono); color: var(--muted); white-space: nowrap; }
+.xq-map .xq-mk { display: block; margin: 2px 0 0; }
+.xq-rv li { position: relative; }
+.xq-pts { float: right; margin: 0 0 4px 10px; padding: 1px 8px; border-radius: 99px; font: 700 .74rem var(--mono); background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.xq-rv li.ok .xq-pts { background: var(--ok-soft, var(--sunk)); color: var(--ok); }
+/* how many marks each question is worth (1 or 2) */
+.xq-mkt { flex: none; align-self: flex-start; margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); font: 700 .7rem/1.6 var(--mono); font-style: normal; white-space: nowrap; }
+.xq-mkt.two { background: var(--accent-soft); color: var(--accent-ink); }
+.xq-chip .xq-mkt { margin-left: 8px; vertical-align: 1px; }
+.xq-mkline { margin: 8px 0 0; text-align: right; }

@@ -12,7 +12,7 @@ const target = input.tool_input && (input.tool_input.file_path || input.tool_inp
 if (!target) process.exit(0);
 const rel = path.relative(root, path.resolve(root, target)).split(path.sep).join("/");
 
-if (/^subjects\/[^/]+\/assets\/lecture\.js$/.test(rel)) {
+if (rel === "engine/lecture.js") {
   process.stderr.write(
     `${rel} is built from its parts in ${rel.replace(/lecture\.js$/, "lecture/")}NN-*.js (node tools/build-lecture.mjs; CI checks it). ` +
     "Edit the part instead: lecture.js is rebuilt automatically after the edit.\n");

@@ -2,6 +2,7 @@
 <html lang="en" data-progress="efc">
 <head>
   <meta charset="UTF-8">
+  <script>window.FORLAB_SUBJECT = {"id":"1904102","name":"English for Computing","store":"efc","lang":"en","codes":["1.1","1.2","1.3","2.1","2.2","2.3","3.1","3.2","3.3","4.1","4.2","4.3","5.1","5.2","6.1","6.2","6.3"]};</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="index, follow">
   <meta name="description" content="English for Computing (1904102) on ForLab: 12 interactive visual lectures covering IT vocabulary, computer hardware, software &amp; UI language, number systems, and algorithms &amp; flowcharting.">
@@ -41,7 +42,7 @@
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
   <title>English for Computing (1904102) — ForLab</title>
-  <link rel="stylesheet" href="assets/lecture.css">
+  <link rel="stylesheet" href="/engine/lecture.css?v=b4d2c3d646">
   <style>
     .page { max-width:860px; margin:auto; padding:54px 20px 80px; }
     .page .hero h1 { max-width:18ch; }
@@ -227,7 +228,9 @@
   </main>
   <script>
     (function () {
-      var PASS = 0.8, SUBJECT = "efc", PREFIX = "forlab:" + SUBJECT + ":";
+      /* the subject (written into the page by tools/build-course.mjs from course.json) */
+      var SUBJ = window.FORLAB_SUBJECT || {};
+      var PASS = 0.8, SUBJECT = SUBJ.store || "efc", PREFIX = "forlab:" + SUBJECT + ":";
       var rows = document.querySelectorAll(".row[data-code]");
       function read(k) { try { var v = localStorage.getItem(k); return v === null ? null : JSON.parse(v); } catch (e) { return null; } }
       function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
@@ -270,7 +273,7 @@
         if (!passed || !row.dataset.reqBefore) return false;
         var when = +(items.q && items.q.at) || 0;
         /* a signed-in reader's XP record keeps the time of the first pass, even after a later attempt */
-        var xp = read(PREFIX + "xp:state"), xq = xp && xp.items && xp.items["quiz-pass:" + row.dataset.code];
+        var xp = read("forlab:efc:xp:state"), xq = xp && xp.items && xp.items["quiz-pass:" + (SUBJECT === "efc" ? row.dataset.code : SUBJ.id + "/" + row.dataset.code)];
         if (xq && +xq.at > (+st.resetAt || 0) && +xq.at > (+xp.resetAt || 0) && (!when || +xq.at < when)) when = +xq.at;
         if (!when) return false;
         var read0 = 0;
@@ -538,11 +541,11 @@
       render();
     })();
   </script>
-  <script src="assets/cliq.js"></script>
+  <script src="/engine/cliq.js?v=85bfe1b464"></script>
   <script>
     /* CliQ access banner & lock badges for Lectures 4.1+ (UI status from server; server enforces gating) */
     (function () {
-      var SUBJECT_ID = "1904102", SUBJECT_NAME = "English for Computing";
+      var SUBJECT_ID = (window.FORLAB_SUBJECT && window.FORLAB_SUBJECT.id) || "1904102", SUBJECT_NAME = (window.FORLAB_SUBJECT && window.FORLAB_SUBJECT.name) || "English for Computing";
       var bar = document.getElementById("accessBar");
       function refreshAccess() {
         var ACC = window.ForlabAccount, CQ = window.ForlabCliQ;
