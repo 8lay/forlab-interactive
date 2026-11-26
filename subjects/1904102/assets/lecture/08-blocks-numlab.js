@@ -695,6 +695,7 @@
     prac.querySelector("input").addEventListener("change", function (e) { practice = e.target.checked; stopAuto(); draw(); });
     lbtn.addEventListener("click", function () { load(ia.value, ib.value); });
     rnd.addEventListener("click", randomise);
+    ib.setAttribute("enterkeyhint", "go");
     [ia, ib].forEach(function (x) { x.addEventListener("keydown", function (e) { if (e.key === "Enter") load(ia.value, ib.value); }); });
     var first = presets[0] || { base: 2, op: "+", a: "1011", b: "0111" };
     base = first.base; op = first.op; load(first.a, first.b);

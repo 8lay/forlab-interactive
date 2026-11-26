@@ -491,6 +491,8 @@
       inp.autocomplete = "off";
       inp.spellcheck = false;
       inp.setAttribute("autocapitalize", "off");
+      /* phone keyboards show "Next" and jump to the next text box on the page; "go" makes the key send Enter */
+      inp.setAttribute("enterkeyhint", "go");
       inp.setAttribute("aria-label", finished ? "Terminal command (type restart)" : "Your answer for question " + (idx + 1));
       inp.placeholder = customPlaceholder || (finished ? "type restart…" : placeholder);
       inp.addEventListener("input", startTimer);
