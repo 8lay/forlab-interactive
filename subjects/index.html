@@ -1695,7 +1695,8 @@
           var items = (s && s.items) || {};
           var qv = items.q && items.q.v;
           var passed = !!(qv && qv.total && (qv.best / qv.total) >= 0.7);
-          if (passed) completed++;
+          /* "done": the lecture page saved that the lecture was completed */
+          if (passed || (items.done && items.done.v === 1)) completed++;
         });
 
         var cPct = Math.round((completed / Math.max(1, CODES.length)) * 100);

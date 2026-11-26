@@ -37,6 +37,15 @@ L.forEach((x, i) => {
   for (const k of ["requiredSections", "summarySection", "quizQuestions"]) if (!Number.isInteger(x[k]) || x[k] < 1) problems.push(`${where}: "${k}" must be a whole number (see check-content.mjs in forlab)`);
   /* sections that used to be optional (see the lecture list): their old "o:<n>" records still count as read */
   if (x.wasOptional !== undefined && (!Array.isArray(x.wasOptional) || x.wasOptional.some((n) => !Number.isInteger(n) || n < 0))) problems.push(`${where}: "wasOptional" must be a list of section numbers`);
+  /* how many sections were required before a change made more of them required, and until when: a lecture
+     completed under the rules of its time stays completed (see "doneBefore" in the lecture list and 03-storage.js) */
+  if (x.requiredBefore !== undefined) {
+    const rb = x.requiredBefore;
+    if (!Array.isArray(rb) || !rb.length || rb.some((r, k) => !r || !Number.isInteger(r.sections) || r.sections < 1 || r.sections >= x.requiredSections ||
+        !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(r.until || "") || isNaN(Date.parse(r.until)) ||
+        (k && (Date.parse(r.until) <= Date.parse(rb[k - 1].until) || r.sections <= rb[k - 1].sections))))
+      problems.push(`${where}: "requiredBefore" must be a list of { sections, until: "YYYY-MM-DDTHH:MM:SSZ" }, oldest first, each with fewer sections than now and more than the one before`);
+  }
   if (i && compare(L[i - 1].code, x.code) >= 0) problems.push(`${where}: lectures must be in order (after ${L[i - 1].code})`);
   if (x.summary !== undefined) {
     if (!/^[A-Z]{4,9}$/.test(x.summary.word || "")) problems.push(`${where}: summary.word must be 4 to 9 capital letters`);
@@ -46,6 +55,8 @@ L.forEach((x, i) => {
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
 function compare(a, b) { const [a1, a2] = a.split(".").map(Number), [b1, b2] = b.split(".").map(Number); return a1 - b1 || a2 - b2; }
 
+/* [[sections, until in ms], …] */
+const reqBefore = (x) => x.requiredBefore.map((r) => [r.sections, Date.parse(r.until)]);
 const slug = (code) => "lecture-" + code.replace(".", "-");
 const json = (o) => JSON.stringify(o);
 
@@ -103,7 +114,7 @@ ${FAVICONS}
 <body>
   <div id="app"></div>
   <noscript><p style="padding:40px;text-align:center">This interactive lecture needs JavaScript. Please enable it and reload the page.</p></noscript>
-  <script>window.LECTURE_META = ${json({ code: x.code, week: x.week, short: x.short, title: x.title })};</script>
+  <script>window.LECTURE_META = ${json(Object.assign({ code: x.code, week: x.week, short: x.short, title: x.title }, x.requiredBefore ? { requiredBefore: reqBefore(x) } : {}))};</script>
   <script src="../assets/cliq.js?v=${V["cliq.js"]}"></script>
   <script src="../assets/lecture.js?v=${V["lecture.js"]}"></script>
 </body>
@@ -216,7 +227,7 @@ const weeks = [...new Set(L.map((x) => x.week))];
 const rows = weeks.map((w) => `    <details class="week" id="week-${w}" data-week="${w}" open><summary class="wk-head"><span class="wk-no">Week ${w}</span>` +
   `<span class="wk-titles">${L.filter((x) => x.week === w).map((x) => x.short).join(" · ")}</span><span class="wk-stat"></span>` +
   `<svg class="i wk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="rows">\n` +
-  L.filter((x) => x.week === w).map((x) => `      <div class="item"><a class="row" href="${slug(x.code)}/" data-code="${x.code}" data-req="${x.requiredSections}" data-summary="${x.summarySection}" data-quiz="${x.quizQuestions}"${x.wasOptional ? ` data-was-opt="${x.wasOptional.join(",")}"` : ""}><span class="no">${x.code}</span><div><h3>${x.short}</h3><p>${x.blurb}</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>\n`).join("") +
+  L.filter((x) => x.week === w).map((x) => `      <div class="item"><a class="row" href="${slug(x.code)}/" data-code="${x.code}" data-req="${x.requiredSections}" data-summary="${x.summarySection}" data-quiz="${x.quizQuestions}"${x.wasOptional ? ` data-was-opt="${x.wasOptional.join(",")}"` : ""}${x.requiredBefore ? ` data-req-before="${reqBefore(x).map((r) => r.join("@")).join(",")}"` : ""}><span class="no">${x.code}</span><div><h3>${x.short}</h3><p>${x.blurb}</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>\n`).join("") +
   `    </div></details>\n`).join("\n");
 list = list.slice(0, list.indexOf(START) + START.length) + rows + list.slice(list.indexOf(END));
 list = list.replace(/<b id="oCount">0 of \d+<\/b>/, `<b id="oCount">0 of ${L.length}</b>`);
