@@ -8264,6 +8264,17 @@
         img.src = "/subjects/" + S.id + "/art/" + s.art;
         add(fig, img, h("span", "sc-bignum", pad(i + 1)));
         fig.lastChild.setAttribute("aria-hidden", "true");
+        /* s.artFront: the same scene's foreground, cut out on a transparent ground. It lies over the picture, with
+           the big number between the two, and comes towards the reader as the page scrolls (13-progress.js). The
+           picture is the whole scene, so a foreground that fails to load leaves nothing missing. */
+        if (s.artFront) {
+          var front = new Image();
+          front.alt = ""; front.className = "sc-front"; front.loading = img.loading; front.decoding = "async";
+          front.onerror = function () { this.remove(); };
+          front.onload = function () { this.classList.add("on"); };
+          front.src = "/subjects/" + S.id + "/art/" + s.artFront;
+          add(fig, front);
+        }
         top.classList.remove("rv"); h2.classList.remove("rv");
         add(cap, top, h2); add(cover, fig, cap); add(sec, cover);
       } else add(sec, top, h2);
@@ -10372,8 +10383,12 @@
           var r = c.getBoundingClientRect();
           /* p: -1 while the cover enters at the bottom, 0 in the middle, 1 as it leaves at the top */
           var p = Math.max(-1, Math.min(1, ((vh - r.top) / (vh + r.height)) * 2 - 1));
-          if (c._img) c._img.style.transform = "translate3d(0," + (p * 9).toFixed(2) + "%,0) scale(" + (1.14 - Math.max(0, 1 - Math.abs(p + 0.35)) * 0.07).toFixed(4) + ")";
-          if (c._num) c._num.style.transform = "translate3d(0," + (p * -42).toFixed(1) + "px,0)";
+          var ty = (p * 5).toFixed(2), sc = 1.06 - Math.max(0, 1 - Math.abs(p + 0.35)) * 0.04;
+          if (c._img) c._img.style.transform = "translate3d(0," + ty + "%,0) scale(" + sc.toFixed(4) + ")";
+          /* the foreground is cut from the same scene, so it stays within a few pixels of its copy in the picture:
+             what shows between them reads as the thickness of a paper layer. The pointer adds a little tilt. */
+          if (c._front) c._front.style.transform = "translate3d(" + (c._mx || 0) * -7 + "px,calc(" + ty + "% + " + (p * -9 + (c._my || 0) * -5).toFixed(1) + "px),0) scale(" + sc.toFixed(4) + ")";
+          if (c._num) c._num.style.transform = "translate3d(" + ((c._mx || 0) * 5).toFixed(1) + "px," + (p * -42).toFixed(1) + "px,0)";
           if (c._cap) c._cap.style.transform = "translate3d(0," + (p * -12).toFixed(1) + "px,0)";
         });
       };
@@ -10386,9 +10401,19 @@
         askPaint();
       }, { rootMargin: "120px 0px" });
       covers.forEach(function (c) {
-        c._img = c.querySelector(".scene-art img"); c._num = c.querySelector(".sc-bignum"); c._cap = c.querySelector(".sc-cap");
+        c._img = c.querySelector(".scene-art img:not(.sc-front)"); c._front = c.querySelector(".scene-art .sc-front"); c._num = c.querySelector(".sc-bignum"); c._cap = c.querySelector(".sc-cap");
         c.classList.add("sc-px");
         near.observe(c);
+        /* a mouse over a cover with a foreground tilts the layers a little (not on touch: a finger scrolls) */
+        if (c._front) {
+          c.addEventListener("pointermove", function (e) {
+            if (e.pointerType !== "mouse") return;
+            var r = c.getBoundingClientRect();
+            c._mx = ((e.clientX - r.left) / r.width - 0.5) * 2; c._my = ((e.clientY - r.top) / r.height - 0.5) * 2;
+            askPaint();
+          });
+          c.addEventListener("pointerleave", function () { c._mx = c._my = 0; askPaint(); });
+        }
       });
       window.addEventListener("scroll", function () { if (live.length) askPaint(); }, { passive: true });
       window.addEventListener("resize", askPaint);
