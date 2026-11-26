@@ -167,7 +167,8 @@
     add(th, tr);
     b.rows.forEach(function (r) {
       var row = h("tr");
-      r.forEach(function (c) { add(row, h("td", null, c)); });
+      /* each cell knows its column's heading, so a narrow Arabic page can show a row as a card (lecture.css) */
+      r.forEach(function (c, i) { var td = h("td", null, c); if (b.head[i] != null) td.setAttribute("data-th", plainOf(b.head[i])); add(row, td); });
       add(tb, row);
     });
     add(t, th, tb); add(w, t);

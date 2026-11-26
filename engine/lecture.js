@@ -589,7 +589,8 @@
     add(th, tr);
     b.rows.forEach(function (r) {
       var row = h("tr");
-      r.forEach(function (c) { add(row, h("td", null, c)); });
+      /* each cell knows its column's heading, so a narrow Arabic page can show a row as a card (lecture.css) */
+      r.forEach(function (c, i) { var td = h("td", null, c); if (b.head[i] != null) td.setAttribute("data-th", plainOf(b.head[i])); add(row, td); });
       add(tb, row);
     });
     add(t, th, tb); add(w, t);
@@ -1646,6 +1647,8 @@
     }
   }
   function stepper(n, show, ms, narr) {
+    /* the voices are English: an Arabic subject's steps play without them (no voice or mute buttons) */
+    if (S.lang === "ar") narr = null;
     var k = -1, run = 0, playing = false, used = false, speaking = false, voiced = false, waitTap = null, io = null;
     var rail = h("div", "st-rail"), fill = h("span", "st-fill");
     add(rail, fill);
@@ -6921,27 +6924,29 @@
      to be scanned. Each block only arranges the words it is given: nothing is added, so a paragraph turned into
      points reads exactly as before, point after point. All of them follow the site's themes and either direction. */
 
-  /* ---- points: the sentences of a paragraph (or the items of a list) as numbered tiles. A point may start with a
-     few of its own words in bold (b), which is how the eye finds it again.
-     { t: "points", cols?: 1 | 2, tone?: "warn" (challenges, in red), items: [{ b?, html }] }   b + " " + html is the sentence, as in the lecture */
+  /* ---- points: the sentences of a paragraph (or the items of a list) as tiles, each with a small marker. A point may
+     start with a few of its own words in bold (b), which is how the eye finds it again. Numbers only where the lecture
+     itself numbers the items (numbered: true): a paragraph's sentences are not a numbered list.
+     { t: "points", cols?: 1 | 2, tone?: "warn" (challenges, in red), numbered?, items: [{ b?, html }] }
+     b + " " + html is the sentence, as in the lecture */
   B.points = function (b) {
     var items = b.items || [];
     var w = h("ol", "sl-points" + (b.cols === 2 ? " sl-two" : "") + (b.tone === "warn" ? " sl-warn" : ""));
     items.forEach(function (it, i) {
       var li = h("li", "sl-point rv");
       li.style.setProperty("--d", Math.min(i, 8) * 60 + "ms");
-      li.innerHTML = "<span class='sl-n' aria-hidden='true'>" + (i + 1) + "</span><div class='sl-t'>" +
+      li.innerHTML = (b.numbered ? "<span class='sl-n' aria-hidden='true'>" + (i + 1) + "</span>" : "<span class='sl-m' aria-hidden='true'></span>") + "<div class='sl-t'>" +
         (it.b ? "<b class='sl-lead'>" + it.b + "</b> " : "") + it.html + "</div>";
       add(w, li);
     });
     return w;
   };
 
-  /* ---- quote: words someone said or wrote, as the lecture quotes them, with who said it when the lecture says
+  /* ---- quote: words someone said or wrote, as the lecture quotes them (its own «» marks), with who said it when the lecture says
      { t: "quote", title?, html, by? } */
   B.quote = function (b) {
     var f = h("figure", "sl-quote rv");
-    f.innerHTML = "<span class='sl-q-mark' aria-hidden='true'>”</span>" + (b.title ? "<p class='sl-q-k'>" + b.title + "</p>" : "") +
+    f.innerHTML = (b.title ? "<p class='sl-q-k'>" + b.title + "</p>" : "") +
       "<blockquote class='sl-q-t'>" + b.html + "</blockquote>" + (b.by ? "<figcaption class='sl-q-by'>" + b.by + "</figcaption>" : "");
     return f;
   };
@@ -8148,10 +8153,19 @@
     L.scenes.forEach(function (s, i) {
       var sec = h("section", "scene" + (s.extra ? " is-extra" : ""));
       sec.id = "s" + (i + 1); sec.dataset.i = i; sec.dataset.n = pad(i + 1);
-      /* s.icon: the section's badge, shown before its number (a subject's stylesheet may draw it) */
-      var top = h("div", "scene-top rv", (s.icon ? "<span class='scene-ic' aria-hidden='true'>" + s.icon + "</span>" : "") + "<span class='scene-num'>" + pad(i + 1) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
+      /* s.icon: the section's badge, one of the engine's line icons (04-icons.js), shown before its number */
+      var top = h("div", "scene-top rv", (s.icon && P[s.icon] ? "<span class='scene-ic' aria-hidden='true'>" + svg(s.icon) + "</span>" : "") + "<span class='scene-num'>" + pad(i + 1) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
         (s.extra ? "<span class='tag-extra'>Optional</span>" : ""));
       add(sec, top, h("h2", "rv", s.title));
+      /* s.art: the section's picture, a file in subjects/<id>/art/ (decorative: the text says it all). It drifts a
+         little slower than the page (lecture.css); a picture that fails to load leaves no gap. */
+      if (s.art) {
+        var fig = h("figure", "scene-art rv"), img = new Image();
+        img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+        img.onerror = function () { if (this.parentNode) this.parentNode.remove(); };
+        img.src = "/subjects/" + S.id + "/art/" + s.art;
+        add(fig, img); add(sec, fig);
+      }
       s.blocks.forEach(function (b, j) {
         /* a kind of block this version of the engine does not know (newer content, an older cached engine) is left out */
         if (!B[b.t]) { if (window.console) console.warn("Unknown block type: " + b.t); return; }

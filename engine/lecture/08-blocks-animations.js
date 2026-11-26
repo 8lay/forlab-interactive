@@ -228,6 +228,8 @@
     }
   }
   function stepper(n, show, ms, narr) {
+    /* the voices are English: an Arabic subject's steps play without them (no voice or mute buttons) */
+    if (S.lang === "ar") narr = null;
     var k = -1, run = 0, playing = false, used = false, speaking = false, voiced = false, waitTap = null, io = null;
     var rail = h("div", "st-rail"), fill = h("span", "st-fill");
     add(rail, fill);
