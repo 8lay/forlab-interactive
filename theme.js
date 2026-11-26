@@ -2578,7 +2578,7 @@
   if (!isAppShell && root.getAttribute("data-page") !== "admin" && window.FORLAB_AR_HINTS !== false) {
     (function () {
       var s = document.createElement("script");
-      s.src = "/ar-hints.js?v=4"; /* raise the number when ar-hints.js or dictionary.js changes, so browsers load the new copy */
+      s.src = "/ar-hints.js?v=5"; /* raise the number when ar-hints.js or dictionary.js changes, so browsers load the new copy */
       s.defer = true;
       (document.head || root).appendChild(s);
     })();

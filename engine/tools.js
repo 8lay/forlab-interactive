@@ -485,6 +485,11 @@
   voiceBtn.setAttribute("aria-pressed", "false");
   voiceBtn.title = "Voice: hear the lecture read aloud";
   if (bar) bar.insertBefore(voiceBtn, menuBtn);
+  /* The voices are English, and the text is rewritten for an English ear (numbers, codes, abbreviations). On the
+     pages of an Arabic subject there is no reading aloud until it has a voice of its own: no button, and the
+     tutorials hear "nothing can be said" (ready() false, say() ends at once), as on a device without voices. */
+  var NO_VOICE = SUBJ.lang === "ar";
+  if (NO_VOICE) voiceBtn.hidden = true;
 
   /* what can be read: whole practice questions and quiz cards are one piece each */
   var UNIT = ".pick-item, .qcard, .stat, .scene-kicker, h1, h2, h3, h4, p, li, td, th, dd, figcaption, .bubble, .chip, .qt, .ans, .toast, .layer, .gcard";
@@ -1172,6 +1177,7 @@
   window.ForlabVoice = {
     /* el (optional): the part of the page this sentence is about; scrolling away from it stops the sentence */
     say: function (html, el) {
+      if (NO_VOICE) return Promise.resolve(null);
       var list = chunksOf(html);
       if (!list.length || (!synth && !(neural && AC))) return Promise.resolve(null);
       var totalLen = list.reduce(function (n, x) { return n + x.text.length; }, 0);
@@ -1189,18 +1195,20 @@
       });
     },
     warm: function (html) {
+      if (NO_VOICE) return;
       if (!neural || !(acct && acct.user && acct.user())) return;
       chunksOf(html).forEach(function (it) { (ctx ? audioFor(it) : fetchBytes(it)).catch(function () {}); });
     },
     stop: stop,
     gender: function () { return gender; },
     /* whether the page may make sound now, and whether something is being said */
-    ready: allowed,
+    ready: function () { return !NO_VOICE && allowed(); },
     /* Whether sound can start now, without waiting for a tap: true after any gesture, and in some browsers without
        one (Chrome and Edge after a click on a link from another page of the site, or on a site the reader often
        listens to). It tries to start the audio and reports whether the browser let it run. The natural voice only:
        the device voice cannot be tested without speaking. */
     canPlay: function () {
+      if (NO_VOICE) return Promise.resolve(false);
       if (allowed()) return Promise.resolve(true);
       if (!AC || !(neural && acct && acct.user && acct.user())) return Promise.resolve(false);
       try { if (!ctx) ctx = new AC(); } catch (e) { return Promise.resolve(false); }

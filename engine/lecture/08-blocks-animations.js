@@ -455,7 +455,7 @@
       add(track, card);
     });
     var nav = h("div", "ro-nav");
-    var prev = button("ro-arrow", "←"), nxt = button("ro-arrow", "→");
+    var prev = button("ro-arrow", BACK_ARROW), nxt = button("ro-arrow", NEXT_ARROW);
     prev.setAttribute("aria-label", "Previous roles"); nxt.setAttribute("aria-label", "More roles");
     /* one dot for each place the row can stop at, not for each card: with three cards in view, eight cards
        make six stops, and the last dot lights up on the last card */

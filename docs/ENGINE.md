@@ -45,6 +45,37 @@ share an XP key. A page built before the move has no `FORLAB_SUBJECT`: the engin
 copy `subjects/1904102/index.html` as its list page and change its text (keep the `FORLAB_SUBJECT` line and the
 `lectures` markers), add its content to `content/<id>/` in forlab, then run `node tools/build-course.mjs`.
 
+## Arabic subjects
+
+A subject with `"lang": "ar"` in its `course.json` is drawn right to left, without changing how its Arabic is written:
+
+- **Pages:** `lang="ar" dir="rtl"`, and `engine/i18n-ar.js` loads before the engine. That file puts Arabic in place
+  of the engine's own English words (buttons, labels, messages, page titles, aria-labels), only where the whole text
+  of a node is one of its entries, so the lecture's own text is never touched. **New interface text in the engine
+  needs its Arabic there** (`W` for fixed words, `P` for words with a number or a name). On localhost, every English
+  word still on an Arabic page is listed in `window.FORLAB_I18N_MISSING`.
+- **Dialogs** (`ForlabUI.confirm` in theme.js) are out of the observer's reach: `ask()` in `11-note-popover.js`, the
+  list page and `extra.js` pass their words through `ForlabI18n.t()` first. Do the same for any new dialog.
+- **Layout:** grid and flex turn round by themselves. What is placed with `left` / `right` is turned round in the
+  `html[dir="rtl"]` blocks at the end of `lecture.css` and `extra.css`. In new CSS prefer logical properties
+  (`inset-inline-start`, `margin-inline-start`, `padding-inline-end`, `text-align:start`), or add an RTL rule.
+  Arrows: `NEXT_ARROW` / `BACK_ARROW` (00-gate.js, extra.js) point the right way.
+- **Letters:** no letter spacing, no made-up italic or bold (`font-synthesis:none`; italics are drawn upright and a
+  little bolder), Arabic weights 300 to 700 in `fonts/` (declared by `ar-hints.js`, Thmanyah Sans first where installed),
+  more line height. Never split an Arabic word into letters (a summary title word is written whole).
+- **Not on Arabic pages:** the voice reader (its voices and text rules are English), AR Hints (no switch, no hints;
+  the Arabic font still loads), the terminal look of the `type` block (a plain question and answer box instead, which
+  ignores diacritics and the أ/إ/آ/ا, ة/ه, ى/ي differences), and English for Computing's opening scenes, week
+  colours and summary scenes: a lecture of another subject has an opening only with its own `OPENINGS["<id>/<code>"]`,
+  and the build refuses summary pages until the subject has its own scenes in `tools/summary-scenes.mjs`.
+- **Quiz keys:** A to D also work by their place on the keyboard (`e.code`), so an Arabic layout works too.
+
+**Testing an Arabic page** (nothing of this is committed): forlab has an Arabic test lecture in
+`docs/session/dev/ar-fixture/9000001/`. Start the fake API with `FAKE_EXTRA_CONTENT=docs/session/dev/ar-fixture`, make
+a copy of this repository outside it, add `subjects/9000001/course.json` (`"lang": "ar"`, one lecture 1.1 with 3
+required sections, summary section 3, 3 quiz questions) and a copy of `subjects/1904102/index.html` there, run
+`node tools/build-course.mjs` in the copy and serve it. Open `/subjects/9000001/lecture-1-1/`.
+
 After any change to `course.json` or to an engine part, run:
 
 ```bash

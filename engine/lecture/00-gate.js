@@ -17,6 +17,8 @@
   var S = window.FORLAB_SUBJECT || { id: "1904102", name: "English for Computing", store: "efc", lang: "en", codes: [] };
   /* the lecture in keys shared by every subject (XP): English for Computing keeps its first keys ("4.2") */
   var XC = S.store === "efc" ? L.code : S.id + "/" + L.code;
+  /* an Arabic subject reads right to left: "next" points left (←), "back" points right (→) */
+  var RTL = S.lang === "ar", NEXT_ARROW = RTL ? "←" : "→", BACK_ARROW = RTL ? "→" : "←";
   var app = document.getElementById("app");
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var KEY = "forlab:" + S.store + ":" + L.code;

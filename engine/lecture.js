@@ -17,6 +17,8 @@
   var S = window.FORLAB_SUBJECT || { id: "1904102", name: "English for Computing", store: "efc", lang: "en", codes: [] };
   /* the lecture in keys shared by every subject (XP): English for Computing keeps its first keys ("4.2") */
   var XC = S.store === "efc" ? L.code : S.id + "/" + L.code;
+  /* an Arabic subject reads right to left: "next" points left (←), "back" points right (→) */
+  var RTL = S.lang === "ar", NEXT_ARROW = RTL ? "←" : "→", BACK_ARROW = RTL ? "→" : "←";
   var app = document.getElementById("app");
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var KEY = "forlab:" + S.store + ":" + L.code;
@@ -774,7 +776,52 @@
     if (t.sub && !a.sub && !t.pre) return false;
     return /^0./.test(a.d) ? t.d === a.d : t.d.replace(/^0+(?=.)/, "") === a.d;
   }
+  /* Type the answer, plainly: a question, a box and a Check button. Used on the pages of an Arabic subject, where the
+     terminal below (English prompts, a left-to-right command line) does not fit. An Arabic answer is compared without
+     diacritics or tatweel, and with the letters people type either way made the same: أ إ آ ٱ → ا, ة → ه, ى → ي.
+     A right answer counts once; "Show the answer" counts as missed. */
+  function arNorm(s) {
+    return String(s).replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+      .replace(/[؟?!.،,؛;:«»"'()]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+  function typePlain(b) {
+    var ctx = CTX, items = b.items || [], total = items.length;
+    practiceTotal += total;
+    var wrap = h("div", "ty rv"), count = tally(wrap, total), recorded = {};
+    items.forEach(function (it, i) {
+      var card = h("div", "ty-item"), row = h("div", "ty-row"), fb = h("p", "ty-fb");
+      fb.setAttribute("aria-live", "polite");
+      var inp = h("input", "ty-in");
+      inp.type = "text"; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.setAttribute("dir", "auto"); inp.setAttribute("autocapitalize", "off"); inp.setAttribute("enterkeyhint", "go");
+      inp.placeholder = b.placeholder || "Type the answer";
+      inp.setAttribute("aria-label", "Your answer for question " + (i + 1));
+      var go = button("btn sm", "Check"), show = button("btn sm ghost", "Show the answer");
+      function once(ok) { if (recorded[i]) return; recorded[i] = true; count(ok); if (typeof hitStreak === "function") hitStreak(ok); record(ctx + "." + i, ok); }
+      function finish() { inp.disabled = true; go.disabled = true; show.hidden = true; }
+      function check() {
+        var v = inp.value;
+        if (!arNorm(v)) { inp.focus(); return; }
+        var ok = (it.answers || []).some(function (a) { return arNorm(a) === arNorm(v) || sameNumber(a, v.trim()); });
+        card.classList.toggle("ok", ok); card.classList.toggle("no", !ok);
+        if (ok) { once(true); finish(); fb.innerHTML = "<b>Right.</b> " + (it.why || ""); }
+        else fb.innerHTML = "<b>Not yet.</b> Try again, or show the answer.";
+      }
+      go.addEventListener("click", check);
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); check(); } });
+      show.addEventListener("click", function () {
+        once(false); finish(); card.classList.remove("ok"); card.classList.add("no");
+        fb.innerHTML = "<b>The answer:</b> " + esc(String((it.answers || [""])[0])) + (it.why ? " " + it.why : "");
+      });
+      add(row, inp, go, show);
+      add(card, h("p", "ty-q", notes(it.q)), row, fb);
+      add(wrap, card);
+    });
+    return wrap;
+  }
+
   B.type = function (b) {
+    if (S.lang === "ar") return typePlain(b);
     var ctx = CTX;
     var items = b.items || [];
     var total = items.length;
@@ -1823,7 +1870,7 @@
       add(track, card);
     });
     var nav = h("div", "ro-nav");
-    var prev = button("ro-arrow", "←"), nxt = button("ro-arrow", "→");
+    var prev = button("ro-arrow", BACK_ARROW), nxt = button("ro-arrow", NEXT_ARROW);
     prev.setAttribute("aria-label", "Previous roles"); nxt.setAttribute("aria-label", "More roles");
     /* one dot for each place the row can stop at, not for each card: with three cards in view, eight cards
        make six stops, and the last dot lights up on the last card */
@@ -2418,7 +2465,7 @@
       var clean = wrong === 0;
       w.classList.add("od-done");
       say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> Wrong taps: " + wrong + ". Try again for a clean run. ") +
-        items.map(function (x) { return x.k; }).join(" → "));
+        items.map(function (x) { return x.k; }).join(" " + NEXT_ARROW + " "));
       if (typeof hitStreak === "function") hitStreak(clean);
       record(ctx, clean);
     }
@@ -2543,7 +2590,7 @@
       stamp.innerHTML = clean ? "<b>Clean run</b><small>" + n + " of " + n + ", no wrong tap</small>" : "<b>All in order</b><small>Wrong taps: " + wrong + "</small>";
       stamp.classList.toggle("od-clean", clean);
       say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> Wrong taps: " + wrong + ". Try again for a clean run. ") +
-        items.map(function (x) { return x.k; }).join(" → "));
+        items.map(function (x) { return x.k; }).join(" " + NEXT_ARROW + " "));
       if (typeof hitStreak === "function") hitStreak(clean);
       record(ctx, clean);
     }
@@ -7940,7 +7987,8 @@
      its week's colours (as on its summary page): a point of light in the dark, an iris that opens from it while the
      camera pulls back, the scene building itself out of the lecture's own words (L.words), and the lecture's number
      arriving last. The title rises in word by word with it, then the introduction, the facts and the buttons.
-     - The scene for each lecture is named in OPENINGS (by code). A lecture without one gets its week's scene
+     - The scene for each lecture is named in OPENINGS (by XC: "4.2" for English for Computing, "<subject id>/1.1" for
+       any other subject, so a subject never borrows another's scenes). A lecture without one gets its week's scene
        (WEEK_OPENING); a scene gives a word a special look or place only when the word fits a pattern, so any words work.
      - It plays once the fonts are in, the site's loading screen has gone and the stage is on screen; the button on the
        stage plays it again. It pauses while scrolled away. With less motion (prefers-reduced-motion) the finished
@@ -8762,9 +8810,12 @@
   function opening(hero) {
     /* a copy of lecture.css from before the openings (still in the browser's cache) cannot draw one: leave the page as it was */
     if (getComputedStyle(document.documentElement).getPropertyValue("--op-css").trim() !== "1") return;
+    /* the week scenes, colours and wall designs are English for Computing's: a lecture of another subject has an
+       opening only once it has a scene of its own in OPENINGS ("<subject id>/<code>") */
+    if (S.store !== "efc" && !OPENINGS[XC]) return;
     /* each week has its own colours on the stage (lecture.css, .op[data-week]); a new week without its own yet
        borrows an earlier week's until they are added (WEEK_COLOURS) */
-    var wk = +L.week || 1, name = OPENINGS[L.code] || WEEK_OPENING[(wk - 1) % 4], week = (wk - 1) % WEEK_COLOURS + 1, sc;
+    var wk = +L.week || 1, name = OPENINGS[XC] || WEEK_OPENING[(wk - 1) % 4], week = (wk - 1) % WEEK_COLOURS + 1, sc;
     try { sc = SC[name](cast(L.words), L.code); } catch (err) { if (window.console) console.warn("The opening could not be drawn: " + err.message); return; }
     var box = h("div", "op-box"), stage = document.createElement("div");
     stage.className = "op";
@@ -9000,6 +9051,8 @@
       var k = e.key.toLowerCase();
       var pos = "abcd".indexOf(k);
       if (pos === -1 && /^[1-4]$/.test(k)) pos = +k - 1;
+      /* the A–D keys by their place on the keyboard, so they also work with an Arabic keyboard layout (A types ش there) */
+      if (pos === -1 && /^Key[A-D]$/.test(e.code || "")) { pos = e.code.charCodeAt(3) - 65; k = "x"; }
       var optsEl = box.querySelectorAll(".qopt");
       if (pos !== -1 && k.length === 1 && optsEl[pos] && !optsEl[pos].disabled) { e.preventDefault(); optsEl[pos].click(); }
     });
@@ -9072,7 +9125,12 @@
   }
 
   /* a themed in-page dialog (theme.js); falls back to the browser's own if that script is missing */
-  function ask(o) { return window.ForlabUI ? window.ForlabUI.confirm(o) : Promise.resolve(window.confirm(o.message)); }
+  function ask(o) {
+    /* on an Arabic page the dialog (theme.js, out of reach of engine/i18n-ar.js) gets its words in Arabic first */
+    var I = window.ForlabI18n;
+    if (I) { o = Object.assign({}, o); ["title", "message", "confirmLabel"].forEach(function (k) { if (o[k]) o[k] = I.t(o[k]); }); o.cancelLabel = I.t(o.cancelLabel || "Cancel"); }
+    return window.ForlabUI ? window.ForlabUI.confirm(o) : Promise.resolve(window.confirm(o.message));
+  }
 
   /* ------------------------------------------------------------------ find
      Searches the text of this lecture and steps through the matches. A term that is not here is looked up
@@ -9977,7 +10035,7 @@
   }
   /* the reader's tools (notes, voice) work on the finished page */
   var tools = document.createElement("script");
-  tools.src = "/engine/tools.js?v=77173d421a";
+  tools.src = "/engine/tools.js?v=93c995e3d9";
   document.body.appendChild(tools);
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");

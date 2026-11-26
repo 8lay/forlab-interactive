@@ -51,15 +51,27 @@
      (fonts/fonts.css). This runs with AR Hints on or off. */
   (function arabicFont() {
     if (doc.getElementById("arh-font")) return;
-    var src = "font-display:swap;src:local('thmanyah sans Regular'),local('thmanyahsans-Regular'),local('Thmanyah Sans')," +
-      "url('" + BASE + "fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');" +
-      "unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF}";
-    var css = "@font-face{font-family:'ForLab Arabic';font-style:normal;font-weight:100 900;" + src;
+    /* each weight has its own file (fonts/, 300 to 700), so bold Arabic is drawn bold and never thickened or left
+       thin by the browser; an italic face uses the upright letters, because Arabic has no italic and a slanted copy
+       distorts it. Thmanyah Sans first, in the same weight, where the reader has it installed. */
+    var LOCAL = {
+      300: "local('Thmanyah Sans Light'),local('thmanyahsans-Light'),",
+      400: "local('thmanyah sans Regular'),local('thmanyahsans-Regular'),local('Thmanyah Sans'),",
+      500: "local('Thmanyah Sans Medium'),local('thmanyahsans-Medium'),",
+      600: "local('Thmanyah Sans Bold'),local('thmanyahsans-Bold'),",
+      700: "local('Thmanyah Sans Bold'),local('thmanyahsans-Bold'),"
+    };
+    function src(w) {
+      return "font-display:swap;src:" + LOCAL[w] + "url('" + BASE + "fonts/ibm-plex-sans-arabic-arabic-" + w + "-normal.woff2') format('woff2');" +
+        "unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF}";
+    }
+    var css = "";
+    [300, 400, 500, 600, 700].forEach(function (w) { css += "@font-face{font-family:'ForLab Arabic';font-style:normal;font-weight:" + w + ";" + src(w); });
     [["IBM Plex Sans", ["normal 300", "normal 400", "normal 500", "normal 600", "normal 700", "italic 400"]],
      ["JetBrains Mono", ["normal 400", "normal 500", "normal 600", "normal 700"]]].forEach(function (f) {
       f[1].forEach(function (sw) {
         var p = sw.split(" ");
-        css += "@font-face{font-family:'" + f[0] + "';font-style:" + p[0] + ";font-weight:" + p[1] + ";" + src;
+        css += "@font-face{font-family:'" + f[0] + "';font-style:" + p[0] + ";font-weight:" + p[1] + ";" + src(+p[1]);
       });
     });
     var s = doc.createElement("style");
@@ -67,6 +79,14 @@
     s.textContent = css;
     (doc.head || root).appendChild(s);
   })();
+
+  /* A page written in Arabic (<html lang="ar">, an Arabic subject): it gets the Arabic font above, but no hints and
+     no switch, since there are no English terms to explain and hints would only crowd the Arabic text. */
+  if (/^ar(-|$)/i.test(root.getAttribute("lang") || "")) {
+    var none = function () {};
+    window.ForlabARHints = { arabicPage: true, on: function () { return false; }, set: none, scan: none, refresh: none };
+    return;
+  }
 
   /* where no hints go: controls, code, the site's own tools, decorations, and anything marked .no-ar */
   var SKIP = "script,style,noscript,template,textarea,input,select,option,button,a,label,code,pre,kbd,samp,var,svg,math,canvas,video,audio,iframe,object," +
