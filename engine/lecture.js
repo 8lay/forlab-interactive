@@ -10534,9 +10534,10 @@
        out of a slight zoom, the big number behind it moves faster, and the title rises a little. Only covers on or
        near the screen are moved, with transforms only, once per frame. Still with reduced motion. */
     var covers = [].slice.call(document.querySelectorAll(".scene-cover"));
-    /* the big number must never be hidden by a cover's foreground. Where it stands, the foreground's own pixels are
-       read: if they cover the number, it moves to the other top corner, and if that is covered too it is drawn over
-       the foreground. Measured on the page as drawn, so phone, tablet and desktop crops each get the right place. */
+    /* the big number must never be hidden by a cover's foreground, so it is always drawn over it (lecture.css).
+       Where it stands, the foreground's own pixels are read: if they cover the number, it moves to the other top
+       corner, and if that is covered too it stays in the emptier corner, with a darker shadow.
+       Measured on the page as drawn, so phone, tablet and desktop crops each get the right place. */
     function placeNum(c) {
       var fig = c.querySelector(".scene-art"), front = c.querySelector(".sc-front"), num = c.querySelector(".sc-bignum");
       if (!fig || !front || !num || !front.naturalWidth || c.classList.contains("sc-noimg")) return;
@@ -10561,12 +10562,17 @@
         return hit / all;
       }
       c.classList.remove("sc-num-end", "sc-num-over");
-      if (covered() <= 0.02) return;
+      var a = covered();
+      if (a <= 0.02) return;
       c.classList.add("sc-num-end");
-      if (covered() <= 0.02) return;
-      c.classList.remove("sc-num-end");
+      var b = covered();
+      if (b <= 0.02) return;
+      /* both corners are covered: the emptier one, with a darker shadow so it reads over the drawing */
+      if (a <= b) c.classList.remove("sc-num-end");
       c.classList.add("sc-num-over");
     }
+    /* the number's font changes its size: measure again once the fonts are in */
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { covers.forEach(placeNum); });
     covers.forEach(function (c) {
       var f = c.querySelector(".sc-front");
       if (!f) return;

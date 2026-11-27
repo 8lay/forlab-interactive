@@ -4970,5 +4970,7 @@ html[dir="rtl"] .fc-3d.flipped .fc-3d-in { transform:rotateY(-180deg); }
 /* the big number away from the foreground (placeNum, 13-progress.js): in the other top corner, or over it */
 .scene-cover.sc-num-end .sc-bignum { inset-inline-start:auto; inset-inline-end:clamp(14px, 3.5vw, 30px); }
 .scene-cover .scene-art img.sc-front { z-index:1; }
+/* the number is always over the foreground, even before placeNum has measured it, so a drawing never hides it */
+.scene-cover .scene-art:has(.sc-front) .sc-bignum { z-index:2; }
 .scene-cover.sc-num-over .sc-bignum { z-index:2; text-shadow:0 4px 22px rgba(0, 0, 0, .55); }
 .scene-cover .scene-art::after { z-index:1; }
