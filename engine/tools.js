@@ -405,9 +405,12 @@
     else if (a === "delete") { notes.items[c.id] = { v: null, at: Date.now() }; saveNotes(); renderPersonal(); hideCard(); }
   });
   card.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { e.stopPropagation(); hideCard(); }
+    if (e.key === "Escape") { e.stopPropagation(); hideCard(); clearSelection(); }
     else if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && card.dataset.kind === "edit") card.querySelector("[data-a=save]").click();
     else if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && card.dataset.kind === "sn-edit") card.querySelector("[data-a=sn-save]").click();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !card.hidden) { e.stopPropagation(); hideCard(); clearSelection(); }
   });
 
   function offerForSelection() {
@@ -419,8 +422,11 @@
   }
   document.addEventListener("mouseup", function (e) { if (!card.contains(e.target)) setTimeout(offerForSelection, 0); });
   document.addEventListener("touchend", function (e) { if (!card.contains(e.target)) setTimeout(offerForSelection, 250); });
-  /* the page took over a selection (see ForlabSelection in theme.js), or its handles were dragged: offer for it */
-  window.addEventListener("forlab:selection", function () { if (window.ForlabSelection && window.ForlabSelection.range()) offerForSelection(); });
+  /* the page took over a selection (see ForlabSelection in theme.js), or cleared it: offer or hide */
+  window.addEventListener("forlab:selection", function () {
+    if (window.ForlabSelection && window.ForlabSelection.range()) offerForSelection();
+    else if (!card.hidden && card.dataset.kind === "bar") hideCard();
+  });
   document.addEventListener("keyup", function (e) { if (e.shiftKey && !card.contains(e.target)) offerForSelection(); });
   document.addEventListener("mousedown", function (e) { if (!card.hidden && !card.contains(e.target) && !(e.target.closest && e.target.closest("span.un"))) hideCard(); });
   /* the page's own menu on a selection or on one of the reader's notes, instead of the browser's */
