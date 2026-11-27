@@ -67,7 +67,7 @@
     "Clean run": "أداء بلا خطأ", "All in order": "كلها بالترتيب", "in a row": "على التوالي",
     /* flashcards */
     "Close flashcards": "أغلق البطاقات", "Flip card": "اقلب البطاقة", "Flip flashcard": "اقلب البطاقة",
-    "Tap or press Space to flip": "انقر أو اضغط Space لقلب البطاقة",
+    "Tap or press Space to flip": "انقر البطاقة أو اضغط مفتاح المسافة لقلبها",
     /* the recall cards in a section, and a section's map */
     "Remember it": "تذكّرها", "Start again": "ابدأ من جديد", "All cards known. Well done.": "عرفت البطاقات كلها. أحسنت.",
     "In this section": "في هذا القسم",
@@ -75,7 +75,21 @@
     "Earliest ?": "الأقدم ؟", "?": "؟", "Latest ?": "الأحدث ؟", "Put them in order of time": "رتّبها بحسب الزمن",
     "Extra explanation": "توضيح إضافي",
     /* exam anchors, the folding lists */
-    "Search the other lectures too": "ابحث في المحاضرات الأخرى أيضًا", "Key concept": "مفهوم مفتاحي", "Remember this": "ثبّت المعلومة", "Watch out": "انتبه", "Hide all": "أخفِ الكل",
+    "Search the other lectures too": "ابحث في المحاضرات الأخرى أيضًا", "Key concept": "مفهوم مفتاحي",
+    /* words that appear only after a tap: card tabs, reveal tiles, the sorting game, the end of the flashcards, Find */
+    "One at a time": "واحدة في كل مرة",
+    /* the extra quiz's result, and the attempts record on the lecture list */
+    "Outstanding": "ممتاز", "Very good": "جيد جدًا", "Good": "جيد", "A pass": "ناجح", "Keep practising": "تابع التدرّب",
+    "Review the answers": "راجع الإجابات", "Play again": "العب مرة أخرى", "Back to the lecture": "عُد إلى المحاضرة",
+    "Answers and explanations": "الإجابات والشرح", "Right": "صحيحة", "Not answered": "لم تُجب", "Your answer": "إجابتك",
+    "a new best": "أفضل نتيجة جديدة", "Extra quiz completed": "أنهيت الاختبار الإضافي", "Extra quiz · New best!": "الاختبار الإضافي · أفضل نتيجة جديدة!",
+    "Your attempts": "محاولاتك", "Close": "إغلاق", "Reset this subject?": "أتعيد ضبط هذه المادة؟", "Play the extra quiz": "العب الاختبار الإضافي",
+    "No attempts yet. Play the extra quiz for": "لا محاولات بعد. العب الاختبار الإضافي في",
+    "and every mark you hand in will be listed here.": "وستظهر هنا كل علامة تسلّمها.",
+    "attempt": "محاولة", "attempts": "محاولات", "best": "الأفضل", "latest": "الأخيرة", "Hide": "إخفاء", "Not quite:": "ليس تمامًا:", "belongs in": "مكانها في",
+    "Practice again": "تدرّب مرة أخرى", "Not in this lecture": "ليست في هذه المحاضرة",
+    "Looking in the other lectures…": "جارٍ البحث في المحاضرات الأخرى…", "Not found in any lecture.": "لا توجد في أي محاضرة.",
+    "Not in any other lecture.": "ليست في أي محاضرة أخرى.", "Remember this": "ثبّت المعلومة", "Watch out": "انتبه", "Hide all": "أخفِ الكل",
     /* notes */
     "Your notes": "ملاحظاتك",
     /* the extra-quiz page */
@@ -180,6 +194,12 @@
     [/^(.+) is the earliest\. Now the next one in time\.$/, "«$1» أقدمها. والآن ما يليه زمنيًا."],
     [/^Step (\d+) \?$/, "الخطوة $1 ؟"],
     [/^Step (\d+) of (\d+)$/, "الخطوة $1 من $2"],
+    [/^of (\d+) correct · (\d+) to go$/, "من $1 صحيحة · بقي $2"],
+    [/^of (\d+) correct — all right\.$/, "من $1 صحيحة — كلها صحيحة."],
+    [/^of (\d+) correct — reread the ones you missed\.$/, "من $1 صحيحة — أعد قراءة ما أخطأت فيه."],
+    [/^All (\d+) cards mastered!$/, "أتقنت البطاقات كلها ($1)!"],
+    [/^You locked in every key idea from Lecture (\d+\.\d+)\.$/, "ثبّتَّ كل فكرة أساسية في المحاضرة $1."],
+    [/^(\d+) sections? in (\d+) lectures?$/, function (m, a, b) { return count(a, "قسم واحد", "قسمان", "أقسام", "قسمًا") + " في " + count(b, "محاضرة واحدة", "محاضرتين", "محاضرات", "محاضرة"); }],
     [/^Your answer for question (\d+)$/, "إجابتك عن السؤال $1"],
     [/^Reset Lecture (\d+\.\d+)\?$/, "أتعيد ضبط المحاضرة $1؟"],
     [/^(\d+) questions? (?:is|are) still unanswered\. Unanswered questions get no mark\.$/, function (m, n) { return (+n === 1 ? "بقي سؤال واحد" : +n === 2 ? "بقي سؤالان" : "بقي " + count(n, "", "", "أسئلة", "سؤالًا")) + " بلا إجابة. لا علامة للسؤال الذي لا إجابة له."; }],
@@ -212,7 +232,6 @@
     [/^(\d+) of (\d+), no wrong tap$/, "$1 من $2، بلا نقرة خاطئة"],
     [/^of (\d+) correct$/, "من $1 صحيحة"],
     [/^LVL (\d+)$/, "المستوى $1"],
-    [/^(\d+) of (\d+)$/, "$1 من $2"],
     [/^(\d+) \/ (\d+) done$/, "$1 / $2 مكتملة"],
     [/^(\d+) \/ (\d+) sections$/, "الأقسام $1 / $2"],
     [/^practice (\d+) \/ (\d+)$/, "التمارين $1 / $2"],
@@ -235,19 +254,25 @@
     [/^(\d+) \/ (\d+) answered$/, "أجبت عن $1 من $2"],
     [/^(\d+) \/ (\d+) mastered$/, "أتقنت $1 من $2"],
     [/^(\d+) marks?$/, "العلامات: $1"],
+    [/^(\d+) \/ (\d+) marks?$/, function (m, a, b) { return a + " من " + count(b, "علامة واحدة", "علامتين", "علامات", "علامة"); }],
+    [/^Time (\d+:\d+)$/, "الوقت $1"],
+    [/^Time (\d+:\d+) ·$/, "الوقت $1 ·"],
+    [/^\(before: (.+)\)$/, "(السابقة: $1)"],
+    [/^Time (\d+:\d+) · your best is (.+)$/, "الوقت $1 · أفضل نتيجة لك: $2"],
     [/^Round (\d+) of (\d+) · (\d+) marks?$/, "الجولة $1 من $2 · العلامات: $3"],
     [/^(\d+) rounds, from easy to extreme\. Move between rounds as you like and change any answer; nothing is marked until you hand your paper in\.$/, "عدد الجولات: $1، من السهل إلى الأصعب. تنقّل بين الجولات كما تشاء وغيّر أي إجابة؛ لا يُصحَّح شيء حتى تسلّم ورقتك."],
     [/^(\d+) questions on the content of this lecture, with the explanation after every answer\. Keyboard:$/, "عدد الأسئلة: $1، عن محتوى هذه المحاضرة، مع الشرح بعد كل إجابة. لوحة المفاتيح:"],
     [/^© (\d{4}) Forlab\. All rights reserved\. The lecture texts, questions, notes and design may not be copied, republished or shared without permission\.$/, "© $1 Forlab. جميع الحقوق محفوظة. لا يجوز نسخ نصوص المحاضرات أو أسئلتها أو ملاحظاتها أو تصميمها أو إعادة نشرها أو مشاركتها دون إذن."]
   ];
   /* words that stay as they are: the name of the site, its logo's two halves, key names and the streak */
-  var KEEP = { "For": 1, "Lab": 1, "Forlab": 1, "ForLab": 1, "Enter": 1, "Space": 1, "Esc": 1 };
+  var KEEP = { "For": 1, "Lab": 1, "Forlab": 1, "ForLab": 1, "Esc": 1 };
 
   /* a part of a longer text (a page title): its Arabic, or the part as it is */
   function tr1(part) { var out = tr(part); return out === null ? part : out.trim(); }
 
   var ATTRS = ["aria-label", "title", "placeholder"];
   /* key names (<kbd>) stay as they are: the keys on the keyboard are A–D, Enter, Space */
+  var KEYS = { Enter: "الإدخال", Space: "المسافة" };
   var SKIP = { SCRIPT: 1, STYLE: 1, CODE: 1, PRE: 1, TEXTAREA: 1, NOSCRIPT: 1, KBD: 1 };
   var DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   var missing = DEV ? (window.FORLAB_I18N_MISSING = []) : null;
@@ -290,6 +315,9 @@
     return false;
   }
   function text(node) {
+    /* a key whose name is a word (Enter, Space) gets its Arabic name; letter keys (A–D) stay as printed */
+    var pe = node.parentElement;
+    if (pe && pe.nodeName === "KBD" && KEYS[node.nodeValue.trim()]) { node.nodeValue = KEYS[node.nodeValue.trim()]; return; }
     if (!node.parentElement || skipped(node.parentElement)) return;
     var out = tr(node.nodeValue);
     if (out !== null && out !== node.nodeValue) node.nodeValue = out;
@@ -302,10 +330,14 @@
   }
   function walk(node) {
     if (node.nodeType === 3) { text(node); return; }
+    if (node.nodeType === 1 && node.nodeName === "KBD" && KEYS[node.textContent.trim()]) { node.textContent = KEYS[node.textContent.trim()]; return; }
     if (node.nodeType !== 1 || skipped(node)) return;
     attrs(node);
     var tw = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-      acceptNode: function (n) { return n.nodeType === 1 && SKIP[n.nodeName] ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
+      acceptNode: function (n) {
+        if (n.nodeType === 1 && n.nodeName === "KBD") { var k = KEYS[n.textContent.trim()]; if (k) n.textContent = k; }
+        return n.nodeType === 1 && SKIP[n.nodeName] ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
     });
     for (var n = tw.nextNode(); n; n = tw.nextNode()) { if (n.nodeType === 3) text(n); else attrs(n); }
   }
