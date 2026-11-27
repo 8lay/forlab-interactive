@@ -131,9 +131,16 @@
     /* the top bar slides away while you scroll down, leaving only the reading-progress line, and comes back as soon
        as you scroll up or reach the top. It stays while Find, the contents menu or a field in the bar is in use. */
     var barEl = document.querySelector(".bar"), lastY = window.scrollY || 0;
+    /* a click or a switch can change the page's height (instructions shown or hidden, an answer opened), which
+       moves the scroll position without the reader scrolling: such moves never show or hide the bar */
+    var layoutUntil = 0;
+    function layoutChange() { layoutUntil = Date.now() + 700; }
+    document.addEventListener("click", layoutChange, true);
+    document.addEventListener("change", layoutChange, true);
     function barShy() {
       if (!barEl) return;
       var y = window.scrollY || 0, dy = y - lastY;
+      if (Date.now() < layoutUntil && y >= 80) { lastY = y; return; }
       var box = document.getElementById("findBox");
       var busy = (box && !box.hidden) || document.body.classList.contains("menu-open") || barEl.contains(document.activeElement);
       if (busy || y < 80) barEl.classList.remove("bar-shy");

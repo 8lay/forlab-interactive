@@ -257,7 +257,7 @@
     return out.length ? out.join(". Or: ") : d.textContent;
   }
   B.reveal = function (b) {
-    var wrap = h("div");
+    var wrap = h("div", "reveal");
     var tiles = revealTiles(b);
     var list = h("div", "reveal-list" + (tiles ? " rv-tiles" : ""));
     var cta = b.cta || "Show answer";
@@ -276,22 +276,33 @@
         /* a "say it" tile says the answer as it opens (not while "Reveal all" opens every tile) */
         if (spoken && open && !wrap.classList.contains("rv-all-busy") && window.ForlabVoice) window.ForlabVoice.say(esc(revealSpeech(it)), btn);
         if (spoken && !open && window.ForlabVoice && window.ForlabVoice.stop) window.ForlabVoice.stop();
+        if (syncAll) syncAll();
       });
       add(list, btn);
     });
     stagger(list.children, 50);
-    add(wrap, list);
+    /* "Show all" sits above the list, on the right, and always says what it will do: "Hide all" once every item is
+       open, whether they were opened one by one or all at once */
+    var syncAll = null;
     if (b.items.length > 2) {
-      var all = button("reveal-all rv", "Reveal all");
+      var all = button("reveal-all rv", "");
+      syncAll = function () {
+        var anyClosed = !!list.querySelector(".reveal-item:not(.open)");
+        all.innerHTML = svg(anyClosed ? "eye" : "eye-off") + "<span>" + (anyClosed ? "Show all" : "Hide all") + "</span>";
+        all.setAttribute("aria-pressed", anyClosed ? "false" : "true");
+      };
       all.addEventListener("click", function () {
         var anyClosed = list.querySelector(".reveal-item:not(.open)");
         wrap.classList.add("rv-all-busy");
         each(list.children, function (x) { if (!!anyClosed !== x.classList.contains("open")) x.click(); });
         wrap.classList.remove("rv-all-busy");
-        all.textContent = anyClosed ? "Hide all" : "Reveal all";
+        syncAll();
       });
-      add(wrap, all);
+      syncAll();
+      add(wrap, h("div", "reveal-bar"));
+      add(wrap.lastChild, all);
     }
+    add(wrap, list);
     return wrap;
   };
 
