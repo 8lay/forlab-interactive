@@ -1655,6 +1655,7 @@
   }
   function stepper(n, show, ms, narr, notSteps) {
     /* the voices are English: an Arabic subject's steps play without them (no voice or mute buttons) */
+    var textOf = narr; /* kept for the reading time below, even where there is no voice */
     if (S.lang === "ar") narr = null;
     var k = -1, run = 0, playing = false, used = false, speaking = false, voiced = false, waitTap = null, io = null;
     var rail = h("div", "st-rail"), fill = h("span", "st-fill");
@@ -1802,6 +1803,13 @@
       play.textContent = "▶ Play";
       if (speaking && window.ForlabVoice) window.ForlabVoice.stop();
     }
+    /* how long a card stays on screen when it is not spoken: time to read its text (about 150 words a minute in
+       Arabic, 190 in English, plus a second and a half to look at it), never less than the block's own time */
+    function readFor(i) {
+      var t = textOf ? String(textOf(i) || "").replace(/<[^>]*>/g, " ") : "";
+      var words = t.split(/\s+/).filter(Boolean).length;
+      return Math.min(40000, Math.max(ms || 2600, 1500 + words * (S.lang === "ar" ? 400 : 320)));
+    }
     /* play from the step shown (from the first if at the end): crisp 520ms beat between spoken instructions */
     function start(voice) {
       var my = ++run;
@@ -1819,7 +1827,7 @@
             if (my !== run) return;
             if (k >= n - 1) { stop(); return; }
             hold(go(k + 1, voice));
-          }, r === true ? 520 : Math.max(0, (ms || 2600) - (Date.now() - t0)));
+          }, r === true ? 520 : Math.max(0, readFor(k) - (Date.now() - t0)));
         });
       })(said);
     }
