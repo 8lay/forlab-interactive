@@ -7028,9 +7028,7 @@
      { t: "recall", label?, items: [{ q, a }] }   q: a question about the section; a: its answer in the lecture's words */
   B.recall = function (b) {
     var items = b.items || [];
-    var key = KEY + ":recall:" + CTX;
-    var known = store.get(key, []);
-    if (!Array.isArray(known)) known = [];
+    var known = [];
     var w = h("div", "rc rv");
     var head = h("div", "rc-head");
     add(head, h("p", "rc-k", svg("deck") + "<span>" + (b.label || "Remember it") + "</span>"));
@@ -7098,7 +7096,7 @@
     function next(knewIt) {
       if (cur < 0 || busy) return;
       var k = pile.shift();
-      if (knewIt) { if (known.indexOf(k) < 0) known.push(k); store.set(key, known); }
+      if (knewIt) { if (known.indexOf(k) < 0) known.push(k); }
       else pile.push(k);
       w.classList.remove("rc-open");
       if (reduce) { show(); return; }
@@ -7121,7 +7119,7 @@
     card.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); turn(); } });
     got.addEventListener("click", function () { next(true); });
     again.addEventListener("click", function () { next(false); });
-    restart.addEventListener("click", function () { known = []; store.set(key, known); start(); card.focus(); });
+    restart.addEventListener("click", function () { known = []; start(); card.focus(); });
     function start() {
       pile = items.map(function (_, k) { return k; }).filter(function (k) { return known.indexOf(k) < 0; });
       show();
