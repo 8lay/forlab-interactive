@@ -289,5 +289,61 @@
 
     add(shell, side, main);
     add(app, shell, h("div", "scrim"));
+    if (!TRACE) mountAds(side, main);
   }
+
+  /* Google AdSense: in-article (between sections) and vertical (sidebar rail), controlled by /api/ads */
+  function mountAds(side, main) {
+    var CLIENT = "ca-pub-9463080536600337";
+    fetch(API_BASE + "/api/ads").then(function (r) {
+      return r.ok ? r.json() : { enabled: true };
+    }).catch(function () {
+      return { enabled: true };
+    }).then(function (cfg) {
+      if (!cfg || cfg.enabled === false) return;
+      if (!document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) {
+        var sc = document.createElement("script");
+        sc.async = true;
+        sc.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + CLIENT;
+        sc.crossOrigin = "anonymous";
+        document.head.appendChild(sc);
+      }
+      function pushSlot(box, attrs, cssText) {
+        var ins = document.createElement("ins");
+        ins.className = "adsbygoogle";
+        ins.style.cssText = cssText;
+        ins.setAttribute("data-ad-client", CLIENT);
+        Object.keys(attrs).forEach(function (k) { ins.setAttribute(k, attrs[k]); });
+        box.appendChild(ins);
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* adblock */ }
+      }
+      /* In-article fluid ads between lecture sections (every 3rd section, up to 3 slots) */
+      var secs = main.querySelectorAll("section.scene[id^='s']");
+      var spots = [];
+      for (var i = 2; i < secs.length && spots.length < 3; i += 3) spots.push(secs[i]);
+      if (!spots.length && secs.length) spots.push(secs[0]);
+      spots.forEach(function (sec) {
+        var box = h("div", "fl-ad fl-ad-article no-i18n");
+        box.setAttribute("aria-label", "Advertisement");
+        sec.parentNode.insertBefore(box, sec.nextSibling);
+        pushSlot(box, {
+          "data-ad-layout": "in-article",
+          "data-ad-format": "fluid",
+          "data-ad-slot": "4439785250"
+        }, "display:block; text-align:center;");
+      });
+      /* Vertical responsive ad in the lecture sidebar rail */
+      if (side) {
+        var vBox = h("div", "fl-ad fl-ad-vert no-i18n");
+        vBox.setAttribute("aria-label", "Advertisement");
+        side.appendChild(vBox);
+        pushSlot(vBox, {
+          "data-ad-slot": "1255539518",
+          "data-ad-format": "auto",
+          "data-full-width-responsive": "true"
+        }, "display:block;");
+      }
+    });
+  }
+
 
