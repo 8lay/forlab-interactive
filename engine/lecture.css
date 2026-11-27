@@ -4583,6 +4583,7 @@ html[dir="rtl"] .od-done .od-on .od-card { box-shadow:inset -4px 0 0 var(--ok), 
 .sl-warn .sl-point { border-inline-start-color:var(--bad); } .sl-warn .sl-n { background:var(--bad-soft); color:var(--bad); } .sl-warn .sl-m { background:var(--bad); }
 /* quote: a pull quote with a large quotation mark */
 .sl-quote { margin:0; padding:18px 22px; border-radius:var(--r); background:color-mix(in srgb, var(--accent) 6%, var(--surface)); border:1px solid var(--line); border-inline-start:4px solid var(--accent); }
+.sl-quote, .sl-quote *, .an-pill, .an-pill * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .sl-q-k { margin:0 0 8px; font:700 .8rem var(--sans); color:var(--accent-ink); }
 .sl-q-t { margin:0; font-size:1.06rem; line-height:1.85; color:var(--ink); }
 .sl-q-by { margin-top:10px; font-size:.86rem; color:var(--muted); }

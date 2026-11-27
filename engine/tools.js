@@ -32,7 +32,7 @@
   }
 
   /* text the tools leave alone: controls, answers not yet shown, the quiz */
-  var SKIP = "svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, .plus-tag, .why, input, textarea, [hidden], .type-row, .tt-term, .gloss-tools, .chat-ctl, .calc, .bits, .bx, .bxu, .cl, .vp, .nw-stage, .nw-guess, .nw-verdict, .nw-strip, .nw-try, .nw-tool, .pw, .u8-bag, .u8-quick, .u8-leg, .u8-stats, .rc, .cs-head, .cs-pre, .cs-own, .cs-board, .cs-try, .cs-ctrl, .cs-prac, .cs-check, .od, .nm-live, .sx";
+  var SKIP = "svg, script, style, .quiz-sec, .sec-end, .pager, .refs, .tally, .plus-tag, .why, input, textarea, [hidden], .type-row, .tt-term, .sl-quote, .an-pill, .gloss-tools, .chat-ctl, .calc, .bits, .bx, .bxu, .cl, .vp, .nw-stage, .nw-guess, .nw-verdict, .nw-strip, .nw-try, .nw-tool, .pw, .u8-bag, .u8-quick, .u8-leg, .u8-stats, .rc, .cs-head, .cs-pre, .cs-own, .cs-board, .cs-try, .cs-ctrl, .cs-prac, .cs-check, .od, .nm-live, .sx";
   function textNodes(scope) {
     var w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null), out = [], n;
     while ((n = w.nextNode())) if (n.nodeValue && n.parentNode && !n.parentNode.closest(SKIP)) out.push(n);
