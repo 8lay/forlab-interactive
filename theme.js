@@ -49,12 +49,13 @@
     document.head.appendChild(icoPng);
   }
 
-  /* The ForLab logo ends with the small red tile of forlab.me's home page (its ".dot"), on every page. A logo
+  /* The ForLab logo ends with the small red tile of forlab.me's home page (its ".dot"), on every page, always red
+     whatever the theme or accent. A logo
      written as For<i>Lab</i>. gets the tile in place of the full stop, also when a page draws its bar later. */
   (function () {
     var css = document.createElement("style");
     css.textContent = "a.logo .fl-dot{display:inline-block;width:7.5px;height:4.5px;border-radius:999px;" +
-      "background:var(--t-spark,#ff4f1f);margin-inline-start:3px;vertical-align:baseline;" +
+      "background:#ff4f1f;margin-inline-start:3px;vertical-align:baseline;" +
       "transform:translateY(-1px) rotate(-22deg);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}" +
       "a.logo:hover .fl-dot{transform:translateY(-4px) rotate(12deg)}" +
       "@media (prefers-reduced-motion:reduce){a.logo .fl-dot{transition:none}}";
