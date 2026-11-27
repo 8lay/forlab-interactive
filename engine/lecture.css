@@ -5123,3 +5123,208 @@ html[data-subject="1904102"][data-week] .reveal-list:not(.rv-tiles) > .reveal-it
 html[data-subject="1904102"][data-week] .reveal-list:not(.rv-tiles) > .reveal-item.open { background:color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
 html[data-subject="1904102"][data-week] .reveal-bar .reveal-all { border:2px solid var(--line); box-shadow:0 3px 0 var(--line-strong); color:var(--pg-sel-ink); font-weight:700; }
 html[data-subject="1904102"][data-week] .reveal-bar .reveal-all:active { transform:translateY(3px); box-shadow:none; }
+
+/* ================================================================== National Culture (3400100): "the national archive"
+   The unit is read as a file from the national archive at night. Two surfaces:
+   - the study surface: parchment pages (the theme tokens below), where all the unit's text is read;
+   - the archive stage: obsidian panels lit by a warm spotlight, with a fine film grain (the unit's opening, the
+     section covers, the key numbers, the levels of security, the paper story's board, the recall card, the quiz).
+   Four colours, after the flag: obsidian black, parchment white, olive green, crimson red, and archive gold. They
+   name kinds of text: gold for dates and facts, olive for definitions, crimson for warnings and challenges.
+   Paper documents (quotes, exam anchors, the unit's aims) lie on the page like files, with tape and a stamp.
+   The site's fonts stay. A site theme the reader picks (light, sepia, dark, midnight) replaces the parchment
+   colours; the archive stage stays dark in every theme, like the pictures. English for Computing never uses it. */
+html[data-subject="3400100"] {
+  --ar-obs:#0c0f14; --ar-obs2:#141922; --ar-cream:#f5f0e6; --ar-cream2:#b9b3a4; --ar-gold:#d4a843; --ar-gold-ink:#8a6414;
+  --ar-crim:#b83232; --ar-olive:#5e7a52; --ar-line:rgba(212, 168, 67, .22);
+  --ar-paper:#fbf6ea; --ar-paper-ink:#1a1d24; --ar-paper-line:#e4d9c2;
+  --ar-grain:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.55'/%3E%3C/svg%3E");
+  --ar-ink-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 14' preserveAspectRatio='none'%3E%3Cpath d='M3 9C60 3 120 12 180 6s90-2 117 2' fill='none' stroke='%23d4a843' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+/* the parchment study surface (the original design; a theme the reader picks replaces it) */
+html[data-subject="3400100"]:not([data-themed]) {
+  --paper:#f3eee2; --surface:#fbf8f0; --sunk:#ece5d5; --hover:#f7f2e6; --card:#fbf8f0;
+  --ink:#1a1d24; --body:#30333a; --muted:#565a61; --line:#e1d8c4; --line-strong:#c9bca0;
+  --accent:#8a6414; --accent-ink:#6f500e; --accent-soft:#f3e6c4; --on-accent:#fff;
+  --navy:#0c0f14; --bar-bg:rgba(12, 15, 20, .9); --shadow:none;
+  --nc-gold:#d4a843; --nc-date:#8a5a0c; --nc-date-soft:#f4e7c6; --nc-quote:#8a6414; --nc-quote-soft:#f6eedb;
+}
+/* in a chosen site theme, paper documents take the theme's own card colours */
+html[data-subject="3400100"][data-themed] { --ar-paper:var(--surface); --ar-paper-ink:var(--ink); --ar-paper-line:var(--line); }
+
+/* ---- the archive stage: one recipe, used by every dark panel below. Its own colours are set on the panel, so the
+   blocks inside it (buttons, cards, labels) read cream on obsidian in every theme */
+html[data-subject="3400100"] :is(.hero, .rg, .sg, .xq-intro) {
+  --ink:var(--ar-cream); --body:#ddd6c6; --muted:var(--ar-cream2); --surface:rgba(255, 252, 240, .045); --sunk:rgba(255, 252, 240, .07);
+  --line:rgba(245, 240, 230, .14); --line-strong:rgba(245, 240, 230, .28); --hover:rgba(255, 252, 240, .08);
+  --accent:var(--ar-gold); --accent-ink:#e8c66e; --accent-soft:rgba(212, 168, 67, .16); --on-accent:#16130c;
+  --nc-date:#e8c66e; --nc-date-soft:rgba(212, 168, 67, .16);
+  position:relative; isolation:isolate; color:var(--body);
+  background:radial-gradient(70% 60% at 50% -8%, rgba(232, 196, 120, .16), transparent 70%), linear-gradient(180deg, var(--ar-obs2), var(--ar-obs));
+  border:1px solid var(--ar-line); border-radius:24px;
+}
+html[data-subject="3400100"] :is(.hero, .rg, .sg, .xq-intro)::before { content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit; background:var(--ar-grain); opacity:.09; mix-blend-mode:overlay; pointer-events:none; }
+
+/* ---- the top bar: an obsidian strip with a gold hairline (the original design) */
+html[data-subject="3400100"]:not([data-themed]) .bar {
+  --ink:var(--ar-cream); --body:#ddd6c6; --muted:var(--ar-cream2); --sunk:rgba(255, 252, 240, .08); --surface:#1a1f29; --line:rgba(245, 240, 230, .16); --line-strong:rgba(245, 240, 230, .3);
+  --accent:var(--ar-gold); --accent-ink:#e8c66e; --on-accent:#16130c;
+  border-bottom-color:var(--ar-line); color:var(--ar-cream);
+}
+html[data-subject="3400100"]:not([data-themed]) .bar .logo { color:var(--ar-cream); }
+html[data-subject="3400100"]:not([data-themed]) .bar .logo i { color:var(--ar-gold); }
+html[data-subject="3400100"] .bar-progress { height:3px; }
+html[data-subject="3400100"] .bar-progress span { background:linear-gradient(90deg, var(--ar-crim), var(--ar-gold)); }
+
+/* ---- annotations in braces, as in an archive's margin: the section labels and small headings */
+html[data-subject="3400100"] :is(.scene-kicker, .side h2, .outcomes h2, .hero .eyebrow, .quiz .eyebrow, .xq-kicker)::before { content:"{ "; color:var(--ar-gold); font-weight:400; }
+html[data-subject="3400100"] :is(.scene-kicker, .side h2, .outcomes h2, .hero .eyebrow, .quiz .eyebrow, .xq-kicker)::after { content:" }"; color:var(--ar-gold); font-weight:400; }
+
+/* ---- the unit's opening: one archive panel holding the opening scene, the title and the file's aims */
+html[data-subject="3400100"] .hero { margin-top:26px; padding:clamp(14px, 2.6vw, 24px) clamp(16px, 3.4vw, 34px) clamp(22px, 3.4vw, 34px); overflow:hidden; }
+html[data-subject="3400100"] .hero::after { content:""; position:absolute; z-index:-1; inset-block-start:-30%; inset-inline:15%; height:120%; pointer-events:none;
+  background:conic-gradient(from 160deg at 50% 0%, transparent 0deg, rgba(245, 214, 162, .08) 16deg, rgba(245, 214, 162, .14) 22deg, rgba(245, 214, 162, .07) 30deg, transparent 44deg); filter:blur(14px); }
+html[data-subject="3400100"] .hero .op-box { margin-bottom:24px; }
+html[data-subject="3400100"] .hero .op { box-shadow:0 0 0 1px var(--ar-line), 0 26px 50px -30px #000; }
+html[data-subject="3400100"] .hero .eyebrow { color:var(--ar-gold); letter-spacing:.04em; }
+html[data-subject="3400100"] .hero h1 { color:var(--ar-cream); }
+html[data-subject="3400100"] .hero .intro { color:#d8d1c1; }
+html[data-subject="3400100"] .hero .facts { color:var(--ar-cream2); }
+html[data-subject="3400100"] .hero .btn { border-radius:999px; padding:11px 22px; }
+html[data-subject="3400100"] .hero .btn:not(.ghost) { background:var(--ar-gold); border-color:var(--ar-gold); color:#16130c; }
+html[data-subject="3400100"] .hero .btn:not(.ghost):hover { background:#e2bb5e; border-color:#e2bb5e; }
+html[data-subject="3400100"] .hero .btn.ghost { background:transparent; border-color:rgba(245, 240, 230, .45); color:var(--ar-cream); }
+html[data-subject="3400100"] .hero .btn.ghost:hover { border-color:var(--ar-gold); color:var(--ar-gold); background:transparent; }
+/* the aims: a sheet of paper pinned to the board, with a strip of tape */
+html[data-subject="3400100"] .hero .outcomes {
+  --ink:#1a1d24; --body:#30333a; --muted:#5c5a52; --accent:var(--ar-gold-ink); --accent-ink:var(--ar-gold-ink);
+  position:relative; margin-top:30px; padding:26px 26px 22px; border:1px solid rgba(60, 44, 20, .18); border-radius:4px; color:var(--body);
+  background:radial-gradient(circle at 18% 12%, rgba(255, 255, 255, .6), transparent 55%), radial-gradient(circle at 85% 90%, rgba(212, 168, 67, .14), transparent 50%), #f4ecda;
+  box-shadow:0 24px 44px -22px rgba(0, 0, 0, .85), inset 0 0 26px rgba(120, 90, 40, .12); transform:rotate(-.5deg);
+}
+html[data-subject="3400100"] .hero .outcomes::before { content:""; position:absolute; inset-block-start:-13px; inset-inline-start:50%; width:104px; height:26px; transform:translateX(50%) rotate(-2.5deg);
+  background:rgba(226, 211, 181, .62); border-inline:2px dashed rgba(255, 255, 255, .3); box-shadow:0 3px 8px rgba(0, 0, 0, .3); }
+html[data-subject="3400100"] .hero .outcomes h2 { color:#6b5532; }
+html[data-subject="3400100"] .hero .outcomes li::before { color:var(--ar-crim); font-weight:700; }
+@media (max-width:600px) { html[data-subject="3400100"] .hero { margin-top:14px; border-radius:18px; } html[data-subject="3400100"] .hero .outcomes { transform:none; padding:22px 18px 18px; } }
+
+/* ---- the unit's opening scene: the archive desk at night (colours of unit 4) */
+html[data-subject="3400100"] .op[data-subject="3400100"][data-week="4"] { --op-wall:#2a2f39; --op-wall2:#11151c; --op-cover:#07090d; --op-ink:#f5f0e6; --op-dot:#b83232; --op-pill:#f1e6cc; --op-glow:rgba(212, 168, 67, .32); }
+
+/* ---- the contents list */
+html[data-subject="3400100"] .side h2 { color:var(--ink); letter-spacing:.04em; }
+html[data-subject="3400100"] .toc a.now { border-inline-start-color:var(--ar-gold); }
+html[data-subject="3400100"] .toc a.now .tn { color:var(--nc-date); }
+
+/* ---- between sections: a hairline with a gold seal in its middle */
+html[data-subject="3400100"] main .scene + .scene::before { height:1px; max-width:none; margin-bottom:40px; opacity:1;
+  background:linear-gradient(90deg, transparent, var(--line-strong) 18%, var(--ar-gold) 46% 54%, var(--line-strong) 82%, transparent); }
+
+/* ---- a section's cover: a photograph from the file. Cooler night veil, a fine grain, a gold frame, the file
+   number in gold, the label in braces and a gold ink stroke drawn under the title */
+html[data-subject="3400100"] .scene-cover { border-radius:20px; background:var(--ar-obs); box-shadow:0 28px 56px -32px rgba(0, 0, 0, .8), 0 0 0 1px var(--ar-line); }
+html[data-subject="3400100"] .scene-cover .scene-art { background:var(--ar-obs); }
+html[data-subject="3400100"] .scene-cover .scene-art::after { background:var(--ar-grain), linear-gradient(to top, rgba(10, 12, 16, .94) 0%, rgba(10, 12, 16, .66) 30%, rgba(10, 12, 16, .12) 62%, transparent 80%);
+  background-size:220px 220px, auto; background-blend-mode:overlay, normal; }
+html[data-subject="3400100"] .scene-cover:not(.sc-noimg) .sc-cap .scene-top > span { background:rgba(12, 15, 20, .55); border-color:var(--ar-line); color:var(--ar-cream); }
+html[data-subject="3400100"] .scene-cover:not(.sc-noimg) .sc-cap .scene-num { font-family:var(--mono); color:var(--ar-gold); }
+html[data-subject="3400100"] .scene-cover:not(.sc-noimg) .sc-cap .scene-kicker { background:none; border-color:transparent; padding-inline:2px; -webkit-backdrop-filter:none; backdrop-filter:none; color:#efe3c6; }
+html[data-subject="3400100"] .scene-cover:not(.sc-noimg) .sc-cap .scene-ic svg { stroke:var(--ar-gold); }
+html[data-subject="3400100"] .scene-cover:not(.sc-noimg) .sc-cap h2 { display:inline-block; padding-bottom:12px; color:var(--ar-cream);
+  background:var(--ar-ink-line) no-repeat right bottom / 0% 12px; transition:background-size 1.2s .5s var(--ease); }
+html[data-subject="3400100"] .scene-cover.in:not(.sc-noimg) .sc-cap h2 { background-size:100% 12px; }
+html[data-subject="3400100"] .sc-bignum { -webkit-text-stroke-color:rgba(232, 198, 110, .75); }
+html[data-subject="3400100"] .scene-cover .scene-art:has(.sc-front) .sc-bignum { color:rgba(240, 214, 150, .9); }
+/* the section's map: an index card of its parts */
+html[data-subject="3400100"] .sc-map { background:var(--surface); border-style:dashed; }
+html[data-subject="3400100"] .sc-map-n { background:var(--ar-obs); color:var(--ar-gold); font-family:var(--mono); }
+
+/* ---- buttons on the page: pills, ink-black with cream text, or outlined */
+html[data-subject="3400100"] main .btn { border-radius:999px; }
+html[data-subject="3400100"]:not([data-themed]) main .scene .btn:not(.ghost) { background:var(--ar-obs); border-color:var(--ar-obs); color:var(--ar-cream); }
+html[data-subject="3400100"]:not([data-themed]) main .scene .btn:not(.ghost):hover { background:#262c37; border-color:#262c37; }
+html[data-subject="3400100"] .mark { border-radius:999px; }
+
+/* ---- the kinds of text, in the flag's colours: definitions olive, facts gold, warnings crimson. Exam anchors are
+   index cards from the file: a coloured edge and a rubber stamp naming the kind */
+html[data-subject="3400100"] .an-concept { --an:var(--ar-olive); } html[data-subject="3400100"] .an-fact { --an:#a87a1c; } html[data-subject="3400100"] .an-warn { --an:var(--ar-crim); }
+html[data-subject="3400100"]:not([data-themed]) .an { background:linear-gradient(color-mix(in srgb, var(--an) 5%, var(--ar-paper)), var(--ar-paper)); }
+html[data-subject="3400100"] .an-pill { padding:2px 10px; border-radius:4px; background:transparent; border:1.5px solid color-mix(in srgb, var(--an) 75%, transparent); color:var(--an); transform:rotate(-2deg); letter-spacing:.02em; }
+html[data-subject="3400100"][data-themed="dark"] .an-pill, html[data-subject="3400100"][data-themed="midnight"] .an-pill { color:color-mix(in srgb, var(--an) 55%, #fff); }
+html[data-subject="3400100"] .sl-warn .sl-point { border-inline-start-color:var(--ar-crim); }
+
+/* ---- quotes: a document on the page, held by a strip of tape, the quotation mark in gold */
+html[data-subject="3400100"] .sl-quote { margin-top:10px; padding:26px 26px 20px; border:1px solid var(--ar-paper-line); border-inline-start:4px solid var(--ar-gold); border-radius:4px;
+  background:radial-gradient(circle at 15% 10%, rgba(255, 255, 255, .55), transparent 55%), var(--ar-paper); color:var(--ar-paper-ink);
+  box-shadow:0 16px 30px -22px rgba(30, 22, 10, .55); transform:rotate(-.35deg); }
+html[data-subject="3400100"] .sl-quote::after { content:""; position:absolute; inset-block-start:-12px; inset-inline-start:50%; width:92px; height:24px; transform:translateX(50%) rotate(2deg);
+  background:rgba(214, 196, 158, .6); border-inline:2px dashed rgba(255, 255, 255, .35); pointer-events:none; }
+html[data-subject="3400100"] .sl-quote::before { color:color-mix(in srgb, var(--ar-gold) 55%, transparent); }
+html[data-subject="3400100"] .sl-q-k { color:var(--nc-date); }
+html[data-subject="3400100"] .sl-q-t { color:var(--ar-paper-ink); }
+html[data-subject="3400100"][data-themed="dark"] .sl-q-t, html[data-subject="3400100"][data-themed="midnight"] .sl-q-t { color:var(--ink); }
+@media (prefers-reduced-motion:reduce) { html[data-subject="3400100"] :is(.sl-quote, .hero .outcomes) { transform:none; } }
+
+/* ---- the key numbers: an archive panel, the numbers in gold */
+html[data-subject="3400100"] .sg { padding:20px clamp(14px, 2.4vw, 22px) 22px; }
+html[data-subject="3400100"] .sg .sg-item { background:rgba(255, 252, 240, .04); border:1px solid rgba(245, 240, 230, .1); border-block-start:2px solid var(--ar-gold); box-shadow:none; }
+html[data-subject="3400100"] .sg .sg-n { color:#ecca73; }
+html[data-subject="3400100"] .sg .sg-label { color:var(--ar-cream); }
+html[data-subject="3400100"] .sg .sg-label svg { stroke:var(--ar-gold); }
+/* the unit's key numbers in its summary: gold on parchment */
+html[data-subject="3400100"] .sl-kn-item { border-block-start:3px solid var(--ar-gold); }
+
+/* ---- the levels of security: a radar on the archive panel; rings drawn in gold, the inner level glowing */
+html[data-subject="3400100"] .rg { padding:18px clamp(14px, 2.4vw, 24px) 20px; }
+html[data-subject="3400100"] .rg-label { color:var(--ar-cream); }
+html[data-subject="3400100"] .rg-wrap { padding:8px 0; background:linear-gradient(rgba(212, 168, 67, .07) 1px, transparent 1px) 0 0 / 100% 32px, linear-gradient(90deg, rgba(212, 168, 67, .07) 1px, transparent 1px) 0 0 / 32px 100%; border-radius:14px; }
+html[data-subject="3400100"] .rg-ring { background:radial-gradient(circle, rgba(212, 168, 67, .05), rgba(212, 168, 67, .015) 70%) !important; border:1px dashed rgba(212, 168, 67, .45); color:#e7dfcd; }
+html[data-subject="3400100"] .rg-ring[data-i="0"] { background:radial-gradient(circle, rgba(184, 50, 50, .55), rgba(110, 24, 24, .5)) !important; border:2px solid var(--ar-gold); box-shadow:0 0 34px rgba(212, 168, 67, .28); }
+html[data-subject="3400100"] .rg-ring.on { border-style:solid; border-color:var(--ar-gold); box-shadow:0 0 0 3px rgba(212, 168, 67, .18), 0 0 30px rgba(212, 168, 67, .22); }
+html[data-subject="3400100"] .rg-ring.on .rg-in { color:#f3d98f; }
+html[data-subject="3400100"] .rg-name { background:transparent; }
+html[data-subject="3400100"] .rg-name.on { border-color:var(--ar-gold); color:#f3d98f; background:rgba(212, 168, 67, .12); }
+html[data-subject="3400100"] .rg-card { background:rgba(255, 252, 240, .05); }
+html[data-subject="3400100"] .rg-card h5 { color:#f3d98f; }
+
+/* ---- the paper story: its sheets lie on the dark evidence board under a lamp */
+html[data-subject="3400100"] .pp { --pp-paper:#efe5cf; }
+html[data-subject="3400100"] .pp-stage { border-color:var(--ar-line); background:var(--ar-grain) 0 0 / 220px 220px, radial-gradient(70% 55% at 50% 12%, rgba(232, 200, 148, .2), rgba(160, 125, 80, .05) 50%, transparent 80%), linear-gradient(180deg, #1b1712, #0d0b09); background-blend-mode:overlay, normal, normal; }
+html[data-subject="3400100"] .pp-big { color:rgba(232, 198, 110, .1); }
+html[data-subject="3400100"] .pp-sheet { color:#1c1917; box-shadow:0 26px 50px rgba(0, 0, 0, .7), 0 8px 16px rgba(0, 0, 0, .5), inset 0 0 26px rgba(72, 54, 34, .2); }
+
+/* ---- the recall card and the quiz: on the archive stage */
+html[data-subject="3400100"] .rc-front { background:var(--ar-grain) 0 0 / 220px 220px, radial-gradient(80% 70% at 50% 0%, rgba(232, 196, 120, .14), transparent 70%), linear-gradient(160deg, var(--ar-obs2), var(--ar-obs)); background-blend-mode:overlay, normal, normal; border-color:var(--ar-line); color:var(--ar-cream); }
+html[data-subject="3400100"] .rc-front .rc-n { color:var(--ar-gold); }
+html[data-subject="3400100"] .quiz { position:relative; isolation:isolate; background:radial-gradient(70% 50% at 50% 0%, rgba(232, 196, 120, .12), transparent 70%), linear-gradient(180deg, var(--ar-obs2), var(--ar-obs)); border:1px solid var(--ar-line); }
+html[data-subject="3400100"] .quiz::before { content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit; background:var(--ar-grain); opacity:.08; mix-blend-mode:overlay; pointer-events:none; }
+html[data-subject="3400100"] .quiz .eyebrow { color:var(--ar-gold); }
+html[data-subject="3400100"] .pip.now { background:var(--ar-gold); }
+html[data-subject="3400100"] .quiz .btn:not(.ghost) { background:var(--ar-gold); border-color:var(--ar-gold); color:#16130c; border-radius:999px; }
+html[data-subject="3400100"] .xq-entry { border:1px solid var(--ar-line); background:radial-gradient(70% 80% at 80% 0%, rgba(184, 50, 50, .22), transparent 60%), linear-gradient(180deg, var(--ar-obs2), var(--ar-obs)); }
+html[data-subject="3400100"] .xq-entry .k { color:var(--ar-gold); }
+html[data-subject="3400100"] .xq-entry .play { border-radius:999px; background:var(--ar-gold); color:#16130c; box-shadow:none; }
+html[data-subject="3400100"] .xq-entry .play:hover { background:#e2bb5e; box-shadow:none; transform:none; }
+html[data-subject="3400100"] .xq-entry .play:active { transform:translateY(1px); box-shadow:none; }
+html[data-subject="3400100"] .xq-entry .dots i:nth-child(1) { background:var(--ar-olive); } html[data-subject="3400100"] .xq-entry .dots i:nth-child(2) { background:var(--ar-cream2); }
+html[data-subject="3400100"] .xq-entry .dots i:nth-child(3) { background:var(--ar-gold); } html[data-subject="3400100"] .xq-entry .dots i:nth-child(4) { background:#c97b3a; } html[data-subject="3400100"] .xq-entry .dots i:nth-child(5) { background:var(--ar-crim); }
+/* the extra quiz's opening: an archive panel, the start button in gold, the rounds as gold-ringed seals */
+html[data-subject="3400100"] .xq-intro { margin-top:28px; min-height:0; padding:clamp(24px, 4vw, 44px) clamp(18px, 4vw, 44px); overflow:hidden; }
+html[data-subject="3400100"] .xq-intro h1 { color:var(--ar-cream); }
+html[data-subject="3400100"] .xq-kicker { color:var(--ar-gold); }
+html[data-subject="3400100"] .xq-go { border-radius:999px; background:var(--ar-gold); color:#16130c; box-shadow:none; }
+html[data-subject="3400100"] .xq-go:hover { background:#e2bb5e; transform:none; box-shadow:none; }
+html[data-subject="3400100"] .xq-go:active { transform:translateY(1px); box-shadow:none; }
+html[data-subject="3400100"] .xq-go kbd { background:rgba(22, 19, 12, .14); color:#16130c; }
+html[data-subject="3400100"] .xq-map-n { background:transparent; border-color:rgba(212, 168, 67, .55); color:#f3d98f; }
+html[data-subject="3400100"] .xq-map li:last-child .xq-map-n { border-color:var(--ar-crim); color:#f3a0a0; }
+/* the index numbers stay gold on their obsidian seal in every theme (an older dark-theme rule made them dark) */
+html[data-subject="3400100"] .sc-map .sc-map-n, html[data-subject="3400100"][data-themed] .sc-map .sc-map-n { background:var(--ar-obs); color:var(--ar-gold); }
+/* the contents list's section numbers dark enough to read on parchment */
+html[data-subject="3400100"] .toc .tn { color:var(--muted); }
+/* the anchors' stamps: a deeper ink on light paper, so their small words are easy to read (WCAG AA) */
+html[data-subject="3400100"]:not([data-themed="dark"]):not([data-themed="midnight"]) .an-pill { color:color-mix(in srgb, var(--an) 72%, #000); }
+/* question lists in a site theme the reader picked: the number in the theme's ink, which reads on every accent */
+html[data-themed] .reveal-list:not(.rv-tiles) .reveal-q .n { color:var(--ink); }
+/* one divider between sections: the gold seal line, not also the page's grey border */
+html[data-subject="3400100"] main .scene { border-top:0; }
