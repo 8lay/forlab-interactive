@@ -5261,11 +5261,23 @@ html[data-subject="3400100"][data-themed="dark"] .an-pill, html[data-subject="34
 html[data-subject="3400100"] .sl-warn .sl-point { border-inline-start-color:var(--ar-crim); }
 
 /* ---- quotes: a document on the page, held by a strip of tape, the quotation mark in gold */
-html[data-subject="3400100"] .sl-quote { margin-top:10px; padding:26px 26px 20px; border:1px solid var(--ar-paper-line); border-inline-start:4px solid var(--ar-gold); border-radius:4px;
+html[data-subject="3400100"] .sl-quote { margin-top:10px; padding:26px 26px 20px; border:1px solid var(--ar-paper-line); border-inline-start:4px solid var(--ar-gold); border-radius:var(--r);
   background:radial-gradient(circle at 15% 10%, rgba(255, 255, 255, .55), transparent 55%), var(--ar-paper); color:var(--ar-paper-ink);
   box-shadow:0 16px 30px -22px rgba(30, 22, 10, .55); transform:rotate(-.35deg); }
+html[data-subject="3400100"][data-themed="dark"] .sl-quote,
+html[data-subject="3400100"][data-themed="midnight"] .sl-quote {
+  background:radial-gradient(circle at 15% 10%, rgba(212, 168, 67, .09), transparent 58%), var(--surface);
+  border-color:var(--line-strong);
+  border-inline-start-color:var(--ar-gold);
+  color:var(--ink);
+  box-shadow:0 18px 34px -22px rgba(0, 0, 0, .72);
+}
 html[data-subject="3400100"] .sl-quote::after { content:""; position:absolute; inset-block-start:-12px; inset-inline-start:50%; width:92px; height:24px; transform:translateX(50%) rotate(2deg);
-  background:rgba(214, 196, 158, .6); border-inline:2px dashed rgba(255, 255, 255, .35); pointer-events:none; }
+  background:rgba(214, 196, 158, .6); border-inline:2px dashed rgba(255, 255, 255, .35); border-radius:2px; pointer-events:none; }
+html[data-subject="3400100"][data-themed="dark"] .sl-quote::after,
+html[data-subject="3400100"][data-themed="midnight"] .sl-quote::after {
+  background:rgba(214, 196, 158, .32); border-inline-color:rgba(255, 255, 255, .14);
+}
 html[data-subject="3400100"] .sl-quote::before { color:color-mix(in srgb, var(--ar-gold) 55%, transparent); }
 html[data-subject="3400100"] .sl-q-k { color:var(--nc-date); }
 html[data-subject="3400100"] .sl-q-t { color:var(--ar-paper-ink); }
@@ -5298,7 +5310,13 @@ html[data-subject="3400100"] .rg-card h5 { color:#f3d98f; }
 html[data-subject="3400100"] .pp { --pp-paper:#efe5cf; }
 html[data-subject="3400100"] .pp-stage { border-color:var(--ar-line); background:var(--ar-grain) 0 0 / 220px 220px, radial-gradient(70% 55% at 50% 12%, rgba(232, 200, 148, .2), rgba(160, 125, 80, .05) 50%, transparent 80%), linear-gradient(180deg, #1b1712, #0d0b09); background-blend-mode:overlay, normal, normal; }
 html[data-subject="3400100"] .pp-big { color:rgba(232, 198, 110, .1); }
-html[data-subject="3400100"] .pp-sheet { color:#1c1917; box-shadow:0 26px 50px rgba(0, 0, 0, .7), 0 8px 16px rgba(0, 0, 0, .5), inset 0 0 26px rgba(72, 54, 34, .2); }
+html[data-subject="3400100"] .pp-sheet {
+  --ink:#1a1d24; --body:#30333a; --muted:#5c5a52;
+  --nc-date:#8c5308; --nc-date-soft:rgba(168, 122, 28, .16);
+  --pp-crease:rgba(28, 25, 23, .08);
+  color:#1a1d24;
+  box-shadow:0 26px 50px rgba(0, 0, 0, .7), 0 8px 16px rgba(0, 0, 0, .5), inset 0 0 26px rgba(72, 54, 34, .2);
+}
 
 /* ---- the recall card and the quiz: on the archive stage */
 html[data-subject="3400100"] .rc-front { background:var(--ar-grain) 0 0 / 220px 220px, radial-gradient(80% 70% at 50% 0%, rgba(232, 196, 120, .14), transparent 70%), linear-gradient(160deg, var(--ar-obs2), var(--ar-obs)); background-blend-mode:overlay, normal, normal; border-color:var(--ar-line); color:var(--ar-cream); }
