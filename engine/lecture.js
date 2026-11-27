@@ -344,6 +344,7 @@
     sound: '<path d="M4.5 10v4h3l4.5 3.5v-11L7.5 10zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
     mute: '<path d="M4.5 10v4h3l4.5 3.5v-11L7.5 10zM16 9l5 6M21 9l-5 6"/>',
     eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    "eye-off": '<path d="M2.5 12s3.5-6.5 9.5-6.5c1.9 0 3.6.6 5 1.5M21.5 12s-3.5 6.5-9.5 6.5c-1.9 0-3.6-.6-5-1.5"/><path d="M4 20 20 4"/>',
     deck: '<rect x="5" y="6" width="14" height="13" rx="2"/><path d="M8 3.5h8"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     ruler: '<rect x="3" y="8.5" width="18" height="7" rx="1"/><path d="M7 8.5v3M11 8.5v3M15 8.5v3"/>',
@@ -686,7 +687,7 @@
     return out.length ? out.join(". Or: ") : d.textContent;
   }
   B.reveal = function (b) {
-    var wrap = h("div");
+    var wrap = h("div", "reveal");
     var tiles = revealTiles(b);
     var list = h("div", "reveal-list" + (tiles ? " rv-tiles" : ""));
     var cta = b.cta || "Show answer";
@@ -705,22 +706,33 @@
         /* a "say it" tile says the answer as it opens (not while "Reveal all" opens every tile) */
         if (spoken && open && !wrap.classList.contains("rv-all-busy") && window.ForlabVoice) window.ForlabVoice.say(esc(revealSpeech(it)), btn);
         if (spoken && !open && window.ForlabVoice && window.ForlabVoice.stop) window.ForlabVoice.stop();
+        if (syncAll) syncAll();
       });
       add(list, btn);
     });
     stagger(list.children, 50);
-    add(wrap, list);
+    /* "Show all" sits above the list, on the right, and always says what it will do: "Hide all" once every item is
+       open, whether they were opened one by one or all at once */
+    var syncAll = null;
     if (b.items.length > 2) {
-      var all = button("reveal-all rv", "Reveal all");
+      var all = button("reveal-all rv", "");
+      syncAll = function () {
+        var anyClosed = !!list.querySelector(".reveal-item:not(.open)");
+        all.innerHTML = svg(anyClosed ? "eye" : "eye-off") + "<span>" + (anyClosed ? "Show all" : "Hide all") + "</span>";
+        all.setAttribute("aria-pressed", anyClosed ? "false" : "true");
+      };
       all.addEventListener("click", function () {
         var anyClosed = list.querySelector(".reveal-item:not(.open)");
         wrap.classList.add("rv-all-busy");
         each(list.children, function (x) { if (!!anyClosed !== x.classList.contains("open")) x.click(); });
         wrap.classList.remove("rv-all-busy");
-        all.textContent = anyClosed ? "Hide all" : "Reveal all";
+        syncAll();
       });
-      add(wrap, all);
+      syncAll();
+      add(wrap, h("div", "reveal-bar"));
+      add(wrap.lastChild, all);
     }
+    add(wrap, list);
     return wrap;
   };
 
@@ -10558,9 +10570,16 @@
     /* the top bar slides away while you scroll down, leaving only the reading-progress line, and comes back as soon
        as you scroll up or reach the top. It stays while Find, the contents menu or a field in the bar is in use. */
     var barEl = document.querySelector(".bar"), lastY = window.scrollY || 0;
+    /* a click or a switch can change the page's height (instructions shown or hidden, an answer opened), which
+       moves the scroll position without the reader scrolling: such moves never show or hide the bar */
+    var layoutUntil = 0;
+    function layoutChange() { layoutUntil = Date.now() + 700; }
+    document.addEventListener("click", layoutChange, true);
+    document.addEventListener("change", layoutChange, true);
     function barShy() {
       if (!barEl) return;
       var y = window.scrollY || 0, dy = y - lastY;
+      if (Date.now() < layoutUntil && y >= 80) { lastY = y; return; }
       var box = document.getElementById("findBox");
       var busy = (box && !box.hidden) || document.body.classList.contains("menu-open") || barEl.contains(document.activeElement);
       if (busy || y < 80) barEl.classList.remove("bar-shy");
