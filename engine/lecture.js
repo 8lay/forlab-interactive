@@ -10716,7 +10716,7 @@
   }
   /* the reader's tools (notes, voice) work on the finished page */
   var tools = document.createElement("script");
-  tools.src = "/engine/tools.js?v=93c995e3d9";
+  tools.src = "/engine/tools.js?v=e504005cc6";
   document.body.appendChild(tools);
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");
