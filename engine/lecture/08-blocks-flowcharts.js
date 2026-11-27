@@ -946,17 +946,19 @@
     var pts = x + "," + (y - h / 2) + " " + (x + w / 2) + "," + y + " " + x + "," + (y + h / 2) + " " + (x - w / 2) + "," + y;
     return "<g class='fn tl-n' data-node='" + id + "'><polygon class='fn-box fn-dec' points='" + pts + "'/><text class='fn-t' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
   }
+  var tlSvgSeq = 0;
   function tlEdge(id, d, lbl, lx, ly, cls) {
-    return "<path class='fe tl-e" + (cls ? " " + cls : "") + "' data-edge='" + id + "' d='" + d + "' marker-end='url(#tl-arr)'/>" +
+    return "<path class='fe tl-e" + (cls ? " " + cls : "") + "' data-edge='" + id + "' d='" + d + "' marker-end='url(#__TL_ARR__)'/>" +
       (lbl ? "<text class='tl-elbl" + (cls ? " " + cls : "") + "' x='" + lx + "' y='" + ly + "'>" + esc(lbl) + "</text>" : "");
   }
   function tlSvg(w, h, body) {
+    var mid = "tl-arr-" + (++tlSvgSeq);
     return "<svg class='tl-svg' viewBox='0 0 " + w + " " + h + "' role='img' aria-label='Algorithm flowchart'>" +
-      "<defs><marker id='tl-arr' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M1 1.5 L8.5 5 L1 8.5 Z' fill='currentColor'/></marker></defs>" +
-      body + "</svg>";
+      "<defs><marker id='" + mid + "' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M1 1.5 L8.5 5 L1 8.5 Z' fill='currentColor'/></marker></defs>" +
+      body.replace(/__TL_ARR__/g, mid) + "</svg>";
   }
   function tlKw(line) {
-    return esc(line).replace(/\b(START|END WHILE|END IF|END|INPUT|SET|PRINT|WHILE|DO|IF|THEN|ELSE)\b/g, "<em class='ps-kw'>$1</em>");
+    return esc(line).replace(/\b(START|END WHILE|END IF|END FOR|END|INPUT|SET|PRINT|OUTPUT|WHILE|DO|IF|THEN|ELSE|REPEAT|UNTIL|FOR|TO)\b/g, "<em class='ps-kw'>$1</em>");
   }
   function tlRound(v) { return Math.round(v * 100) / 100; }
 
@@ -1124,19 +1126,20 @@
       tag: "ITERATION + COUNTER + TOTAL",
       cols: ["I", "I < n ?", "PRINT I", "S", "W", "I = I + 2"],
       code: ["START", "INPUT n", "SET S = 0", "SET W = 0", "SET I = 1", "WHILE I < n DO", "  PRINT I", "  S = S + I", "  W = W + 1", "  I = I + 2", "END WHILE", "PRINT S", "PRINT W", "END"],
-      svg: tlSvg(286, 356,
-        tlEdge("e1", "M112 32 V48") + tlEdge("e2", "M112 78 V94") + tlEdge("e3", "M112 122 V142") +
-        tlEdge("ey", "M112 192 V208", "Yes", 126, 203, "yes") +
-        tlEdge("en", "M164 167 H224 V216", "No", 196, 160, "no") +
-        tlEdge("e4", "M112 238 V252") + tlEdge("e5", "M112 278 V292") +
-        tlEdge("eloop", "M48 306 H18 V132 H109") +
-        tlEdge("eout", "M224 248 V270") +
+      svg: tlSvg(286, 384,
+        tlEdge("e1", "M112 31 V49") + tlEdge("e2", "M112 77 V94") + tlEdge("e3", "M112 122 V142") +
+        tlEdge("ey", "M112 192 V209", "Yes", 128, 204, "yes") +
+        tlEdge("en", "M164 167 H224 V217", "No", 196, 160, "no") +
+        tlEdge("e4", "M112 237 V251") + tlEdge("e5", "M112 277 V291") + tlEdge("e6", "M112 317 V331") +
+        tlEdge("eloop", "M50 344 H16 V132 H109") +
+        tlEdge("eout", "M224 247 V271") +
         tlTerm("n0", 112, 18, 82, 26, "START") + tlIO("n1", 112, 63, 118, 28, "READ n") +
-        tlProc("n2", 112, 108, 134, 28, "S=0, W=0, I=1") +
+        tlProc("n2", 112, 108, 138, 28, "S = 0, W = 0, I = 1") +
         tlDec("n3", 112, 167, 104, 50, "I < n ?") +
         tlIO("n4", 112, 223, 118, 28, "WRITE I") +
-        tlProc("n5", 112, 265, 128, 26, "S=S+I, W=W+1") +
-        tlProc("n6", 112, 306, 128, 26, "I = I + 2") +
+        tlProc("n5", 112, 264, 124, 26, "S = S + I") +
+        tlProc("n5b", 112, 304, 124, 26, "W = W + 1") +
+        tlProc("n6", 112, 344, 124, 26, "I = I + 2") +
         tlIO("n7", 224, 232, 110, 30, "WRITE S, W") + tlTerm("n8", 224, 284, 82, 26, "END")
       ),
       presets: [
@@ -1156,7 +1159,7 @@
           printed.push(iVal);
           rows = rows.concat([[String(iVal), iVal + " < " + n + ": Yes", String(iVal), String(nextS), String(nextW), String(nextI)]]);
           st.push({
-            node: "n5", edges: rows.length === 1 ? ["e3", "ey", "e4", "e5"] : ["eloop", "ey", "e4", "e5"],
+            node: "n5", edges: rows.length === 1 ? ["e3", "ey", "e4", "e5", "e6"] : ["eloop", "ey", "e4", "e5", "e6"],
             ln: [5, 6, 7, 8, 9], rows: rows.slice(), out: printed.join(", "),
             text: "<b>I = " + iVal + " (&lt; " + n + "):</b> Prints <b>" + iVal + "</b>, adds it to S (" + s + " + " + iVal + " = <b>" + nextS + "</b>), increments W to <b>" + nextW + "</b>, and advances I to <b>" + nextI + "</b>.", say: "I is " + iVal + ", which is less than " + n + ", so the loop runs. It prints " + iVal + " and adds it to S: " + s + " plus " + iVal + " is " + nextS + ". W goes up to " + nextW + ", and I moves on to " + nextI + "."
           });
@@ -1294,4 +1297,106 @@
     w._play = function () { if (!reduce && player) player.play("auto"); };
     return w;
   };
+
+  /* ---- 5. Paired Flowchart + Pseudocode + Marginal Boxes Card (5.2 & 4.3) ---- */
+  var FP_EXTRA = {
+    scores25: {
+      name: "Problem 7: the average of 25 exam scores",
+      tag: "ITERATION (COUNTED LOOP)",
+      code: ["START", "SET Sum = 0", "SET C = 0", "WHILE C < 25 DO", "    INPUT S", "    Sum = Sum + S", "    C = C + 1", "END WHILE", "Av = Sum / 25", "PRINT Av", "END"],
+      svg: tlSvg(294, 358,
+        tlEdge("e1", "M108 31 V49") + tlEdge("e2", "M108 77 V101") + tlEdge("e3", "M108 129 V147") +
+        tlEdge("e4", "M108 173 V191") + tlEdge("e5", "M108 217 V235") +
+        tlEdge("eloop", "M54 260 H16 V89 H105", "No", 34, 252, "no") +
+        tlEdge("eyes", "M162 260 H181", "Yes", 171, 251, "yes") +
+        tlEdge("e6", "M233 274 V290") + tlEdge("e7", "M233 318 V330") +
+        tlTerm("n0", 108, 18, 82, 26, "START") + tlProc("n1", 108, 63, 128, 28, "Sum = 0, C = 0") +
+        tlIO("n2", 108, 115, 134, 28, "INPUT score S") + tlProc("n3", 108, 160, 132, 26, "Sum = Sum + S") +
+        tlProc("n4", 108, 204, 114, 26, "C = C + 1") + tlDec("n5", 108, 260, 108, 50, "C = 25 ?") +
+        tlProc("n6", 233, 260, 102, 28, "Av = Sum / 25") + tlIO("n7", 233, 304, 102, 28, "PRINT Av") +
+        tlTerm("n8", 233, 342, 76, 24, "END")
+      )
+    },
+    avg5: {
+      name: "Average of five marks",
+      tag: "ITERATION (REPEAT … UNTIL)",
+      code: ["START", "  SET total TO 0", "  SET count TO 0", "  REPEAT", "    INPUT mark", "    total ← total + mark", "    count ← count + 1", "  UNTIL count = 5", "  average ← total / 5", "  OUTPUT average", "END"],
+      svg: tlSvg(312, 358,
+        tlEdge("e1", "M114 31 V49") + tlEdge("e2", "M114 77 V101") + tlEdge("e3", "M114 129 V147") +
+        tlEdge("e4", "M114 173 V191") + tlEdge("e5", "M114 217 V235") +
+        tlEdge("eloop", "M57 260 H16 V89 H111", "No", 35, 252, "no") +
+        tlEdge("eyes", "M171 260 H190", "Yes", 180, 251, "yes") +
+        tlEdge("e6", "M246 274 V290") + tlEdge("e7", "M246 318 V330") +
+        tlTerm("n0", 114, 18, 82, 26, "START") + tlProc("n1", 114, 63, 150, 28, "total ← 0, count ← 0") +
+        tlIO("n2", 114, 115, 130, 28, "INPUT mark") + tlProc("n3", 114, 160, 148, 26, "total ← total + mark") +
+        tlProc("n4", 114, 204, 138, 26, "count ← count + 1") + tlDec("n5", 114, 260, 114, 50, "count = 5 ?") +
+        tlProc("n6", 246, 260, 110, 28, "avg ← total / 5") + tlIO("n7", 246, 304, 118, 28, "OUTPUT average") +
+        tlTerm("n8", 246, 342, 76, 24, "END")
+      )
+    }
+  };
+
+  B.flowpair = function (b) {
+    var src = (b.id && (FP_EXTRA[b.id] || TL_PROBS[b.id])) || null;
+    var w = h("div", "fpc rv" + (b.onlyNotes ? " fpc-notes-only" : ""));
+    w.setAttribute("role", "region");
+    w.setAttribute("aria-label", b.title || (src && src.name) || "Flowchart and pseudocode");
+
+    if (!b.onlyNotes && src) {
+      var head = h("div", "fpc-head");
+      var titleText = b.title || src.name;
+      var tagText = b.tag || src.tag || "";
+      head.innerHTML =
+        "<div class='fpc-hleft'>" +
+          "<span class='fpc-k'>Flowchart &amp; pseudocode</span>" +
+          "<h4 class='fpc-title'>" + esc(titleText) + "</h4>" +
+        "</div>" +
+        (tagText ? "<span class='fpc-badge'>" + esc(tagText) + "</span>" : "");
+      add(w, head);
+
+      var body = h("div", "fpc-body");
+      var fcPanel = h("div", "fpc-panel fpc-fc-panel");
+      fcPanel.innerHTML = "<div class='fpc-plbl'>Flowchart</div><div class='fpc-svg-box'>" + src.svg + "</div>";
+
+      var codeLines = b.code || src.code || [];
+      var codePanel = h("div", "fpc-panel fpc-code-panel");
+      codePanel.innerHTML =
+        "<div class='fpc-plbl'>Pseudocode</div>" +
+        "<div class='ps-code fpc-code'>" +
+          codeLines.map(function (ln, li) {
+            return "<div class='ps-ln'><span class='ps-num'>" + (li + 1) + "</span><code>" + tlKw(ln) + "</code></div>";
+          }).join("") +
+        "</div>";
+
+      add(body, fcPanel, codePanel);
+      add(w, body);
+    }
+
+    var hasHow = Array.isArray(b.how) && b.how.length;
+    var hasEnrich = Array.isArray(b.enrich) && b.enrich.length;
+    if (hasHow || hasEnrich) {
+      var notesGrid = h("div", "fpc-notes" + (hasHow && hasEnrich ? " two" : ""));
+      if (hasHow) {
+        var howBox = h("div", "fpc-note fpc-how");
+        howBox.innerHTML =
+          "<div class='fpc-nhead'><span class='fpc-nico' aria-hidden='true'>🧭</span><b>How it works</b>" +
+            (b.onlyNotes && b.tag ? "<span class='fpc-nbadge'>" + esc(b.tag) + "</span>" : "") +
+          "</div>" +
+          "<ul class='fpc-list'>" + b.how.map(function (it) { return "<li>" + notes(it) + "</li>"; }).join("") + "</ul>" +
+          (b.say ? "<p class='fpc-say'><b>Say:</b> <i>" + notes(b.say) + "</i></p>" : "");
+        add(notesGrid, howBox);
+      }
+      if (hasEnrich) {
+        var enrBox = h("div", "fpc-note fpc-enrich");
+        enrBox.innerHTML =
+          "<div class='fpc-nhead'><span class='fpc-nico' aria-hidden='true'>💡</span><b>Enrich it</b></div>" +
+          "<ul class='fpc-list'>" + b.enrich.map(function (it) { return "<li>" + notes(it) + "</li>"; }).join("") + "</ul>";
+        add(notesGrid, enrBox);
+      }
+      add(w, notesGrid);
+    }
+
+    return w;
+  };
+
 
