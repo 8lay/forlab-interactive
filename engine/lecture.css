@@ -5075,3 +5075,19 @@ html[data-subject="1904102"][data-week="1"] .op { border-radius:22px; box-shadow
 @media (prefers-reduced-motion:reduce) {
   html[data-subject="1904102"][data-week="1"] :is(.opt, .mark, .btn, .reveal-item, .reveal-all, .vl-btn, .qopt):active { transform:none; }
 }
+
+/* answer choices in practice items: in even rows, never one choice alone on the last line. Two choices sit side by
+   side; three in one row (or one under another on a narrow screen); four in one row, or two by two */
+.pick-item { container-type:inline-size; }
+.opts:has(> .opt:nth-child(2):last-child), .opts:has(> .opt:nth-child(4):last-child) { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.opts:has(> .opt:nth-child(3):last-child) { display:grid; grid-template-columns:minmax(0, 1fr); }
+@container (min-width:440px) { .opts:has(> .opt:nth-child(3):last-child) { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+@container (min-width:660px) { .opts:has(> .opt:nth-child(4):last-child) { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+/* one card at a time: the card has the whole width, so its list is larger and set in columns, each item a small tile */
+.cards-deck:not(.is-all) .card.is-active { container-type:inline-size; }
+.cards-deck:not(.is-all) .card.is-active h3 { font-size:1.2rem; }
+.cards-deck:not(.is-all) .card.is-active .bullets { grid-template-columns:repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap:10px; font-size:1.08rem; }
+.cards-deck:not(.is-all) .card.is-active .bullets li { padding:12px 14px 12px 32px; border-radius:var(--r-sm); background:var(--sunk); }
+.cards-deck:not(.is-all) .card.is-active .bullets li::before { left:14px; top:calc(12px + .8em); }
+html[dir="rtl"] .cards-deck:not(.is-all) .card.is-active .bullets li::before { left:auto; right:14px; }
+html[dir="rtl"] .cards-deck:not(.is-all) .card.is-active .bullets li { padding:12px 32px 12px 14px; }
