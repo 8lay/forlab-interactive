@@ -4983,10 +4983,9 @@ html[dir="rtl"] .fc-3d.flipped .fc-3d-in { transform:rotateY(-180deg); }
 html[data-subject="1904102"][data-week] {
   --paper:#f7faf5; --surface:#fff; --sunk:#eef4e9; --hover:#fbfdf9;
   --ink:#122b4a; --body:#3c4148; --muted:#5f6670; --line:#e3e7df; --line-strong:#cdd3c8;
-  --accent:#2f7d00; --accent-ink:#256400; --accent-soft:#e6f7d6; --on-accent:#fff;
   --navy:#132a4b; --shadow:none; --r:16px; --r-sm:12px;
   /* the playground's own colours */
-  --pg-green:#58cc02; --pg-green-edge:#46a302; --pg-on-green:#102b00;
+  --pg-green:var(--accent); --pg-green-edge:color-mix(in srgb, var(--accent) 68%, #000); --pg-on-green:var(--on-accent);
   --pg-blue:#1cb0f6; --pg-sel:#ddf4ff; --pg-sel-line:#84d8ff; --pg-sel-ink:#0b6fa8;
   --pg-sun:#ffc800; --pg-rose:#ff4b4b; --pg-edge:var(--line-strong);
 }
@@ -5007,7 +5006,7 @@ html[data-subject="1904102"][data-week] :is(.card, .stat) { padding:20px 22px 22
 /* ---- buttons: the main one bright green with a dark label, the others white with a blue label; both in capitals */
 html[data-subject="1904102"][data-week] .btn { border-radius:14px; padding:11px 20px; font-weight:700; font-size:.86rem; letter-spacing:.07em; text-transform:uppercase; }
 html[data-subject="1904102"][data-week] .btn:not(.ghost) { background:var(--pg-green); border-color:var(--pg-green); color:var(--pg-on-green); --pg-edge:var(--pg-green-edge); }
-html[data-subject="1904102"][data-week] .btn:not(.ghost):hover { background:#61da07; border-color:#61da07; color:var(--pg-on-green); }
+html[data-subject="1904102"][data-week] .btn:not(.ghost):hover { background:color-mix(in srgb, var(--accent) 88%, #fff); border-color:color-mix(in srgb, var(--accent) 88%, #fff); color:var(--pg-on-green); }
 html[data-subject="1904102"][data-week] .btn.ghost { background:var(--surface); border-color:var(--line); color:var(--pg-sel-ink); }
 html[data-subject="1904102"][data-week] .btn.ghost:hover { background:var(--hover); border-color:var(--line); color:var(--pg-sel-ink); }
 html[data-subject="1904102"][data-week] .btn svg.i { stroke-width:2.2; }
@@ -5042,7 +5041,7 @@ html[data-subject="1904102"][data-week] .scene-kicker { color:var(--pg-sel-ink);
 html[data-subject="1904102"][data-week] :is(.scene-kicker, .eyebrow)::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--pg-blue); flex:none; }
 html[data-subject="1904102"][data-week] .eyebrow { color:var(--accent-ink); }
 html[data-subject="1904102"][data-week] .eyebrow::before { background:var(--pg-green); }
-html[data-subject="1904102"][data-week] .quiz .eyebrow { color:#a5ed6e; }
+html[data-subject="1904102"][data-week] .quiz .eyebrow { color:color-mix(in srgb, var(--accent) 40%, #fff); }
 html[data-subject="1904102"][data-week] .sub { color:var(--ink); }
 html[data-subject="1904102"][data-week] .outcomes li::before { display:grid; place-items:center; width:1.55em; height:1.55em; border-radius:8px; background:var(--accent-soft); color:var(--accent-ink); font-weight:700; line-height:1; }
 html[data-subject="1904102"][data-week] .outcomes li { grid-template-columns:2.2em 1fr; align-items:start; }
