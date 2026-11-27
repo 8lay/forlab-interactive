@@ -2812,31 +2812,189 @@ body.recall-mode .scene .rc-open {
 .tl-empty { text-align: center; color: var(--muted) !important; font: 500 .82rem var(--sans); padding: 14px 8px !important; }
 
 /* Paired Flowchart + Pseudocode + Marginal Boxes card (B.flowpair) */
-.fpc { margin: 18px 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); display: grid; gap: 14px; }
+.fpc {
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  border-radius: calc(var(--r) + 2px);
+  background:
+    radial-gradient(ellipse 64% 38% at 0% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 68%),
+    var(--surface);
+  box-shadow:
+    0 12px 30px color-mix(in srgb, var(--accent) 8%, rgba(15, 23, 42, .06)),
+    0 2px 6px rgba(15, 23, 42, .04);
+  display: grid;
+  gap: 16px;
+}
 .fpc.fpc-notes-only { padding: 0; border: 0; background: transparent; box-shadow: none; }
-.fpc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.fpc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .fpc-hleft { min-width: 0; }
-.fpc-k { display: inline-block; font: 700 .7rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
-.fpc-title { margin: 4px 0 0; font: 680 1.06rem/1.3 var(--sans); color: var(--ink); }
-.fpc-badge { padding: 5px 11px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); font: 700 .68rem/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
-.fpc-body { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.05fr); gap: 14px; align-items: stretch; }
-.fpc-panel { padding: 14px; border-radius: var(--r-sm); background: var(--sunk); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.fpc-plbl { font: 700 .72rem/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.fpc-k { display: inline-block; font: 700 .7rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent-ink); }
+.fpc-title { margin: 5px 0 0; font: 700 1.12rem/1.28 var(--sans); color: var(--ink); letter-spacing: -.01em; }
+.fpc-badge {
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 .68rem/1.2 var(--mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.fpc-body { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.05fr); gap: 14px; align-items: center; }
+.fpc-panel {
+  padding: 14px;
+  border-radius: var(--r);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 72%),
+    var(--sunk);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.fpc-code-panel { padding: 0; border: 0; background: transparent; }
+.fpc-pbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fpc-plbl { font: 700 .7rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.fpc-pchip {
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent-ink);
+  font: 700 .64rem/1.1 var(--mono);
+  letter-spacing: .05em;
+}
 .fpc-svg-box { flex: 1; display: grid; place-items: center; padding: 4px 0; }
 .fpc-svg-box .tl-svg { max-width: 280px; }
-.fpc-code { flex: 1; margin: 0; padding: 14px 0; border-radius: 10px; font-size: .88rem; line-height: 1.75; border: 1px solid rgba(148, 163, 184, .18); }
-.fpc-notes { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.fpc-code-shell {
+  border-radius: var(--r);
+  overflow: hidden;
+  background: #111827;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, rgba(148, 163, 184, .22));
+  box-shadow: 0 10px 26px rgba(15, 23, 42, .18);
+}
+.fpc-code-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, .04);
+  border-bottom: 1px solid rgba(148, 163, 184, .14);
+}
+.fpc-code-bar .fpc-plbl { color: #cbd5e1; }
+.fpc-dots { display: inline-flex; gap: 5px; }
+.fpc-dots i { width: 8px; height: 8px; border-radius: 99px; display: block; background: rgba(148, 163, 184, .35); }
+.fpc-dots i:first-child { background: #f87171; }
+.fpc-dots i:nth-child(2) { background: #fbbf24; }
+.fpc-dots i:nth-child(3) { background: #4ade80; }
+.fpc-clines { margin-left: auto; font: 600 .68rem/1 var(--mono); color: #94a3b8; }
+.fpc-code { margin: 0; padding: 14px 0 16px; border-radius: 0; background: transparent; font-size: .88rem; line-height: 1.78; }
+
+/* Vivid marginal boxes (How it works + Enrich it) */
+.fpc-notes { display: grid; grid-template-columns: 1fr; gap: 14px; }
 .fpc-notes.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.fpc-note { padding: 14px 16px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--sunk); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.fpc-how { border-left: 3px solid var(--accent); }
-.fpc-enrich { background: color-mix(in srgb, #f59e0b 7%, var(--sunk)); border-left: 3px solid #d97706; }
-.fpc-nhead { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font: 700 .9rem/1.3 var(--sans); color: var(--ink); }
-.fpc-nico { font-size: 1rem; line-height: 1; }
-.fpc-nbadge { margin-left: auto; padding: 3px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); font: 700 .64rem/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
-.fpc-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font: 450 .9rem/1.55 var(--sans); color: var(--ink); }
-.fpc-list li { overflow-wrap: break-word; }
-.fpc-say { margin: 4px 0 0; padding: 9px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font: 500 .87rem/1.5 var(--sans); color: var(--ink); }
-.fpc-say b { color: var(--accent-ink); font-style: normal; }
+.fpc-note {
+  --note-edge: var(--accent);
+  --note-ink: var(--accent-ink);
+  position: relative;
+  padding: 16px 18px 16px 22px;
+  border-radius: calc(var(--r) + 1px);
+  border: 1px solid color-mix(in srgb, var(--note-edge) 34%, var(--line));
+  background:
+    radial-gradient(ellipse 82% 72% at 0% 0%, color-mix(in srgb, var(--note-edge) 17%, transparent), transparent 68%),
+    var(--surface);
+  box-shadow:
+    0 10px 26px color-mix(in srgb, var(--note-edge) 10%, rgba(15, 23, 42, .05)),
+    0 2px 5px rgba(15, 23, 42, .03);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  overflow: hidden;
+  transition: transform .24s var(--ease), box-shadow .24s ease, border-color .2s ease;
+}
+.fpc-note::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 12px; bottom: 12px;
+  width: 4px;
+  border-radius: 0 99px 99px 0;
+  background: linear-gradient(180deg, var(--note-edge), color-mix(in srgb, var(--note-edge) 55%, transparent));
+}
+.fpc-note:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--note-edge) 54%, var(--line));
+  box-shadow:
+    0 14px 32px color-mix(in srgb, var(--note-edge) 16%, rgba(15, 23, 42, .08)),
+    0 3px 8px rgba(15, 23, 42, .04);
+}
+.fpc-how { --note-edge: var(--accent); --note-ink: var(--accent-ink); }
+.fpc-enrich { --note-edge: var(--ok); --note-ink: var(--ok); }
+.fpc-nhead { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
+.fpc-nico {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--note-edge) 18%, var(--surface));
+  color: var(--note-ink);
+  border: 1px solid color-mix(in srgb, var(--note-edge) 32%, transparent);
+}
+.fpc-nico svg { width: 18px; height: 18px; display: block; }
+.fpc-ntitle { display: grid; gap: 2px; min-width: 0; }
+.fpc-ntitle b { font: 720 .96rem/1.2 var(--sans); color: var(--ink); letter-spacing: -.01em; }
+.fpc-ntitle span { font: 600 .72rem/1.1 var(--sans); color: var(--muted); }
+.fpc-nbadge {
+  margin-left: auto;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 .62rem/1.2 var(--mono);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.fpc-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; font: 450 .9rem/1.52 var(--sans); color: var(--ink); }
+.fpc-list li { display: grid; grid-template-columns: 22px 1fr; gap: 9px; align-items: start; overflow-wrap: break-word; }
+.fpc-snum, .fpc-spark {
+  width: 22px;
+  height: 22px;
+  border-radius: 99px;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+  background: color-mix(in srgb, var(--note-edge) 16%, var(--surface));
+  color: var(--note-ink);
+  border: 1px solid color-mix(in srgb, var(--note-edge) 34%, transparent);
+  font: 700 .7rem/1 var(--mono);
+}
+.fpc-spark { font-size: .74rem; }
+.fpc-say {
+  margin-top: auto;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.fpc-say-tag {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 .64rem/1.3 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+.fpc-say p { margin: 0; font: 500 .88rem/1.5 var(--sans); color: var(--ink); }
 
 /* opening scene for 5.2 (SC.trace) */
 .op-tr-box { fill: rgba(255, 255, 255, .05); stroke: rgba(147, 197, 253, .62); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -2859,6 +3017,7 @@ body.recall-mode .scene .rc-open {
   .fpc { padding: 14px; gap: 12px; }
   .fpc-body { grid-template-columns: 1fr; }
   .fpc-notes.two { grid-template-columns: 1fr; }
+  .fpc-note { padding: 14px 15px 14px 18px; }
   .fpc-svg-box .tl-svg { max-width: 250px; }
   .fpc-code { font-size: .82rem; }
 }
