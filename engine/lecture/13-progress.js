@@ -135,6 +135,46 @@
        out of a slight zoom, the big number behind it moves faster, and the title rises a little. Only covers on or
        near the screen are moved, with transforms only, once per frame. Still with reduced motion. */
     var covers = [].slice.call(document.querySelectorAll(".scene-cover"));
+    /* the big number must never be hidden by a cover's foreground. Where it stands, the foreground's own pixels are
+       read: if they cover the number, it moves to the other top corner, and if that is covered too it is drawn over
+       the foreground. Measured on the page as drawn, so phone, tablet and desktop crops each get the right place. */
+    function placeNum(c) {
+      var fig = c.querySelector(".scene-art"), front = c.querySelector(".sc-front"), num = c.querySelector(".sc-bignum");
+      if (!fig || !front || !num || !front.naturalWidth || c.classList.contains("sc-noimg")) return;
+      var cv = placeNum.cv || (placeNum.cv = document.createElement("canvas")), W = 320, H = Math.round(320 * front.naturalHeight / front.naturalWidth);
+      var data;
+      try {
+        cv.width = W; cv.height = H;
+        var g = cv.getContext("2d", { willReadFrequently: true });
+        g.clearRect(0, 0, W, H); g.drawImage(front, 0, 0, W, H);
+        data = g.getImageData(0, 0, W, H).data;
+      } catch (e) { return; }
+      var bw = front.offsetWidth, bh = front.offsetHeight, k = Math.max(bw / W, bh / H);
+      var dx = front.offsetLeft + (bw - W * k) / 2, dy = front.offsetTop + (bh - H * k) / 2;
+      function covered() {
+        var pad = 10, x0 = num.offsetLeft - pad, y0 = num.offsetTop - pad, x1 = x0 + num.offsetWidth + 2 * pad, y1 = y0 + num.offsetHeight + 2 * pad;
+        var hit = 0, all = 0;
+        for (var y = y0; y <= y1; y += (y1 - y0) / 14) for (var x = x0; x <= x1; x += (x1 - x0) / 20) {
+          var px = Math.floor((x - dx) / k), py = Math.floor((y - dy) / k);
+          all++;
+          if (px >= 0 && py >= 0 && px < W && py < H && data[(py * W + px) * 4 + 3] > 40) hit++;
+        }
+        return hit / all;
+      }
+      c.classList.remove("sc-num-end", "sc-num-over");
+      if (covered() <= 0.02) return;
+      c.classList.add("sc-num-end");
+      if (covered() <= 0.02) return;
+      c.classList.remove("sc-num-end");
+      c.classList.add("sc-num-over");
+    }
+    covers.forEach(function (c) {
+      var f = c.querySelector(".sc-front");
+      if (!f) return;
+      if (f.complete && f.naturalWidth) placeNum(c); else f.addEventListener("load", function () { placeNum(c); });
+    });
+    var numT;
+    window.addEventListener("resize", function () { clearTimeout(numT); numT = setTimeout(function () { covers.forEach(placeNum); }, 200); });
     if (covers.length && !reduce && window.IntersectionObserver) {
       var live = [], pTick = false;
       var paintCovers = function () {

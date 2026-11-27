@@ -67,9 +67,14 @@
     var done = h("div", "rc-done");
     var restart = button("btn ghost rc-restart", "Start again");
     add(done, h("p", "rc-done-t", "<b>" + svg("check") + "</b><span>All cards known. Well done.</span>"), restart);
-    add(w, head, dots, stage, tip, acts, done);
+    /* the tip and the two buttons share one row, so nothing below moves when the buttons appear */
+    var ctl = h("div", "rc-ctl");
+    add(ctl, tip, acts);
+    add(w, head, dots, stage, ctl, done);
 
-    var pile = [], cur = -1, flipped = false;
+    /* Two layers move, never the same one twice: .rc-inner only turns (the flip, a transition), and .rc-card only
+       slides in and out (rc-leave / rc-enter, animations). A new card is set face up while it is out of sight. */
+    var pile = [], cur = -1, flipped = false, busy = false;
     function paint() {
       var n = known.length;
       score.textContent = n + " of " + items.length + " known";
@@ -91,28 +96,41 @@
       paint();
     }
     function turn() {
-      if (cur < 0) return;
+      if (cur < 0 || busy) return;
       flipped = !flipped;
       card.classList.toggle("flip", flipped);
       card.setAttribute("aria-expanded", flipped ? "true" : "false");
       if (flipped) { w.classList.add("rc-open"); card.setAttribute("aria-label", plainOf(items[cur].a)); }
       else card.setAttribute("aria-label", plainOf(items[cur].q));
     }
+    function after(el, name, ms, fn) {
+      var fired = false;
+      function go() { if (fired) return; fired = true; el.removeEventListener("animationend", onEnd); fn(); }
+      function onEnd(e) { if (e.target === el && e.animationName === name) go(); }
+      el.addEventListener("animationend", onEnd);
+      setTimeout(go, ms + 120); /* in case the animation never runs (a hidden tab) */
+    }
     function next(knewIt) {
-      if (cur < 0) return;
+      if (cur < 0 || busy) return;
       var k = pile.shift();
       if (knewIt) { if (known.indexOf(k) < 0) known.push(k); store.set(key, known); }
       else pile.push(k);
-      /* the answered card slides away; the next one is put face up while hidden (no turning back), then comes in */
-      card.classList.add(knewIt ? "rc-out-ok" : "rc-out-again");
-      setTimeout(function () {
-        card.classList.add("rc-still");
-        card.classList.remove("rc-out-ok", "rc-out-again");
+      w.classList.remove("rc-open");
+      if (reduce) { show(); return; }
+      busy = true;
+      card.classList.remove("rc-enter");
+      card.dataset.dir = knewIt ? "ok" : "again";
+      card.classList.add("rc-leave");
+      after(card, "rc-leave", 240, function () {
+        inner.classList.add("rc-still");
         show();
-        void card.offsetWidth;
-        card.classList.remove("rc-still");
-        if (!reduce) { card.classList.remove("rc-in"); void card.offsetWidth; card.classList.add("rc-in"); }
-      }, reduce ? 0 : 280);
+        void inner.offsetWidth;
+        inner.classList.remove("rc-still");
+        card.classList.remove("rc-leave");
+        if (!pile.length) { busy = false; return; }
+        card.classList.add("rc-enter");
+        after(card, "rc-enter", 320, function () { card.classList.remove("rc-enter"); busy = false; });
+      });
     }
     card.addEventListener("click", turn);
     card.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); turn(); } });

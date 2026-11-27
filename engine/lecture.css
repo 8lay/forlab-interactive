@@ -4789,8 +4789,6 @@ html[dir="rtl"] .rc-meter-fill { --rc-o:right; }
 .rc-card:focus-visible .rc-face { outline:2px solid var(--accent); outline-offset:2px; }
 .rc-inner { display:grid; transform-style:preserve-3d; transition:transform .65s cubic-bezier(.2, .8, .2, 1), opacity .25s; }
 .rc-card.flip .rc-inner { transform:rotateY(180deg); }
-.rc-card.rc-out-ok .rc-inner { opacity:0; transform:rotateY(180deg) translateY(-14px) scale(.96); }
-.rc-card.rc-out-again .rc-inner { opacity:0; transform:rotateY(180deg) translateY(14px) scale(.96); }
 .rc-face { grid-area:1 / 1; display:flex; flex-direction:column; gap:12px; justify-content:center; min-height:200px; padding:22px; border-radius:var(--r); -webkit-backface-visibility:hidden; backface-visibility:hidden; }
 .rc-front { position:relative; background:linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 62%, #000)); color:var(--on-accent); box-shadow:0 20px 40px -26px var(--accent); }
 .rc-back { transform:rotateY(180deg); background:var(--surface); color:var(--body, var(--ink)); border:1px solid var(--line); border-inline-start:4px solid var(--ok); }
@@ -4806,8 +4804,6 @@ html[dir="rtl"] .rc-meter-fill { --rc-o:right; }
 .rc-tip { margin:10px 0 0; font-size:.84rem; color:var(--muted); text-align:center; }
 .rc-acts { display:flex; justify-content:center; gap:10px; margin-top:12px; }
 .rc-acts .btn { min-height:44px; }
-.rc:not(.rc-open) .rc-acts { display:none; }
-.rc.rc-open .rc-tip { display:none; }
 .rc-done { display:none; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:16px; border-radius:var(--r); background:var(--ok-soft); color:var(--ok-ink, var(--ink)); }
 .rc-done-t { display:flex; align-items:center; gap:10px; margin:0; font-weight:700; }
 .rc-done-t b { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--ok); color:#fff; }
@@ -4945,12 +4941,34 @@ html[data-subject="3400100"] .fd-sub { color:var(--nc-date); }
 html[data-subject="3400100"] .scene > .scene-cover + .block:has(> .sg) + .block > p:only-child { padding-inline-start:16px; border-inline-start:3px solid var(--nc-gold); font-size:1.07rem; color:var(--ink); }
 .fd-static .fd-btn { cursor:default; }
 .lx-en { white-space:nowrap; font-size:.92em; color:var(--muted); }
-/* recall: a card that is put face up while hidden does not turn; the next one comes in */
-.rc-card.rc-still .rc-inner { transition:none !important; }
-.rc-card.rc-in .rc-inner { animation:rc-in .38s var(--ease) both; }
-@keyframes rc-in { from { opacity:0; transform:translateY(14px) scale(.97); } to { opacity:1; transform:none; } }
-.rc-card.rc-out-ok .rc-inner { opacity:0; transform:rotateY(180deg) translateX(-30px) scale(.96); }
-.rc-card.rc-out-again .rc-inner { opacity:0; transform:rotateY(180deg) translateY(16px) scale(.96); }
-html[dir="rtl"] .rc-card.rc-out-ok .rc-inner { transform:rotateY(180deg) translateX(30px) scale(.96); }
+/* recall: the flip lives on .rc-inner, the coming and going on .rc-card (08-blocks-study.js) */
+.rc-inner.rc-still { transition:none !important; }
+.rc-card.rc-leave { animation:rc-leave .24s cubic-bezier(.4, 0, 1, 1) forwards; pointer-events:none; }
+.rc-card.rc-enter { animation:rc-enter .32s cubic-bezier(0, 0, .2, 1) both; pointer-events:none; }
+@keyframes rc-leave { to { opacity:0; transform:translateX(var(--rc-x, 0)) translateY(var(--rc-y, 0)) scale(.97); } }
+@keyframes rc-enter { from { opacity:0; transform:translateY(12px) scale(.98); } to { opacity:1; transform:none; } }
+.rc-card[data-dir="ok"] { --rc-x:-40px; } html[dir="rtl"] .rc-card[data-dir="ok"] { --rc-x:40px; }
+.rc-card[data-dir="again"] { --rc-y:18px; }
+/* the tip and the buttons in one row of fixed height */
+.rc-ctl { position:relative; display:grid; place-items:center; min-height:56px; margin-top:12px; }
+.rc-ctl > * { grid-area:1 / 1; margin:0; }
+.rc-ctl .rc-acts { margin:0; display:flex; opacity:0; visibility:hidden; transform:translateY(4px); transition:opacity .2s, transform .2s, visibility 0s .2s; }
+.rc.rc-open .rc-ctl .rc-acts { opacity:1; visibility:visible; transform:none; transition:opacity .2s .12s, transform .2s .12s, visibility 0s; }
+.rc-ctl .rc-tip { transition:opacity .15s; }
+.rc.rc-open .rc-ctl .rc-tip { display:block; opacity:0; visibility:hidden; }
+/* the flip: one smooth turn, turning towards the reading direction */
+.rc-inner { transition:transform .6s cubic-bezier(.3, .7, .2, 1); }
+html[dir="rtl"] .rc-card.flip .rc-inner { transform:rotateY(-180deg); }
+@media (prefers-reduced-motion:reduce) { .rc-card.rc-leave, .rc-card.rc-enter { animation:none; } .rc-ctl .rc-acts { transition:none; } }
 /* points under a lead-in sentence: the sentence as a heading, no number */
 .sl-head { margin:0; font:700 1.04rem/1.7 var(--sans); color:var(--ink); }
+.rc.rc-fin .rc-ctl { display:none; }
+/* the flashcards: the next card comes in, and on a right-to-left page a card turns towards the reading direction */
+.fc-3d.fc-enter { animation:rc-enter .32s cubic-bezier(0, 0, .2, 1) both; }
+html[dir="rtl"] .fc-3d.flipped .fc-3d-in { transform:rotateY(-180deg); }
+@media (prefers-reduced-motion:reduce) { .fc-3d.fc-enter { animation:none; } }
+/* the big number away from the foreground (placeNum, 13-progress.js): in the other top corner, or over it */
+.scene-cover.sc-num-end .sc-bignum { inset-inline-start:auto; inset-inline-end:clamp(14px, 3.5vw, 30px); }
+.scene-cover .scene-art img.sc-front { z-index:1; }
+.scene-cover.sc-num-over .sc-bignum { z-index:2; text-shadow:0 4px 22px rgba(0, 0, 0, .55); }
+.scene-cover .scene-art::after { z-index:1; }

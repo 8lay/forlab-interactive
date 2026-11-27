@@ -91,7 +91,7 @@
     var old = document.getElementById("flDeckPop");
     if (old) old.remove();
 
-    var queue = shuffle(all.slice()), mastered = 0, flipped = false;
+    var queue = shuffle(all.slice()), mastered = 0, flipped = false, dealt = false;
     var pop = h("div", "fc-deck-pop");
     pop.id = "flDeckPop";
     pop.setAttribute("role", "dialog");
@@ -162,6 +162,9 @@
         "</button>";
       var cardBtn = stage.querySelector("#dk3d");
       cardBtn.addEventListener("click", flipCard);
+      /* the next card comes in face up (a new element: it never turns back in front of the reader) */
+      if (!reduce && dealt) cardBtn.classList.add("fc-enter");
+      dealt = true;
       bAgain.disabled = false; bGot.disabled = false; bFlip.disabled = false;
     }
 
@@ -183,8 +186,12 @@
     function onKey(e) {
       if (e.key === "Escape") { e.preventDefault(); close(); }
       else if (e.key === " " || e.key === "Enter") { if (queue.length && e.target !== bClose && e.target !== bAgain && e.target !== bGot) { e.preventDefault(); flipCard(); } }
-      else if (e.key === "ArrowRight") { e.preventDefault(); act(true); }
-      else if (e.key === "ArrowLeft") { e.preventDefault(); act(false); }
+      /* the arrow keys follow the buttons: "Got it" points forward, which is left on a right-to-left page */
+      else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        var fwd = document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
+        act(e.key === fwd);
+      }
     }
 
     bClose.addEventListener("click", close);
