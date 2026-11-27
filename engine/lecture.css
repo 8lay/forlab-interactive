@@ -5353,3 +5353,10 @@ html[data-subject="3400100"]:not([data-themed="dark"]):not([data-themed="midnigh
 html[data-themed] .reveal-list:not(.rv-tiles) .reveal-q .n { color:var(--ink); }
 /* one divider between sections: the gold seal line, not also the page's grey border */
 html[data-subject="3400100"] main .scene { border-top:0; }
+
+/* Google AdSense slots (in-article & vertical sidebar) */
+.fl-ad { overflow:hidden; -webkit-user-select:none; user-select:none; }
+.fl-ad-article { margin:28px 0 6px; text-align:center; }
+.fl-ad-vert { margin-top:16px; padding-top:12px; border-top:1px solid var(--line); }
+@media print { .fl-ad { display:none !important; } }
+
