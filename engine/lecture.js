@@ -5434,6 +5434,9 @@
     }
   };
 
+  var FPC_ICO_HOW = "<svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='10' cy='10' r='7.5'/><polygon points='13.2,6.8 11.4,11.4 6.8,13.2 8.6,8.6' fill='currentColor' stroke='none'/></svg>";
+  var FPC_ICO_ENR = "<svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M10 2.5l1.9 4.6 4.9.5-3.7 3.2 1.1 4.8L10 13.1l-4.2 2.5 1.1-4.8-3.7-3.2 4.9-.5z'/></svg>";
+
   B.flowpair = function (b) {
     var src = (b.id && (FP_EXTRA[b.id] || TL_PROBS[b.id])) || null;
     var w = h("div", "fpc rv" + (b.onlyNotes ? " fpc-notes-only" : ""));
@@ -5454,16 +5457,18 @@
 
       var body = h("div", "fpc-body");
       var fcPanel = h("div", "fpc-panel fpc-fc-panel");
-      fcPanel.innerHTML = "<div class='fpc-plbl'>Flowchart</div><div class='fpc-svg-box'>" + src.svg + "</div>";
+      fcPanel.innerHTML = "<div class='fpc-pbar'><span class='fpc-plbl'>Flowchart</span><span class='fpc-pchip'>ISO 5807</span></div><div class='fpc-svg-box'>" + src.svg + "</div>";
 
       var codeLines = b.code || src.code || [];
       var codePanel = h("div", "fpc-panel fpc-code-panel");
       codePanel.innerHTML =
-        "<div class='fpc-plbl'>Pseudocode</div>" +
-        "<div class='ps-code fpc-code'>" +
-          codeLines.map(function (ln, li) {
-            return "<div class='ps-ln'><span class='ps-num'>" + (li + 1) + "</span><code>" + tlKw(ln) + "</code></div>";
-          }).join("") +
+        "<div class='fpc-code-shell'>" +
+          "<div class='fpc-code-bar'><span class='fpc-dots' aria-hidden='true'><i></i><i></i><i></i></span><span class='fpc-plbl'>Pseudocode</span><span class='fpc-clines'>" + codeLines.length + " lines</span></div>" +
+          "<div class='ps-code fpc-code'>" +
+            codeLines.map(function (ln, li) {
+              return "<div class='ps-ln'><span class='ps-num'>" + (li + 1) + "</span><code>" + tlKw(ln) + "</code></div>";
+            }).join("") +
+          "</div>" +
         "</div>";
 
       add(body, fcPanel, codePanel);
@@ -5477,18 +5482,27 @@
       if (hasHow) {
         var howBox = h("div", "fpc-note fpc-how");
         howBox.innerHTML =
-          "<div class='fpc-nhead'><span class='fpc-nico' aria-hidden='true'>🧭</span><b>How it works</b>" +
+          "<div class='fpc-nhead'>" +
+            "<span class='fpc-nico'>" + FPC_ICO_HOW + "</span>" +
+            "<div class='fpc-ntitle'><b>How it works</b><span>Step-by-step walkthrough</span></div>" +
             (b.onlyNotes && b.tag ? "<span class='fpc-nbadge'>" + esc(b.tag) + "</span>" : "") +
           "</div>" +
-          "<ul class='fpc-list'>" + b.how.map(function (it) { return "<li>" + notes(it) + "</li>"; }).join("") + "</ul>" +
-          (b.say ? "<p class='fpc-say'><b>Say:</b> <i>" + notes(b.say) + "</i></p>" : "");
+          "<ol class='fpc-list fpc-steps'>" + b.how.map(function (it, idx) {
+            return "<li><span class='fpc-snum' aria-hidden='true'>" + (idx + 1) + "</span><span>" + notes(it) + "</span></li>";
+          }).join("") + "</ol>" +
+          (b.say ? "<div class='fpc-say'><span class='fpc-say-tag'>Say it</span><p><i>" + notes(b.say) + "</i></p></div>" : "");
         add(notesGrid, howBox);
       }
       if (hasEnrich) {
         var enrBox = h("div", "fpc-note fpc-enrich");
         enrBox.innerHTML =
-          "<div class='fpc-nhead'><span class='fpc-nico' aria-hidden='true'>💡</span><b>Enrich it</b></div>" +
-          "<ul class='fpc-list'>" + b.enrich.map(function (it) { return "<li>" + notes(it) + "</li>"; }).join("") + "</ul>";
+          "<div class='fpc-nhead'>" +
+            "<span class='fpc-nico'>" + FPC_ICO_ENR + "</span>" +
+            "<div class='fpc-ntitle'><b>Enrich it</b><span>Edge cases, accuracy &amp; extensions</span></div>" +
+          "</div>" +
+          "<ul class='fpc-list fpc-sparks'>" + b.enrich.map(function (it) {
+            return "<li><span class='fpc-spark' aria-hidden='true'>✦</span><span>" + notes(it) + "</span></li>";
+          }).join("") + "</ul>";
         add(notesGrid, enrBox);
       }
       add(w, notesGrid);
