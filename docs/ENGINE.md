@@ -126,10 +126,11 @@ The parts are slices of one function, joined in file-name order, so they share t
 
 `build()` (09-build.js) puts the lecture's week on the page: `<html data-subject="…" data-week="…">`. A week can then
 change the whole lecture page in `lecture.css` under `html[data-subject="<id>"][data-week="<n>"]`. English for
-Computing week 1 uses this for its "storybook" look: cream paper, Inter headlines (`fonts/inter-latin-wght-normal.woff2`,
-downloaded only by pages that use it), white cards with big round corners and no shadows, pill buttons and a floating
-pill bar. Such a look changes the theme tokens (`--paper`, `--surface`, `--accent`, `--r`…), never fixed colours on
-surfaces, so a site theme the reader picks still replaces its colours.
+Computing week 1 uses this for its "playground" look: white cards and choices with a 2px outline and a solid edge
+below that moves down when pressed, a bright green main button with a dark label, sky blue for what is selected,
+green number keys and mono labels with a dot over each section. It keeps the site's fonts. Such a look changes the
+theme tokens (`--paper`, `--surface`, `--accent`, `--r`…), never fixed colours on surfaces, so a site theme the
+reader picks still replaces its colours.
 
 ## The opening
 
