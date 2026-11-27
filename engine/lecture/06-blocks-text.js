@@ -268,8 +268,16 @@
       var label = it.n != null ? ico(it.n) : (i + 1);
       btn.innerHTML = notes("<span class='reveal-q'><span class='n'>" + label + "</span><span class='qt'>" + it.q + "</span><span class='tog'>" + cta + "</span></span>" +
         "<span class='reveal-a'><span><span class='ans'>" + it.a + "</span></span></span>");
+      btn.addEventListener("pointerdown", function (e) { btn._down = [e.clientX, e.clientY]; });
       btn.addEventListener("click", function (e) {
         if (e.target.closest(".mn")) return;
+        /* selecting text in the question or answer (to note or highlight it) ends in a click: keep the row as it is.
+           A drag of more than a few pixels, or a selection inside the row (the browser's or the page's own), is not a tap. */
+        var down = btn._down; btn._down = null;
+        if (e.detail && down && Math.abs(e.clientX - down[0]) + Math.abs(e.clientY - down[1]) > 6) return;
+        var sel = window.getSelection && window.getSelection(), kept = window.ForlabSelection && window.ForlabSelection.range();
+        var r = kept || (sel && !sel.isCollapsed && sel.rangeCount ? sel.getRangeAt(0) : null);
+        if (r && !r.collapsed && btn.contains(r.commonAncestorContainer)) return;
         var open = btn.classList.toggle("open");
         btn.setAttribute("aria-expanded", open ? "true" : "false");
         btn.querySelector(".tog").textContent = open ? "Hide" : cta;
