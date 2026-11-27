@@ -10273,7 +10273,12 @@
             if (r[0] && r[1] && stripHtml(r[0]).length <= 55) pushCard(r[0], r[1] + (r[2] ? "<br><small>" + r[2] + "</small>" : ""), sc.nav || "Table");
           });
         } else if (b.t === "cards" && Array.isArray(b.items)) {
-          b.items.forEach(function (it) { if (it.title && it.html && stripHtml(it.html).length >= 16) pushCard(it.title, it.html, sc.nav || "Key idea"); });
+          /* class tasks (the exit question, after-class work, anything with blanks to fill) are not facts to recall */
+          b.items.forEach(function (it) {
+            if (!it.title || !it.html || stripHtml(it.html).length < 16) return;
+            if (/^(exit question|after class)$/i.test(stripHtml(it.title)) || /_{3,}/.test(it.html)) return;
+            pushCard(it.title, it.html, sc.nav || "Key idea");
+          });
         } else if (b.t === "reveal" && Array.isArray(b.items)) {
           b.items.forEach(function (it) { if (it.q && it.a) pushCard(it.q, it.a, "Check"); });
         }
