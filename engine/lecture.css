@@ -5085,3 +5085,9 @@ html[dir="rtl"] .cards-deck:not(.is-all) .card.is-active .bullets li::before { l
 html[dir="rtl"] .cards-deck:not(.is-all) .card.is-active .bullets li { padding:12px 32px 12px 14px; }
 /* the lecture's aims sit on a soft tinted panel, apart from the white cards */
 html[data-subject="1904102"][data-week] .outcomes { background:color-mix(in srgb, var(--pg-sel) 45%, var(--surface)); border-color:color-mix(in srgb, var(--pg-sel-line) 45%, var(--line)); --pg-edge:color-mix(in srgb, var(--pg-sel-line) 60%, var(--line)); }
+
+/* the top bar slides up while you scroll down (13-progress.js), leaving only its reading-progress line in view */
+.bar { transition:transform .28s var(--ease); }
+.bar.bar-shy { transform:translateY(calc(-100% + 4px)); }
+.bar.bar-shy .bar-progress { height:4px; }
+@media (prefers-reduced-motion:reduce) { .bar { transition:none; } }

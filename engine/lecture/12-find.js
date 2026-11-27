@@ -453,6 +453,7 @@
     }
     function open(q) {
       box.hidden = false;
+      var topBar = document.querySelector(".bar"); if (topBar) topBar.classList.remove("bar-shy"); /* Find sits under the bar */
       btn.setAttribute("aria-expanded", "true");
       if (q != null) input.value = q;
       input.focus(); input.select();

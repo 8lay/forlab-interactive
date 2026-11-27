@@ -10169,6 +10169,7 @@
     }
     function open(q) {
       box.hidden = false;
+      var topBar = document.querySelector(".bar"); if (topBar) topBar.classList.remove("bar-shy"); /* Find sits under the bar */
       btn.setAttribute("aria-expanded", "true");
       if (q != null) input.value = q;
       input.focus(); input.select();
@@ -10554,7 +10555,23 @@
       prog.style.transform = "scaleX(" + (max > 0 ? Math.min(window.scrollY / max, 1) : 0) + ")";
       ticking = false;
     }
-    window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+    /* the top bar slides away while you scroll down, leaving only the reading-progress line, and comes back as soon
+       as you scroll up or reach the top. It stays while Find, the contents menu or a field in the bar is in use. */
+    var barEl = document.querySelector(".bar"), lastY = window.scrollY || 0;
+    function barShy() {
+      if (!barEl) return;
+      var y = window.scrollY || 0, dy = y - lastY;
+      var box = document.getElementById("findBox");
+      var busy = (box && !box.hidden) || document.body.classList.contains("menu-open") || barEl.contains(document.activeElement);
+      if (busy || y < 80) barEl.classList.remove("bar-shy");
+      else if (dy > 6) barEl.classList.add("bar-shy");
+      else if (dy < -6) barEl.classList.remove("bar-shy");
+      if (Math.abs(dy) > 6 || y < 80) lastY = y;
+    }
+    window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(function () { upd(); barShy(); }); } }, { passive: true });
+    if (barEl) barEl.addEventListener("focusin", function () { barEl.classList.remove("bar-shy"); });
+    /* opening the contents menu brings the bar back (Find does it itself, 12-find.js) */
+    if (barEl && window.MutationObserver) new MutationObserver(function () { if (document.body.classList.contains("menu-open")) barEl.classList.remove("bar-shy"); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     upd();
 
     /* section covers (09-build.js): three layers at three speeds. The picture drifts slower than the page and eases
