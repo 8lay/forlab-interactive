@@ -4976,13 +4976,13 @@ html[dir="rtl"] .fc-3d.flipped .fc-3d-in { transform:rotateY(-180deg); }
 .scene-cover .scene-art::after { z-index:1; }
 
 
-/* ================================================================== English for Computing, week 1: "playground".
+/* ================================================================== English for Computing lectures: "playground".
    Chunky and tactile: white cards and choices with a 2px outline and a solid edge underneath, so they look like
    keys you can press (and move down when you press them); bright green for the main action and for right answers,
    sky blue for what is selected; small mono labels with a coloured dot over each section; flat, no soft shadows.
    The site's own fonts stay (the serif headings, IBM Plex Sans, JetBrains Mono). Built on the theme tokens, so a
    site theme the reader picks still applies its colours. 09-build.js puts the week on <html>. */
-html[data-subject="1904102"][data-week="1"] {
+html[data-subject="1904102"][data-week] {
   --paper:#f7faf5; --surface:#fff; --sunk:#eef4e9; --hover:#fbfdf9;
   --ink:#122b4a; --body:#3c4148; --muted:#5f6670; --line:#e3e7df; --line-strong:#cdd3c8;
   --accent:#2f7d00; --accent-ink:#256400; --accent-soft:#e6f7d6; --on-accent:#fff;
@@ -4993,87 +4993,79 @@ html[data-subject="1904102"][data-week="1"] {
   --pg-sun:#ffc800; --pg-rose:#ff4b4b; --pg-edge:var(--line-strong);
 }
 /* a chosen site theme: what is selected follows its accent instead of sky blue */
-html[data-themed][data-subject="1904102"][data-week="1"] { --pg-sel:var(--accent-soft); --pg-sel-line:var(--accent); --pg-sel-ink:var(--accent-ink); }
+html[data-themed][data-subject="1904102"][data-week] { --pg-sel:var(--accent-soft); --pg-sel-line:var(--accent); --pg-sel-ink:var(--accent-ink); }
 
 /* ---- the press: an outline with a solid edge below; pressing pushes it down onto its edge */
-html[data-subject="1904102"][data-week="1"] :is(.card, .stat, .outcomes, .reveal-item, .gcard, .chip, .opt, .mark, .btn, .reveal-all, .cards-tabs, .table-wrap, .ro-face, .vl-btn, .toast) {
+html[data-subject="1904102"][data-week] :is(.card, .stat, .outcomes, .reveal-item, .gcard, .chip, .opt, .mark, .btn, .reveal-all, .cards-tabs, .table-wrap, .ro-face, .vl-btn, .toast) {
   border:2px solid var(--line); box-shadow:0 4px 0 var(--pg-edge);
 }
-html[data-subject="1904102"][data-week="1"] :is(.chip, .opt, .mark, .reveal-item, .vl-btn) { box-shadow:0 3px 0 var(--pg-edge); }
-html[data-subject="1904102"][data-week="1"] :is(.opt, .mark, .btn, .reveal-all, .vl-btn) { transition:transform .08s ease, box-shadow .08s ease, background .15s, border-color .15s, color .15s; }
-html[data-subject="1904102"][data-week="1"] :is(.opt, .mark, .reveal-item, .vl-btn):active:not(:disabled) { transform:translateY(3px); box-shadow:0 0 0 var(--pg-edge); }
-html[data-subject="1904102"][data-week="1"] :is(.btn, .reveal-all):active:not(:disabled) { transform:translateY(4px); box-shadow:0 0 0 var(--pg-edge); }
-html[data-subject="1904102"][data-week="1"] .table-wrap { border-radius:var(--r); overflow:auto; }
-html[data-subject="1904102"][data-week="1"] :is(.card, .stat) { padding:20px 22px 22px; }
+html[data-subject="1904102"][data-week] :is(.chip, .opt, .mark, .reveal-item, .vl-btn) { box-shadow:0 3px 0 var(--pg-edge); }
+html[data-subject="1904102"][data-week] :is(.opt, .mark, .btn, .reveal-all, .vl-btn) { transition:transform .08s ease, box-shadow .08s ease, background .15s, border-color .15s, color .15s; }
+html[data-subject="1904102"][data-week] :is(.opt, .mark, .reveal-item, .vl-btn):active:not(:disabled) { transform:translateY(3px); box-shadow:0 0 0 var(--pg-edge); }
+html[data-subject="1904102"][data-week] :is(.btn, .reveal-all):active:not(:disabled) { transform:translateY(4px); box-shadow:0 0 0 var(--pg-edge); }
+html[data-subject="1904102"][data-week] .table-wrap { border-radius:var(--r); overflow:auto; }
+html[data-subject="1904102"][data-week] :is(.card, .stat) { padding:20px 22px 22px; }
 
 /* ---- buttons: the main one bright green with a dark label, the others white with a blue label; both in capitals */
-html[data-subject="1904102"][data-week="1"] .btn { border-radius:14px; padding:11px 20px; font-weight:700; font-size:.86rem; letter-spacing:.07em; text-transform:uppercase; }
-html[data-subject="1904102"][data-week="1"] .btn:not(.ghost) { background:var(--pg-green); border-color:var(--pg-green); color:var(--pg-on-green); --pg-edge:var(--pg-green-edge); }
-html[data-subject="1904102"][data-week="1"] .btn:not(.ghost):hover { background:#61da07; border-color:#61da07; color:var(--pg-on-green); }
-html[data-subject="1904102"][data-week="1"] .btn.ghost { background:var(--surface); border-color:var(--line); color:var(--pg-sel-ink); }
-html[data-subject="1904102"][data-week="1"] .btn.ghost:hover { background:var(--hover); border-color:var(--line); color:var(--pg-sel-ink); }
-html[data-subject="1904102"][data-week="1"] .btn svg.i { stroke-width:2.2; }
+html[data-subject="1904102"][data-week] .btn { border-radius:14px; padding:11px 20px; font-weight:700; font-size:.86rem; letter-spacing:.07em; text-transform:uppercase; }
+html[data-subject="1904102"][data-week] .btn:not(.ghost) { background:var(--pg-green); border-color:var(--pg-green); color:var(--pg-on-green); --pg-edge:var(--pg-green-edge); }
+html[data-subject="1904102"][data-week] .btn:not(.ghost):hover { background:#61da07; border-color:#61da07; color:var(--pg-on-green); }
+html[data-subject="1904102"][data-week] .btn.ghost { background:var(--surface); border-color:var(--line); color:var(--pg-sel-ink); }
+html[data-subject="1904102"][data-week] .btn.ghost:hover { background:var(--hover); border-color:var(--line); color:var(--pg-sel-ink); }
+html[data-subject="1904102"][data-week] .btn svg.i { stroke-width:2.2; }
 
 /* ---- choices: blue when pointed at, green and red when answered, each with its own edge */
-html[data-subject="1904102"][data-week="1"] .opt { padding:9px 15px; font-weight:600; }
-html[data-subject="1904102"][data-week="1"] .opt:hover:not(:disabled),
-html[data-subject="1904102"][data-week="1"] .reveal-item:hover { background:var(--pg-sel); border-color:var(--pg-sel-line); color:var(--pg-sel-ink); --pg-edge:var(--pg-sel-line); }
-html[data-subject="1904102"][data-week="1"] .opt.correct, html[data-subject="1904102"][data-week="1"] .reveal-item.open { border-color:var(--ok); --pg-edge:var(--ok); }
-html[data-subject="1904102"][data-week="1"] .opt.wrong { border-color:var(--bad); --pg-edge:var(--bad); }
-html[data-subject="1904102"][data-week="1"] .reveal-item.open:hover { color:inherit; }
-html[data-subject="1904102"][data-week="1"] .mark { padding:8px 16px; border-radius:14px; font-weight:700; }
-html[data-subject="1904102"][data-week="1"] .mark:hover { background:var(--pg-sel); border-color:var(--pg-sel-line); color:var(--pg-sel-ink); --pg-edge:var(--pg-sel-line); }
-html[data-subject="1904102"][data-week="1"] .mark.on { background:var(--ok-soft); border-color:var(--ok); color:var(--ok); --pg-edge:var(--ok); }
-html[data-subject="1904102"][data-week="1"] .chip { padding:6px 13px; font-weight:600; }
+html[data-subject="1904102"][data-week] .opt { padding:9px 15px; font-weight:600; }
+html[data-subject="1904102"][data-week] .opt:hover:not(:disabled),
+html[data-subject="1904102"][data-week] .reveal-item:hover { background:var(--pg-sel); border-color:var(--pg-sel-line); color:var(--pg-sel-ink); --pg-edge:var(--pg-sel-line); }
+html[data-subject="1904102"][data-week] .opt.correct, html[data-subject="1904102"][data-week] .reveal-item.open { border-color:var(--ok); --pg-edge:var(--ok); }
+html[data-subject="1904102"][data-week] .opt.wrong { border-color:var(--bad); --pg-edge:var(--bad); }
+html[data-subject="1904102"][data-week] .reveal-item.open:hover { color:inherit; }
+html[data-subject="1904102"][data-week] .mark { padding:8px 16px; border-radius:14px; font-weight:700; }
+html[data-subject="1904102"][data-week] .mark:hover { background:var(--pg-sel); border-color:var(--pg-sel-line); color:var(--pg-sel-ink); --pg-edge:var(--pg-sel-line); }
+html[data-subject="1904102"][data-week] .mark.on { background:var(--ok-soft); border-color:var(--ok); color:var(--ok); --pg-edge:var(--ok); }
+html[data-subject="1904102"][data-week] .chip { padding:6px 13px; font-weight:600; }
 
 /* ---- coloured cards keep their colour as a coloured base instead of a top band */
-html[data-subject="1904102"][data-week="1"] .card[class*=" t-"] { border-top-width:2px; }
-html[data-subject="1904102"][data-week="1"] .card.t-mint { border-color:color-mix(in srgb, var(--pg-green) 55%, var(--line)); --pg-edge:var(--pg-green); }
-html[data-subject="1904102"][data-week="1"] .card.t-sun { border-color:color-mix(in srgb, var(--pg-sun) 55%, var(--line)); --pg-edge:var(--pg-sun); }
-html[data-subject="1904102"][data-week="1"] .card.t-blue { border-color:color-mix(in srgb, var(--pg-blue) 50%, var(--line)); --pg-edge:var(--pg-blue); }
-html[data-subject="1904102"][data-week="1"] .card.t-rose { border-color:color-mix(in srgb, var(--pg-rose) 45%, var(--line)); --pg-edge:var(--pg-rose); }
-html[data-subject="1904102"][data-week="1"] .card.t-dark { border-color:var(--navy); --pg-edge:#06142a; }
-html[data-subject="1904102"][data-week="1"] .stat .big { color:var(--accent); font-weight:700; }
+html[data-subject="1904102"][data-week] .card[class*=" t-"] { border-top-width:2px; }
+html[data-subject="1904102"][data-week] .card.t-mint { border-color:color-mix(in srgb, var(--pg-green) 55%, var(--line)); --pg-edge:var(--pg-green); }
+html[data-subject="1904102"][data-week] .card.t-sun { border-color:color-mix(in srgb, var(--pg-sun) 55%, var(--line)); --pg-edge:var(--pg-sun); }
+html[data-subject="1904102"][data-week] .card.t-blue { border-color:color-mix(in srgb, var(--pg-blue) 50%, var(--line)); --pg-edge:var(--pg-blue); }
+html[data-subject="1904102"][data-week] .card.t-rose { border-color:color-mix(in srgb, var(--pg-rose) 45%, var(--line)); --pg-edge:var(--pg-rose); }
+html[data-subject="1904102"][data-week] .card.t-dark { border-color:var(--navy); --pg-edge:#06142a; }
+html[data-subject="1904102"][data-week] .stat .big { color:var(--accent); font-weight:700; }
 
 /* ---- section heads: a green number key and a mono label with a dot */
-html[data-subject="1904102"][data-week="1"] .scene { border-top:2px dashed var(--line); }
-html[data-subject="1904102"][data-week="1"] .scene-top { align-items:center; }
-html[data-subject="1904102"][data-week="1"] .scene-num { display:inline-grid; place-items:center; min-width:40px; height:36px; padding:0 9px; border-radius:12px; background:var(--pg-green); color:var(--pg-on-green); font:700 .88rem/1 var(--mono); box-shadow:0 3px 0 var(--pg-green-edge); }
-html[data-subject="1904102"][data-week="1"] :is(.scene-kicker, .eyebrow) { display:inline-flex; align-items:center; gap:8px; font:600 .74rem/1.2 var(--mono); letter-spacing:.08em; text-transform:uppercase; }
-html[data-subject="1904102"][data-week="1"] .scene-kicker { color:var(--pg-sel-ink); }
-html[data-subject="1904102"][data-week="1"] :is(.scene-kicker, .eyebrow)::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--pg-blue); flex:none; }
-html[data-subject="1904102"][data-week="1"] .eyebrow { color:var(--accent-ink); }
-html[data-subject="1904102"][data-week="1"] .eyebrow::before { background:var(--pg-green); }
-html[data-subject="1904102"][data-week="1"] .quiz .eyebrow { color:#a5ed6e; }
-html[data-subject="1904102"][data-week="1"] .sub { color:var(--ink); }
-html[data-subject="1904102"][data-week="1"] .outcomes li::before { display:grid; place-items:center; width:1.55em; height:1.55em; border-radius:8px; background:var(--accent-soft); color:var(--accent-ink); font-weight:700; line-height:1; }
-html[data-subject="1904102"][data-week="1"] .outcomes li { grid-template-columns:2.2em 1fr; align-items:start; }
-
-/* ---- the contents list: the section you are in is a selected blue key */
-html[data-subject="1904102"][data-week="1"] .toc { border-left:0; display:grid; gap:2px; }
-html[data-subject="1904102"][data-week="1"] .toc a { margin:0; padding:6px 10px; border:2px solid transparent; border-radius:12px; }
-html[data-subject="1904102"][data-week="1"] .toc a:hover { background:var(--sunk); }
-html[data-subject="1904102"][data-week="1"] .toc a.now { background:var(--pg-sel); border-color:var(--pg-sel-line); color:var(--pg-sel-ink); }
-html[data-subject="1904102"][data-week="1"] .toc a.now .tn { color:var(--pg-sel-ink); }
-html[dir="rtl"][data-subject="1904102"][data-week="1"] .toc a.now { border-right-color:var(--pg-sel-line); }
+html[data-subject="1904102"][data-week] .scene { border-top:2px dashed var(--line); }
+html[data-subject="1904102"][data-week] .scene-top { align-items:center; }
+html[data-subject="1904102"][data-week] .scene-num { display:inline-grid; place-items:center; min-width:40px; height:36px; padding:0 9px; border-radius:12px; background:var(--pg-green); color:var(--pg-on-green); font:700 .88rem/1 var(--mono); box-shadow:0 3px 0 var(--pg-green-edge); }
+html[data-subject="1904102"][data-week] :is(.scene-kicker, .eyebrow) { display:inline-flex; align-items:center; gap:8px; font:600 .74rem/1.2 var(--mono); letter-spacing:.08em; text-transform:uppercase; }
+html[data-subject="1904102"][data-week] .scene-kicker { color:var(--pg-sel-ink); }
+html[data-subject="1904102"][data-week] :is(.scene-kicker, .eyebrow)::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--pg-blue); flex:none; }
+html[data-subject="1904102"][data-week] .eyebrow { color:var(--accent-ink); }
+html[data-subject="1904102"][data-week] .eyebrow::before { background:var(--pg-green); }
+html[data-subject="1904102"][data-week] .quiz .eyebrow { color:#a5ed6e; }
+html[data-subject="1904102"][data-week] .sub { color:var(--ink); }
+html[data-subject="1904102"][data-week] .outcomes li::before { display:grid; place-items:center; width:1.55em; height:1.55em; border-radius:8px; background:var(--accent-soft); color:var(--accent-ink); font-weight:700; line-height:1; }
+html[data-subject="1904102"][data-week] .outcomes li { grid-template-columns:2.2em 1fr; align-items:start; }
 
 /* ---- the reading progress under the bar: a thick green bar with round ends */
-html[data-subject="1904102"][data-week="1"] .bar-progress { height:4px; }
-html[data-subject="1904102"][data-week="1"] .bar-progress span { background:var(--pg-green); border-radius:0 4px 4px 0; }
+html[data-subject="1904102"][data-week] .bar-progress { height:4px; }
+html[data-subject="1904102"][data-week] .bar-progress span { background:var(--pg-green); border-radius:0 4px 4px 0; }
 
 /* ---- the quiz: chunky answer keys on the dark panel, thick round progress pips */
-html[data-subject="1904102"][data-week="1"] .quiz { border-radius:20px; box-shadow:0 6px 0 #06142a; }
-html[data-subject="1904102"][data-week="1"] .qopt { border-width:2px; border-radius:14px; box-shadow:0 3px 0 rgba(255,255,255,.14); font-weight:600; transition:transform .08s ease, box-shadow .08s ease, background .15s, border-color .15s; }
-html[data-subject="1904102"][data-week="1"] .qopt:active:not(:disabled) { transform:translateY(3px); box-shadow:none; }
-html[data-subject="1904102"][data-week="1"] .qopt.correct { box-shadow:0 3px 0 #2fbf97; } html[data-subject="1904102"][data-week="1"] .qopt.wrong { box-shadow:0 3px 0 #ef8794; }
-html[data-subject="1904102"][data-week="1"] .pip { height:8px; border-radius:99px; }
-html[data-subject="1904102"][data-week="1"] .pip.ok { background:var(--pg-green); }
+html[data-subject="1904102"][data-week] .quiz { border-radius:20px; box-shadow:0 6px 0 #06142a; }
+html[data-subject="1904102"][data-week] .qopt { border-width:2px; border-radius:14px; box-shadow:0 3px 0 rgba(255,255,255,.14); font-weight:600; transition:transform .08s ease, box-shadow .08s ease, background .15s, border-color .15s; }
+html[data-subject="1904102"][data-week] .qopt:active:not(:disabled) { transform:translateY(3px); box-shadow:none; }
+html[data-subject="1904102"][data-week] .qopt.correct { box-shadow:0 3px 0 #2fbf97; } html[data-subject="1904102"][data-week] .qopt.wrong { box-shadow:0 3px 0 #ef8794; }
+html[data-subject="1904102"][data-week] .pip { height:8px; border-radius:99px; }
+html[data-subject="1904102"][data-week] .pip.ok { background:var(--pg-green); }
 
 /* the opening stage: the same chunky edge */
-html[data-subject="1904102"][data-week="1"] .op { border-radius:22px; box-shadow:0 6px 0 #082419; }
+html[data-subject="1904102"][data-week] .op { border-radius:22px; box-shadow:0 6px 0 #082419; }
 
 @media (prefers-reduced-motion:reduce) {
-  html[data-subject="1904102"][data-week="1"] :is(.opt, .mark, .btn, .reveal-item, .reveal-all, .vl-btn, .qopt):active { transform:none; }
+  html[data-subject="1904102"][data-week] :is(.opt, .mark, .btn, .reveal-item, .reveal-all, .vl-btn, .qopt):active { transform:none; }
 }
 
 /* answer choices in practice items: in even rows, never one choice alone on the last line. Two choices sit side by
@@ -5091,3 +5083,5 @@ html[data-subject="1904102"][data-week="1"] .op { border-radius:22px; box-shadow
 .cards-deck:not(.is-all) .card.is-active .bullets li::before { left:14px; top:calc(12px + .8em); }
 html[dir="rtl"] .cards-deck:not(.is-all) .card.is-active .bullets li::before { left:auto; right:14px; }
 html[dir="rtl"] .cards-deck:not(.is-all) .card.is-active .bullets li { padding:12px 32px 12px 14px; }
+/* the lecture's aims sit on a soft tinted panel, apart from the white cards */
+html[data-subject="1904102"][data-week] .outcomes { background:color-mix(in srgb, var(--pg-sel) 45%, var(--surface)); border-color:color-mix(in srgb, var(--pg-sel-line) 45%, var(--line)); --pg-edge:color-mix(in srgb, var(--pg-sel-line) 60%, var(--line)); }
