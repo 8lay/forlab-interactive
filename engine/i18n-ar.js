@@ -30,6 +30,25 @@
     "Class activities and the “What to do” steps from the slides. Turn off to keep only the material to revise.": "أنشطة الصف وخطوات «ماذا تفعل» من الشرائح. أوقفها لتبقى المادة التي تراجعها فقط.",
     "Study notes": "ملاحظات الدراسة", "Highlight words that carry a note.": "ميّز الكلمات التي عليها ملاحظة.",
     "Highlighted for all students, with no note.": "مُظلَّل لجميع الطلبة، بلا ملاحظة.",
+    "Add note": "أضف ملاحظة", "Highlight": "تظليل", "For all": "للجميع",
+    "Highlight this for all students, with or without a note": "ظلّل هذا لجميع الطلبة، مع ملاحظة أو بدونها",
+    "Your note": "ملاحظتك", "Edit your note": "تعديل ملاحظتك", "Your notes": "ملاحظاتك", "highlight": "تظليل",
+    "Write a note about this text": "اكتب ملاحظة حول هذا النص", "Save": "حفظ",
+    "Highlight for all students": "تظليل لجميع الطلبة", "Edit · all students": "تعديل · لجميع الطلبة",
+    "Study note": "ملاحظة دراسية", "(optional)": "(اختياري)",
+    "Leave empty to highlight only, or write a note everyone can open": "اتركه فارغًا للتظليل فقط، أو اكتب ملاحظة يفتحها الجميع",
+    "Update note": "تحديث الملاحظة", "Publish note": "نشر الملاحظة", "Save as highlight": "حفظ كتظليل",
+    "Highlight, no note yet.": "تظليل بلا ملاحظة بعد.",
+    "Edit": "تعديل", "Delete": "حذف", "Deleting…": "جارٍ الحذف…", "Saving…": "جارٍ الحفظ…",
+    "Universal study note deleted": "حُذفت الملاحظة الدراسية العامة",
+    "Could not delete study note": "تعذّر حذف الملاحظة الدراسية",
+    "Admin role required.": "يتطلّب صلاحية المشرف.",
+    "Study note updated": "حُدّثت الملاحظة الدراسية",
+    "Study note published for all students": "نُشرت الملاحظة الدراسية لجميع الطلبة",
+    "Highlighted for all students": "ظُلّل لجميع الطلبة",
+    "Could not save study note": "تعذّر حفظ الملاحظة الدراسية",
+    "Could not copy": "تعذّر النسخ",
+    "Select a shorter passage (up to 400 characters) to copy it or add a note.": "حدّد مقطعًا أقصر (حتى 400 حرف) لنسخه أو إضافة ملاحظة عليه.",
     "Blur key terms across the lecture; tap any blurred pill to test your memory.": "تُخفى المصطلحات الأساسية في المحاضرة كلها؛ انقر أي مصطلح مخفي لتختبر ذاكرتك.",
     "Your progress": "تقدّمك", "Sections": "الأقسام", "Practice": "التمارين", "Quiz": "الاختبار",
     "Reset this lecture": "أعد ضبط هذه المحاضرة", "not taken yet": "لم تقدّمه بعد", "none in this lecture": "لا تمارين في هذه المحاضرة",
@@ -264,6 +283,7 @@
     [/^Round (\d+) of (\d+) · (\d+) marks?$/, "الجولة $1 من $2 · العلامات: $3"],
     [/^(\d+) rounds, from easy to extreme\. Move between rounds as you like and change any answer; nothing is marked until you hand your paper in\.$/, "عدد الجولات: $1، من السهل إلى الأصعب. تنقّل بين الجولات كما تشاء وغيّر أي إجابة؛ لا يُصحَّح شيء حتى تسلّم ورقتك."],
     [/^(\d+) questions on the content of this lecture, with the explanation after every answer\. Keyboard:$/, "عدد الأسئلة: $1، عن محتوى هذه المحاضرة، مع الشرح بعد كل إجابة. لوحة المفاتيح:"],
+    [/^(\d+) could not be placed because the text has changed\.$/, "تعذّر وضع $1 لأن النص قد تغيّر."],
     [/^© (\d{4}) Forlab\. All rights reserved\. The lecture texts, questions, notes and design may not be copied, republished or shared without permission\.$/, "© $1 Forlab. جميع الحقوق محفوظة. لا يجوز نسخ نصوص المحاضرات أو أسئلتها أو ملاحظاتها أو تصميمها أو إعادة نشرها أو مشاركتها دون إذن."]
   ];
   /* words that stay as they are: the name of the site, its logo's two halves, key names and the streak */
@@ -333,11 +353,13 @@
   function walk(node) {
     if (node.nodeType === 3) { text(node); return; }
     if (node.nodeType === 1 && node.nodeName === "KBD" && KEYS[node.textContent.trim()]) { node.textContent = KEYS[node.textContent.trim()]; return; }
+    if (node.nodeType === 1 && node.nodeName === "TEXTAREA") { attrs(node); return; }
     if (node.nodeType !== 1 || skipped(node)) return;
     attrs(node);
     var tw = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode: function (n) {
         if (n.nodeType === 1 && n.nodeName === "KBD") { var k = KEYS[n.textContent.trim()]; if (k) n.textContent = k; }
+        if (n.nodeType === 1 && n.nodeName === "TEXTAREA") attrs(n);
         return n.nodeType === 1 && SKIP[n.nodeName] ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
       }
     });
