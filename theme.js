@@ -49,6 +49,40 @@
     document.head.appendChild(icoPng);
   }
 
+  /* The ForLab logo ends with the small red tile of forlab.me's home page (its ".dot"), on every page. A logo
+     written as For<i>Lab</i>. gets the tile in place of the full stop, also when a page draws its bar later. */
+  (function () {
+    var css = document.createElement("style");
+    css.textContent = "a.logo .fl-dot{display:inline-block;width:7.5px;height:4.5px;border-radius:999px;" +
+      "background:var(--t-spark,#ff4f1f);margin-inline-start:3px;vertical-align:baseline;" +
+      "transform:translateY(-1px) rotate(-22deg);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}" +
+      "a.logo:hover .fl-dot{transform:translateY(-4px) rotate(12deg)}" +
+      "@media (prefers-reduced-motion:reduce){a.logo .fl-dot{transition:none}}";
+    (document.head || document.documentElement).appendChild(css);
+    function dotLogos() {
+      var logos = document.querySelectorAll("a.logo");
+      for (var i = 0; i < logos.length; i++) {
+        var a = logos[i], lab = a.querySelector("i");
+        if (!lab || a.querySelector(".dot, .fl-dot")) continue;
+        var t = lab.nextSibling;
+        if (!t || t.nodeType !== 3 || t.data.charAt(0) !== ".") continue;
+        var dot = document.createElement("span");
+        dot.className = "fl-dot"; dot.setAttribute("aria-hidden", "true");
+        t.data = t.data.slice(1);
+        a.insertBefore(dot, t);
+        if (!t.data) a.removeChild(t);
+      }
+    }
+    var dotQueued = false;
+    function queueDots() { if (dotQueued) return; dotQueued = true; setTimeout(function () { dotQueued = false; dotLogos(); }, 0); }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", dotLogos); else dotLogos();
+    if (window.MutationObserver) {
+      new MutationObserver(function (ms) {
+        for (var i = 0; i < ms.length; i++) if (ms[i].addedNodes.length) { queueDots(); return; }
+      }).observe(document.documentElement, { childList: true, subtree: true });
+    }
+  })();
+
   /* ---------------------------------------------------------------- colour helpers */
   function rgb(hex) {
     hex = hex.replace("#", "");
