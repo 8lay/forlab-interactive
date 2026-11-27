@@ -422,15 +422,27 @@
       var tone = st.tone || "ok";
 
       var isErr = tone === "bad";
+      /* what this scenario has really passed through so far: the nodes of the earlier steps, and the wires of each
+         hand-off (from the step's "from", or the step before it, to its node). Never "everything to the left", so a
+         scenario that starts in the middle or goes backwards lights only its own path. */
+      var clampN = function (v) { return Math.max(0, Math.min(nCount - 1, Number(v) || 0)); };
+      var visited = {}, litW = {}, errW = {};
+      for (var k = 0; k <= stepIdx; k++) {
+        var sk = steps[k], to = clampN(sk.at);
+        var fr = sk.from != null ? clampN(sk.from) : (k > 0 ? clampN(steps[k - 1].at) : to);
+        if (k < stepIdx) visited[to] = true;
+        for (var w = Math.min(fr, to); w < Math.max(fr, to); w++) {
+          if (k === stepIdx && isErr) errW[w] = true; else litW[w] = true;
+        }
+      }
       nodeEls.forEach(function (g, i) {
         g.classList.toggle("active", i === at);
-        g.classList.toggle("done", i < at && !isErr);
+        g.classList.toggle("done", !!visited[i] && i !== at);
         g.classList.toggle("err", i === at && isErr);
       });
       wires.forEach(function (line, i) {
-        var activeWire = i < at && !(isErr && i === at - 1);
-        line.classList.toggle("lit", activeWire);
-        line.classList.toggle("err", isErr && i === Math.max(0, at - 1));
+        line.classList.toggle("lit", !!litW[i] && !errW[i]);
+        line.classList.toggle("err", !!errW[i]);
       });
 
       packet.classList.toggle("err", isErr);
