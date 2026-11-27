@@ -7000,9 +7000,14 @@
     var done = h("div", "rc-done");
     var restart = button("btn ghost rc-restart", "Start again");
     add(done, h("p", "rc-done-t", "<b>" + svg("check") + "</b><span>All cards known. Well done.</span>"), restart);
-    add(w, head, dots, stage, tip, acts, done);
+    /* the tip and the two buttons share one row, so nothing below moves when the buttons appear */
+    var ctl = h("div", "rc-ctl");
+    add(ctl, tip, acts);
+    add(w, head, dots, stage, ctl, done);
 
-    var pile = [], cur = -1, flipped = false;
+    /* Two layers move, never the same one twice: .rc-inner only turns (the flip, a transition), and .rc-card only
+       slides in and out (rc-leave / rc-enter, animations). A new card is set face up while it is out of sight. */
+    var pile = [], cur = -1, flipped = false, busy = false;
     function paint() {
       var n = known.length;
       score.textContent = n + " of " + items.length + " known";
@@ -7024,28 +7029,41 @@
       paint();
     }
     function turn() {
-      if (cur < 0) return;
+      if (cur < 0 || busy) return;
       flipped = !flipped;
       card.classList.toggle("flip", flipped);
       card.setAttribute("aria-expanded", flipped ? "true" : "false");
       if (flipped) { w.classList.add("rc-open"); card.setAttribute("aria-label", plainOf(items[cur].a)); }
       else card.setAttribute("aria-label", plainOf(items[cur].q));
     }
+    function after(el, name, ms, fn) {
+      var fired = false;
+      function go() { if (fired) return; fired = true; el.removeEventListener("animationend", onEnd); fn(); }
+      function onEnd(e) { if (e.target === el && e.animationName === name) go(); }
+      el.addEventListener("animationend", onEnd);
+      setTimeout(go, ms + 120); /* in case the animation never runs (a hidden tab) */
+    }
     function next(knewIt) {
-      if (cur < 0) return;
+      if (cur < 0 || busy) return;
       var k = pile.shift();
       if (knewIt) { if (known.indexOf(k) < 0) known.push(k); store.set(key, known); }
       else pile.push(k);
-      /* the answered card slides away; the next one is put face up while hidden (no turning back), then comes in */
-      card.classList.add(knewIt ? "rc-out-ok" : "rc-out-again");
-      setTimeout(function () {
-        card.classList.add("rc-still");
-        card.classList.remove("rc-out-ok", "rc-out-again");
+      w.classList.remove("rc-open");
+      if (reduce) { show(); return; }
+      busy = true;
+      card.classList.remove("rc-enter");
+      card.dataset.dir = knewIt ? "ok" : "again";
+      card.classList.add("rc-leave");
+      after(card, "rc-leave", 240, function () {
+        inner.classList.add("rc-still");
         show();
-        void card.offsetWidth;
-        card.classList.remove("rc-still");
-        if (!reduce) { card.classList.remove("rc-in"); void card.offsetWidth; card.classList.add("rc-in"); }
-      }, reduce ? 0 : 280);
+        void inner.offsetWidth;
+        inner.classList.remove("rc-still");
+        card.classList.remove("rc-leave");
+        if (!pile.length) { busy = false; return; }
+        card.classList.add("rc-enter");
+        after(card, "rc-enter", 320, function () { card.classList.remove("rc-enter"); busy = false; });
+      });
     }
     card.addEventListener("click", turn);
     card.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); turn(); } });
@@ -10267,7 +10285,7 @@
     var old = document.getElementById("flDeckPop");
     if (old) old.remove();
 
-    var queue = shuffle(all.slice()), mastered = 0, flipped = false;
+    var queue = shuffle(all.slice()), mastered = 0, flipped = false, dealt = false;
     var pop = h("div", "fc-deck-pop");
     pop.id = "flDeckPop";
     pop.setAttribute("role", "dialog");
@@ -10338,6 +10356,9 @@
         "</button>";
       var cardBtn = stage.querySelector("#dk3d");
       cardBtn.addEventListener("click", flipCard);
+      /* the next card comes in face up (a new element: it never turns back in front of the reader) */
+      if (!reduce && dealt) cardBtn.classList.add("fc-enter");
+      dealt = true;
       bAgain.disabled = false; bGot.disabled = false; bFlip.disabled = false;
     }
 
@@ -10359,8 +10380,12 @@
     function onKey(e) {
       if (e.key === "Escape") { e.preventDefault(); close(); }
       else if (e.key === " " || e.key === "Enter") { if (queue.length && e.target !== bClose && e.target !== bAgain && e.target !== bGot) { e.preventDefault(); flipCard(); } }
-      else if (e.key === "ArrowRight") { e.preventDefault(); act(true); }
-      else if (e.key === "ArrowLeft") { e.preventDefault(); act(false); }
+      /* the arrow keys follow the buttons: "Got it" points forward, which is left on a right-to-left page */
+      else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        var fwd = document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
+        act(e.key === fwd);
+      }
     }
 
     bClose.addEventListener("click", close);
@@ -10509,6 +10534,46 @@
        out of a slight zoom, the big number behind it moves faster, and the title rises a little. Only covers on or
        near the screen are moved, with transforms only, once per frame. Still with reduced motion. */
     var covers = [].slice.call(document.querySelectorAll(".scene-cover"));
+    /* the big number must never be hidden by a cover's foreground. Where it stands, the foreground's own pixels are
+       read: if they cover the number, it moves to the other top corner, and if that is covered too it is drawn over
+       the foreground. Measured on the page as drawn, so phone, tablet and desktop crops each get the right place. */
+    function placeNum(c) {
+      var fig = c.querySelector(".scene-art"), front = c.querySelector(".sc-front"), num = c.querySelector(".sc-bignum");
+      if (!fig || !front || !num || !front.naturalWidth || c.classList.contains("sc-noimg")) return;
+      var cv = placeNum.cv || (placeNum.cv = document.createElement("canvas")), W = 320, H = Math.round(320 * front.naturalHeight / front.naturalWidth);
+      var data;
+      try {
+        cv.width = W; cv.height = H;
+        var g = cv.getContext("2d", { willReadFrequently: true });
+        g.clearRect(0, 0, W, H); g.drawImage(front, 0, 0, W, H);
+        data = g.getImageData(0, 0, W, H).data;
+      } catch (e) { return; }
+      var bw = front.offsetWidth, bh = front.offsetHeight, k = Math.max(bw / W, bh / H);
+      var dx = front.offsetLeft + (bw - W * k) / 2, dy = front.offsetTop + (bh - H * k) / 2;
+      function covered() {
+        var pad = 10, x0 = num.offsetLeft - pad, y0 = num.offsetTop - pad, x1 = x0 + num.offsetWidth + 2 * pad, y1 = y0 + num.offsetHeight + 2 * pad;
+        var hit = 0, all = 0;
+        for (var y = y0; y <= y1; y += (y1 - y0) / 14) for (var x = x0; x <= x1; x += (x1 - x0) / 20) {
+          var px = Math.floor((x - dx) / k), py = Math.floor((y - dy) / k);
+          all++;
+          if (px >= 0 && py >= 0 && px < W && py < H && data[(py * W + px) * 4 + 3] > 40) hit++;
+        }
+        return hit / all;
+      }
+      c.classList.remove("sc-num-end", "sc-num-over");
+      if (covered() <= 0.02) return;
+      c.classList.add("sc-num-end");
+      if (covered() <= 0.02) return;
+      c.classList.remove("sc-num-end");
+      c.classList.add("sc-num-over");
+    }
+    covers.forEach(function (c) {
+      var f = c.querySelector(".sc-front");
+      if (!f) return;
+      if (f.complete && f.naturalWidth) placeNum(c); else f.addEventListener("load", function () { placeNum(c); });
+    });
+    var numT;
+    window.addEventListener("resize", function () { clearTimeout(numT); numT = setTimeout(function () { covers.forEach(placeNum); }, 200); });
     if (covers.length && !reduce && window.IntersectionObserver) {
       var live = [], pTick = false;
       var paintCovers = function () {
