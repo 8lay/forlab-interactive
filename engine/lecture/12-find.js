@@ -34,6 +34,11 @@
   var INLINE = { A: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, SMALL: 1, SUB: 1, SUP: 1, CODE: 1, KBD: 1, MARK: 1, ABBR: 1, Q: 1, BDI: 1, BDO: 1, TIME: 1, DFN: 1, VAR: 1, SAMP: 1 };
   function inlineEl(el) { return !!el && el.nodeType === 1 && (INLINE[el.tagName] || (el.tagName === "SPAN" && !el.classList.contains("qt") && !el.classList.contains("ans"))); }
   function blockOf(el) { while (el && el !== main && inlineEl(el)) el = el.parentNode; return el; }
+  function settleAncestor(node) {
+    var el = node && (node.nodeType === 1 ? node : node.parentNode);
+    var host = el && el.closest ? el.closest(".st-card, .in-say, .ds-out") : null;
+    if (host) host.classList.add("st-settled");
+  }
   var Wrap = window.ForlabWrap = {
     blockOf: blockOf,
     /* wrap the text from (n0, a) to (n1, b) in el; false when it cannot be done in one piece */
@@ -43,6 +48,7 @@
       if (r.collapsed) return false;
       var common = r.commonAncestorContainer;
       if (common.nodeType !== 1) common = common.parentNode;
+      settleAncestor(common);
       var cut = [];
       for (var side = 0; side < 2; side++) {
         for (var e = (side ? n1 : n0).parentNode; e && e !== common; e = e.parentNode) {
@@ -64,6 +70,7 @@
       Array.prototype.forEach.call(list, function (w) {
         var p = w.parentNode;
         if (!p) return;
+        settleAncestor(p);
         while (w.firstChild) p.insertBefore(w.firstChild, w);
         p.removeChild(w);
         if (parents.indexOf(p) === -1) parents.push(p);

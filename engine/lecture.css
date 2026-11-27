@@ -1098,6 +1098,12 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
   .st-card.from-l, .in-page.from-l { animation:st-l .45s var(--ease) both; }
   .st-w, .in-w { display:inline-block; animation:st-word .4s var(--d) var(--ease) both; }
 }
+.st-settled .st-w, .st-settled .in-w, .st-settled .ds-w,
+.mn .st-w, .mn .in-w, .mn .ds-w,
+.un .st-w, .un .in-w, .un .ds-w,
+.st-w[data-cut], .in-w[data-cut], .ds-w[data-cut] { display:inline !important; animation:none !important; opacity:1 !important; transform:none !important; }
+html[dir="rtl"] .mn { padding:0; }
+html[lang="ar"] .pop::before { content:"ملاحظة دراسية"; letter-spacing:0; text-transform:none; }
 @keyframes st-r { from { opacity:0; transform:translateX(28px); } }
 @keyframes st-l { from { opacity:0; transform:translateX(-28px); } }
 @keyframes st-word { from { opacity:0; transform:translateY(5px); } }

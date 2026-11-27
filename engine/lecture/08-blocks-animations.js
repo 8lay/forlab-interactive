@@ -22,6 +22,27 @@
       return "<span class='" + cls + "' style='--d:" + (n++ * 55) + "ms'>" + p + "</span>";
     }).join("");
   }
+  /* once a word-by-word reveal finishes, unwrap the temporary spans back into plain text so highlighting never
+     replays the reveal animation or splits Arabic words across inline-block boxes */
+  function settleWords(box, cls) {
+    if (!box) return;
+    var spans = box.querySelectorAll("." + cls);
+    if (!spans.length) { box.classList.add("st-settled"); return; }
+    var ms = reduce ? 0 : (spans.length * 55 + 480);
+    setTimeout(function () {
+      if (!box.isConnected) return;
+      box.classList.add("st-settled");
+      if (box.querySelector(".mn, .un, mark.find-hit")) return;
+      var cur = box.querySelectorAll("." + cls);
+      for (var i = 0; i < cur.length; i++) {
+        var sp = cur[i], p = sp.parentNode;
+        if (!p) continue;
+        while (sp.firstChild) p.insertBefore(sp.firstChild, sp);
+        p.removeChild(sp);
+        p.normalize();
+      }
+    }, ms);
+  }
 
   /* ---- find the mistake, then watch it cut out and the correction slide in (1.2, 2.2, 3.1, 3.3) */
   B.surgery = function (b) {
@@ -437,6 +458,7 @@
         "<h5>" + it.title + "</h5>" + (it.html ? "<p>" + wordsIn(it.html, "st-w") + "</p>" : ""));
       stage.innerHTML = "";
       add(stage, card);
+      settleWords(card, "st-w");
     }, b.ms, function (k) { var it = b.steps[k]; return (b.list ? "" : "Step " + (k + 1) + ". ") + it.title + ". " + (it.html || ""); }, b.list);
     add(w, s.rail, stage, s.nav);
     s.go(0);
@@ -740,6 +762,8 @@
       if (make) add(page, make(st));
       add(body, page);
       say.innerHTML = wordsIn(st.say, "in-w");
+      say.classList.remove("st-settled");
+      settleWords(say, "in-w");
       say.classList.remove("in"); void say.offsetWidth; say.classList.add("in");
     }, b.ms || 3200, function (k) { var st = b.steps[k]; return "Step " + (k + 1) + ". " + st.title + ". " + (st.say || ""); });
     add(w, s.rail, win, say, s.nav);
