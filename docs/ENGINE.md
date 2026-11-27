@@ -122,6 +122,15 @@ The parts are slices of one function, joined in file-name order, so they share t
 | `13-progress.js` | progress bar, contents, scroll reveal, start-up |
 | `14-landing.js` | landing on `#sN` and keeping the place on refresh |
 
+## A week's own look
+
+`build()` (09-build.js) puts the lecture's week on the page: `<html data-subject="…" data-week="…">`. A week can then
+change the whole lecture page in `lecture.css` under `html[data-subject="<id>"][data-week="<n>"]`. English for
+Computing week 1 uses this for its "storybook" look: cream paper, Inter headlines (`fonts/inter-latin-wght-normal.woff2`,
+downloaded only by pages that use it), white cards with big round corners and no shadows, pill buttons and a floating
+pill bar. Such a look changes the theme tokens (`--paper`, `--surface`, `--accent`, `--r`…), never fixed colours on
+surfaces, so a site theme the reader picks still replaces its colours.
+
 ## The opening
 
 Every lecture opens with a title sequence of its own, about three seconds long, on a stage above its title, in its
