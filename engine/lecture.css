@@ -5091,3 +5091,9 @@ html[data-subject="1904102"][data-week] .outcomes { background:color-mix(in srgb
 .bar.bar-shy { transform:translateY(calc(-100% + 4px)); }
 .bar.bar-shy .bar-progress { height:4px; }
 @media (prefers-reduced-motion:reduce) { .bar { transition:none; } }
+/* wide screens: the sticky contents list follows the bar up when it slides away, so no empty strip is left above */
+@media (min-width:1061px) {
+  .side { transition:top .28s var(--ease), height .28s var(--ease); }
+  body:has(.bar.bar-shy) .side { top:4px; height:calc(100vh - 4px); height:calc(100dvh - 4px); }
+}
+@media (prefers-reduced-motion:reduce) { .side { transition:none; } }
