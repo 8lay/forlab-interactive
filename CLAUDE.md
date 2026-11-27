@@ -4,6 +4,8 @@ The interactive lecture site for English for Computing (subject 1904102): the le
 and summary pages, and `theme.js`. Static files, deployed by GitHub Pages on every push to `main`. The lecture
 **content** and the API live in the sibling repository **forlab** (`../forlab`). Read `docs/ENGINE.md` for the engine,
 and `../forlab/docs/ADDING-A-LECTURE.md` and `../forlab/docs/session/HANDOFF.md` before bigger work.
+Adding a lecture, chapter or unit: follow that subject's playbook, `../forlab/docs/subjects/<id>/PLAYBOOK.md`
+(the `add-lecture` skill in forlab), all of it, without being told.
 
 ## The owner's rules
 
