@@ -8314,6 +8314,8 @@
 
   function build() {
     document.title = PAGE_NAME + ": " + L.short + " — Forlab";
+    /* the week on the page itself, so a week can have its own look (html[data-subject][data-week] in lecture.css) */
+    document.documentElement.dataset.week = L.week;
     /* replace the "Opening the lecture…" card, keeping the buttons the site placed in its top bar */
     var keep = document.getElementById("forlab-account"), keepAdmin = document.getElementById("forlab-admin-link");
     app.innerHTML = "";

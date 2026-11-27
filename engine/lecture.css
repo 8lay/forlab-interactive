@@ -4974,3 +4974,88 @@ html[dir="rtl"] .fc-3d.flipped .fc-3d-in { transform:rotateY(-180deg); }
 .scene-cover .scene-art:has(.sc-front) .sc-bignum { z-index:2; }
 .scene-cover.sc-num-over .sc-bignum { z-index:2; text-shadow:0 4px 22px rgba(0, 0, 0, .55); }
 .scene-cover .scene-art::after { z-index:1; }
+
+/* ================================================================== English for Computing, week 1: the "storybook"
+   look. Cream paper, Inter headlines set large and tight, white cards with big round corners and no shadows, pill
+   buttons, a floating pill bar, and one fresh green with a few bright paper colours used only as small accents.
+   Built on the theme tokens: a site theme the reader picks (sepia, dark, midnight…) replaces these colours, and the
+   shapes and type stay. 09-build.js puts the week on <html>. */
+html[data-subject="1904102"][data-week="1"] {
+  --paper:#f5f1e4; --surface:#fff; --sunk:#ece7d8; --hover:#faf8f1;
+  --ink:#2c2e2a; --body:#3b3d38; --muted:#646660; --line:#e3ddcd; --line-strong:#cbc4b1;
+  --accent:#2f7a1f; --accent-ink:#25621a; --accent-soft:#e7f5dc; --on-accent:#fff;
+  --navy:#2c2e2a; --bar-bg:rgba(255,255,255,.94);
+  --sb-grass:#8ed462; --sb-sky:#2ba0ff; --sb-coral:#ff705d; --sb-sun:#f5e211;
+  --sans:"Inter","IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --serif:var(--sans);
+  --r:26px; --r-sm:16px;
+  --shadow:none;
+}
+html[data-subject="1904102"][data-week="1"] body { letter-spacing:-.005em; }
+
+/* the bar floats as one white pill over the paper */
+html[data-subject="1904102"][data-week="1"] .bar { inset:10px 12px auto; border:1px solid var(--line); border-radius:999px; background:var(--bar-bg); max-width:1180px; margin:0 auto; overflow:hidden; }
+html[data-subject="1904102"][data-week="1"] .bar-in { padding:0 10px 0 22px; }
+html[data-subject="1904102"][data-week="1"] .logo { font-weight:600; letter-spacing:-.04em; }
+html[data-subject="1904102"][data-week="1"] .shell { padding-top:76px; }
+html[data-subject="1904102"][data-week="1"] .side { top:76px; height:calc(100vh - 76px); height:calc(100dvh - 76px); }
+html[data-subject="1904102"][data-week="1"] { scroll-padding-top:90px; }
+@media (max-width:420px) { html[data-subject="1904102"][data-week="1"] .bar { inset:8px 8px auto; } html[data-subject="1904102"][data-week="1"] .bar-in { padding:0 6px 0 14px; } }
+
+/* headlines: Inter, large, tight */
+html[data-subject="1904102"][data-week="1"] .eyebrow { display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:999px; background:var(--surface); border:1px solid var(--line); color:var(--ink); font-weight:600; letter-spacing:.06em; }
+html[data-subject="1904102"][data-week="1"] .eyebrow::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--sb-grass); flex:none; }
+html[data-subject="1904102"][data-week="1"] .hero h1 { margin:18px 0 18px; font:500 clamp(2.3rem,6.2vw,4.25rem)/1.02 var(--sans); letter-spacing:-.05em; }
+html[data-subject="1904102"][data-week="1"] .hero .intro { font-size:1.17rem; line-height:1.55; }
+html[data-subject="1904102"][data-week="1"] .scene { border-top:0; margin-top:34px; padding-top:44px; }
+html[data-subject="1904102"][data-week="1"] .scene h2 { margin-top:12px; font:500 clamp(1.9rem,4.4vw,3rem)/1.06 var(--sans); letter-spacing:-.045em; }
+html[data-subject="1904102"][data-week="1"] .scene-top { align-items:center; }
+html[data-subject="1904102"][data-week="1"] .scene-num { display:inline-grid; place-items:center; min-width:38px; height:38px; padding:0 10px; border-radius:999px; background:var(--sb-grass); color:#1d2a14; font:600 .9rem/1 var(--sans); letter-spacing:0; }
+html[data-subject="1904102"][data-week="1"] .scene-kicker { letter-spacing:.1em; }
+html[data-subject="1904102"][data-week="1"] .sub { font-weight:600; font-size:1.08rem; letter-spacing:-.015em; }
+html[data-subject="1904102"][data-week="1"] .quiz h2 { font-weight:500; letter-spacing:-.04em; }
+
+/* surfaces: white on cream, no shadow, a hairline at most */
+html[data-subject="1904102"][data-week="1"] .card,
+html[data-subject="1904102"][data-week="1"] .stat,
+html[data-subject="1904102"][data-week="1"] .outcomes { border-color:transparent; box-shadow:none; }
+html[data-subject="1904102"][data-week="1"] .card,
+html[data-subject="1904102"][data-week="1"] .stat { padding:22px 24px; }
+html[data-subject="1904102"][data-week="1"] .outcomes { padding:26px 28px; }
+html[data-subject="1904102"][data-week="1"] .stat .big { font-weight:500; letter-spacing:-.05em; color:var(--ink); }
+/* the coloured cards keep their colour as one small paper accent, not a band */
+html[data-subject="1904102"][data-week="1"] .card[class*=" t-"] { border-top:0; position:relative; }
+html[data-subject="1904102"][data-week="1"] .card.t-mint { --sb-dot:var(--sb-grass); }
+html[data-subject="1904102"][data-week="1"] .card.t-sun { --sb-dot:var(--sb-sun); }
+html[data-subject="1904102"][data-week="1"] .card.t-blue { --sb-dot:var(--sb-sky); }
+html[data-subject="1904102"][data-week="1"] .card.t-rose { --sb-dot:var(--sb-coral); }
+html[data-subject="1904102"][data-week="1"] .card[class*=" t-"]:not(.t-dark)::after { content:""; position:absolute; inset-block-start:18px; inset-inline-end:18px; width:12px; height:12px; border-radius:50%; background:var(--sb-dot, var(--sb-grass)); }
+
+/* buttons: pills. The main one is ink with a green dot; the others are white */
+html[data-subject="1904102"][data-week="1"] .btn { border-radius:999px; padding:11px 20px; font-weight:600; }
+html[data-subject="1904102"][data-week="1"] .btn:not(.ghost) { background:var(--ink); border-color:var(--ink); color:var(--paper); }
+html[data-subject="1904102"][data-week="1"] .btn:not(.ghost):hover { background:color-mix(in srgb, var(--ink) 86%, var(--paper)); border-color:transparent; }
+html[data-subject="1904102"][data-week="1"] .cta .btn:not(.ghost)::after { content:""; width:10px; height:10px; border-radius:50%; background:var(--sb-grass); }
+html[data-subject="1904102"][data-week="1"] .btn.ghost { border-color:var(--line); background:var(--surface); color:var(--ink); }
+html[data-subject="1904102"][data-week="1"] .btn.ghost:hover { border-color:var(--ink); color:var(--ink); }
+html[data-subject="1904102"][data-week="1"] .mark { padding:9px 16px; border-color:var(--line); }
+
+/* the contents list: a green bar beside the section you are in */
+html[data-subject="1904102"][data-week="1"] .toc { border-left-color:var(--line); }
+html[data-subject="1904102"][data-week="1"] .toc a.now { border-left-color:var(--sb-grass); border-left-width:3px; }
+html[data-subject="1904102"][data-week="1"] .toc a.now .tn { color:var(--accent); }
+html[dir="rtl"][data-subject="1904102"][data-week="1"] .toc a.now { border-right-color:var(--sb-grass); }
+
+/* the opening stage gets the same round corners and no shadow */
+html[data-subject="1904102"][data-week="1"] .op { border-radius:40px; box-shadow:none; }
+@container (max-width:520px) { html[data-subject="1904102"][data-week="1"] .op { border-radius:28px; } }
+
+/* the quiz closes the lecture on a warm yellow band */
+html[data-subject="1904102"][data-week="1"] .quiz-sec { border-top:0; }
+html[data-subject="1904102"][data-week="1"] .quiz { border-radius:36px; padding:32px; box-shadow:inset 0 6px 0 var(--sb-sun); }
+/* paper above the floating bar, so text never shows in the gap over it */
+html[data-subject="1904102"][data-week="1"] body::before { content:""; position:fixed; inset:0 0 auto; height:10px; background:var(--paper); z-index:29; pointer-events:none; }
+@media (max-width:420px) {
+  html[data-subject="1904102"][data-week="1"] body::before { height:8px; }
+  html[data-subject="1904102"][data-week="1"] .eyebrow { font-size:.66rem; letter-spacing:.03em; padding:6px 12px; }
+}
