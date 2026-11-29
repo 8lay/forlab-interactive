@@ -107,8 +107,30 @@
       var all = document.querySelectorAll("section.scene[id^='s']");
       for (var si = 0; si < all.length && at === -1; si++) { if (all[si] === scene) continue; readScene(all[si]); at = full.indexOf(anchor.q); }
     }
+    var end = at !== -1 ? at + anchor.q.length : -1;
+    /* fallback when minor punctuation/spacing changed (e.g. "octet = 8 bits, in networking" -> "octet=8 bits(networking)") */
+    if (at === -1) {
+      var normQ = anchor.q.replace(/,\s*in\s+/gi, " ").replace(/[\s,()]+/g, "").toLowerCase();
+      if (normQ.length >= 6) {
+        var trySections = [scene];
+        document.querySelectorAll("section.scene[id^='s']").forEach(function (el) { if (el !== scene) trySections.push(el); });
+        for (var ti = 0; ti < trySections.length && at === -1; ti++) {
+          readScene(trySections[ti]);
+          var normFull = "", idxMap = [];
+          for (var fi = 0; fi < full.length; fi++) {
+            var ch = full.charAt(fi);
+            if (!/[\s,()]/.test(ch)) { normFull += ch.toLowerCase(); idxMap.push(fi); }
+          }
+          var nAt = normFull.indexOf(normQ);
+          if (nAt !== -1) {
+            at = idxMap[nAt];
+            end = idxMap[nAt + normQ.length - 1] + 1;
+            if (full.charAt(end) === ")") end++;
+          }
+        }
+      }
+    }
     if (at === -1) return false;
-    var end = at + anchor.q.length;
     /* the pieces of text the highlight covers, grouped by paragraph / item / cell: one box for each group, even
        when part of it is bold or italic (ForlabWrap in lecture.js) */
     var groups = [], W = window.ForlabWrap;
