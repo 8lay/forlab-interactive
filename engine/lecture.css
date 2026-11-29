@@ -1080,14 +1080,14 @@ dialog.find-all::backdrop { background:rgba(10,14,25,.45); }
 .st-ico svg.i { width:30px; height:30px; }
 .st-card h5 { margin:6px 0 4px; font:650 1.1rem/1.3 var(--sans); color:var(--ink); }
 .st-card p { margin:0; font-size:1rem; }
-.st-nav { display:flex; justify-content:center; gap:8px; margin-top:12px; flex-wrap:wrap; }
+.st-nav { display:flex; justify-content:center; align-items:stretch; gap:8px; margin-top:12px; flex-wrap:wrap; }
 .st-nav .btn:disabled { opacity:.4; cursor:default; }
 /* the tutorial's voice: direct Male ↔ Female switcher + separate small icon-only Mute button */
 .st-nav .st-voice { display:inline-flex; align-items:center; gap:6px; }
 .st-nav .st-voice svg.i { width:16px; height:16px; }
 .st-nav .st-voice.off { color:var(--muted); opacity:.68; }
-.st-nav .st-mute { display:inline-grid; place-items:center; width:34px; min-width:34px; height:34px; padding:0; }
-.st-nav .st-mute svg.i { width:16px; height:16px; }
+.st-nav .btn.st-mute { display:inline-grid; place-items:center; width:40px; min-width:40px; min-height:34px; padding:0; }
+.st-nav .btn.st-mute svg.i { width:16px; height:16px; display:block; }
 .st-nav .st-mute.muted { color:var(--bad); border-color:color-mix(in srgb, var(--bad) 42%, var(--line)); background:var(--bad-soft); }
 /* playing by itself before the page may make sound: the button asks for the tap that lets it speak */
 .st-nav .st-voice.tap { border-color:var(--accent); color:var(--accent-ink); background:var(--accent-soft); }
@@ -5204,6 +5204,7 @@ html[data-subject="1904102"][data-week] :is(.card, .stat) { padding:20px 22px 22
 
 /* ---- buttons: the main one bright green with a dark label, the others white with a blue label; both in capitals */
 html[data-subject="1904102"][data-week] .btn { border-radius:14px; padding:11px 20px; font-weight:700; font-size:.86rem; letter-spacing:.07em; text-transform:uppercase; }
+html[data-subject="1904102"][data-week] .st-nav .btn.st-mute { padding:0; width:42px; min-width:42px; }
 html[data-subject="1904102"][data-week] .btn:not(.ghost) { background:var(--pg-green); border-color:var(--pg-green); color:var(--pg-on-green); --pg-edge:var(--pg-green-edge); }
 html[data-subject="1904102"][data-week] .btn:not(.ghost):hover { background:color-mix(in srgb, var(--accent) 88%, #fff); border-color:color-mix(in srgb, var(--accent) 88%, #fff); color:var(--pg-on-green); }
 html[data-subject="1904102"][data-week] .btn.ghost { background:var(--surface); border-color:var(--line); color:var(--pg-sel-ink); }
