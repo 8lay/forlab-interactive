@@ -3444,9 +3444,10 @@ body.recall-mode .scene .rc-open {
 .nw-strip { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin:0 0 12px; }
 .nw-st-l { font-size:.78rem; font-weight:650; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
 .nw-st-d { display:flex; flex-wrap:wrap; gap:4px; }
-.nw-st-d i { width:24px; height:28px; display:grid; place-items:center; border-radius:7px; border:1px solid var(--line); background:var(--surface); font:600 .82rem var(--mono); font-style:normal; color:var(--muted); }
+.nw-st-d i { width:24px; height:28px; display:grid; place-items:center; border-radius:7px; border:1px solid var(--line); background:var(--surface); font:600 .82rem var(--mono); font-style:normal; color:var(--muted); transition:background .15s, border-color .15s, color .15s; }
 .nw-st-d i.u { border-color:var(--accent); background:var(--accent); color:var(--on-accent); }
 .nw-ans.in .nw-st-d i.u { animation:nwLit .45s var(--ease) both; animation-delay:calc(.3s + var(--d)); }
+.nw-ans.in .nw-strip.live .nw-st-d i.u { animation:none; }
 @keyframes nwLit { from { background:var(--surface); color:var(--muted); transform:scale(.8); } }
 .nw-try { display:flex; align-items:center; gap:7px; margin:4px 0 8px; font:700 .76rem var(--sans); text-transform:uppercase; letter-spacing:.07em; color:var(--accent); }
 .nw-try svg.i { width:14px; height:14px; }

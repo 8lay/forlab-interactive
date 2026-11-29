@@ -5710,18 +5710,27 @@
   }
 
   /* ---- the allowed digits of the right system, with the digits this number uses lit up */
+  function nlSyncStrip(strip, sys, value, live) {
+    if (!strip) return;
+    var S = NL_SYS[sys], used = {};
+    String(value).toUpperCase().replace(/^0X|^#/, "").split("").forEach(function (c) { if (S.digits.indexOf(c) !== -1) used[c] = true; });
+    if (live) strip.classList.add("live");
+    each(strip.querySelectorAll(".nw-st-d i"), function (el) {
+      el.classList.toggle("u", !!used[el.textContent]);
+    });
+  }
   function nlStrip(sys, value) {
-    var S = NL_SYS[sys], used = {}, strip = h("div", "nw-strip");
-    value.toUpperCase().replace(/^0X|^#/, "").split("").forEach(function (c) { if (S.digits.indexOf(c) !== -1) used[c] = true; });
+    var S = NL_SYS[sys], strip = h("div", "nw-strip");
     add(strip, h("span", "nw-st-l", "Base " + S.base + " uses"));
     var row = h("span", "nw-st-d");
-    S.digits.split("").forEach(function (c, i) { add(row, h("i", used[c] ? "u" : null, c)).lastChild.style.setProperty("--d", i * 45 + "ms"); });
+    S.digits.split("").forEach(function (c, i) { add(row, h("i", null, c)).lastChild.style.setProperty("--d", i * 45 + "ms"); });
     add(strip, row);
+    nlSyncStrip(strip, sys, value, false);
     return strip;
   }
 
   /* ---- the live tool for each kind of number */
-  function nlToolCss(it, card) {
+  function nlToolCss(it, card, strip) {
     var m = it.value.match(/[0-9A-F]{6}/i), v = m ? m[0] : "1F4E79";
     var ch = [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
     var t = h("div", "nw-tool nw-mix");
@@ -5733,12 +5742,12 @@
       var inp = r.querySelector("input");
       inp.value = ch[k];
       inp.setAttribute("aria-label", nm + ", 0 to 255");
-      inp.addEventListener("input", function () { ch[k] = +inp.value; draw(); });
+      inp.addEventListener("input", function () { ch[k] = +inp.value; draw(true); });
       rows.push(r);
       add(t, r);
     });
     add(t, h("p", "nw-tip", "Each pair of hex digits is one colour: from <b>00</b> (0, none) to <b>FF</b> (255, full)."));
-    function draw() {
+    function draw(live) {
       var code = "#" + ch.map(nlHex2).join("");
       big.innerHTML = "<span class='nw-mx-sw' style='background:" + code + "'></span><span><code>" + code.slice(0, 1) + "<b class='nw-c0'>" + nlHex2(ch[0]) + "</b><b class='nw-c1'>" + nlHex2(ch[1]) + "</b><b class='nw-c2'>" + nlHex2(ch[2]) + "</b></code><small>rgb(" + ch.join(", ") + ")</small></span>";
       rows.forEach(function (r, k) {
@@ -5749,8 +5758,9 @@
       var val = card.querySelector(".nw-stage .nw-val"), sw = card.querySelector(".nw-sw");
       if (val) val.textContent = code;
       if (sw) sw.style.background = code;
+      if (live) nlSyncStrip(strip, "hex", code, true);
     }
-    draw();
+    draw(false);
     return t;
   }
   function nlToolRouter(it) {
@@ -5763,7 +5773,7 @@
     add(t, row, h("p", "nw-tip", "Four ordinary decimal numbers, separated by dots. No letters, no prefix: every digit is from 0 to 9."));
     return t;
   }
-  function nlToolTerminal(it, card) {
+  function nlToolTerminal(it, card, strip) {
     var m = it.value.match(/\d{3}/), start = m ? m[0] : "755";
     var who = ["Owner", "Group", "Others"], bits = [["r", "read", 4], ["w", "write", 2], ["x", "run", 1]];
     var val = start.split("").map(Number);
@@ -5795,6 +5805,7 @@
       if (typed && anim) typed.textContent = "chmod " + code + " app.sh";
       var out = card.querySelector(".nw-out");
       if (out) out.innerHTML = "<span class='nw-pr'>$</span> ls -l app.sh\n" + rwx + "  app.sh";
+      if (anim) nlSyncStrip(strip, "oct", code, true);
     }
     draw(false);
     return t;
@@ -5883,8 +5894,9 @@
         verdict.innerHTML = k === null ? "" : ok ? svg("check") + "<span>Right!</span>" : "<span>Not quite: it is <b>" + NL_SYS[it.answer].name.toLowerCase() + "</b>.</span>";
         count(ok); /* a skipped card counts as not guessed */
         ans.innerHTML = "<p class='nw-a'>" + notes(it.a) + "</p>";
-        add(ans, nlStrip(it.answer, it.kind === "terminal" ? (it.value.match(/\d+/) || [""])[0] : it.value));
-        var tool = it.kind === "css" ? nlToolCss(it, card) : it.kind === "router" ? nlToolRouter(it) : it.kind === "terminal" ? nlToolTerminal(it, card) :
+        var strip = nlStrip(it.answer, it.kind === "terminal" ? (it.value.match(/\d+/) || [""])[0] : it.value);
+        add(ans, strip);
+        var tool = it.kind === "css" ? nlToolCss(it, card, strip) : it.kind === "router" ? nlToolRouter(it) : it.kind === "terminal" ? nlToolTerminal(it, card, strip) :
           it.kind === "book" ? nlToolBook(it) : nlToolCode(it);
         add(ans, h("p", "nw-try", svg("play") + "<span>" + (it.kind === "css" ? "Mix your own colour" : it.kind === "router" ? "Four numbers, one address" :
           it.kind === "terminal" ? "Switch the permissions" : it.kind === "book" ? "Read the bits" : "Expand the hex number") + "</span>"), tool);
