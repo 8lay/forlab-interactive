@@ -280,7 +280,7 @@
     showCard(
       "<div class='ntool-sn-head'>" + I.study + "<span>" + (existingSn ? "Edit · all students" : "Highlight for all students") + "</span></div>" +
       "<div class='ntool-sn-quote'>“" + esc(preview) + "”</div>" +
-      "<label>Study note <span class='ntool-opt'>(optional)</span><textarea maxlength='1000' rows='3' placeholder='Leave empty to highlight only, or write a note everyone can open'></textarea></label>" +
+      "<label>Study note <span class='ntool-opt'>(optional)</span><textarea maxlength='3000' rows='3' placeholder='Leave empty to highlight only, or write a note everyone can open'></textarea></label>" +
       "<div class='ntool-row'><button type='button' class='pri pri-sn' data-a='sn-save'></button><button type='button' data-a='cancel'>Cancel</button></div>",
       rect, "sn-edit"
     );
