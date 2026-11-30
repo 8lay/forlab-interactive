@@ -786,7 +786,7 @@ mark.find-hit.find-now.fh-z { box-shadow:2px 0 0 var(--accent), 0 -2px 0 var(--a
 .ntool-ar-mean { margin-top:4px; font-size:.86rem; color:var(--body); }
 .ntool button.ntool-sn svg.i { color:var(--sun); }
 .ntool button.ntool-sn:hover { background:var(--hl); }
-@media (max-width:480px) { .ntool[data-kind=bar] { gap:1px; padding:4px; } .ntool[data-kind=bar] button { gap:4px; padding:6px 7px; font-size:.84rem; } .ntool[data-kind=bar] button svg.i { width:13px; height:13px; } }
+@media (max-width:520px) { .ntool[data-kind=bar] { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; gap:2px; padding:4px; } .ntool[data-kind=bar]::-webkit-scrollbar { display:none; } .ntool[data-kind=bar] button { flex:none; gap:4px; padding:6px 7px; font-size:.78rem; } .ntool[data-kind=bar] button svg.i { width:12px; height:12px; } }
 .ntool button.pri { background:var(--accent); color:var(--on-accent); }
 .ntool button.pri.pri-sn { background:var(--sun); color:#fff; }
 .ntool button:disabled { opacity:.6; cursor:default; }
