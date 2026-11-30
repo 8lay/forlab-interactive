@@ -372,7 +372,7 @@
     var pairs = [
       { id: 0, shape: "<svg viewBox='0 0 80 30'><rect x='6' y='4' width='68' height='22' rx='11'/></svg>", name: "Terminal", kw: "START · END" },
       { id: 1, shape: "<svg viewBox='0 0 80 30'><polygon points='14,4 74,4 66,26 6,26'/></svg>", name: "Parallelogram", kw: "INPUT · PRINT" },
-      { id: 2, shape: "<svg viewBox='0 0 80 30'><rect x='8' y='4' width='64' height='22' rx='3'/></svg>", name: "Rectangle", kw: "SET I = 10 · C = A + B" },
+      { id: 2, shape: "<svg viewBox='0 0 80 30'><rect x='8' y='4' width='64' height='22' rx='1'/></svg>", name: "Rectangle", kw: "SET I = 10 · C = A + B" },
       { id: 3, shape: "<svg viewBox='0 0 80 30'><polygon points='40,2 74,15 40,28 6,15'/></svg>", name: "Diamond", kw: "IF … THEN … ELSE" },
       { id: 4, shape: "<svg viewBox='0 0 80 30'><path d='M58 22 H22 V8 H56' fill='none'/><polygon points='54,4 62,8 54,12'/></svg>", name: "Loop arrow", kw: "WHILE … DO … END WHILE" },
       { id: 5, shape: "<svg viewBox='0 0 80 30'><circle cx='40' cy='15' r='11'/></svg>", name: "Connector", kw: "(no keyword — continues at A)" }
@@ -385,7 +385,7 @@
     function paint() {
       var nDone = Object.keys(done).length;
       var leftHtml = "<div class='cr-sm-col'>" + pairs.map(function (p) {
-        return "<button type='button' class='cr-sm-btn" + (done[p.id] ? " ok" : selL === p.id ? " sel" : "") + "' data-l='" + p.id + "'" + (done[p.id] ? " disabled" : "") + ">" + p.shape + "<span>" + p.name + "</span></button>";
+        return "<button type='button' class='cr-sm-btn" + (done[p.id] ? " ok" : selL === p.id ? " sel" : "") + "' data-l='" + p.id + "' aria-label='" + p.name + "'" + (done[p.id] ? " disabled" : "") + ">" + p.shape + (done[p.id] ? "<span>" + p.name + "</span>" : "") + "</button>";
       }).join("") + "</div>";
       var rightHtml = "<div class='cr-sm-col'>" + orderR.map(function (id) {
         var p = pairs[id];
@@ -394,13 +394,13 @@
       grid.innerHTML = leftHtml + rightHtml;
       fb.innerHTML = nDone === pairs.length ? "<span class='cr-ok'>✓ All 6 symbols matched! Every shape maps cleanly to pseudocode.</span>" : msg;
       each(grid.querySelectorAll("[data-l]"), function (bt) {
-        bt.addEventListener("click", function () { selL = +bt.dataset.l; msg = "Now tap the pseudocode for <b>" + pairs[selL].name + "</b>."; paint(); });
+        bt.addEventListener("click", function () { selL = +bt.dataset.l; msg = "Now tap the matching pseudocode on the right."; paint(); });
       });
       each(grid.querySelectorAll("[data-r]"), function (bt) {
         bt.addEventListener("click", function () {
           if (selL === null) { msg = "Pick a symbol on the left first!"; paint(); return; }
           if (+bt.dataset.r === selL) { done[selL] = true; msg = "<span class='cr-ok'>✓ Matched " + pairs[selL].name + " → " + pairs[selL].kw + "</span>"; selL = null; paint(); }
-          else { bt.classList.add("bad"); msg = "Not that one — try matching <b>" + pairs[selL].name + "</b> again."; fb.innerHTML = msg; }
+          else { bt.classList.add("bad"); msg = "Not that one — try again."; fb.innerHTML = msg; }
         });
       });
     }

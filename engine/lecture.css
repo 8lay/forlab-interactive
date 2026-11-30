@@ -3123,6 +3123,7 @@ body.recall-mode .scene .rc-open {
 .cr-sm-col { display: grid; gap: 8px; }
 .cr-sm-btn { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: .86rem; font-weight: 600; cursor: pointer; text-align:start; transition: all .16s; }
 .cr-sm-btn svg { width: 46px; height: 22px; flex: none; fill: var(--sunk); stroke: var(--accent); stroke-width: 2; }
+.cr-sm-btn[data-l]:not(.ok) { justify-content: center; }
 .cr-sm-btn:hover:not(:disabled) { border-color: var(--accent); }
 .cr-sm-btn.sel { border-color: var(--accent); background: var(--accent-soft); }
 .cr-sm-btn.ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); opacity: .88; }
