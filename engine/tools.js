@@ -15,6 +15,7 @@
     study: icon('<path d="M12 3l2.2 4.6 5.1.7-3.7 3.6.9 5.1L12 14.6 7.5 17l.9-5.1-3.7-3.6 5.1-.7z"/>'),
     trash: icon('<path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10 10.5v6M14 10.5v6"/>'),
     copy: icon('<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/>'),
+    arHint: icon('<path d="M5 8h8M9 5v3c0 3.5-1.8 6-4 7.5M6.5 11.5c1 1.6 2.3 2.8 4 3.5M13.5 19l3.2-8.5L20 19M14.6 16.5h4.2"/>'),
     sound: icon('<path d="M4.5 10v4h3l4.5 3.5v-11L7.5 10zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
     play: icon('<path d="M8 5.5l10 6.5-10 6.5z"/>'),
     pause: icon('<path d="M8 5.5v13M16 5.5v13"/>'),
@@ -278,13 +279,66 @@
 
   function toolbar(anchor) {
     cardFor = { anchor: anchor };
+    var isArPage = /^ar(-|$)/i.test(document.documentElement.getAttribute("lang") || "");
+    var arBtn = !isArPage && /[A-Za-z]/.test(anchor.q || "")
+      ? "<button type='button' class='ntool-ar' data-a='ar-hint' title='Show Arabic meaning'>" + I.arHint + "AR Hint</button>"
+      : "";
     var snBtn = isAdmin()
       ? "<button type='button' class='ntool-sn' data-a='study-note' title='Highlight this for all students, with or without a note'>" + I.study + "For all</button>"
       : "";
     showCard("<button type='button' data-a='note'>" + I.pencil + "Add note</button>" +
       "<button type='button' data-a='mark'>" + I.marker + "Highlight</button>" +
+      arBtn +
       snBtn +
       "<button type='button' data-a='copy'>" + I.copy + "Copy</button>", anchor.rect, "bar");
+  }
+  function translateEnToAr(text) {
+    var gUrl = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=" + encodeURIComponent(text);
+    return fetch(gUrl).then(function (r) { if (!r.ok) throw new Error("g"); return r.json(); }).then(function (d) {
+      var segs = Array.isArray(d && d[0]) ? d[0] : [];
+      var out = segs.map(function (s) { return s && s[0] ? s[0] : ""; }).join("").trim();
+      if (!out) throw new Error("empty");
+      return { ar: out, mean: "", source: "translate" };
+    }).catch(function () {
+      var mUrl = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=en|ar";
+      return fetch(mUrl).then(function (r) { if (!r.ok) throw new Error("m"); return r.json(); }).then(function (d) {
+        var out = d && d.responseData && d.responseData.translatedText ? String(d.responseData.translatedText).trim() : "";
+        if (!out) throw new Error("empty");
+        return { ar: out, mean: "", source: "translate" };
+      });
+    });
+  }
+  function showArHint(anchor) {
+    var q = String((anchor && (anchor.raw || anchor.q)) || "").trim().replace(/\s+/g, " ");
+    var preview = q.length > 64 ? q.slice(0, 62) + "…" : q;
+    var reqId = newId();
+    cardFor = { anchor: anchor, arReqId: reqId };
+    showCard(
+      "<div class='ntool-ar-head'>" + I.arHint + "<span>AR Hint</span></div>" +
+      "<div class='ntool-ar-src'>“" + esc(preview) + "”</div>" +
+      "<div class='ntool-ar-body' dir='rtl' lang='ar'>جارٍ الترجمة…</div>" +
+      "<div class='ntool-row'><button type='button' data-a='ar-copy' disabled>Copy</button><button type='button' data-a='cancel'>Close</button></div>",
+      anchor.rect, "ar-hint"
+    );
+    var dictP = window.ForlabARHints && typeof window.ForlabARHints.lookup === "function"
+      ? window.ForlabARHints.lookup(q)
+      : Promise.resolve(null);
+    dictP.then(function (res) {
+      if (res && res.ar) return res;
+      return translateEnToAr(q);
+    }).then(function (res) {
+      if (card.hidden || !cardFor || cardFor.arReqId !== reqId) return;
+      var body = card.querySelector(".ntool-ar-body"), cp = card.querySelector("[data-a='ar-copy']");
+      if (!body) return;
+      cardFor.arText = res.ar + (res.mean ? " — " + res.mean : "");
+      body.innerHTML = "<div class='ntool-ar-main'>" + esc(res.ar) + "</div>" +
+        (res.mean ? "<div class='ntool-ar-mean'>" + esc(res.mean) + "</div>" : "");
+      if (cp) cp.disabled = false;
+    }).catch(function () {
+      if (card.hidden || !cardFor || cardFor.arReqId !== reqId) return;
+      var body = card.querySelector(".ntool-ar-body");
+      if (body) body.textContent = "Could not load Arabic meaning. Check your connection.";
+    });
   }
   function editor(id, anchor, rect) {
     var existing = id && notes.items[id] && notes.items[id].v;
@@ -379,6 +433,12 @@
     if ((a === "note" || a === "mark" || a === "study-note") && !signedIn()) { hideCard(); askToSignIn(); }
     else if (a === "note") editor(null, c.anchor, c.anchor.rect);
     else if (a === "mark") { put(null, c.anchor, ""); clearSelection(); hideCard(); }
+    else if (a === "ar-hint") { showArHint(c.anchor); }
+    else if (a === "ar-copy") {
+      if (!c.arText) return;
+      var doneAr = function () { toast("Copied"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c.arText).then(doneAr, function () { toast("Could not copy"); });
+    }
     else if (a === "study-note") {
       if (!isAdmin()) { hideCard(); toast("Admin role required."); return; }
       studyNoteEditor(null, c.anchor, c.anchor.rect);
