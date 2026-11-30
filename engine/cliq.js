@@ -215,7 +215,7 @@
     root.innerHTML = "<p class='cq-note'>Loading CliQ payment status…</p>";
 
     function load() {
-      ACC.call("GET", "/api/payments/status").then(function (r) {
+      ACC.call("GET", "/api/payments/status?subjectId=" + encodeURIComponent(subjectId)).then(function (r) {
         if (!r.ok) {
           root.innerHTML = "<p class='cq-err'>" + esc((r.json && r.json.error) || "Could not load payment status.") + "</p>" +
             "<div class='cq-acts'><button type='button' class='cq-btn' id='cqRetry'>Try again</button></div>";
@@ -233,10 +233,12 @@
     }
 
     function draw(status) {
-      var hasAccess = !!status.isAdmin || (status.entitlements || []).some(function (e) { return e.subjectId === subjectId; });
+      var subPricing = (status.subjectPricing && status.subjectPricing[subjectId]) || status.pricing;
+      var isFree = !!(subPricing && subPricing.finalAmountFils === 0);
+      var hasAccess = !!status.isAdmin || isFree || (status.entitlements || []).some(function (e) { return e.subjectId === subjectId; });
       if (hasAccess) {
         root.innerHTML =
-          "<div class='cq-alert ok'><b>Access unlocked!</b> You have full access to " + esc(subjectName) + " (Lectures 4.1+).</div>" +
+          "<div class='cq-alert ok'><b>" + (isFree && !status.isAdmin ? "Free access!" : "Access unlocked!") + "</b> You have full access to " + esc(subjectName) + " (Lectures 4.1+).</div>" +
           "<div class='cq-acts'><button type='button' class='cq-btn pri' id='cqOpen'>Open lecture</button></div>";
         var ob = root.querySelector("#cqOpen");
         if (ob) ob.addEventListener("click", function () { onUnlocked(); });
