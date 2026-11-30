@@ -190,6 +190,11 @@
         for (var si = 0; si < steps.length; si++) {
           if (steps[si].at === i) { found = si; break; }
         }
+        if (found === -1) {
+          for (var sj = 0; sj < steps.length; sj++) {
+            if (steps[sj].from === i) { found = sj; break; }
+          }
+        }
         if (found !== -1) { stepIdx = found; render(true); }
       });
       svgEl.appendChild(g);
