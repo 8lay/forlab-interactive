@@ -2821,14 +2821,10 @@ body.recall-mode .scene .rc-open {
 .fpc {
   margin: 20px 0;
   padding: 20px;
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  border: 2px solid var(--line);
   border-radius: calc(var(--r) + 2px);
-  background:
-    radial-gradient(ellipse 64% 38% at 0% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 68%),
-    var(--surface);
-  box-shadow:
-    0 12px 30px color-mix(in srgb, var(--accent) 8%, rgba(15, 23, 42, .06)),
-    0 2px 6px rgba(15, 23, 42, .04);
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--line-strong);
   display: grid;
   gap: 16px;
 }
@@ -2846,7 +2842,7 @@ body.recall-mode .scene .rc-open {
   letter-spacing: .07em;
   text-transform: uppercase;
   white-space: nowrap;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 68%, #000);
 }
 .fpc-body { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.05fr); gap: 14px; align-items: center; }
 .fpc-panel {
@@ -5263,7 +5259,7 @@ html[data-subject="1904102"][data-week] {
 html[data-themed][data-subject="1904102"][data-week] { --pg-sel:var(--accent-soft); --pg-sel-line:var(--accent); --pg-sel-ink:var(--accent-ink); }
 
 /* ---- the press: an outline with a solid edge below; pressing pushes it down onto its edge */
-html[data-subject="1904102"][data-week] :is(.card, .stat, .outcomes, .reveal-item, .gcard, .chip, .opt, .mark, .btn, .reveal-all, .cards-tabs, .table-wrap, .ro-face, .vl-btn, .toast) {
+html[data-subject="1904102"][data-week] :is(.card, .stat, .outcomes, .reveal-item, .gcard, .chip, .opt, .mark, .btn, .reveal-all, .cards-tabs, .table-wrap, .ro-face, .vl-btn, .toast, .fpc:not(.fpc-notes-only)) {
   border:2px solid var(--line); box-shadow:0 4px 0 var(--pg-edge);
 }
 html[data-subject="1904102"][data-week] :is(.chip, .opt, .mark, .reveal-item, .vl-btn) { box-shadow:0 3px 0 var(--pg-edge); }
