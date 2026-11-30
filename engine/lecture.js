@@ -3520,7 +3520,7 @@
       { label: "2F₁₆ → Octal (Exit)", from: 16, val: "2F", to: 8 }
     ];
     var w = h("div", "cr-box cr-br rv"), idx = 0, unfolded = {}, phase = 0, revealed = {};
-    var head = h("div", "cr-head", "<div><span class='cr-k'>Hands-on binary bridge</span><h4>Unfold digits into bits, then slice &amp; regroup from the right</h4></div>");
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Octal ↔ hexadecimal</span><h4>Unfold digits into bits, then slice &amp; regroup from the right</h4></div>");
     var tabs = h("div", "cl-tabs"), stage = h("div", "cr-stage"), foot = h("div", "cr-foot");
 
     function padBits(s, sz) {
@@ -3613,7 +3613,7 @@
       { label: "2C9₁₆ → Decimal", base: 16, val: "2C9" }
     ];
     var w = h("div", "cr-box cr-ps rv"), idx = 0, dropped = {};
-    var head = h("div", "cr-head", "<div><span class='cr-k'>Place-value builder</span><h4>Tap each column to drop its weighted value into the total</h4></div>");
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Place values</span><h4>Tap each column to drop its weighted value into the total</h4></div>");
     var tabs = h("div", "cl-tabs"), stage = h("div", "cr-stage");
 
     function paint() {
@@ -3666,7 +3666,7 @@
       { label: "5020₈ − 1647₈", base: 8, op: "−", a: "5020", b: "1647" }
     ];
     var w = h("div", "cr-box cr-cg rv"), tIdx = 0, step = 0, solved = {};
-    var head = h("div", "cr-head", "<div><span class='cr-k'>Hands-on column challenge</span><h4>You drive the carries and borrows — right to left</h4></div>");
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Column arithmetic</span><h4>You drive the carries and borrows — right to left</h4></div>");
     var tabs = h("div", "cl-tabs"), stage = h("div", "cr-stage");
 
     function buildMoves(t) {
@@ -3806,7 +3806,7 @@
     ];
     var orderR = [3, 0, 4, 1, 5, 2];
     var w = h("div", "cr-box cr-sm rv"), selL = null, done = {}, msg = "Tap a flowchart symbol on the left, then its matching pseudocode on the right.";
-    var head = h("div", "cr-head", "<div><span class='cr-k'>Quick snap match</span><h4>Pair every symbol with its pseudocode</h4></div>");
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Matching</span><h4>Pair every symbol with its pseudocode</h4></div>");
     var grid = h("div", "cr-sm-grid"), fb = h("p", "cr-hint");
 
     function paint() {
@@ -3840,7 +3840,7 @@
   B.formulalab = function () {
     var w = h("div", "cr-box cr-fl rv"), tab = 0;
     var rVal = 5, fVal = 98.6, intBug = false, aVal = 7, bVal = 5;
-    var head = h("div", "cr-head", "<div><span class='cr-k'>Live sequence machines · Problems 1–3</span><h4>Drag the inputs &amp; test the edge cases</h4></div>");
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Problems 1–3 · Sequence</span><h4>Drag the inputs &amp; test the edge cases</h4></div>");
     var tabs = h("div", "cl-tabs"), stage = h("div", "cr-stage");
 
     /* Each tab is built once (build), and a drag or a keystroke only updates the readouts (update): rebuilding the
@@ -3939,7 +3939,7 @@
   /* ---- 7. B.branchgate (5.2 §4 — interactive selection diamond chute for Problem 4) ---- */
   B.branchgate = function () {
     var w = h("div", "cr-box cr-bg rv"), a = 8, bVal = 3, fixTie = false;
-    var head = h("div", "cr-head", "<div><span class='cr-k'>Decision gate · Problem 4</span><h4>Drop two numbers into the diamond — only ONE branch runs</h4></div>");
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Problem 4 · Selection</span><h4>Drop two numbers into the diamond — only ONE branch runs</h4></div>");
     var stage = h("div", "cr-stage");
 
     function paint() {
@@ -3981,7 +3981,7 @@
   /* ---- 8. B.loopmeter (5.2 §5 — live loop odometer + boundary switch + symbol check for Problem 5) ---- */
   B.loopmeter = function () {
     var w = h("div", "cr-box cr-lm rv"), limit = 98, curI = 10, pass = 0, outList = [], timer = null, symPick = null;
-    var head = h("div", "cr-head", "<div><span class='cr-k'>Loop odometer &amp; boundary switch · Problem 5</span><h4>Watch <code>I</code> step by 2 from 10 until the condition stops it</h4></div>");
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Problem 5 · Iteration</span><h4>Watch <code>I</code> step by 2 from 10 until the condition stops it</h4></div>");
     var stage = h("div", "cr-stage");
 
     function stop() { if (timer) { clearInterval(timer); timer = null; } }
@@ -4039,7 +4039,7 @@
   B.oddgrid = function () {
     var w = h("div", "cr-box cr-og rv"), k = 1, maxK = 6;
     var colors = ["#1f5fd1", "#1a7f5a", "#d97706", "#7c5ce0", "#dc2626", "#0891b2"];
-    var head = h("div", "cr-head", "<div><span class='cr-k'>Visual proof · Problem 6 pattern</span><h4>Why the sum of the first <i>k</i> odd numbers is always <b>k²</b></h4></div>");
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Problem 6 · Sum of odd numbers</span><h4>Why the sum of the first <i>k</i> odd numbers is always <b>k²</b></h4></div>");
     var stage = h("div", "cr-stage");
 
     function paint() {
@@ -4078,7 +4078,7 @@
       { row: 3, col: "Av", ans: 81.67, opts: [78.33, 81.67, 85] }
     ];
     var w = h("div", "cr-box cr-tf rv"), cur = 0, mode = "while25";
-    var head = h("div", "cr-head", "<div><span class='cr-k'>Fill the trace table · Problem 7</span><h4>Test small with 3 scores (70, 85, 90) before scaling to 25</h4></div>");
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Problem 7 · Trace table</span><h4>Test small with 3 scores (70, 85, 90) before scaling to 25</h4></div>");
     var stage = h("div", "cr-stage");
 
     var CODES = {
