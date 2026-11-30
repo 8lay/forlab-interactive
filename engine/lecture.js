@@ -1085,17 +1085,20 @@
       var low = norm(trimmed);
       freezePrompt(trimmed);
 
-      if (low === "skip" || low === "show") { doSkip(true); return; }
-      if (low === "restart" || low === "reset") { reset(true); return; }
-      if (low === "help") {
-        print("<span class='tt-cyan'>commands:</span> <b class='tt-white'>skip</b> (reveal answer) · <b class='tt-white'>restart</b> (start over) · <b class='tt-white'>Enter</b> (check / next)", "tt-dim");
-        createPrompt(true);
-        return;
+      var it = items[idx];
+      var isAnswer = !!(it && it.answers.some(function (a) { return norm(a) === low || sameNumber(a, trimmed); }));
+      if (!isAnswer) {
+        if (low === "skip" || low === "show") { doSkip(true); return; }
+        if (low === "restart" || low === "reset") { reset(true); return; }
+        if (low === "help") {
+          print("<span class='tt-cyan'>commands:</span> <b class='tt-white'>skip</b> (reveal answer) · <b class='tt-white'>restart</b> (start over) · <b class='tt-white'>Enter</b> (check / next)", "tt-dim");
+          createPrompt(true);
+          return;
+        }
       }
 
-      var it = items[idx];
       attempts++;
-      var ok = it.answers.some(function (a) { return norm(a) === low || sameNumber(a, trimmed); });
+      var ok = isAnswer;
       if (ok) {
         var pts = attempts === 1 ? 10 : 5;
         var secondTry = attempts > 1;
