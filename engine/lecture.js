@@ -6176,6 +6176,7 @@
     var own = h("div", "cs-own"); add(own, ia, h("span", "cs-own-op"), ib, lbtn, rnd);
     add(head, bases, ops);
     var pre = h("div", "cs-pre");
+    if (presets.length) add(pre, h("span", "cs-pre-lbl", "Examples:"));
     presets.forEach(function (p) {
       var x = button("cs-p", esc(p.a) + " " + p.op + " " + esc(p.b) + "<sub>" + p.base + "</sub>");
       x.addEventListener("click", function () { base = p.base; op = p.op; load(p.a, p.b); });
@@ -6255,7 +6256,11 @@
       each(bases.children, function (x) { x.classList.toggle("on", +x.dataset.b === base); });
       each(ops.children, function (x) { x.classList.toggle("on", x.dataset.o === op); });
       own.querySelector(".cs-own-op").textContent = op;
-      each(pre.children, function (x, i) { var p = presets[i]; x.classList.toggle("on", p.base === base && p.op === op && p.a.toUpperCase() === A && p.b.toUpperCase() === Bv); });
+      each(pre.querySelectorAll(".cs-p"), function (x, i) {
+        var p = presets[i];
+        x.hidden = p.base !== base;
+        x.classList.toggle("on", p.base === base && p.op === op && p.a.toUpperCase() === A && p.b.toUpperCase() === Bv);
+      });
     }
     function draw() {
       var cols = plan.cols, m = cols.length, done = m - step; /* columns from index done onwards are worked */
