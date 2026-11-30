@@ -3659,18 +3659,11 @@
   };
 
   /* ---- 4. B.carrygame (5.1 §7 — hands-on carry & borrow column challenge) ---- */
-  B.carrygame = function (b) {
-    var tasks = b.tasks || [
-      { label: "1011₂ + 0111₂", base: 2, op: "+", a: "1011", b: "0111" },
-      { label: "101000₂ − 010011₂", base: 2, op: "−", a: "101000", b: "010011" },
-      { label: "467₈ + 235₈", base: 8, op: "+", a: "467", b: "235" },
-      { label: "724₈ − 356₈", base: 8, op: "−", a: "724", b: "356" },
-      { label: "5020₈ − 1647₈", base: 8, op: "−", a: "5020", b: "1647" }
-    ];
+  B.carrygame = function () {
     var DIGS = "0123456789ABCDEF";
-    var w = h("div", "cr-box cr-cg rv"), tIdx = 0, customTask = null, step = 0, solved = {};
+    var w = h("div", "cr-box cr-cg rv"), customTask = { base: 2, op: "+", a: "1011", b: "0111" }, step = 0;
     var head = h("div", "cr-head", "<div><span class='cr-k'>Column arithmetic</span><h4>You drive the carries and borrows — right to left</h4></div>");
-    var tabs = h("div", "cl-tabs"), stage = h("div", "cr-stage");
+    var stage = h("div", "cr-stage");
 
     var own = h("form", "cr-cg-own");
     var ia = h("input", "cs-in cr-cg-in"), opSel = h("select", "cr-cg-sel"), ib = h("input", "cs-in cr-cg-in"), baseSel = h("select", "cr-cg-sel");
@@ -3684,7 +3677,7 @@
     var ownErr = h("p", "cr-cg-err cr-cg-own-err"); ownErr.setAttribute("role", "alert");
     add(own, ia, opSel, ib, baseSel, goBtn);
 
-    function activeTask() { return customTask || tasks[tIdx]; }
+    function activeTask() { return customTask; }
     function syncInputs(t) { ia.value = t.a; ib.value = t.b; opSel.value = t.op; baseSel.value = String(t.base); }
     function dStr(v) { return DIGS[v] != null ? DIGS[v] : String(v); }
 
@@ -3793,9 +3786,6 @@
           }
         });
       });
-      each(tabs.children, function (c, ci) {
-        c.textContent = (solved[ci] ? "✓ " : "") + tasks[ci].label;
-      });
     }
 
     own.addEventListener("submit", function (e) {
@@ -3815,24 +3805,12 @@
       ownErr.textContent = "";
       customTask = { base: bs, op: opV, a: a, b: bVal };
       step = 0;
-      each(tabs.children, function (c) { c.setAttribute("aria-pressed", "false"); });
       paint();
     });
 
-    tasks.forEach(function (t, i) {
-      var bt = button("cl-tab", t.label);
-      bt.setAttribute("aria-pressed", String(i === 0));
-      bt.addEventListener("click", function () {
-        customTask = null; tIdx = i; step = 0; ownErr.textContent = "";
-        syncInputs(t);
-        each(tabs.children, function (c, ci) { c.setAttribute("aria-pressed", String(ci === i)); });
-        paint();
-      });
-      add(tabs, bt);
-    });
-    syncInputs(tasks[0]);
+    syncInputs(customTask);
     paint();
-    add(w, head, tabs, own, ownErr, stage);
+    add(w, head, own, ownErr, stage);
     return w;
   };
 
