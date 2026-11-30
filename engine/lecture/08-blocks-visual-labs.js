@@ -14,7 +14,6 @@
 
     var head = h("div", "vl-head");
     var titleBox = h("div", "vl-titles");
-    if (b.kicker) add(titleBox, h("span", "vl-kicker", b.kicker));
     if (b.title) add(titleBox, h("h4", "vl-title", b.title));
     add(head, titleBox);
 
@@ -536,7 +535,6 @@
     var root = h("div", "vlab comparelab rv");
     var head = h("div", "vl-head");
     var titleBox = h("div", "vl-titles");
-    if (b.kicker) add(titleBox, h("span", "vl-kicker", b.kicker));
     if (b.title) add(titleBox, h("h4", "vl-title", b.title));
     add(head, titleBox);
     add(root, head);
