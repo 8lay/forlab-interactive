@@ -229,6 +229,174 @@
     window.getSelection().removeAllRanges();
     if (window.ForlabSelection) window.ForlabSelection.clear();
   }
+  var CTX_BLOCK = "td, th, li, p, blockquote, dt, dd, h1, h2, h3, h4, h5, h6";
+  var CTX_NESTED_STOP = "td, th, tr, table, tbody, thead, tfoot, li, ul, ol, p, blockquote, dt, dd, h1, h2, h3, h4, h5, h6";
+  var CTX_SKIP = SKIP + ", rt, rp, .ntool, #pop, .pop, .arh-card, [role=tooltip], [aria-hidden=true]";
+  var CTX_INLINE_RE = /^(SPAN|B|STRONG|I|EM|CODE|MARK|A|RUBY|U|S|SMALL|SUB|SUP|ABBR|KBD|SAMP|VAR|CITE|Q|TIME)$/i;
+  var CTX_FORBIDDEN_RE = /^(TABLE|TBODY|THEAD|TFOOT|TR|SECTION|MAIN|ARTICLE|UL|OL|DL)$/i;
+  var CTX_MAX = 220;
+
+  /* read-only walk of text nodes inside a single block/cell, skipping injected hints/tooltips and nested blocks */
+  function blockTextNodes(scope) {
+    var w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null), out = [], n;
+    while ((n = w.nextNode())) {
+      if (!n.nodeValue || !n.parentNode) continue;
+      if (n.parentNode.closest(CTX_SKIP)) continue;
+      var owner = n.parentNode.closest(CTX_NESTED_STOP);
+      if (owner && owner !== scope && scope.contains(owner)) continue;
+      out.push(n);
+    }
+    return out;
+  }
+  function readBlockWithRange(scope, r) {
+    var nodes = blockTextNodes(scope), text = "", selStart = -1, selEnd = -1;
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (r && r.intersectsNode(n)) {
+        var s = n === r.startContainer ? r.startOffset : 0;
+        var e = n === r.endContainer ? r.endOffset : n.nodeValue.length;
+        if (e > s) {
+          if (selStart === -1) selStart = text.length + s;
+          selEnd = text.length + e;
+        }
+      }
+      text += n.nodeValue.replace(/\u2004/g, " ");
+    }
+    if (selStart !== -1) {
+      while (selStart < selEnd && /\s/.test(text.charAt(selStart))) selStart++;
+      while (selEnd > selStart && /\s/.test(text.charAt(selEnd - 1))) selEnd--;
+      if (selEnd <= selStart) { selStart = -1; selEnd = -1; }
+    }
+    return { text: text, selStart: selStart, selEnd: selEnd };
+  }
+  function hasFullSentence(s) {
+    var t = s.replace(/\s+/g, " ").trim();
+    if (!t) return false;
+    var words = t.split(/\s+/).filter(function (w) { return /[A-Za-z]/.test(w); });
+    if (words.length < 4) return false;
+    return /(?:^|[^A-Za-z])[A-Za-z]{2,}[.!?](?:\s|$|["'”’)\]])/.test(t);
+  }
+  function isSentenceEnd(str, idx) {
+    var ch = str.charAt(idx);
+    if (ch === "\n") return true;
+    if (ch !== "." && ch !== "!" && ch !== "?") return false;
+    var after = str.slice(idx + 1);
+    if (after && !/^["'”’)\]]*(?:\s|$)/.test(after)) return false;
+    if (ch === "." && /(?:^|[\s.(])[A-Za-z]$/.test(str.slice(0, idx))) return false;
+    return true;
+  }
+  function trimLeftBoundary(s, maxLen) {
+    if (s.length <= maxLen) return s;
+    if (maxLen <= 0) return "";
+    var cut = s.length - maxLen;
+    if (cut > 0 && !/\s/.test(s.charAt(cut - 1)) && !/\s/.test(s.charAt(cut))) {
+      var nextWs = s.slice(cut).search(/\s/);
+      if (nextWs === -1) return "";
+      cut += nextWs;
+    }
+    return s.slice(cut).replace(/^(?:\s+|—\s*|–\s*|-\s+|[,;:]\s*)+/, "");
+  }
+  function trimRightBoundary(s, maxLen) {
+    if (s.length <= maxLen) return s;
+    if (maxLen <= 0) return "";
+    var cut = maxLen;
+    if (cut < s.length && !/\s/.test(s.charAt(cut - 1)) && !/\s/.test(s.charAt(cut))) {
+      var lastWs = s.slice(0, cut).search(/\s+\S*$/);
+      if (lastWs === -1) return "";
+      cut = lastWs;
+    }
+    return s.slice(0, cut).replace(/(?:\s+|\s*—|\s*–|\s+-|[,;:])+$/, "");
+  }
+  function capContext(left, inner, right, maxLen) {
+    left = left.replace(/^\s+/, "");
+    right = right.replace(/\s+$/, "");
+    var budget = maxLen - (inner.length + 2);
+    if (budget <= 0) return "«" + inner + "»";
+    if (left.length + right.length > budget) {
+      var half = Math.floor(budget / 2);
+      var leftCap = Math.min(left.length, half);
+      var rightCap = Math.min(right.length, budget - leftCap);
+      if (rightCap < budget - leftCap) leftCap = Math.min(left.length, budget - rightCap);
+      left = trimLeftBoundary(left, leftCap);
+      right = trimRightBoundary(right, rightCap);
+    }
+    return (left + "«" + inner + "»" + right).replace(/\s+/g, " ").trim();
+  }
+  function sentenceContext(text, selStart, selEnd, maxLen) {
+    var sStart = selStart, sEnd = selEnd;
+    while (sStart > 0 && !isSentenceEnd(text, sStart - 1)) sStart--;
+    while (sStart < selStart && /[\s"'”’)\]]/.test(text.charAt(sStart))) sStart++;
+    while (sEnd < text.length && !isSentenceEnd(text, sEnd)) sEnd++;
+    if (sEnd < text.length && /[.!?]/.test(text.charAt(sEnd))) sEnd++;
+    var left = text.slice(sStart, selStart).replace(/\s+/g, " ");
+    var inner = text.slice(selStart, selEnd).replace(/\s+/g, " ").trim();
+    var right = text.slice(selEnd, sEnd).replace(/\s+/g, " ");
+    return capContext(left, inner, right, maxLen);
+  }
+  function extractArContext(scene, r, startNode, endNode) {
+    var sEl = startNode && startNode.parentNode, eEl = endNode && endNode.parentNode;
+    if (!sEl || !eEl || !sEl.closest || !eEl.closest) return "";
+    var sBlock = sEl.closest(CTX_BLOCK);
+    if (sBlock && !scene.contains(sBlock)) sBlock = null;
+    if (sBlock) {
+      if (sBlock.tagName === "TD" || sBlock.tagName === "TH") {
+        var eBlock = eEl.closest(CTX_BLOCK);
+        var cellInfo = readBlockWithRange(sBlock, r);
+        if (eBlock === sBlock && cellInfo.selStart !== -1 && hasFullSentence(cellInfo.text)) {
+          return sentenceContext(cellInfo.text, cellInfo.selStart, cellInfo.selEnd, CTX_MAX);
+        }
+        var tr = sBlock.closest("tr");
+        if (!tr || !scene.contains(tr)) {
+          return cellInfo.selStart !== -1 ? sentenceContext(cellInfo.text, cellInfo.selStart, cellInfo.selEnd, CTX_MAX) : "";
+        }
+        if (eEl.closest("tr") !== tr) return "";
+        var cells = Array.prototype.filter.call(tr.querySelectorAll("th, td"), function (c) {
+          return c.closest("tr") === tr;
+        });
+        var infos = cells.map(function (c) { return readBlockWithRange(c, r); });
+        var firstSel = -1, lastSel = -1;
+        for (var ci = 0; ci < infos.length; ci++) {
+          if (infos[ci].selStart !== -1) {
+            if (firstSel === -1) firstSel = ci;
+            lastSel = ci;
+          }
+        }
+        if (firstSel === -1) return "";
+        var parts = [];
+        for (var cj = 0; cj < infos.length; cj++) {
+          var info = infos[cj], t = info.text, piece;
+          if (cj === firstSel && cj === lastSel) {
+            piece = t.slice(0, info.selStart) + "«" + t.slice(info.selStart, info.selEnd) + "»" + t.slice(info.selEnd);
+          } else if (cj === firstSel) {
+            piece = t.slice(0, info.selStart) + "«" + t.slice(info.selStart);
+          } else if (cj === lastSel) {
+            piece = t.slice(0, info.selEnd) + "»" + t.slice(info.selEnd);
+          } else {
+            piece = t;
+          }
+          piece = piece.replace(/\s+/g, " ").trim();
+          if (piece) parts.push(piece);
+        }
+        var joined = parts.join(" — ");
+        var openAt = joined.indexOf("«"), closeAt = joined.indexOf("»", openAt + 1);
+        if (openAt === -1 || closeAt === -1) return "";
+        return capContext(joined.slice(0, openAt), joined.slice(openAt + 1, closeAt), joined.slice(closeAt + 1), CTX_MAX);
+      }
+      if (eEl.closest(CTX_BLOCK) !== sBlock) return "";
+      var bInfo = readBlockWithRange(sBlock, r);
+      if (bInfo.selStart === -1) return "";
+      return sentenceContext(bInfo.text, bInfo.selStart, bInfo.selEnd, CTX_MAX);
+    }
+    var cur = sEl;
+    while (cur && cur !== scene && CTX_INLINE_RE.test(cur.tagName)) cur = cur.parentNode;
+    if (!cur || cur === scene || !scene.contains(cur) || CTX_FORBIDDEN_RE.test(cur.tagName)) return "";
+    if (cur.querySelector && cur.querySelector(CTX_NESTED_STOP)) return "";
+    if (!cur.contains(eEl)) return "";
+    var lInfo = readBlockWithRange(cur, r);
+    if (lInfo.selStart === -1) return "";
+    return sentenceContext(lInfo.text, lInfo.selStart, lInfo.selEnd, CTX_MAX);
+  }
+
   function anchorFromSelection() {
     var r = selectedRange();
     if (!r || r.collapsed) return null;
@@ -238,11 +406,15 @@
     if (!scene || !endEl.closest || endEl.closest(".scene") !== scene) return null;
     /* buttons and flip cards (job roles, flashcards) are controls, not text to note or highlight */
     if (startEl.closest("button, .ro-card, .rc-card, .fc-3d") || endEl.closest("button, .ro-card, .rc-card, .fc-3d")) return null;
-    var nodes = textNodes(scene), full = "", raw = "", a = -1, b = -1;
+    var nodes = textNodes(scene), full = "", raw = "", a = -1, b = -1, firstNode = null, lastNode = null;
     nodes.forEach(function (n) {
       if (r.intersectsNode(n)) {
         var s = n === r.startContainer ? r.startOffset : 0, e = n === r.endContainer ? r.endOffset : n.nodeValue.length;
-        if (e > s) { if (a === -1) a = full.length + s; b = full.length + e; }
+        if (e > s) {
+          if (a === -1) { a = full.length + s; firstNode = n; }
+          b = full.length + e;
+          lastNode = n;
+        }
       }
       full += n.nodeValue.replace(/\u2004/g, " ");
       raw += n.nodeValue;
@@ -254,12 +426,8 @@
     if (q.length < 1 || q.length > 400) return q.length > 400 ? { tooLong: true } : null;
     var n = 0, i = full.indexOf(q);
     while (i !== -1 && i < a) { n++; i = full.indexOf(q, i + 1); }
-    /* capture surrounding sentence for contextual AR Hint translation */
-    var sStart = a, sEnd = b;
-    while (sStart > 0 && a - sStart < 120 && !/[.!?\n]/.test(full.charAt(sStart - 1))) sStart--;
-    while (sEnd < full.length && sEnd - b < 120 && !/[.!?\n]/.test(full.charAt(sEnd))) sEnd++;
-    if (sEnd < full.length && /[.!?]/.test(full.charAt(sEnd))) sEnd++;
-    var ctx = (full.slice(sStart, a) + "«" + q + "»" + full.slice(b, sEnd)).replace(/\s+/g, " ").trim();
+    /* capture surrounding context clamped to semantic block / single table row */
+    var ctx = extractArContext(scene, r, firstNode, lastNode);
     var mnEl = startEl.closest ? startEl.closest(".mn[data-note]") : null;
     var mnNote = mnEl && mnEl.dataset.note ? mnEl.dataset.note.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").trim() : "";
     /* raw keeps the page's own spacing, so copied text carries the reader's marks */
