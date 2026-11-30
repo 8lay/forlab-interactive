@@ -371,7 +371,18 @@
     flame: '<path d="M12 2.5c1.5 3.2 5 5.3 5 9.5a5 5 0 0 1-10 0c0-2 .8-3.7 2-5 .3 1.4 1.2 2.3 2.2 2.5-.5-2.3.1-4.8.8-7z"/>',
     dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/>',
     split: '<path d="M16 4h4v4M14 10l6-6M4 18h5l6-8h5M16 14l4 4-4 4"/>',
-    cup: '<path d="M5 8h11v6a5.5 5.5 0 0 1-11 0zM16 9.5h2a2.5 2.5 0 0 1 0 5h-2M4 19.5h13"/>'
+    cup: '<path d="M5 8h11v6a5.5 5.5 0 0 1-11 0zM16 9.5h2a2.5 2.5 0 0 1 0 5h-2M4 19.5h13"/>',
+    calc: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 7.5h7M8.5 11.5h1.5M12 11.5h1.5M15.5 11.5h.1M8.5 15h1.5M12 15h1.5M15.5 15v2"/>',
+    bell: '<path d="M6 16h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v3.5z"/><path d="M10 18.5a2 2 0 0 0 4 0"/>',
+    palette: '<circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="9.5" r="1"/><circle cx="14.5" cy="9.5" r="1"/><circle cx="8.5" cy="14" r="1"/><circle cx="15" cy="14.5" r="1.5"/>',
+    clipboard: '<rect x="5.5" y="5" width="13" height="15.5" rx="2"/><path d="M9 5V3.5h6V5M9 10.5h6M9 14.5h6"/>',
+    diamond: '<path d="M12 3.5l8.5 8.5-8.5 8.5L3.5 12z"/>',
+    card: '<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M3.5 10.5h17M7.5 14.5h3"/>',
+    cart: '<path d="M3.5 5h2.5l2 9.5h10l2-6.5H7"/><circle cx="9.5" cy="18.5" r="1.2"/><circle cx="16.5" cy="18.5" r="1.2"/>',
+    key: '<circle cx="8" cy="12" r="3.5"/><path d="M11.5 12h9M17.5 12v3M20.5 12v2"/>',
+    idcard: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><circle cx="9" cy="11.5" r="2"/><path d="M6.5 16c.6-1.5 1.5-2 2.5-2s1.9.5 2.5 2M14 10h4M14 13.5h3"/>',
+    mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4.5 7l7.5 5.5L19.5 7"/>',
+    burst: '<path d="M12 3l2 4.5 4.5-1.5-1.5 4.5 4 2-4 2 1.5 4.5-4.5-1.5-2 4.5-2-4.5-4.5 1.5 1.5-4.5-4-2 4-2-1.5-4.5 4.5 1.5z"/>'
   };
   var EMOJI = {
     "📚": "book", "✅": "check", "💻": "laptop", "⌨": "keyboard", "🪟": "window", "📖": "doc", "🎓": "cap", "💬": "chat", "💼": "case",
@@ -381,7 +392,9 @@
     "🤝": "users", "🌟": "star", "🙋": "user", "🔍": "search", "👋": "chat", "☑": "check", "🧠": "bulb", "⚡": "bolt", "🔌": "plug",
     "🖨": "printer", "✍": "pencil", "🏷": "tag", "📍": "pin", "✨": "star", "🧪": "formula", "💡": "bulb", "⚠": "warn", "ℹ": "info",
     "📝": "list", "⏱": "clock", "📏": "ruler", "⚖": "compare", "🏆": "trophy", "🔊": "sound", "🔧": "wrench", "📁": "folder",
-    "▶": "play", "📱": "phone", "🔢": "hash", "🔤": "Aa", "🔠": "Aa", "★": "star", "✓": "check"
+    "▶": "play", "📱": "phone", "🔢": "hash", "🔤": "Aa", "🔠": "Aa", "★": "star", "✓": "check",
+    "🧮": "calc", "🌀": "repeat", "🔔": "bell", "🎨": "palette", "📋": "clipboard", "🔷": "diamond", "1⃣": "list", "🔀": "split",
+    "💳": "card", "🛒": "cart", "🔑": "key", "🪪": "idcard", "✉": "mail", "🕘": "clock", "💥": "burst"
   };
   function svg(name) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (P[name] || P.info) + "</svg>"; }
   function ico(x) {
