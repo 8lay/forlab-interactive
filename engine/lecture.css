@@ -771,7 +771,7 @@ mark.find-hit.find-now.fh-z { box-shadow:2px 0 0 var(--accent), 0 -2px 0 var(--a
 .un:hover, .un:focus-visible { background:color-mix(in srgb, var(--accent) 30%, transparent); outline:none; }
 .ntool { position:absolute; z-index:45; max-width:min(460px, calc(100vw - 16px)); padding:6px; border:1px solid var(--line-strong); border-radius:10px; background:var(--surface); color:var(--ink); box-shadow:0 10px 30px rgba(27,36,48,.2); font-size:.88rem; }
 .ntool[hidden] { display:none !important; }
-.ntool[data-kind=bar] { display:flex; flex-wrap:wrap; gap:3px; }
+.ntool[data-kind=bar] { display:flex; flex-wrap:wrap; gap:2px; max-width:min(560px, calc(100vw - 16px)); }
 .ntool button { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:0; border-radius:7px; background:none; color:var(--ink); font:inherit; font-weight:600; cursor:pointer; white-space:nowrap; }
 .ntool button:hover { background:var(--sunk); }
 .ntool button svg.i { width:15px; height:15px; color:var(--accent-ink); }
