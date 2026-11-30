@@ -618,7 +618,7 @@
       if (!q) return Promise.resolve(null);
       return loadDict().then(function (d) {
         var term = termFor(q, true) || termFor(q, false);
-        if (term && d[term]) return { term: term, ar: d[term][0], mean: d[term][1] || "", source: "dictionary" };
+        if (term && d[term]) return { term: term, ar: d[term][1] || d[term][0], mean: d[term][2] || "", source: "dictionary" };
         return null;
       }).catch(function () { return null; });
     }

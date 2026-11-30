@@ -304,7 +304,8 @@
     var gUrl = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=" + encodeURIComponent(text);
     return fetch(gUrl).then(function (r) { if (!r.ok) throw new Error("g"); return r.json(); }).then(function (d) {
       var segs = Array.isArray(d && d[0]) ? d[0] : [];
-      var out = segs.map(function (s) { return s && s[0] ? s[0] : ""; }).join("").trim();
+      var out = segs.map(function (s) { return s && s[0] ? s[0] : ""; }).join("").trim()
+        .replace(/يضعط/g, "يضغط").replace(/تضعط/g, "تضغط").replace(/اضعط/g, "اضغط");
       if (!out) throw new Error("empty");
       return out;
     });
