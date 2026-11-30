@@ -10735,19 +10735,47 @@
       each(links, function (a) { var on = a.dataset.i === String(key); a.classList.toggle("now", on); if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
     }
 
-    /* reveal on scroll */
+    /* reveal on scroll; stepper blocks wait to auto-play until their Play / voice controls are on screen */
     var targets = document.querySelectorAll(".rv, [data-inview], .big[data-to]");
-    function fire(el) {
+    function startPlay(el) {
+      if (el.dataset.inview === "play" && el._play && !el.dataset.playDone) {
+        el.dataset.playDone = "1";
+        el._play();
+      }
+    }
+    function fire(el, withPlay) {
       el.classList.add("in");
       if (el.dataset.to != null && !el.dataset.done) { el.dataset.done = "1"; countUp(el); }
-      if (el.dataset.inview === "play" && el._play && !el.dataset.done) { el.dataset.done = "1"; el._play(); }
+      if (withPlay) startPlay(el);
     }
-    if (!("IntersectionObserver" in window)) { each(targets, fire); }
+    if (!("IntersectionObserver" in window)) { each(targets, function (t) { fire(t, true); }); }
     else {
+      var playIo = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) {
+            var host = en.target._playHost;
+            if (host) startPlay(host);
+            playIo.unobserve(en.target);
+          }
+        });
+      }, { rootMargin: "0px 0px -2% 0px", threshold: 0.2 });
       var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) { if (en.isIntersecting) { fire(en.target); io.unobserve(en.target); } });
+        entries.forEach(function (en) {
+          if (en.isIntersecting) {
+            var el = en.target;
+            var hasCtrl = el.dataset.inview === "play" && el._play && el.querySelector(".st-nav, .ro-nav");
+            fire(el, !hasCtrl);
+            io.unobserve(el);
+          }
+        });
       }, { rootMargin: "0px 0px -6% 0px", threshold: 0.05 });
-      each(targets, function (t) { io.observe(t); });
+      each(targets, function (t) {
+        io.observe(t);
+        if (t.dataset.inview === "play" && t._play) {
+          var ctrl = t.querySelector(".st-nav, .ro-nav");
+          if (ctrl) { ctrl._playHost = t; playIo.observe(ctrl); }
+        }
+      });
 
       /* which section is being read */
       var spy = new IntersectionObserver(function (entries) {
