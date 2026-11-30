@@ -4012,18 +4012,6 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
   border-color:color-mix(in srgb, var(--accent) 34%, transparent);
 }
 .nm-st-head > b { font:720 .95rem/1.2 var(--sans); color:var(--ink); letter-spacing:-.01em; }
-.nm-st-pill { margin-left:auto; }
-.nm-st.on .nm-st-pill::after {
-  content:"Active";
-  display:inline-block;
-  padding:3px 9px;
-  border-radius:99px;
-  background:var(--accent);
-  color:var(--on-accent);
-  font:700 .64rem/1.2 var(--mono);
-  letter-spacing:.06em;
-  text-transform:uppercase;
-}
 .nm-st ol { margin:0; padding:0; list-style:none; counter-reset:nmstep; display:grid; gap:8px; color:var(--body); }
 .nm-st li { position:relative; padding-left:28px; line-height:1.5; }
 .nm-st li::before {
