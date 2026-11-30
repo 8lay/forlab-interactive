@@ -9916,11 +9916,12 @@
     }
     function mnOf(e) { return e.target.closest ? e.target.closest(".mn") : null; }
     function inPop(e) { return e.target.closest ? e.target.closest(".pop") : null; }
-    /* hover and keyboard focus preview built-in notes; admin-published public notes (data-sn-id) open on click/Enter only */
-    document.addEventListener("mouseover", function (e) { var m = mnOf(e); if (m && !m.dataset.snId && !(pinned && cur !== m)) show(m); else if (inPop(e)) clearTimeout(hideT); });
-    document.addEventListener("mouseout", function (e) { var m = mnOf(e); if (!pinned && ((m && !m.dataset.snId) || inPop(e))) hide(false); });
-    document.addEventListener("focusin", function (e) { var m = mnOf(e); if (m && !m.dataset.snId && !pinned) show(m); });
-    document.addEventListener("focusout", function (e) { var m = mnOf(e); if (!pinned && m && !m.dataset.snId) hide(false); });
+    function canHover(m) { return !!(m && (!m.dataset.snId || m.dataset.note)); }
+    /* hover and keyboard focus preview notes that have text; highlight-only public notes open on admin click/Enter */
+    document.addEventListener("mouseover", function (e) { var m = mnOf(e); if (canHover(m) && !(pinned && cur !== m)) show(m); else if (inPop(e)) clearTimeout(hideT); });
+    document.addEventListener("mouseout", function (e) { var m = mnOf(e); if (!pinned && (canHover(m) || inPop(e))) hide(false); });
+    document.addEventListener("focusin", function (e) { var m = mnOf(e); if (canHover(m) && !pinned) show(m); });
+    document.addEventListener("focusout", function (e) { var m = mnOf(e); if (!pinned && canHover(m)) hide(false); });
     document.addEventListener("click", function (e) {
       var m = mnOf(e);
       if (m && !m.dataset.note && !m.hasAttribute("tabindex")) m = null; /* a plain highlight: an ordinary part of the text */
