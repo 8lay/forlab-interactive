@@ -3452,7 +3452,7 @@
     var w = h("div", "cr-box cr-bb rv"), bits = (b.initial || [0, 0, 0, 0, 1, 1, 0, 1]).slice(0, 8);
     while (bits.length < 8) bits.unshift(0);
     var weights = [128, 64, 32, 16, 8, 4, 2, 1];
-    var head = h("div", "cr-head", "<div><span class='cr-k'>Sandbox</span><h4>Flip any bit — watch all four systems move together</h4></div>");
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Four number systems</span><h4>Flip any bit — watch all four systems move together</h4></div>");
     var strip = h("div", "cr-strip"), swRow = h("div", "cr-bits"), sumLine = h("p", "cr-sum"), readouts = h("div", "cr-read4");
     var drawerBtn = button("btn sm ghost cr-tog", "Show full 0–15 reference table");
     var drawer = h("div", "cr-drawer"); drawer.hidden = true;
