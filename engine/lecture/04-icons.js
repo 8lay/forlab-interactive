@@ -68,7 +68,11 @@
     plus: '<path d="M12 5.5v13M5.5 12h13"/>',
     up: '<path d="M6 14.5l6-6 6 6"/>',
     down: '<path d="M6 9.5l6 6 6-6"/>',
-    close: '<path d="M6 6l12 12M18 6L6 18"/>'
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    flame: '<path d="M12 2.5c1.5 3.2 5 5.3 5 9.5a5 5 0 0 1-10 0c0-2 .8-3.7 2-5 .3 1.4 1.2 2.3 2.2 2.5-.5-2.3.1-4.8.8-7z"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/>',
+    split: '<path d="M16 4h4v4M14 10l6-6M4 18h5l6-8h5M16 14l4 4-4 4"/>',
+    cup: '<path d="M5 8h11v6a5.5 5.5 0 0 1-11 0zM16 9.5h2a2.5 2.5 0 0 1 0 5h-2M4 19.5h13"/>'
   };
   var EMOJI = {
     "📚": "book", "✅": "check", "💻": "laptop", "⌨": "keyboard", "🪟": "window", "📖": "doc", "🎓": "cap", "💬": "chat", "💼": "case",
