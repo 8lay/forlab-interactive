@@ -4340,7 +4340,7 @@
   /* ---- 1. Living Standard Flowchart Symbols Studio (Slide 5) */
   var SYM_SVG = {
     terminator: "<rect class='fs-sh fs-anim-pulse' x='12' y='16' width='96' height='36' rx='18'/>",
-    process: "<rect class='fs-sh' x='12' y='14' width='96' height='40' rx='3'/><rect class='fs-bar' x='22' y='30' width='76' height='8' rx='4'/>",
+    process: "<rect class='fs-sh' x='12' y='14' width='96' height='40' rx='2'/><rect class='fs-bar' x='22' y='30' width='76' height='8' rx='4'/>",
     decision: "<polygon class='fs-sh' points='60,8 108,34 60,60 12,34'/><line class='fs-tick fs-ty' x1='108' y1='34' x2='117' y2='34'/><line class='fs-tick fs-tn' x1='60' y1='60' x2='60' y2='67'/>",
     io: "<polygon class='fs-sh' points='24,14 110,14 96,54 10,54'/><rect class='fs-pkt' x='32' y='30' width='22' height='8' rx='4'/>",
     flowline: "<line class='fs-sh fs-ln' x1='14' y1='34' x2='98' y2='34'/><polyline class='fs-sh fs-ln' points='86,23 100,34 86,45'/><circle class='fs-dot' cx='26' cy='34' r='4'/>",
@@ -4482,7 +4482,7 @@
     if (shape === "term") sh = "<rect class='fn-bg' x='" + x + "' y='" + y + "' width='" + w + "' height='" + hh + "' rx='" + (hh / 2) + "'/>";
     else if (shape === "dec") sh = "<polygon class='fn-bg' points='" + cx + "," + y + " " + (x + w) + "," + cy + " " + cx + "," + (y + hh) + " " + x + "," + cy + "'/>";
     else if (shape === "io") sh = "<polygon class='fn-bg' points='" + (x + 14) + "," + y + " " + (x + w) + "," + y + " " + (x + w - 14) + "," + (y + hh) + " " + x + "," + (y + hh) + "'/>";
-    else sh = "<rect class='fn-bg' x='" + x + "' y='" + y + "' width='" + w + "' height='" + hh + "' rx='7'/>";
+    else sh = "<rect class='fn-bg' x='" + x + "' y='" + y + "' width='" + w + "' height='" + hh + "' rx='2'/>";
     var ls = Array.isArray(lines) ? lines : [lines];
     var dy0 = ls.length === 1 ? 4 : -4;
     var txt = ls.map(function (t, i) {
@@ -5045,7 +5045,7 @@
     return "<g class='fn tl-n' data-node='" + id + "'><polygon class='fn-box fn-io' points='" + pts + "'/><text class='fn-t' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
   }
   function tlProc(id, x, y, w, h, txt) {
-    return "<g class='fn tl-n' data-node='" + id + "'><rect class='fn-box fn-proc' x='" + (x - w / 2) + "' y='" + (y - h / 2) + "' width='" + w + "' height='" + h + "' rx='6'/><text class='fn-t' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
+    return "<g class='fn tl-n' data-node='" + id + "'><rect class='fn-box fn-proc' x='" + (x - w / 2) + "' y='" + (y - h / 2) + "' width='" + w + "' height='" + h + "' rx='2'/><text class='fn-t' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
   }
   function tlDec(id, x, y, w, h, txt) {
     var pts = x + "," + (y - h / 2) + " " + (x + w / 2) + "," + y + " " + x + "," + (y + h / 2) + " " + (x - w / 2) + "," + y;
