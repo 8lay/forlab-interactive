@@ -232,10 +232,10 @@
       "short": "Number conversions, addition and subtraction",
       "title": "Worked examples: number conversions, addition and subtraction",
       "blurb": "Worked step-by-step conversions across binary, octal, decimal and hexadecimal, plus addition and subtraction with carries, borrows and decimal checks.",
-      "requiredSections": 10,
+      "requiredSections": 11,
       "wasOptional": [0],
       "requiredBefore": [{ "sections": 9, "until": "2026-11-25T07:05:00Z" }],
-      "summarySection": 10,
+      "summarySection": 11,
       "quizQuestions": 12,
       "summary": {
         "word": "CALCULATE",

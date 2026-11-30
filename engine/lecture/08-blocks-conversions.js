@@ -21,7 +21,9 @@
     h2d: "A hex number (1 to 3 digits, 0–F)", h2o: "A hex number (1 to 3 digits, 0–F)"
   };
   var CL_METHOD = {
-    b2d: "Method: <b>add the place values</b> (powers of 2) of the bits that are <b>1</b>."
+    b2d: "Method: <b>add the place values</b> (powers of 2) of the bits that are <b>1</b>.",
+    o2b: "Method: replace <b>each octal digit</b> with <b>3 bits</b>; keep the inner zeros, drop only the leading zeros.",
+    h2b: "Method: replace <b>each hex digit</b> with <b>4 bits</b> (A = 1010 … F = 1111); drop only the leading zeros."
   };
   var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
   var TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
