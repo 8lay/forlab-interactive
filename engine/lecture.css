@@ -157,7 +157,7 @@ body.no-instr .toc li.is-extra { display:none; }
 .card .bullets { font-size:.95rem; gap:8px; line-height:1.58; }
 .card.t-mint { border-top:3px solid #3bb38f; } .card.t-mint .ico { background:var(--ok-soft); color:var(--ok); }
 .card.t-sun { border-top:3px solid #e0b030; } .card.t-sun .ico { background:var(--sun-soft); color:var(--sun); }
-.card.t-blue { border-top:3px solid var(--accent); }
+.card.t-blue { border-top:3px solid #1cb0f6; } .card.t-blue .ico { background:color-mix(in srgb, #1cb0f6 14%, var(--surface)); color:color-mix(in srgb, #1cb0f6 80%, var(--ink)); }
 .card.t-rose { border-top:3px solid #d86a78; } .card.t-rose .ico { background:var(--bad-soft); color:var(--bad); }
 .card.t-dark { background:var(--navy); border-color:var(--navy); color:#d6deec; } .card.t-dark h3, .card.t-dark b, .card.t-dark strong { color:#fff; } .card.t-dark .ico { background:rgba(255,255,255,.12); color:#fff; }
 

@@ -589,7 +589,11 @@
 
     var effCols = cols >= 4 ? 2 : cols;
     var g = h("div", "cards c" + effCols + (effCols === 2 && (maxLen >= 210 || hasList) ? " is-dense" : ""));
-    items.forEach(function (c) { add(g, makeCard(c)); });
+    var quadTones = items.length === 4 ? ["", "blue", "mint", "sun"] : null;
+    items.forEach(function (c, i) {
+      var item = quadTones && c.tone !== "dark" ? Object.assign({}, c, { tone: quadTones[i] }) : c;
+      add(g, makeCard(item));
+    });
     stagger(g.children, 70);
     return g;
   };
