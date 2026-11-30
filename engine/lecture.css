@@ -2113,6 +2113,7 @@ html[lang="ar"] .pop::before { content:"ملاحظة دراسية"; letter-spaci
 .tea-svg-wrap.s-pour .t-steam path:nth-child(3) { animation-delay:.9s; }
 @keyframes tea-stm { 0% { transform:translateY(4px); opacity:0; } 45% { opacity:.55; } 100% { transform:translateY(-12px); opacity:0; } }
 .tea-badge { width:100%; text-align:center; padding:8px 11px; border-radius:9px; border:1px solid var(--line); background:var(--surface); font-size:.84rem; color:var(--body); }
+.tea-badge svg.i { width:15px; height:15px; vertical-align:-0.2em; }
 .tea-right { display:grid; gap:8px; }
 .tea-sub { font:700 .72rem/1.3 var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:2px; }
 .tea-tray { display:grid; gap:6px; }
@@ -2156,7 +2157,9 @@ html[lang="ar"] .pop::before { content:"ملاحظة دراسية"; letter-spaci
 .fc-sgrid.quiz-mode .fc-stile:not(.q-revealed) span { display:none; }
 .fc-spot-art.fc-mystery { border-style:dashed; border-color:var(--accent); background:var(--accent-soft); }
 .fc-spot-art.fc-mystery span { font:700 2rem/1 var(--mono); color:var(--accent-ink); }
-.fc-streak-pill { padding:2px 9px; border-radius:999px; background:var(--sun-soft); color:var(--sun); font:700 .72rem/1.5 var(--mono); }
+.fc-streak-pill { display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:999px; background:var(--sun-soft); color:var(--sun); font:700 .72rem/1.5 var(--mono); }
+.fc-streak-pill svg.i { width:13px; height:13px; stroke-width:2.2; }
+#xpSk svg.i { width:13px; height:13px; stroke-width:2.2; vertical-align:-0.16em; }
 .fc-hint-btn { padding:2px 9px; border:1px solid var(--line-strong); border-radius:999px; background:var(--surface); color:var(--accent-ink); font:650 .76rem/1.4 var(--sans); cursor:pointer; }
 .fc-hint-btn:hover { border-color:var(--accent); background:var(--accent-soft); }
 .fs-sh { fill:var(--surface); stroke:var(--muted); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; transition:stroke .2s, fill .2s; }
@@ -2272,6 +2275,7 @@ html[lang="ar"] .pop::before { content:"ملاحظة دراسية"; letter-spaci
 .fp-alert.bad { background:var(--bad-soft); color:var(--bad); font-weight:650; text-decoration:none; }
 .fp-scr { padding:18px 12px; text-align:center; display:grid; gap:6px; justify-items:center; animation:bxu-card .3s var(--ease); }
 .fp-ico { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; font-size:1.1rem; font-weight:700; }
+.fp-ico svg.i { width:18px; height:18px; stroke-width:2.2; }
 .fp-scr.fp-ok { background:var(--ok-soft); color:var(--ok); }
 .fp-scr.fp-ok .fp-ico { background:var(--ok); color:#fff; }
 .fp-scr.fp-bad { background:var(--bad-soft); color:var(--bad); }
