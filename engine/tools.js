@@ -397,6 +397,24 @@
     return sentenceContext(lInfo.text, lInfo.selStart, lInfo.selEnd, CTX_MAX);
   }
 
+  function isPartialWord(scene, r, startNode, endNode) {
+    var sEl = startNode && startNode.parentNode, eEl = endNode && endNode.parentNode;
+    if (!sEl || !eEl) return false;
+    var sScope = sEl.closest ? sEl.closest(CTX_BLOCK) : null;
+    if (!sScope || !scene.contains(sScope)) sScope = sEl;
+    var eScope = eEl.closest ? eEl.closest(CTX_BLOCK) : null;
+    if (!eScope || !scene.contains(eScope)) eScope = eEl;
+    var sInfo = readBlockWithRange(sScope, r);
+    if (sInfo.selStart !== -1 && sInfo.selStart > 0 &&
+        /[A-Za-z]/.test(sInfo.text.charAt(sInfo.selStart - 1)) &&
+        /[A-Za-z]/.test(sInfo.text.charAt(sInfo.selStart))) return true;
+    var eInfo = eScope === sScope ? sInfo : readBlockWithRange(eScope, r);
+    if (eInfo.selEnd !== -1 && eInfo.selEnd < eInfo.text.length &&
+        /[A-Za-z]/.test(eInfo.text.charAt(eInfo.selEnd - 1)) &&
+        /[A-Za-z]/.test(eInfo.text.charAt(eInfo.selEnd))) return true;
+    return false;
+  }
+
   function anchorFromSelection() {
     var r = selectedRange();
     if (!r || r.collapsed) return null;
@@ -426,12 +444,13 @@
     if (q.length < 1 || q.length > 400) return q.length > 400 ? { tooLong: true } : null;
     var n = 0, i = full.indexOf(q);
     while (i !== -1 && i < a) { n++; i = full.indexOf(q, i + 1); }
+    var partialWord = isPartialWord(scene, r, firstNode, lastNode);
     /* capture surrounding context clamped to semantic block / single table row */
-    var ctx = extractArContext(scene, r, firstNode, lastNode);
+    var ctx = partialWord ? "" : extractArContext(scene, r, firstNode, lastNode);
     var mnEl = startEl.closest ? startEl.closest(".mn[data-note]") : null;
     var mnNote = mnEl && mnEl.dataset.note ? mnEl.dataset.note.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").trim() : "";
     /* raw keeps the page's own spacing, so copied text carries the reader's marks */
-    return { s: +scene.dataset.i, q: q, raw: raw.slice(a, b), n: n, ctx: ctx, mnNote: mnNote, rect: r.getBoundingClientRect() };
+    return { s: +scene.dataset.i, q: q, raw: raw.slice(a, b), n: n, ctx: ctx, mnNote: mnNote, partialWord: partialWord, rect: r.getBoundingClientRect() };
   }
 
   /* one floating card, used as the selection toolbar, the note viewer and the editor */
@@ -456,7 +475,7 @@
   function toolbar(anchor) {
     cardFor = { anchor: anchor };
     var isArPage = /^ar(-|$)/i.test(document.documentElement.getAttribute("lang") || "");
-    var arBtn = !isArPage && /[A-Za-z]/.test(anchor.q || "")
+    var arBtn = !isArPage && !anchor.partialWord && /[A-Za-z]/.test(anchor.q || "")
       ? "<button type='button' class='ntool-ar' data-a='ar-hint' title='Show Arabic meaning'>" + I.arHint + "AR Hint</button>"
       : "";
     var snBtn = isAdmin()
@@ -468,9 +487,19 @@
       snBtn +
       "<button type='button' data-a='copy'>" + I.copy + "Copy</button>", anchor.rect, "bar");
   }
-  function gTranslate(text) {
-    var gUrl = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=" + encodeURIComponent(text);
+  function gTranslate(text, rejectSpellFix) {
+    var gUrl = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&dt=qc&q=" + encodeURIComponent(text);
     return fetch(gUrl).then(function (r) { if (!r.ok) throw new Error("g"); return r.json(); }).then(function (d) {
+      if (rejectSpellFix && d && d[7] && d[7][1] && !/\s/.test(text)) {
+        var fix = String(d[7][1]).replace(/<[^>]+>/g, "").trim().toLowerCase();
+        var orig = text.trim().toLowerCase();
+        var brit = orig.replace(/is(e|ed|es|ing|ation)$/, "iz$1").replace(/our$/, "or");
+        if (fix && fix !== orig && fix !== brit) {
+          var err = new Error("incomplete");
+          err.code = "incomplete";
+          throw err;
+        }
+      }
       var segs = Array.isArray(d && d[0]) ? d[0] : [];
       var out = segs.map(function (s) { return s && s[0] ? s[0] : ""; }).join("").trim()
         .replace(/يضعط/g, "يضغط").replace(/تضعط/g, "تضغط").replace(/اضعط/g, "اضغط");
@@ -481,21 +510,21 @@
   function translateEnToAr(text, ctx, mnNote) {
     var hasCtx = ctx && ctx.indexOf("«") !== -1 && ctx.length > text.length + 4;
     var mainP = hasCtx
-      ? gTranslate(ctx).then(function (fullAr) {
+      ? gTranslate(ctx, false).then(function (fullAr) {
           var m = fullAr.match(/«([^»]+)»/) || fullAr.match(/"([^"]+)"/);
-          var cleanFull = fullAr.replace(/[«»]/g, "");
-          if (m && m[1]) return { ar: m[1].trim(), mean: cleanFull, source: "translate" };
-          return gTranslate(text).then(function (wAr) { return { ar: wAr, mean: cleanFull, source: "translate" }; });
+          if (m && m[1]) return { ar: m[1].trim(), mean: "", source: "translate" };
+          return gTranslate(text, true).then(function (wAr) { return { ar: wAr, mean: "", source: "translate" }; });
         })
-      : gTranslate(text).then(function (wAr) { return { ar: wAr, mean: "", source: "translate" }; });
+      : gTranslate(text, true).then(function (wAr) { return { ar: wAr, mean: "", source: "translate" }; });
     if (mnNote) {
-      return Promise.all([mainP, gTranslate(mnNote).catch(function () { return ""; })]).then(function (arr) {
+      return Promise.all([mainP, gTranslate(mnNote, false).catch(function () { return ""; })]).then(function (arr) {
         var res = arr[0];
         if (arr[1]) res.mean = arr[1];
         return res;
       });
     }
-    return mainP.catch(function () {
+    return mainP.catch(function (err) {
+      if (err && err.code === "incomplete") throw err;
       var mUrl = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=en|ar";
       return fetch(mUrl).then(function (r) { if (!r.ok) throw new Error("m"); return r.json(); }).then(function (d) {
         var out = d && d.responseData && d.responseData.translatedText ? String(d.responseData.translatedText).trim() : "";
@@ -512,10 +541,11 @@
     showCard(
       "<div class='ntool-ar-head'>" + I.arHint + "<span>AR Hint</span></div>" +
       "<div class='ntool-ar-src'>“" + esc(preview) + "”</div>" +
-      "<div class='ntool-ar-body' dir='rtl' lang='ar'>جارٍ الترجمة…</div>" +
+      "<div class='ntool-ar-body' dir='rtl' lang='ar'>" + (anchor && anchor.partialWord ? "حدد كلمة كاملة للترجمة." : "جارٍ الترجمة…") + "</div>" +
       "<div class='ntool-row'><button type='button' data-a='ar-copy' disabled>Copy</button><button type='button' data-a='cancel'>Close</button></div>",
       anchor.rect, "ar-hint"
     );
+    if (anchor && anchor.partialWord) return;
     var dictP = window.ForlabARHints && typeof window.ForlabARHints.lookup === "function"
       ? window.ForlabARHints.lookup(q)
       : Promise.resolve(null);
@@ -530,10 +560,14 @@
       body.innerHTML = "<div class='ntool-ar-main'>" + esc(res.ar) + "</div>" +
         (res.mean ? "<div class='ntool-ar-mean'>" + esc(res.mean) + "</div>" : "");
       if (cp) cp.disabled = false;
-    }).catch(function () {
+    }).catch(function (err) {
       if (card.hidden || !cardFor || cardFor.arReqId !== reqId) return;
       var body = card.querySelector(".ntool-ar-body");
-      if (body) body.textContent = "Could not load Arabic meaning. Check your connection.";
+      if (body) {
+        body.textContent = err && err.code === "incomplete"
+          ? "الكلمة غير مكتملة أو غير معروفة."
+          : "Could not load Arabic meaning. Check your connection.";
+      }
     });
   }
   function editor(id, anchor, rect) {
