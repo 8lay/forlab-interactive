@@ -776,6 +776,14 @@ mark.find-hit.find-now.fh-z { box-shadow:2px 0 0 var(--accent), 0 -2px 0 var(--a
 .ntool button:hover { background:var(--sunk); }
 .ntool button svg.i { width:15px; height:15px; color:var(--accent-ink); }
 .ntool button.ntool-sn { background:color-mix(in srgb, var(--hl) 65%, transparent); color:var(--ink); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--sun) 42%, transparent); }
+.ntool button.ntool-ar svg.i { color:var(--accent); }
+.ntool[data-kind=ar-hint] { padding:10px 12px; min-width:min(280px, calc(100vw - 24px)); }
+.ntool-ar-head { display:flex; align-items:center; gap:6px; font:700 .72rem/1.3 var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--accent-ink); }
+.ntool-ar-head svg.i { width:14px; height:14px; color:var(--accent); }
+.ntool-ar-src { margin:4px 0 6px; font-size:.82rem; color:var(--muted); }
+.ntool-ar-body { padding:8px 10px; border-radius:8px; background:var(--accent-soft); border-right:3px solid var(--accent); font-family:"ForLab Arabic", var(--sans); text-align:right; color:var(--ink); line-height:1.55; }
+.ntool-ar-main { font-size:1.05rem; font-weight:700; }
+.ntool-ar-mean { margin-top:4px; font-size:.86rem; color:var(--body); }
 .ntool button.ntool-sn svg.i { color:var(--sun); }
 .ntool button.ntool-sn:hover { background:var(--hl); }
 @media (max-width:480px) { .ntool[data-kind=bar] { gap:1px; padding:4px; } .ntool[data-kind=bar] button { gap:4px; padding:6px 7px; font-size:.84rem; } .ntool[data-kind=bar] button svg.i { width:13px; height:13px; } }

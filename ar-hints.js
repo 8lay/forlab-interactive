@@ -612,7 +612,16 @@
     on: function () { return on; },
     set: function (v) { set(v); },
     scan: function (node) { scan(node || doc.body); },
-    refresh: function () { unwrapAll(); if (on) scan(doc.body); }
+    refresh: function () { unwrapAll(); if (on) scan(doc.body); },
+    lookup: function (text) {
+      var q = String(text || "").trim().replace(/\s+/g, " ");
+      if (!q) return Promise.resolve(null);
+      return loadDict().then(function (d) {
+        var term = termFor(q, true) || termFor(q, false);
+        if (term && d[term]) return { term: term, ar: d[term][0], mean: d[term][1] || "", source: "dictionary" };
+        return null;
+      }).catch(function () { return null; });
+    }
   };
 
   function start() {
