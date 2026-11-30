@@ -8204,9 +8204,17 @@
       for (var k = 0; k <= stepIdx; k++) {
         var sk = steps[k], to = clampN(sk.at);
         var fr = sk.from != null ? clampN(sk.from) : (k > 0 ? clampN(steps[k - 1].at) : to);
+        var loopBack = to < fr && !!visited[to];
+        if (loopBack) {
+          for (var vn in visited) if (Number(vn) >= to) delete visited[vn];
+          for (var lw in litW) if (Number(lw) >= to) delete litW[lw];
+          for (var ew in errW) if (Number(ew) >= to) delete errW[ew];
+        }
         if (k < stepIdx) visited[to] = true;
-        for (var w = Math.min(fr, to); w < Math.max(fr, to); w++) {
-          if (k === stepIdx && isErr) errW[w] = true; else litW[w] = true;
+        if (!loopBack) {
+          for (var w = Math.min(fr, to); w < Math.max(fr, to); w++) {
+            if (k === stepIdx && isErr) errW[w] = true; else litW[w] = true;
+          }
         }
       }
       nodeEls.forEach(function (g, i) {
