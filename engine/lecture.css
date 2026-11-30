@@ -2202,7 +2202,8 @@ html[lang="ar"] .pop::before { content:"ملاحظة دراسية"; letter-spaci
 
 /* flowchart simulator (B.flowsim) */
 .fc-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
-.fc-tab { border:1px solid var(--line); border-radius:999px; background:var(--sunk); color:var(--muted); padding:6px 13px; font:650 .82rem/1.3 var(--sans); cursor:pointer; transition:background .15s, color .15s, border-color .15s; }
+.fc-tab { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:999px; background:var(--sunk); color:var(--muted); padding:6px 13px; font:650 .82rem/1.3 var(--sans); cursor:pointer; transition:background .15s, color .15s, border-color .15s; }
+.fc-tab svg.i { width:15px; height:15px; stroke-width:2; }
 .fc-tab:hover { color:var(--ink); border-color:var(--line-strong); }
 .fc-tab[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
 .fc-extra { margin-bottom:12px; }
@@ -2211,7 +2212,8 @@ html[lang="ar"] .pop::before { content:"ملاحظة دراسية"; letter-spaci
 .fc-mark-lbl b { font:700 1rem var(--mono); color:var(--accent-ink); }
 .fc-mark-row input[type=range] { flex:1; min-width:130px; accent-color:var(--accent); }
 .fc-presets { display:flex; gap:5px; flex-wrap:wrap; }
-.fc-pchip { border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--body); padding:4px 10px; font:600 .78rem/1.3 var(--mono); cursor:pointer; transition:border-color .15s, background .15s, color .15s; }
+.fc-pchip { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--body); padding:4px 10px; font:600 .78rem/1.3 var(--mono); cursor:pointer; transition:border-color .15s, background .15s, color .15s; }
+.fc-pchip svg.i { width:14px; height:14px; stroke-width:2; }
 .fc-pchip:hover { border-color:var(--accent); color:var(--accent-ink); }
 .fc-pchip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
 .fc-stage { padding:14px 12px 10px; border:1px solid var(--line); border-radius:11px; background:var(--sunk); display:grid; gap:10px; justify-items:center; }

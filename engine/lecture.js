@@ -367,7 +367,11 @@
     plus: '<path d="M12 5.5v13M5.5 12h13"/>',
     up: '<path d="M6 14.5l6-6 6 6"/>',
     down: '<path d="M6 9.5l6 6 6-6"/>',
-    close: '<path d="M6 6l12 12M18 6L6 18"/>'
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    flame: '<path d="M12 2.5c1.5 3.2 5 5.3 5 9.5a5 5 0 0 1-10 0c0-2 .8-3.7 2-5 .3 1.4 1.2 2.3 2.2 2.5-.5-2.3.1-4.8.8-7z"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/>',
+    split: '<path d="M16 4h4v4M14 10l6-6M4 18h5l6-8h5M16 14l4 4-4 4"/>',
+    cup: '<path d="M5 8h11v6a5.5 5.5 0 0 1-11 0zM16 9.5h2a2.5 2.5 0 0 1 0 5h-2M4 19.5h13"/>'
   };
   var EMOJI = {
     "📚": "book", "✅": "check", "💻": "laptop", "⌨": "keyboard", "🪟": "window", "📖": "doc", "🎓": "cap", "💬": "chat", "💼": "case",
@@ -4261,12 +4265,12 @@
       if (chosen.length === 6) {
         msg.className = "tea-msg ok";
         msg.innerHTML = "<b>Tea is ready!</b> Step <b>b</b> is the <b>repeated loop</b> (check &amp; wait until boiling), and step <b>d</b> is the <b>decision</b> (<i>If yes, add sugar</i>).";
-        badge.innerHTML = sugarYes ? "☕ Cup of tea ready — <b>with sugar</b>!" : "☕ Cup of tea ready — <b>no sugar</b>!";
+        badge.innerHTML = ico("cup") + " " + (sugarYes ? "Cup of tea ready — <b>with sugar</b>!" : "Cup of tea ready — <b>no sugar</b>!");
       } else {
         msg.className = "tea-msg";
         msg.innerHTML = "Added <b>" + esc(st.lbl) + "</b>";
-        badge.innerHTML = st.kind === "loop" ? "🔁 <b>Loop:</b> checking if water is boiling…" :
-          st.kind === "dec" ? "🔀 <b>Decision:</b> sugar " + (sugarYes ? "Yes → add cube" : "No → skip") :
+        badge.innerHTML = st.kind === "loop" ? ico("repeat") + " <b>Loop:</b> checking if water is boiling…" :
+          st.kind === "dec" ? ico("split") + " <b>Decision:</b> sugar " + (sugarYes ? "Yes → add cube" : "No → skip") :
           "✓ " + esc(st.lbl);
       }
     }
@@ -4281,11 +4285,11 @@
       var frames = [
         { id: "c", st: { filled: true }, badge: "1 · <b>Sequence:</b> Fill the kettle with water." },
         { id: "e", st: { filled: true, on: true }, badge: "2 · <b>Sequence:</b> Switch on the kettle." },
-        { id: "b", st: { filled: true, on: true, boil: true }, badge: "3 · 🔁 <b>Loop (pass 1):</b> Is the water boiling? <b>No → wait…</b>", hold: true },
-        { id: "b", st: { filled: true, on: true, boil: true }, badge: "3 · 🔁 <b>Loop (pass 2):</b> Is the water boiling? <b>Yes!</b> Exit loop." },
+        { id: "b", st: { filled: true, on: true, boil: true }, badge: "3 · " + ico("repeat") + " <b>Loop (pass 1):</b> Is the water boiling? <b>No → wait…</b>", hold: true },
+        { id: "b", st: { filled: true, on: true, boil: true }, badge: "3 · " + ico("repeat") + " <b>Loop (pass 2):</b> Is the water boiling? <b>Yes!</b> Exit loop." },
         { id: "f", st: { filled: true, on: true, boil: true, bag: true }, badge: "4 · <b>Sequence:</b> Put a tea bag in the cup." },
         { id: "a", st: { filled: true, on: true, boil: true, bag: true, pour: true }, badge: "5 · <b>Sequence:</b> Pour the boiling water into the cup." },
-        { id: "d", st: { filled: true, on: true, boil: true, bag: true, pour: true, sugar: sugarYes }, badge: sugarYes ? "6 · 🔀 <b>Decision:</b> Sugar? <b>Yes → add sugar!</b> ☕" : "6 · 🔀 <b>Decision:</b> Sugar? <b>No → enjoy plain tea!</b> ☕" }
+        { id: "d", st: { filled: true, on: true, boil: true, bag: true, pour: true, sugar: sugarYes }, badge: sugarYes ? "6 · " + ico("split") + " <b>Decision:</b> Sugar? <b>Yes → add sugar!</b> " + ico("cup") : "6 · " + ico("split") + " <b>Decision:</b> Sugar? <b>No → enjoy plain tea!</b> " + ico("cup") }
       ];
       var i = 0;
       function next() {
@@ -4313,11 +4317,11 @@
     });
     bYes.addEventListener("click", function () {
       sugarYes = true; bYes.setAttribute("aria-pressed", "true"); bNo.setAttribute("aria-pressed", "false");
-      if (chosen.indexOf("d") !== -1) { syncVisualFromChosen(); badge.innerHTML = "☕ Decision changed: <b>Yes → add sugar!</b>"; }
+      if (chosen.indexOf("d") !== -1) { syncVisualFromChosen(); badge.innerHTML = ico("cup") + " Decision changed: <b>Yes → add sugar!</b>"; }
     });
     bNo.addEventListener("click", function () {
       sugarYes = false; bYes.setAttribute("aria-pressed", "false"); bNo.setAttribute("aria-pressed", "true");
-      if (chosen.indexOf("d") !== -1) { syncVisualFromChosen(); badge.innerHTML = "☕ Decision changed: <b>No → skip sugar!</b>"; }
+      if (chosen.indexOf("d") !== -1) { syncVisualFromChosen(); badge.innerHTML = ico("cup") + " Decision changed: <b>No → skip sugar!</b>"; }
     });
     bRun.addEventListener("click", runAnimation);
     bReset.addEventListener("click", function () {
@@ -4350,7 +4354,7 @@
     var w = h("div", "fc-sym rv"), bar = h("div", "fc-sbar"), grid = h("div", "fc-sgrid"), spot = h("div", "fc-spot");
     w.setAttribute("role", "group"); w.setAttribute("aria-label", "Standard flowchart symbols");
     spot.setAttribute("aria-live", "polite");
-    var bExp = button("fc-tab", "Explore symbols"), bQuiz = button("fc-tab", "⚡ Flash quiz (0 / " + items.length + ")");
+    var bExp = button("fc-tab", "Explore symbols"), bQuiz = button("fc-tab", ico("bolt") + " Flash quiz (0 / " + items.length + ")");
     bExp.setAttribute("aria-pressed", "true"); bQuiz.setAttribute("aria-pressed", "false");
     add(bar, bExp, bQuiz);
 
@@ -4375,7 +4379,7 @@
 
     function showQuestion() {
       locked = false;
-      bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
+      bQuiz.innerHTML = ico("bolt") + " Flash quiz (" + score + " / " + items.length + ")";
       btns.forEach(function (bt) { bt.classList.remove("on", "q-bad"); bt.setAttribute("aria-pressed", "false"); });
       if (qPos >= order.length) {
         spot.innerHTML =
@@ -4396,7 +4400,7 @@
         "<div class='fc-spot-art fc-mystery' aria-hidden='true'><span>?</span></div>" +
         "<div class='fc-spot-body'>" +
           "<div class='fc-spot-top'><h5>Which shape does this job?</h5><span class='fc-shape-pill'>" + (qPos + 1) + " of " + items.length + "</span>" +
-            (streak >= 2 ? "<span class='fc-streak-pill'>🔥 " + streak + " streak</span>" : "") + "</div>" +
+            (streak >= 2 ? "<span class='fc-streak-pill'>" + ico("flame") + " " + streak + " streak</span>" : "") + "</div>" +
           "<p class='fc-spot-def'>" + notes(it.def || "") + "</p>" +
           (it.ex ? "<p class='fc-spot-ex'><small>Example</small> " + notes(it.ex) + "</p>" : "") +
           "<p class='fc-spot-ex' id='fcQHint'><button type='button' class='fc-hint-btn' id='fcHintBtn'>Need a hint?</button></p>" +
@@ -4421,7 +4425,7 @@
     function stopQuiz() {
       quizOn = false; locked = false;
       bExp.setAttribute("aria-pressed", "true"); bQuiz.setAttribute("aria-pressed", "false");
-      bQuiz.textContent = "⚡ Flash quiz (0 / " + items.length + ")";
+      bQuiz.innerHTML = ico("bolt") + " Flash quiz (0 / " + items.length + ")";
       grid.classList.remove("quiz-mode");
       if (items.length) pick(0);
     }
@@ -4441,7 +4445,7 @@
           locked = true;
           score++; streak++;
           btn.classList.add("q-ok", "q-revealed");
-          bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
+          bQuiz.innerHTML = ico("bolt") + " Flash quiz (" + score + " / " + items.length + ")";
           if (window.ForlabXP) window.ForlabXP.earn("sym:" + XC + ":" + (it.icon || i), 10, "Symbol matched");
           /* briefly reveal the matched symbol animation and shape name before moving on */
           spot.innerHTML =
@@ -4690,7 +4694,7 @@
         return "<div class='fp-scr fp-ok'><div class='fp-ico'>✓</div><b>Dashboard Opened</b><span>Welcome back, student01</span><div class='fp-cards'><i></i><i></i><i></i></div></div>";
       }
       if (ui === "lock") {
-        return "<div class='fp-scr fp-bad'><div class='fp-ico'>🔒</div><b>Account locked for 15 minutes</b><span>3 of 3 failed attempts</span><div class='fp-timer'>15:00</div></div>";
+        return "<div class='fp-scr fp-bad'><div class='fp-ico'>" + ico("lock") + "</div><b>Account locked for 15 minutes</b><span>3 of 3 failed attempts</span><div class='fp-timer'>15:00</div></div>";
       }
       var dots = (ui === "typing" || ui === "check" || ui === "wrong") ? "••••••••" : "";
       var note = ui === "wrong" ? "<div class='fp-alert bad'>Wrong password — checking attempts (" + att + "/3)</div>" :
@@ -5004,14 +5008,14 @@
       bt.addEventListener("click", function () { loadPreset(i, true); });
       pBtns.push(bt); add(top, bt);
     });
-    var rnd = button("fc-pchip ps-rnd", "🎲 Random");
+    var rnd = button("fc-pchip ps-rnd", ico("dice") + " Random");
     rnd.addEventListener("click", function () {
       pBtns.forEach(function (bt) { bt.setAttribute("aria-pressed", "false"); });
       var arr = [];
       for (var k = 0; k < 5; k++) arr.push(45 + Math.floor(Math.random() * 11) * 5);
       runMarks(arr, true);
     });
-    var predBtn = button("fc-pchip ps-pred-tog", "🧠 Predict mode");
+    var predBtn = button("fc-pchip ps-pred-tog", ico("bulb") + " Predict mode");
     predBtn.setAttribute("aria-pressed", "false");
     predBtn.addEventListener("click", function () {
       predictOn = !predictOn;
@@ -10700,7 +10704,7 @@
       var lv = el("xpLv"), rk = el("xpRk"), sk = el("xpSk"), br = el("xpBar"), tot = el("xpTot"), nx = el("xpNext");
       if (lv) lv.textContent = "LVL " + x.level;
       if (rk) rk.textContent = x.rank;
-      if (sk) { sk.hidden = !x.streak; sk.textContent = "🔥 " + x.streak + "d"; }
+      if (sk) { sk.hidden = !x.streak; sk.innerHTML = ico("flame") + " " + x.streak + "d"; }
       if (br) br.style.transform = "scaleX(" + (x.need ? Math.min(1, x.current / x.need) : 0) + ")";
       if (tot) tot.textContent = x.xp + " XP";
       if (nx) nx.textContent = x.current + " / " + x.need + " to Lv." + (x.level + 1);

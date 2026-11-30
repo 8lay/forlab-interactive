@@ -33,7 +33,7 @@
       var lv = el("xpLv"), rk = el("xpRk"), sk = el("xpSk"), br = el("xpBar"), tot = el("xpTot"), nx = el("xpNext");
       if (lv) lv.textContent = "LVL " + x.level;
       if (rk) rk.textContent = x.rank;
-      if (sk) { sk.hidden = !x.streak; sk.textContent = "🔥 " + x.streak + "d"; }
+      if (sk) { sk.hidden = !x.streak; sk.innerHTML = ico("flame") + " " + x.streak + "d"; }
       if (br) br.style.transform = "scaleX(" + (x.need ? Math.min(1, x.current / x.need) : 0) + ")";
       if (tot) tot.textContent = x.xp + " XP";
       if (nx) nx.textContent = x.current + " / " + x.need + " to Lv." + (x.level + 1);
