@@ -220,9 +220,26 @@
       { label: "724₈ − 356₈", base: 8, op: "−", a: "724", b: "356" },
       { label: "5020₈ − 1647₈", base: 8, op: "−", a: "5020", b: "1647" }
     ];
-    var w = h("div", "cr-box cr-cg rv"), tIdx = 0, step = 0, solved = {};
+    var DIGS = "0123456789ABCDEF";
+    var w = h("div", "cr-box cr-cg rv"), tIdx = 0, customTask = null, step = 0, solved = {};
     var head = h("div", "cr-head", "<div><span class='cr-k'>Column arithmetic</span><h4>You drive the carries and borrows — right to left</h4></div>");
     var tabs = h("div", "cl-tabs"), stage = h("div", "cr-stage");
+
+    var own = h("form", "cr-cg-own");
+    var ia = h("input", "cs-in cr-cg-in"), opSel = h("select", "cr-cg-sel"), ib = h("input", "cs-in cr-cg-in"), baseSel = h("select", "cr-cg-sel");
+    ia.type = "text"; ib.type = "text"; ia.maxLength = ib.maxLength = 8;
+    ia.spellcheck = ib.spellcheck = false;
+    ia.setAttribute("aria-label", "First number"); ib.setAttribute("aria-label", "Second number");
+    opSel.setAttribute("aria-label", "Operation"); baseSel.setAttribute("aria-label", "Number base");
+    [["+", "+"], ["−", "−"]].forEach(function (o) { var opt = document.createElement("option"); opt.value = o[0]; opt.textContent = o[1]; opSel.appendChild(opt); });
+    [[2, "Base 2"], [8, "Base 8"], [10, "Base 10"], [16, "Base 16"]].forEach(function (bs) { var opt = document.createElement("option"); opt.value = String(bs[0]); opt.textContent = bs[1]; baseSel.appendChild(opt); });
+    var goBtn = button("btn sm", "Start"); goBtn.type = "submit";
+    var ownErr = h("p", "cr-cg-err cr-cg-own-err"); ownErr.setAttribute("role", "alert");
+    add(own, ia, opSel, ib, baseSel, goBtn);
+
+    function activeTask() { return customTask || tasks[tIdx]; }
+    function syncInputs(t) { ia.value = t.a; ib.value = t.b; opSel.value = t.op; baseSel.value = String(t.base); }
+    function dStr(v) { return DIGS[v] != null ? DIGS[v] : String(v); }
 
     function buildMoves(t) {
       var base = t.base, isAdd = t.op === "+", wLen = Math.max(t.a.length, t.b.length);
@@ -234,7 +251,7 @@
           var da = parseInt(pa[i], base), db = parseInt(pb[i], base), cIn = carry;
           var sum = da + db + cIn, wr = sum % base, nC = Math.floor(sum / base);
           moves.push({ col: i, kind: "pick", carryIn: cIn, nextCarry: nC, wr: wr,
-            msg: "Col " + (wLen - i) + ": <b>" + da + " + " + db + (cIn ? " + " + cIn + " (carry)" : "") + " = " + sum + "</b>" + (nC ? " (= " + base + " + " + wr + " → carry 1!)." : ".") + " Which digit do you write?" });
+            msg: "Col " + (wLen - i) + ": <b>" + dStr(da) + " + " + dStr(db) + (cIn ? " + " + cIn + " (carry)" : "") + " = " + sum + "</b>" + (nC ? " (= " + base + " + " + wr + " → carry 1!)." : ".") + " Which digit do you write?" });
           carry = nC;
         }
         if (carry) moves.push({ col: -1, kind: "final", wr: carry, msg: "A carry of <b>1</b> remains past the leftmost column! Drop it as the new front digit." });
@@ -244,10 +261,10 @@
           var after = ta - bIn, need = after < tb, eff = need ? after + base : after, diff = eff - tb;
           if (need) {
             moves.push({ col: j, kind: "borrow", eff: eff,
-              msg: "Col " + (wLen - j) + ": " + (ta === 0 && bIn ? "0 lent 1 → borrow " + base + " so 0 + " + base + " − 1 = <b>" + eff + "</b>." : (bIn ? ta + " − 1 (lent) = " + after : ta) + " &lt; " + tb + " — borrow <b>" + base + "</b> so it becomes <b>" + eff + "</b>!") });
+              msg: "Col " + (wLen - j) + ": " + (ta === 0 && bIn ? "0 lent 1 → borrow " + base + " so 0 + " + base + " − 1 = <b>" + eff + "</b>." : (bIn ? dStr(ta) + " − 1 (lent) = " + after : dStr(ta)) + " &lt; " + dStr(tb) + " — borrow <b>" + base + "</b> so it becomes <b>" + eff + "</b>!") });
           }
           moves.push({ col: j, kind: "pick", eff: eff, changed: bIn > 0 || need, wr: diff,
-            msg: "Col " + (wLen - j) + ": <b>" + eff + " − " + tb + " = ?</b> Tap the result digit." });
+            msg: "Col " + (wLen - j) + ": <b>" + eff + " − " + dStr(tb) + " = ?</b> Tap the result digit." });
           borrow = need ? 1 : 0;
         }
       }
@@ -255,8 +272,8 @@
     }
 
     function paint() {
-      var t = tasks[tIdx], data = buildMoves(t), mv = data.moves[step], done = step >= data.moves.length;
-      var sub = t.base === 2 ? "₂" : "₈";
+      var t = activeTask(), data = buildMoves(t), mv = data.moves[step], done = step >= data.moves.length;
+      var sub = ({ 2: "₂", 8: "₈", 10: "₁₀", 16: "₁₆" })[t.base] || "";
       var totalCols = data.wLen + (data.hasExtra ? 1 : 0);
       var off = data.hasExtra ? 1 : 0;
       var topVals = new Array(totalCols).fill(""), struck = new Array(totalCols).fill(false), ansVals = new Array(totalCols).fill("");
@@ -265,16 +282,16 @@
         var m = data.moves[k];
         if (t.op === "+") {
           if (m.kind === "pick") {
-            ansVals[m.col + off] = String(m.wr);
+            ansVals[m.col + off] = dStr(m.wr);
             if (m.nextCarry) topVals[m.col + off - 1] = "1";
           } else if (m.kind === "final") {
-            ansVals[0] = String(m.wr);
+            ansVals[0] = dStr(m.wr);
           }
         } else {
           if (m.kind === "borrow") { topVals[m.col] = String(m.eff); struck[m.col] = true; }
           else if (m.kind === "pick") {
             if (m.changed) { topVals[m.col] = String(m.eff); struck[m.col] = true; }
-            ansVals[m.col] = String(m.wr);
+            ansVals[m.col] = dStr(m.wr);
           }
         }
       }
@@ -296,7 +313,7 @@
       var ctrlHtml = "";
       if (done) {
         var decA = parseInt(t.a, t.base), decB = parseInt(t.b, t.base), decR = t.op === "+" ? decA + decB : decA - decB;
-        solved[tIdx] = true;
+        if (!customTask) solved[tIdx] = true;
         ctrlHtml = "<p class='cr-ok'>✓ Solved! <b>" + decR.toString(t.base).toUpperCase() + sub + "</b> — Decimal check: " + decA.toLocaleString("en-US") + " " + t.op + " " + decB.toLocaleString("en-US") + " = <b>" + decR.toLocaleString("en-US") + "</b></p>" +
           "<button type='button' class='btn sm ghost' id='cgReset'>Replay ↺</button>";
       } else if (mv.kind === "borrow") {
@@ -304,9 +321,9 @@
       } else if (mv.kind === "final") {
         ctrlHtml = "<p class='cr-cg-msg'>" + mv.msg + "</p><button type='button' class='btn sm' id='cgAct'>Write front digit 1</button>";
       } else {
-        var opts = t.base === 2 ? [0, 1] : [mv.wr, (mv.wr + 1) % 8, (mv.wr + 2) % 8, (mv.wr + 7) % 8].filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (x, y) { return x - y; });
+        var opts = t.base === 2 ? [0, 1] : [mv.wr, (mv.wr + 1) % t.base, (mv.wr + 2) % t.base, (mv.wr + t.base - 1) % t.base].filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (x, y) { return x - y; });
         ctrlHtml = "<p class='cr-cg-msg'>" + mv.msg + "</p><div class='cr-cg-opts'>" + opts.map(function (o) {
-          return "<button type='button' class='cr-cg-btn' data-o='" + o + "'>" + o + "</button>";
+          return "<button type='button' class='cr-cg-btn' data-o='" + o + "'>" + dStr(o) + "</button>";
         }).join("") + "</div><p class='cr-cg-err' id='cgErr'></p>";
       }
 
@@ -334,18 +351,41 @@
       });
     }
 
+    own.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var bs = +baseSel.value || 2, opV = opSel.value === "−" ? "−" : "+";
+      var a = String(ia.value || "").toUpperCase().replace(/\s+/g, "");
+      var bVal = String(ib.value || "").toUpperCase().replace(/\s+/g, "");
+      var validRe = bs === 2 ? /^[01]{1,8}$/ : bs === 8 ? /^[0-7]{1,8}$/ : bs === 10 ? /^[0-9]{1,8}$/ : /^[0-9A-F]{1,8}$/;
+      if (!validRe.test(a) || !validRe.test(bVal)) {
+        ownErr.textContent = "Base " + bs + " uses only digits " + (bs === 16 ? "0–9 and A–F" : "0–" + (bs - 1)) + ".";
+        return;
+      }
+      if (opV === "−" && parseInt(a, bs) < parseInt(bVal, bs)) {
+        ownErr.textContent = "For subtraction, put the larger number first.";
+        return;
+      }
+      ownErr.textContent = "";
+      customTask = { base: bs, op: opV, a: a, b: bVal };
+      step = 0;
+      each(tabs.children, function (c) { c.setAttribute("aria-pressed", "false"); });
+      paint();
+    });
+
     tasks.forEach(function (t, i) {
       var bt = button("cl-tab", t.label);
       bt.setAttribute("aria-pressed", String(i === 0));
       bt.addEventListener("click", function () {
-        tIdx = i; step = 0;
+        customTask = null; tIdx = i; step = 0; ownErr.textContent = "";
+        syncInputs(t);
         each(tabs.children, function (c, ci) { c.setAttribute("aria-pressed", String(ci === i)); });
         paint();
       });
       add(tabs, bt);
     });
+    syncInputs(tasks[0]);
     paint();
-    add(w, head, tabs, stage);
+    add(w, head, tabs, own, ownErr, stage);
     return w;
   };
 
