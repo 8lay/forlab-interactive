@@ -254,8 +254,16 @@
     if (q.length < 1 || q.length > 400) return q.length > 400 ? { tooLong: true } : null;
     var n = 0, i = full.indexOf(q);
     while (i !== -1 && i < a) { n++; i = full.indexOf(q, i + 1); }
+    /* capture surrounding sentence for contextual AR Hint translation */
+    var sStart = a, sEnd = b;
+    while (sStart > 0 && a - sStart < 120 && !/[.!?\n]/.test(full.charAt(sStart - 1))) sStart--;
+    while (sEnd < full.length && sEnd - b < 120 && !/[.!?\n]/.test(full.charAt(sEnd))) sEnd++;
+    if (sEnd < full.length && /[.!?]/.test(full.charAt(sEnd))) sEnd++;
+    var ctx = (full.slice(sStart, a) + "«" + q + "»" + full.slice(b, sEnd)).replace(/\s+/g, " ").trim();
+    var mnEl = startEl.closest ? startEl.closest(".mn[data-note]") : null;
+    var mnNote = mnEl && mnEl.dataset.note ? mnEl.dataset.note.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").trim() : "";
     /* raw keeps the page's own spacing, so copied text carries the reader's marks */
-    return { s: +scene.dataset.i, q: q, raw: raw.slice(a, b), n: n, rect: r.getBoundingClientRect() };
+    return { s: +scene.dataset.i, q: q, raw: raw.slice(a, b), n: n, ctx: ctx, mnNote: mnNote, rect: r.getBoundingClientRect() };
   }
 
   /* one floating card, used as the selection toolbar, the note viewer and the editor */
@@ -292,14 +300,33 @@
       snBtn +
       "<button type='button' data-a='copy'>" + I.copy + "Copy</button>", anchor.rect, "bar");
   }
-  function translateEnToAr(text) {
+  function gTranslate(text) {
     var gUrl = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=" + encodeURIComponent(text);
     return fetch(gUrl).then(function (r) { if (!r.ok) throw new Error("g"); return r.json(); }).then(function (d) {
       var segs = Array.isArray(d && d[0]) ? d[0] : [];
       var out = segs.map(function (s) { return s && s[0] ? s[0] : ""; }).join("").trim();
       if (!out) throw new Error("empty");
-      return { ar: out, mean: "", source: "translate" };
-    }).catch(function () {
+      return out;
+    });
+  }
+  function translateEnToAr(text, ctx, mnNote) {
+    var hasCtx = ctx && ctx.indexOf("«") !== -1 && ctx.length > text.length + 4;
+    var mainP = hasCtx
+      ? gTranslate(ctx).then(function (fullAr) {
+          var m = fullAr.match(/«([^»]+)»/) || fullAr.match(/"([^"]+)"/);
+          var cleanFull = fullAr.replace(/[«»]/g, "");
+          if (m && m[1]) return { ar: m[1].trim(), mean: cleanFull, source: "translate" };
+          return gTranslate(text).then(function (wAr) { return { ar: wAr, mean: cleanFull, source: "translate" }; });
+        })
+      : gTranslate(text).then(function (wAr) { return { ar: wAr, mean: "", source: "translate" }; });
+    if (mnNote) {
+      return Promise.all([mainP, gTranslate(mnNote).catch(function () { return ""; })]).then(function (arr) {
+        var res = arr[0];
+        if (arr[1]) res.mean = arr[1];
+        return res;
+      });
+    }
+    return mainP.catch(function () {
       var mUrl = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=en|ar";
       return fetch(mUrl).then(function (r) { if (!r.ok) throw new Error("m"); return r.json(); }).then(function (d) {
         var out = d && d.responseData && d.responseData.translatedText ? String(d.responseData.translatedText).trim() : "";
@@ -325,7 +352,7 @@
       : Promise.resolve(null);
     dictP.then(function (res) {
       if (res && res.ar) return res;
-      return translateEnToAr(q);
+      return translateEnToAr(q, anchor && anchor.ctx, anchor && anchor.mnNote);
     }).then(function (res) {
       if (card.hidden || !cardFor || cardFor.arReqId !== reqId) return;
       var body = card.querySelector(".ntool-ar-body"), cp = card.querySelector("[data-a='ar-copy']");
