@@ -9913,11 +9913,11 @@
     }
     function mnOf(e) { return e.target.closest ? e.target.closest(".mn") : null; }
     function inPop(e) { return e.target.closest ? e.target.closest(".pop") : null; }
-    /* hover and keyboard focus preview a note; a click or tap pins it until the next click elsewhere */
-    document.addEventListener("mouseover", function (e) { var m = mnOf(e); if (m && !(pinned && cur !== m)) show(m); else if (inPop(e)) clearTimeout(hideT); });
-    document.addEventListener("mouseout", function (e) { if (!pinned && (mnOf(e) || inPop(e))) hide(false); });
-    document.addEventListener("focusin", function (e) { var m = mnOf(e); if (m && !pinned) show(m); });
-    document.addEventListener("focusout", function (e) { if (!pinned && mnOf(e)) hide(false); });
+    /* hover and keyboard focus preview built-in notes; admin-published public notes (data-sn-id) open on click/Enter only */
+    document.addEventListener("mouseover", function (e) { var m = mnOf(e); if (m && !m.dataset.snId && !(pinned && cur !== m)) show(m); else if (inPop(e)) clearTimeout(hideT); });
+    document.addEventListener("mouseout", function (e) { var m = mnOf(e); if (!pinned && ((m && !m.dataset.snId) || inPop(e))) hide(false); });
+    document.addEventListener("focusin", function (e) { var m = mnOf(e); if (m && !m.dataset.snId && !pinned) show(m); });
+    document.addEventListener("focusout", function (e) { var m = mnOf(e); if (!pinned && m && !m.dataset.snId) hide(false); });
     document.addEventListener("click", function (e) {
       var m = mnOf(e);
       if (m && !m.dataset.note && !m.hasAttribute("tabindex")) m = null; /* a plain highlight: an ordinary part of the text */
@@ -10988,7 +10988,7 @@
   }
   /* the reader's tools (notes, voice) work on the finished page */
   var tools = document.createElement("script");
-  tools.src = "/engine/tools.js?v=053f5022eb";
+  tools.src = "/engine/tools.js?v=194fd4bb9c";
   document.body.appendChild(tools);
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");

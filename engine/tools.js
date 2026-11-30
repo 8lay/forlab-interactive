@@ -335,7 +335,7 @@
     var sn = studyNotes.filter(function (x) { return x.id === snId; })[0];
     if (!sn) return;
     var row = el("div", "pop-admin",
-      "<button type='button' data-sn-act='edit'>" + I.pencil + "Edit</button>" +
+      "<button type='button' data-sn-act='edit'>" + I.pencil + (sn.t ? "Edit" : "Add note") + "</button>" +
       "<button type='button' class='danger' data-sn-act='delete'>" + I.trash + "Delete</button>");
     row.addEventListener("click", function (ev) {
       var bt = ev.target.closest ? ev.target.closest("[data-sn-act]") : null;
