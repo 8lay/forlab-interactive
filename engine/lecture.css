@@ -3664,17 +3664,19 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
 /* ---------- column addition and subtraction in any base (colstep) ---------- */
 .cs { padding:16px; border:1px solid var(--line); border-radius:18px; background:var(--surface); box-shadow:var(--shadow); }
 .cs .cs-head, .cs .cs-pre, .cs .cs-board, .cs .cs-ctrl, .cs .cs-check, .cs .cs-prac { -webkit-user-select:none; user-select:none; }
-.cs-head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+.cs-head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--line); }
 .cs-seg { display:flex; flex-wrap:wrap; gap:5px; }
-.cs-pre { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 8px; }
+.cs-pre { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:10px 0; }
+.cs-pre-lbl { font-size:.78rem; font-weight:650; color:var(--muted); margin-right:2px; }
 .cs-p { padding:5px 10px; border:1px dashed var(--line-strong); border-radius:9px; background:var(--paper); color:var(--ink); font:600 .8rem var(--mono); cursor:pointer; }
+.cs-p[hidden] { display:none; }
 .cs-p sub { font-size:.65em; color:var(--muted); }
 .cs-p:hover { border-color:var(--accent); }
 .cs-p.on { border-style:solid; border-color:var(--accent); background:var(--accent-soft); }
-.cs-own { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.cs-own { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:2px; }
 .cs-in { width:7.5em; padding:6px 10px; border:1px solid var(--line-strong); border-radius:9px; background:var(--paper); color:var(--ink); font:600 .95rem var(--mono); text-transform:uppercase; }
 .cs-in:focus { outline:none; border-color:var(--accent); }
-.cs-own-op { font:700 1rem var(--mono); color:var(--accent); }
+.cs-own-op { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:999px; background:var(--accent-soft); color:var(--accent-ink); font:700 1.05rem/1 var(--mono); flex:none; }
 .cs-err { min-height:1.2em; margin:6px 0 0; font-size:.82rem; color:var(--bad); }
 .cs-board { display:grid; justify-content:center; gap:4px; margin:8px 0 12px; padding:16px 12px; border-radius:16px; background:var(--sunk); overflow-x:auto; }
 .cs-row { display:grid; grid-template-columns:54px repeat(calc(var(--m) - 1), 46px); gap:6px; align-items:center; }
