@@ -20,6 +20,9 @@
     o2d: "An octal number (1 to 4 digits, 0–7)", o2h: "An octal number (1 to 4 digits, 0–7)",
     h2d: "A hex number (1 to 3 digits, 0–F)", h2o: "A hex number (1 to 3 digits, 0–F)"
   };
+  var CL_METHOD = {
+    b2d: "Method: <b>add the place values</b> (powers of 2) of the bits that are <b>1</b>."
+  };
   var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
   var TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
   /* a number in words, as the lecture says them (forty-five, one hundred and twenty-eight) */
@@ -376,10 +379,11 @@
     inp.type = "text"; inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("autocapitalize", "characters");
     go.type = "submit"; lab.appendChild(document.createTextNode(""));
     add(form, lab, inp, go);
+    var methodNote = h("div", "cl-method"); methodNote.hidden = true;
     var err = h("p", "cl-err"); err.setAttribute("role", "alert");
     var stage = h("div", "cl-stage"), say = h("p", "cl-say"), ctl = h("div", "cl-ctl");
     say.setAttribute("aria-live", "polite");
-    add(w, tabs, form, chips, err, stage, say, ctl);
+    add(w, tabs, form, chips, methodNote, err, stage, say, ctl);
 
     function show(i) {
       k = i;
@@ -412,6 +416,12 @@
         c.addEventListener("click", function () { inp.value = v; submit(); });
         add(chips, c);
       });
+      if (CL_METHOD[m]) {
+        methodNote.innerHTML = "<span class='cl-mico'>" + ico("bulb") + "</span><span>" + CL_METHOD[m] + "</span>";
+        methodNote.hidden = false;
+      } else {
+        methodNote.hidden = true;
+      }
       err.textContent = "";
       inp.value = list[0] || "";
       if (inp.value) load(CL[m].read(inp.value));
