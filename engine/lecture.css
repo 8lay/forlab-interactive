@@ -159,7 +159,7 @@ body.no-instr .toc li.is-extra { display:none; }
 .card.t-sun { border-top:3px solid #e0b030; } .card.t-sun .ico { background:var(--sun-soft); color:var(--sun); }
 .card.t-blue { border-top:3px solid var(--accent); }
 .card.t-rose { border-top:3px solid #d86a78; } .card.t-rose .ico { background:var(--bad-soft); color:var(--bad); }
-.card.t-dark { background:var(--navy); border-color:var(--navy); color:#d6deec; } .card.t-dark h3, .card.t-dark b { color:#fff; } .card.t-dark .ico { background:rgba(255,255,255,.12); color:#fff; }
+.card.t-dark { background:var(--navy); border-color:var(--navy); color:#d6deec; } .card.t-dark h3, .card.t-dark b, .card.t-dark strong { color:#fff; } .card.t-dark .ico { background:rgba(255,255,255,.12); color:#fff; }
 
 /* ---------- airy tabbed card deck (dense 3+ card groups) ---------- */
 .cards-deck { display:grid; gap:12px; }
@@ -622,7 +622,7 @@ body.notes-off .mn { background:none; border-bottom:0; cursor:inherit; } body.no
 .review { margin-top:20px; display:grid; gap:8px; }
 .review > h4 { margin:0; color:#fff; font:700 .74rem var(--sans); letter-spacing:.1em; text-transform:uppercase; }
 .rev { padding:12px 14px; border-radius:var(--r-sm); background:rgba(255,255,255,.07); font-size:.94rem; }
-.rev .rq { color:#fff; font-weight:600; } .rev .ra { color:#8fe5c8; margin-top:4px; } .rev .rw { margin-top:4px; } .rev a { color:#8fb4ff; text-decoration:underline; font-size:.86rem; }
+.rev .rq { color:#fff; font-weight:600; } .rev .ra { color:#8fe5c8; margin-top:4px; } .rev .rw { margin-top:4px; color:#d8e1f0; } .rev .rq b, .rev .rq strong, .rev .rw b, .rev .rw strong, .quiz .qq b, .quiz .qq strong { color:#fff; } .rev a { color:#8fb4ff; text-decoration:underline; font-size:.86rem; }
 .qend { display:flex; flex-wrap:wrap; gap:9px; margin-top:20px; }
 .qend .btn.alt { background:transparent; color:#fff; border-color:rgba(255,255,255,.4); }
 
