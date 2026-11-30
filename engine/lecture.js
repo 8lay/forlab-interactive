@@ -2363,8 +2363,11 @@
     add(board, leadTag);
     var steps = h("div", "nm-steps");
     var st = b.steps || {};
-    steps.innerHTML = "<div class='nm-st' data-d='b2h'><b>Binary → hex</b><ol>" + (st.b2h || []).map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>" +
-      "<div class='nm-st' data-d='h2b'><b>Hex → binary</b><ol>" + (st.h2b || []).map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>";
+    var icoB2H = "<svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 7h12m0 0-3-3m3 3-3 3M16 13H4'/></svg>";
+    var icoH2B = "<svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M16 7H4m0 0 3-3M4 7l3 3M4 13h12'/></svg>";
+    steps.innerHTML =
+      "<div class='nm-st' data-d='b2h'><div class='nm-st-head'><span class='nm-st-ico'>" + icoB2H + "</span><b>Binary → hex</b><span class='nm-st-pill' aria-hidden='true'></span></div><ol>" + (st.b2h || []).map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>" +
+      "<div class='nm-st' data-d='h2b'><div class='nm-st-head'><span class='nm-st-ico'>" + icoH2B + "</span><b>Hex → binary</b><span class='nm-st-pill' aria-hidden='true'></span></div><ol>" + (st.h2b || []).map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>";
     function render() {
       nibs.forEach(function (n, k) {
         var four = bits.slice(k * 4, k * 4 + 4), v = parseInt(four.join(""), 2), on = [];
