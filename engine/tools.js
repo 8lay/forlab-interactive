@@ -235,8 +235,8 @@
     var endEl = r.endContainer.nodeType === 1 ? r.endContainer : r.endContainer.parentNode;
     var scene = startEl && startEl.closest ? startEl.closest(".scene") : null;
     if (!scene || !endEl.closest || endEl.closest(".scene") !== scene) return null;
-    /* cards you flip (job roles, flashcards) are controls, not text to note or highlight */
-    if (startEl.closest(".ro-card, .rc-card, .fc-3d") || endEl.closest(".ro-card, .rc-card, .fc-3d")) return null;
+    /* buttons and flip cards (job roles, flashcards) are controls, not text to note or highlight */
+    if (startEl.closest("button, .ro-card, .rc-card, .fc-3d") || endEl.closest("button, .ro-card, .rc-card, .fc-3d")) return null;
     var nodes = textNodes(scene), full = "", raw = "", a = -1, b = -1;
     nodes.forEach(function (n) {
       if (r.intersectsNode(n)) {
