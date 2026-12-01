@@ -1,0 +1,9882 @@
+/* Forlab lecture engine.
+   A lecture page carries only its public details (window.LECTURE_META: code, week, title). The lecture itself is
+   fetched from the Forlab API, which gives it only to signed-in readers, and then rendered here.
+   Inline study notes are written in content as [[visible text::note text]].
+   This file is built: the code lives in assets/lecture/*.js (one part per feature). Edit a part, then run
+   node tools/build-lecture.mjs from the repository root. */
+(function main() {
+  "use strict";
+  var L = window.LECTURE || window.LECTURE_META;
+  var app = document.getElementById("app");
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var SUBJECT_ID = L.subjectId || decodeURIComponent(location.pathname.split("/")[2]);
+  var META = window.LECTURE_META || {};
+  var PROGRESS = META.progressKey || L.progressKey || "efc";
+  var SUBJECT_NAME = META.subjectName || L.subjectName || "English for Computing";
+  var XP_CODE = SUBJECT_ID === "1904102" ? L.code : SUBJECT_ID + (META.part ? ":part:" : ":") + L.code;
+  var PART_MODE = Boolean(META.part);
+  var UNIT = PART_MODE ? "Chapter " + META.chapter + " · Part " + META.part : "Lecture " + L.code;
+  var ALL_UNITS = PART_MODE ? "All parts" : "All lectures";
+  var KEY = "forlab:" + PROGRESS + ":" + L.code;
+
+  /* ------------------------------------------------------------------ who may read
+     Lectures are for signed-in users; everyone else sees a sign-in card. ?trace opens the owner's tool for
+     tracing a leaked screenshot, behind the admin sign-in. FORLAB_GATE=false (local tests only) skips the gate. */
+  var ACC = window.ForlabAccount;
+  var TRACE = /[?&]trace(=|&|$)/.test(location.search);
+  var OPEN = window.FORLAB_GATE === false && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var traceData = TRACE ? readTrace() : null;
+  var reader = ACC && ACC.user ? ACC.user() : null;
+  if (TRACE ? !traceData : !(OPEN || reader)) { if (TRACE) traceGate(); else gate(); return; }
+  /* signed in: fetch the lecture, then start again with it */
+  if (!window.LECTURE) {
+    gateShell("<h1>" + L.title + "</h1><p class='gate-wait'>Opening the lecture…</p>");
+    fetchSource(L.code).then(function (src) {
+      new Function("window", src)(window);
+      if (!window.LECTURE) throw new Error("The lecture file is damaged.");
+      main();
+    }).catch(function (err) {
+      if (err && err.status === 401 && !TRACE) { gate(); return; }
+      if (err && err.status === 403 && err.subjectAccessRequired) {
+        gateShell("<h1>" + esc(L.title) + "</h1><p>This subject is locked. Ask an admin to grant Subject Access to your account.</p><a class='btn ghost' href='../'>" + ALL_UNITS + "</a>");
+        return;
+      }
+      if (err && err.status === 403 && err.paymentRequired && window.ForlabCliQ) {
+        gateShell("<h1>" + L.title + "</h1><div id='gatePaywall'></div>");
+        window.ForlabCliQ.renderPaywall(document.getElementById("gatePaywall"), {
+          subjectId: err.subjectId || SUBJECT_ID,
+          subjectName: SUBJECT_NAME,
+          lectureCode: L.code,
+          backHref: "../",
+          onUnlocked: function () { location.reload(); }
+        });
+        return;
+      }
+      gateShell("<h1>" + L.title + "</h1><p>" + (err && err.status === 403 ? (err.message || "Access from your network is blocked.") : "This lecture could not be loaded. Check your connection and try again.") + "</p>" +
+        "<div class='gate-row'><button class='btn' type='button' id='gateRetry'>Try again</button><a class='btn ghost' href='../'>" + ALL_UNITS + "</a></div>");
+      var again = document.getElementById("gateRetry");
+      if (again) again.addEventListener("click", function () { location.reload(); });
+    });
+    return;
+  }
+  if (!TRACE && !OPEN) {
+    /* signing out, or in as someone else, reloads the page */
+    window.addEventListener("forlab:account", function () { if (ACC.user() !== reader) location.reload(); });
+  }
+
+  /* a lecture's source, from the API (or, in local tests only, from FORLAB_LECTURES_FROM) */
+  function fetchSource(code) {
+    var local = window.FORLAB_LECTURES_FROM && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? window.FORLAB_LECTURES_FROM : null;
+    if (local) return fetch(local + code).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); });
+    var path = "/api/lectures/" + encodeURIComponent(SUBJECT_ID) + "/" + encodeURIComponent(code);
+    var fail = function (status, json) {
+      var e = new Error((json && json.error) || "Could not load the lecture");
+      e.status = status;
+      e.subjectAccessRequired = !!(json && json.subjectAccessRequired);
+      e.paymentRequired = !!(json && json.paymentRequired);
+      e.subjectId = json && json.subjectId;
+      throw e;
+    };
+    if (TRACE && traceData) {
+      return fetch(path, { headers: { Authorization: "Bearer " + traceData.token } })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.source) fail(r.status, j); return j.source; }); });
+    }
+    if (!ACC || !ACC.call) return Promise.reject(new Error("No account script"));
+    return ACC.call("GET", path).then(function (r) { if (!r.ok || !r.json.source) fail(r.status, r.json); return r.json.source; });
+  }
+
+  function gateShell(inner) {
+    document.title = UNIT + ": " + L.short + " — Forlab";
+    app.innerHTML = "<header class='bar'><div class='bar-in'><a class='logo' href='/'>For<i>Lab</i>.</a>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + esc(SUBJECT_NAME) + "</a><span class='sep hide-s'>/</span><b>" + UNIT + "</b></nav>" +
+      "<a class='bar-btn hide-s' href='../'>" + ALL_UNITS + "</a></div></header>" +
+      "<main class='gate'><div class='gate-card'><div class='gate-ic' aria-hidden='true'><svg class='i' viewBox='0 0 24 24'><rect x='5' y='10.5' width='14' height='9.5' rx='2'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/></svg></div>" +
+      "<p class='gate-k'>" + esc(SUBJECT_NAME) + " · " + (PART_MODE ? UNIT : "Week " + L.week + " · " + UNIT) + "</p>" + inner + "</div></main>";
+  }
+  function gate() {
+    gateShell("<h1>" + L.title + "</h1><p>Sign in to read subjects granted to your account. New accounts need Subject Access from an admin; your progress, notes and quiz scores are saved to your account.</p>" +
+      "<div class='gate-row'><button class='btn' type='button' id='gateIn'>Sign in or create an account</button><a class='btn ghost' href='../'>" + ALL_UNITS + "</a></div>");
+    document.getElementById("gateIn").addEventListener("click", function () { if (window.ForlabUI) window.ForlabUI.signIn("Sign in to read Lecture " + L.code + "."); });
+    window.addEventListener("forlab:account", function () { if (ACC && ACC.user()) location.reload(); });
+  }
+
+  /* ------------------------------------------------------------------ the owner's trace tool: sign-in */
+  var TRACE_KEY = "forlab_trace";
+  function readTrace() {
+    try {
+      var t = JSON.parse(sessionStorage.getItem(TRACE_KEY) || "null");
+      return t && typeof t.token === "string" && Array.isArray(t.users) && t.exp > Date.now() ? t : null;
+    } catch (e) { return null; }
+  }
+  function traceGate() {
+    /* opened from the admin page: the admin token arrives in the address fragment, which never reaches a server */
+    var handed = location.hash.match(/^#t=([^&]+)/);
+    if (handed) {
+      var token = decodeURIComponent(handed[1]);
+      history.replaceState(null, "", location.pathname + location.search);
+      gateShell("<h1>Trace a screenshot</h1><p>Opening the trace tool…</p>");
+      fetch(API_BASE + "/api/admin/marks", { headers: { Authorization: "Bearer " + token } })
+        .then(function (r) { return r.json().then(function (m) { if (!r.ok) throw new Error(m.error || "Could not load accounts"); return m; }); })
+        .then(function (m) { sessionStorage.setItem(TRACE_KEY, JSON.stringify({ token: token, users: m.users || [], exp: Date.now() + 7 * 3600 * 1000 })); location.reload(); })
+        .catch(function () { traceForm(); });
+      return;
+    }
+    traceForm();
+  }
+  function traceForm() {
+    gateShell("<h1>Trace a screenshot</h1><p>Owner only. Sign in with the admin account used for the messages dashboard.</p>" +
+      "<form class='gate-form' id='traceForm'><label>Username<input name='username' autocomplete='username' required></label>" +
+      "<label>Password<input name='password' type='password' autocomplete='current-password' required></label>" +
+      "<p class='gate-err' role='alert' hidden></p><div class='gate-row'><button class='btn' type='submit'>Open the trace tool</button></div></form>");
+    var form = document.getElementById("traceForm"), err = form.querySelector(".gate-err");
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      err.hidden = true;
+      var btn = form.querySelector("button"); btn.disabled = true;
+      var fail = function (msg) { err.textContent = msg; err.hidden = false; btn.disabled = false; };
+      fetch(API_BASE + "/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: form.username.value, password: form.password.value }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Could not sign in"); return j; }); })
+        .then(function (j) {
+          return fetch(API_BASE + "/api/admin/marks", { headers: { Authorization: "Bearer " + j.token } })
+            .then(function (r) { return r.json().then(function (m) { if (!r.ok) throw new Error(m.error || "Could not load accounts"); return { token: j.token, users: m.users || [], exp: Date.now() + Math.max(60, (+j.expiresIn || 3600) - 60) * 1000 }; }); });
+        })
+        .then(function (t) { sessionStorage.setItem(TRACE_KEY, JSON.stringify(t)); location.reload(); })
+        .catch(function (x) { fail(x && x.message ? x.message : "Could not reach the server"); });
+    });
+  }
+
+  /* ------------------------------------------------------------------ hidden marks
+     In every paragraph and list item with enough words, one ordinary space between two words is replaced by a
+     slightly wider space (U+2004). Which space depends on a per-user seed from the server, so a screenshot, a
+     photo or copied text shows whose account it came from. The words themselves never change. Positions are
+     counted on the element's whole text, so notes, Find highlights and study-note spans do not move them. */
+  var WIDE = "\u2004", MIN_GAPS = 6;
+  function markTargets() {
+    return Array.prototype.filter.call(app.querySelectorAll(".scene p, .scene li"), function (e) { return !(e.tagName === "LI" && e.querySelector("p")); });
+  }
+  function gapsOf(e) {
+    var w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        return node.parentElement.closest("rt, rp") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    }), n, nodes = [], full = "";
+    while ((n = w.nextNode())) { nodes.push({ n: n, at: full.length }); full += n.nodeValue; }
+    var list = [];
+    for (var i = 1; i < full.length - 1; i++) {
+      var c = full.charAt(i);
+      if ((c === " " || c === WIDE) && /\S/.test(full.charAt(i - 1)) && /\S/.test(full.charAt(i + 1))) list.push(i);
+    }
+    return { nodes: nodes, list: list, full: full };
+  }
+  function nodeAt(g, pos) {
+    for (var k = g.nodes.length - 1; k >= 0; k--) if (g.nodes[k].at <= pos && pos < g.nodes[k].at + g.nodes[k].n.nodeValue.length) return { n: g.nodes[k].n, o: pos - g.nodes[k].at };
+    return null;
+  }
+  function setChar(g, pos, ch) {
+    var t = nodeAt(g, pos);
+    if (t && t.n.nodeValue.charAt(t.o) !== ch) t.n.nodeValue = t.n.nodeValue.slice(0, t.o) + ch + t.n.nodeValue.slice(t.o + 1);
+  }
+  function fnv(str) { var x = 2166136261; for (var i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; }
+  function gapIndex(seed, idx, count) { return fnv(seed + "|" + L.code + "|" + idx) % count; }
+  /* seed null: plain spaces everywhere; otherwise one wide space per element, at that seed's place */
+  function setMarks(seed) {
+    var out = [];
+    markTargets().forEach(function (e, idx) {
+      var g = gapsOf(e);
+      if (g.list.length < MIN_GAPS) return;
+      var pick = seed ? g.list[gapIndex(seed, idx, g.list.length)] : -1;
+      g.list.forEach(function (pos) { setChar(g, pos, pos === pick ? WIDE : " "); });
+      if (pick !== -1) out.push({ e: e, g: g, pos: pick });
+    });
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ storage */
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: page still works */ } }
+  };
+  /* One progress record per lecture, kept in localStorage and, for a signed-in user, in their account:
+       items    { id: { v, at } }: one entry per thing the reader did, with the time it happened
+                  "s:<n>"  required section n marked as read (v 1) or unmarked by hand (v 0); "o:<n>" the same for an optional section
+                  "p:<id>" a practice item answered correctly (v 1) or not (v 0)
+                  "q"      the final quiz, v = { best, last, attempts, total }
+       resetAt  time of the last reset; items older than this no longer count
+       last     index of the section the reader was in most recently
+       at       time of the last change
+     A time on every item lets the copies on two devices be merged item by item (see theme.js).
+     req and pTotal are totals for the lecture list, which cannot load a lecture to count them. */
+  var PASS = 0.8;
+  var REQUIRED = L.scenes.map(function (s, i) { return i; }).filter(function (i) { return !L.scenes[i].extra; });
+  var practiceTotal = 0, CTX = "";
+  function blank() { return { items: {}, resetAt: 0, last: 0 }; }
+  function sectionKey(i) { return (L.scenes[i] && L.scenes[i].extra ? "o:" : "s:") + i; }
+  function load() {
+    var s = store.get(KEY + ":state", null);
+    if (!s || typeof s !== "object") return blank();
+    if (!s.items) {
+      /* a record written before items carried their own time */
+      var t = +s.at || 1, items = {};
+      (s.seen || []).forEach(function (i) { if (L.scenes[i]) items[sectionKey(i)] = { v: 1, at: t }; });
+      Object.keys(s.practice || {}).forEach(function (id) { items["p:" + id] = { v: s.practice[id] ? 1 : 0, at: t }; });
+      if (s.quiz) items.q = { v: s.quiz, at: t };
+      s = { items: items, resetAt: 0, last: +s.last || 0, at: +s.at || 0 };
+    }
+    if (!s.resetAt) s.resetAt = 0;
+    return s;
+  }
+  var state = load();
+  function stamp() { return Math.max(Date.now(), (+state.resetAt || 0) + 1); }
+  function isSeen(i) {
+    var it = state.items[sectionKey(i)];
+    /* a section that used to be optional: a read recorded then ("o:<n>") still counts, until the reader marks it again */
+    if (!it && L.scenes[i] && !L.scenes[i].extra) it = state.items["o:" + i];
+    return !!it && it.v === 1;
+  }
+  /* a score from an older version of the quiz does not count */
+  /* The final quiz is drawn from a bank: QUIZ_SIZE questions per attempt out of L.quiz (see drawQuiz). */
+  var QUIZ_SIZE = L.quiz ? Math.min(L.quizSize || L.quiz.length, L.quiz.length) : 0;
+  function quizRecord() { var it = state.items.q, q = it && it.v; return q && q.total === QUIZ_SIZE ? q : null; }
+  function stats() {
+    var reqSeen = REQUIRED.filter(isSeen).length, pDone = 0, pOk = 0;
+    Object.keys(state.items).forEach(function (k) { if (k.indexOf("p:") === 0) { pDone++; if (state.items[k].v === 1) pOk++; } });
+    var q = quizRecord(), passed = !!q && q.best / q.total >= PASS;
+    return { req: REQUIRED.length, reqSeen: reqSeen, pTotal: practiceTotal, pDone: pDone, pOk: pOk, passed: passed, done: reqSeen === REQUIRED.length && passed };
+  }
+  var onProgress = function () {};
+  function syncLastCookie() {
+    if (!window.ForlabCookies || !window.ForlabCookies.saveLast) return;
+    var sec = Math.max(0, state.last || 0);
+    var url = location.origin + location.pathname + (sec > 0 ? "#s" + (sec + 1) : "");
+    window.ForlabCookies.saveLast({ subject: SUBJECT_ID, code: L.code, short: L.short || L.title, section: sec, total: L.scenes.length, url: url });
+  }
+  syncLastCookie();
+  function save() {
+    var st = stats();
+    state.req = st.req; state.pTotal = st.pTotal; state.at = Date.now();
+    store.set(KEY + ":state", state);
+    var last = { code: L.code, section: state.last, at: state.at };
+    store.set("forlab:" + PROGRESS + ":last", last);
+    syncLastCookie();
+    /* a signed-in user's progress is also saved to their account (theme.js) */
+    var account = window.ForlabAccount;
+    if (account) { account.saveProgress(PROGRESS, L.code, state); account.saveProgress(PROGRESS, "last", last); }
+    onProgress(st);
+  }
+  function record(id, ok) {
+    state.items["p:" + id] = { v: ok ? 1 : 0, at: stamp() };
+    save();
+    if (ok && window.ForlabXP) window.ForlabXP.earn("prac:" + XP_CODE + ":" + id, 15, "Practice correct");
+  }
+
+  /* ------------------------------------------------------------------ icons */
+  var P = {
+    book: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M9 8h6M9 12h6"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
+    code: '<path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/>',
+    window: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.5h17"/>',
+    doc: '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 12h5M10 16h5"/>',
+    cap: '<path d="M3 9.5l9-4.5 9 4.5-9 4.5z"/><path d="M7 12v4.5c2.8 2 7.2 2 10 0V12"/>',
+    chat: '<path d="M5 5.5h14v10h-8l-4 3.5v-3.5H5z"/>',
+    case: '<rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="M9 8V5.5h6V8"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    cut: '<circle cx="7" cy="7" r="2.5"/><circle cx="7" cy="17" r="2.5"/><path d="M9 8.5L20 17M9 15.5L20 7"/>',
+    repeat: '<path d="M5 11V9a3 3 0 0 1 3-3h10M15 3l3 3-3 3M19 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3"/>',
+    question: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.1 1-1.1 1.8M12 16.6v.1"/>',
+    user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5"/>',
+    users: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.6-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.3"/><path d="M16.5 14.5c2.3.1 3.6 1.4 4 4"/>',
+    home: '<path d="M4 11l8-6.5 8 6.5M6.5 9.5v10h11v-10"/>',
+    exit: '<path d="M10 4.5H5.5v15H10M14 8l4 4-4 4M9.5 12H18"/>',
+    bulb: '<path d="M12 3.5a5.5 5.5 0 0 0-3.4 9.8c.6.5.9 1.2.9 2v.7h5v-.7c0-.8.3-1.5.9-2A5.5 5.5 0 0 0 12 3.5zM9.8 19.5h4.4"/>',
+    warn: '<path d="M12 4.5l8.5 14.5h-17z"/><path d="M12 10v4M12 16.4v.1"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/>',
+    pencil: '<path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM14 7l3 3"/>',
+    list: '<path d="M9 7h10M9 12h10M9 17h10M5 7h.1M5 12h.1M5 17h.1"/>',
+    tag: '<path d="M4 4.5h7.5l8 8-7 7-8-8z"/><circle cx="8" cy="8.5" r="1.2"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5V6M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6"/>',
+    pin: '<path d="M12 21s6-5.6 6-10.5a6 6 0 0 0-12 0C6 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/>',
+    star: '<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z"/>',
+    shield: '<path d="M12 3.5l7 2.5v5.5c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6z"/>',
+    headset: '<path d="M5 14v-2a7 7 0 0 1 14 0v2"/><rect x="3.5" y="13" width="3.5" height="5.5" rx="1.2"/><rect x="17" y="13" width="3.5" height="5.5" rx="1.2"/>',
+    db: '<ellipse cx="12" cy="6.5" rx="7" ry="2.8"/><path d="M5 6.5v11c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-11M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>',
+    net: '<rect x="9.5" y="3.5" width="5" height="4.5" rx="1"/><rect x="3.5" y="16" width="5" height="4.5" rx="1"/><rect x="15.5" y="16" width="5" height="4.5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
+    chart: '<path d="M4.5 19.5h15M7.5 16v-4M12 16V7M16.5 16v-6"/>',
+    bug: '<ellipse cx="12" cy="13.5" rx="4.5" ry="5.5"/><path d="M9.5 8.5a2.5 2.5 0 0 1 5 0M3.5 13h4M16.5 13h4M5 7.5l3 2.5M19 7.5l-3 2.5M5 19.5l3-2.5M19 19.5l-3-2.5"/>',
+    wrench: '<path d="M15 4.5a4.5 4.5 0 0 0-4.3 5.9L4.5 16.6v2.9h2.9l6.2-6.2A4.5 4.5 0 0 0 19.5 9l-3 3-2.5-2.5 3-3A4.5 4.5 0 0 0 15 4.5z"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    chip: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"/>',
+    drive: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 14.5h16M16.5 17h.1"/>',
+    plug: '<path d="M9 3.5v5M15 3.5v5M6.5 8.5h11v3a5.5 5.5 0 0 1-11 0zM12 17v3.5"/>',
+    printer: '<path d="M7 9V4.5h10V9"/><rect x="4" y="9" width="16" height="7.5" rx="1.5"/><path d="M7 14h10v5.5H7z"/>',
+    keyboard: '<rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M7 10.5h.1M11 10.5h.1M15 10.5h.1M8 14h8"/>',
+    monitor: '<rect x="3.5" y="4.5" width="17" height="11.5" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
+    sound: '<path d="M4.5 10v4h3l4.5 3.5v-11L7.5 10zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    mute: '<path d="M4.5 10v4h3l4.5 3.5v-11L7.5 10zM16 9l5 6M21 9l-5 6"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    deck: '<rect x="5" y="6" width="14" height="13" rx="2"/><path d="M8 3.5h8"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    ruler: '<rect x="3" y="8.5" width="18" height="7" rx="1"/><path d="M7 8.5v3M11 8.5v3M15 8.5v3"/>',
+    compare: '<path d="M12 4v16M5 20h14M5 8h14M5 8l-2 6h4zM19 8l-2 6h4z"/>',
+    trophy: '<path d="M8 4.5h8v5a4 4 0 0 1-8 0zM8 6H5c0 2.5 1.2 4 3 4.5M16 6h3c0 2.5-1.2 4-3 4.5M12 13.5V17M8.5 20h7"/>',
+    phone: '<rect x="7.5" y="3.5" width="9" height="17" rx="2"/><path d="M11 17.5h2"/>',
+    folder: '<path d="M3.5 6.5h6l2 2.5h9v10.5h-17z"/>',
+    play: '<path d="M8 5.5l10 6.5-10 6.5z"/>',
+    layers: '<path d="M12 4l8.5 4.5L12 13 3.5 8.5zM3.5 12.5L12 17l8.5-4.5"/>',
+    search: '<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5l4.5 4.5"/>',
+    lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    save: '<path d="M5 4.5h11l3.5 3.5v11.5H5z"/><path d="M8 4.5V9h7V4.5M8 19.5v-6h8v6"/>',
+    block: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+    wifi: '<path d="M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10 16.5a3 3 0 0 1 4 0M12 19.5v.1"/>',
+    formula: '<path d="M9.5 3.5h5M10 3.5v6L5 18.5a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9.5v-6M7.5 15h9"/>',
+    bolt: '<path d="M13 3.5L5.5 13.5H12l-1 7 7.5-10H12z"/>',
+    hash: '<path d="M9 4.5L7.5 19.5M16.5 4.5L15 19.5M4.5 9.5h15M4 14.5h15"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+    up: '<path d="M6 14.5l6-6 6 6"/>',
+    down: '<path d="M6 9.5l6 6 6-6"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>'
+  };
+  var EMOJI = {
+    "📚": "book", "✅": "check", "💻": "laptop", "⌨": "keyboard", "🪟": "window", "📖": "doc", "🎓": "cap", "💬": "chat", "💼": "case",
+    "👉": "arrow", "✂": "cut", "🔁": "repeat", "❓": "question", "🧑‍💻": "code", "🙂": "user", "🚪": "exit", "🏠": "home",
+    "🔒": "lock", "💾": "save", "🔄": "repeat", "⛔": "block", "📡": "wifi", "⚙": "gear", "🖥": "monitor", "🧩": "grid", "🔗": "link",
+    "🗣": "sound", "🎧": "headset", "🗄": "db", "🛡": "shield", "📊": "chart", "🐞": "bug", "🖧": "net", "🌐": "globe", "🛠": "wrench",
+    "🤝": "users", "🌟": "star", "🙋": "user", "🔍": "search", "👋": "chat", "☑": "check", "🧠": "bulb", "⚡": "bolt", "🔌": "plug",
+    "🖨": "printer", "✍": "pencil", "🏷": "tag", "📍": "pin", "✨": "star", "🧪": "formula", "💡": "bulb", "⚠": "warn", "ℹ": "info",
+    "📝": "list", "⏱": "clock", "📏": "ruler", "⚖": "compare", "🏆": "trophy", "🔊": "sound", "🔧": "wrench", "📁": "folder",
+    "▶": "play", "📱": "phone", "🔢": "hash", "🔤": "Aa", "🔠": "Aa", "★": "star", "✓": "check"
+  };
+  function svg(name) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (P[name] || P.info) + "</svg>"; }
+  function ico(x) {
+    if (x == null || x === "") return "";
+    var k = String(x).replace(/️/g, "");
+    if (P[k]) return svg(k);
+    var m = EMOJI[k];
+    if (m) return P[m] ? svg(m) : m;
+    return k;
+  }
+
+  /* ------------------------------------------------------------------ helpers */
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function notes(html) {
+    if (typeof html !== "string" || html.indexOf("[[") === -1) return html;
+    return html.replace(/\[\[([\s\S]+?)::([\s\S]+?)\]\]/g, function (_, text, note) {
+      return '<span class="mn" tabindex="0" role="button" aria-label="' + esc(text.replace(/<[^>]+>/g, "")) + ' (study note)" data-note="' + esc(note) + '">' + text + "</span>";
+    });
+  }
+  function h(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = notes(html);
+    return e;
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]);
+    return parent;
+  }
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+  function stagger(nodes, step, base) {
+    each(nodes, function (n, i) {
+      n.classList.add("rv");
+      n.style.setProperty("--d", Math.min((base || 0) + i * (step || 60), 600) + "ms");
+    });
+  }
+  function bullets(items) {
+    var ul = h("ul", "bullets");
+    items.forEach(function (t) { add(ul, h("li", null, t)); });
+    return ul;
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function button(cls, html) { var b = h("button", cls, html); b.type = "button"; return b; }
+
+  /* ------------------------------------------------------------------ blocks */
+  var B = {};
+
+  B.p = function (b) { return h("p", "lead rv", b.html); };
+  B.sub = function (b) { var d = h("div", "rv"); add(d, h("h3", "sub", b.html)); if (b.hint) add(d, h("p", "hint", b.hint)); return d; };
+  B.list = function (b) { var ul = bullets(b.items); stagger(ul.children, 50); return ul; };
+  B.chips = function (b) {
+    var d = h("div", "chips rv");
+    b.items.forEach(function (t) { add(d, h("span", "chip", t)); });
+    return d;
+  };
+
+  function cardPlain(s) {
+    return String(s || "")
+      .replace(/\[\[([\s\S]+?)::([\s\S]+?)\]\]/g, "$1")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function makeCard(c) {
+    var card = h("div", "card" + (c.tone ? " t-" + c.tone : ""));
+    var head = h("div", "card-head");
+    if (c.icon) add(head, h("div", "ico", ico(c.icon)));
+    add(head, h("h3", null, c.title));
+    add(card, head);
+    if (c.html) add(card, h("p", null, c.html));
+    if (c.list) add(card, bullets(c.list));
+    if (c.foot) add(card, h("p", null, c.foot));
+    return card;
+  }
+
+  B.cards = function (b) {
+    var cols = b.cols || 3;
+    var items = b.items || [];
+    var hasList = items.some(function (c) { return c.list && c.list.length; });
+    var maxLen = items.reduce(function (m, c) {
+      var len = cardPlain(c.html).length +
+        (c.list ? c.list.reduce(function (s, li) { return s + cardPlain(li).length; }, 0) : 0) +
+        cardPlain(c.foot).length;
+      return Math.max(m, len);
+    }, 0);
+
+    /* Dense 3+ column groups render as a full-width Tabbed Spotlight Deck with a
+       "Show all" stacked view toggle so cards never collapse into narrow columns.
+       All card <p>/<li> nodes stay in the DOM in original order for trace parity. */
+    if (cols >= 3 && items.length >= 2 && items.length <= 5 && (hasList || maxLen >= 115)) {
+      var deck = h("div", "cards-deck rv");
+      var bar = h("div", "cards-deck-bar");
+      var tabs = h("div", "cards-tabs");
+      tabs.setAttribute("role", "tablist");
+      var allBtn = button("cards-all-btn", "Show all");
+      allBtn.setAttribute("aria-pressed", "false");
+      add(bar, tabs, allBtn);
+
+      var stage = h("div", "cards-deck-stage");
+      var cards = [];
+      var tabBtns = [];
+
+      items.forEach(function (c, i) {
+        var tab = button("cards-tab" + (c.tone ? " t-" + c.tone : ""));
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-selected", i === 0 ? "true" : "false");
+        tab.tabIndex = i === 0 ? 0 : -1;
+        add(tab, h("span", "cards-tab-dot"), h("span", "cards-tab-lbl", esc(cardPlain(c.title))));
+        tab.addEventListener("click", function () { activate(i); });
+        tab.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+            e.preventDefault();
+            var next = (i + 1) % items.length;
+            activate(next);
+            tabBtns[next].focus();
+          } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+            e.preventDefault();
+            var prev = (i - 1 + items.length) % items.length;
+            activate(prev);
+            tabBtns[prev].focus();
+          }
+        });
+        add(tabs, tab);
+        tabBtns.push(tab);
+
+        var card = makeCard(c);
+        card.dataset.idx = String(i);
+        card.setAttribute("role", "tabpanel");
+        if (i === 0) card.classList.add("is-active");
+        add(stage, card);
+        cards.push(card);
+      });
+
+      var foot = h("div", "cards-deck-foot");
+      var count = h("span", "cards-deck-count");
+      var nav = h("div", "cards-deck-nav");
+      var prevBtn = button("cards-step-btn", "← Prev");
+      var nextBtn = button("cards-step-btn", "Next →");
+      add(nav, prevBtn, nextBtn);
+      add(foot, count, nav);
+
+      var cur = 0;
+      function syncNav() {
+        count.textContent = (cur + 1) + " of " + items.length;
+        prevBtn.disabled = cur === 0;
+        nextBtn.disabled = cur === items.length - 1;
+      }
+      function activate(i) {
+        cur = i;
+        if (deck.classList.contains("is-all")) {
+          deck.classList.remove("is-all");
+          allBtn.setAttribute("aria-pressed", "false");
+          allBtn.textContent = "Show all";
+        }
+        tabBtns.forEach(function (t, j) {
+          var on = j === i;
+          t.classList.toggle("on", on);
+          t.setAttribute("aria-selected", on ? "true" : "false");
+          t.tabIndex = on ? 0 : -1;
+        });
+        cards.forEach(function (card, j) {
+          card.classList.toggle("is-active", j === i);
+        });
+        syncNav();
+      }
+      tabBtns[0].classList.add("on");
+      syncNav();
+
+      prevBtn.addEventListener("click", function () { if (cur > 0) activate(cur - 1); });
+      nextBtn.addEventListener("click", function () { if (cur < items.length - 1) activate(cur + 1); });
+      allBtn.addEventListener("click", function () {
+        var on = deck.classList.toggle("is-all");
+        allBtn.setAttribute("aria-pressed", on ? "true" : "false");
+        allBtn.textContent = on ? "One at a time" : "Show all";
+        tabBtns.forEach(function (t, j) {
+          t.classList.toggle("on", !on && j === cur);
+          t.setAttribute("aria-selected", !on && j === cur ? "true" : "false");
+        });
+      });
+
+      deck._activate = activate;
+      add(deck, bar, stage, foot);
+      return deck;
+    }
+
+    var effCols = cols >= 4 ? 2 : cols;
+    var g = h("div", "cards c" + effCols + (effCols === 2 && (maxLen >= 210 || hasList) ? " is-dense" : ""));
+    items.forEach(function (c) { add(g, makeCard(c)); });
+    stagger(g.children, 70);
+    return g;
+  };
+
+  B.stats = function (b) {
+    var g = h("div", "stats" + (b.cols ? " s" + b.cols : ""));
+    b.items.forEach(function (s) {
+      var d = h("div", "stat");
+      var big = h("div", "big", s.big);
+      if (s.count) { big.dataset.to = s.count.to; big.dataset.dec = s.count.dec || 0; big.dataset.suffix = s.count.suffix || ""; big.textContent = (0).toFixed(s.count.dec || 0) + (s.count.suffix || ""); }
+      add(d, big, h("p", null, s.html), s.src ? h("small", null, s.src) : null);
+      add(g, d);
+    });
+    stagger(g.children, 90);
+    return g;
+  };
+
+  B.table = function (b) {
+    var w = h("div", "table-wrap rv" + (b.plain ? " plain" : ""));
+    var t = h("table"), th = h("thead"), tr = h("tr"), tb = h("tbody");
+    b.head.forEach(function (c) { add(tr, h("th", null, c)); });
+    add(th, tr);
+    b.rows.forEach(function (r) {
+      var row = h("tr");
+      r.forEach(function (c) { add(row, h("td", null, c)); });
+      add(tb, row);
+    });
+    add(t, th, tb); add(w, t);
+    return w;
+  };
+
+  var CALL = { tip: ["bulb", ""], warn: ["warn", "warn"], info: ["info", "info"], teacher: ["cap", "teacher"], todo: ["list", "todo"], guide: ["pencil", "guide"], plus: ["plus", "plus"] };
+  B.callout = function (b) {
+    var k = CALL[b.tone || "tip"];
+    var d = h("div", "callout rv " + k[1] + (b.title ? " has-head" : ""));
+    var ic = h("div", "ico", ico(b.icon || k[0]));
+    var body = h("div", "co-body");
+    if (b.html) add(body, h("p", null, b.html));
+    if (b.steps) { var ol = h("ol"); b.steps.forEach(function (s) { add(ol, h("li", null, s)); }); add(body, ol); }
+    if (b.list) add(body, bullets(b.list));
+    if (b.foot) add(body, h("p", null, b.foot));
+    if (b.title) {
+      var head = h("div", "co-head");
+      add(head, ic, h("h4", null, b.title));
+      add(d, head, body);
+    } else {
+      add(d, ic, body);
+    }
+    return d;
+  };
+
+  B.toasts = function (b) {
+    var g = h("div", "toasts");
+    b.items.forEach(function (m) {
+      var t = h("div", "toast");
+      add(t, h("div", "ico", ico(m.icon || "chat")), h("div", null, m.text + (m.note ? "<small>" + m.note + "</small>" : "")));
+      add(g, t);
+    });
+    stagger(g.children, 80);
+    return g;
+  };
+
+  /* code with a clickable legend: lines are arrays of [text, kind] */
+  B.code = function (b) {
+    var box = h("div", "codebox");
+    var pre = h("pre", "code");
+    pre.setAttribute("data-inview", "in");
+    b.lines.forEach(function (line, i) {
+      var ln = h("span", "ln");
+      ln.style.setProperty("--d", i * 130 + "ms");
+      line.forEach(function (tok) {
+        var s = h("span", tok[1] ? "tk tk-" + tok[1] : "pl");
+        s.textContent = tok[0];
+        if (tok[1]) s.dataset.k = tok[1];
+        add(ln, s);
+      });
+      add(pre, ln);
+    });
+    var lg = h("div", "legend");
+    function focus(k, btn) {
+      var on = btn.classList.contains("on");
+      each(lg.children, function (x) { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); });
+      each(pre.querySelectorAll(".tk"), function (t) { t.classList.toggle("hot", !on && t.dataset.k === k); });
+      pre.classList.toggle("focus", !on);
+      if (!on) { btn.classList.add("on"); btn.setAttribute("aria-pressed", "true"); }
+    }
+    b.legend.forEach(function (g) {
+      var btn = button();
+      btn.setAttribute("aria-pressed", "false");
+      add(btn, h("span", "dot"), h("span", null, "<b>" + g.title + "</b><span class='tx'>" + g.html + "</span>"));
+      btn.firstChild.style.background = g.color;
+      btn.addEventListener("click", function (e) { if (e.target.closest(".mn")) return; focus(g.k, btn); });
+      add(lg, btn);
+    });
+    stagger(lg.children, 70, 150);
+    add(box, pre, lg);
+    return box;
+  };
+
+  /* tap-to-reveal answers */
+  /* a long list of short prompts (abbreviations, numbers to say aloud, short sums) is drawn as a grid of tiles */
+  function revealTiles(b) {
+    return !b.style && b.items.length >= 5 && b.items.every(function (it) { return String(it.q).replace(/<[^>]+>/g, "").length <= 28; });
+  }
+  /* what a "say it" tile speaks: the item's own "say", or the bold parts of its answer */
+  function revealSpeech(it) {
+    if (it.say) return it.say;
+    var d = document.createElement("div"), out = [];
+    d.innerHTML = it.a;
+    each(d.querySelectorAll("b"), function (x) { out.push(x.textContent); });
+    return out.length ? out.join(". Or: ") : d.textContent;
+  }
+  B.reveal = function (b) {
+    var wrap = h("div");
+    var tiles = revealTiles(b);
+    var list = h("div", "reveal-list" + (tiles ? " rv-tiles" : ""));
+    var cta = b.cta || "Show answer";
+    b.items.forEach(function (it, i) {
+      var spoken = tiles && it.n === "🔊";
+      var btn = button("reveal-item" + (b.style ? " " + b.style : "") + (tiles ? " rv-tile" + (/^[\s\d#.,·²³⁰¹⁴⁵⁶⁷⁸⁹₀₁₂₈₁₆x×A-F+\-]+$/.test(String(it.q).replace(/<[^>]+>/g, "")) ? " rv-num" : "") : "") + (spoken ? " rv-say" : ""));
+      btn.setAttribute("aria-expanded", "false");
+      var label = it.n != null ? ico(it.n) : (i + 1);
+      btn.innerHTML = notes("<span class='reveal-q'><span class='n'>" + label + "</span><span class='qt'>" + it.q + "</span><span class='tog'>" + cta + "</span></span>" +
+        "<span class='reveal-a'><span><span class='ans'>" + it.a + "</span></span></span>");
+      btn.addEventListener("click", function (e) {
+        if (e.target.closest(".mn")) return;
+        var open = btn.classList.toggle("open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        btn.querySelector(".tog").textContent = open ? "Hide" : cta;
+        /* a "say it" tile says the answer as it opens (not while "Reveal all" opens every tile) */
+        if (spoken && open && !wrap.classList.contains("rv-all-busy") && window.ForlabVoice) window.ForlabVoice.say(esc(revealSpeech(it)), btn);
+        if (spoken && !open && window.ForlabVoice && window.ForlabVoice.stop) window.ForlabVoice.stop();
+      });
+      add(list, btn);
+    });
+    stagger(list.children, 50);
+    add(wrap, list);
+    if (b.items.length > 2) {
+      var all = button("reveal-all rv", "Reveal all");
+      all.addEventListener("click", function () {
+        var anyClosed = list.querySelector(".reveal-item:not(.open)");
+        wrap.classList.add("rv-all-busy");
+        each(list.children, function (x) { if (!!anyClosed !== x.classList.contains("open")) x.click(); });
+        wrap.classList.remove("rv-all-busy");
+        all.textContent = anyClosed ? "Hide all" : "Reveal all";
+      });
+      add(wrap, all);
+    }
+    return wrap;
+  };
+
+  function tally(wrap, total) {
+    if (total < 3) return function () {};
+    var t = h("p", "tally"), done = 0, right = 0;
+    t.setAttribute("aria-live", "polite");
+    add(wrap, t);
+    return function (ok) {
+      done++; if (ok) right++;
+      t.innerHTML = "<b>" + right + "</b> of " + done + " correct" + (done === total ? (right === total ? " — all right." : " — reread the ones you missed.") : " · " + (total - done) + " to go");
+    };
+  }
+
+  /* choose-an-option practice with instant feedback */
+  B.pick = function (b) {
+    var ctx = CTX;
+    practiceTotal += b.items.length;
+    var wrap = h("div");
+    var list = h("div", "pick-list");
+    add(wrap, list);
+    var count = tally(wrap, b.items.length);
+    b.items.forEach(function (it, i) {
+      var d = h("div", "pick-item");
+      add(d, h("p", "pq", "<span class='n'>" + (it.n != null ? ico(it.n) : i + 1) + "</span><span>" + it.q + "</span>"));
+      var opts = h("div", "opts");
+      var why = h("div", "why", "<div><p></p></div>");
+      why.setAttribute("aria-live", "polite");
+      it.options.forEach(function (o, oi) {
+        var btn = button("opt", o);
+        btn.addEventListener("click", function () {
+          var ok = oi === it.answer;
+          each(opts.children, function (x, xi) { x.disabled = true; if (xi === it.answer) x.classList.add("correct"); });
+          if (!ok) btn.classList.add("wrong");
+          why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Not quite.</b> ") + (it.why || ""));
+          why.classList.add("show");
+          count(ok);
+          if (typeof hitStreak === "function") hitStreak(ok);
+          record(ctx + "." + i, ok);
+        });
+        add(opts, btn);
+      });
+      add(d, opts, why);
+      add(list, d);
+    });
+    stagger(list.children, 50);
+    return wrap;
+  };
+
+  /* type-the-answer practice */
+  function norm(s) { return s.toLowerCase().replace(/[‘’]/g, "'").replace(/[.\s]+$/g, "").replace(/\s+/g, " ").trim(); }
+  /* A number answer (binary, octal, decimal or hex) is right whatever its spacing (011 010 110), and with extra
+     zeros at the front (011010110 for 11010110) when the answer itself has none. An answer written to a fixed width
+     (00000101) keeps its zeros, and a different base subscript or prefix (₈ for ₂, 0x for 0b) is still wrong. */
+  function numParts(s) {
+    var m = /^(0x|0b|0o)?([0-9a-f]+)([₀-₉]*)$/i.exec(String(s).replace(/<[^>]+>/g, "").replace(/\s+/g, ""));
+    return m ? { pre: (m[1] || "").toLowerCase(), d: m[2].toLowerCase(), sub: m[3] } : null;
+  }
+  function sameNumber(answer, typed) {
+    var a = numParts(answer), t = numParts(typed);
+    if (!a || !t || !/\d/.test(a.d)) return false;
+    if (t.sub && a.sub && t.sub !== a.sub) return false;
+    if (t.pre && a.pre && t.pre !== a.pre) return false;
+    if (t.sub && !a.sub && !t.pre) return false;
+    return /^0./.test(a.d) ? t.d === a.d : t.d.replace(/^0+(?=.)/, "") === a.d;
+  }
+  B.type = function (b) {
+    var ctx = CTX;
+    var items = b.items || [];
+    var total = items.length;
+    practiceTotal += total;
+    var wrap = h("div", "tt-wrap rv");
+    var count = tally(wrap, total);
+    var recorded = {};
+
+    var rawUser = (window.ForlabAccount && window.ForlabAccount.user && window.ForlabAccount.user()) || "student";
+    var handle = String(rawUser).toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 16) || "student";
+    var dirName = "~/lecture-" + (L && L.code ? L.code : "practice");
+    var placeholder = b.placeholder || "type your answer…";
+
+    var term = h("section", "tt-term");
+    term.setAttribute("aria-label", "Interactive Linux terminal exercise");
+
+    var bar = h("div", "tt-bar");
+    bar.innerHTML =
+      "<div class='tt-dots' aria-hidden='true'><span class='tt-dot tt-r'></span><span class='tt-dot tt-y'></span><span class='tt-dot tt-g'></span></div>" +
+      "<div class='tt-title'><b>" + esc(handle) + "@forlab</b>: " + esc(dirName) + " — bash</div>" +
+      "<div class='tt-live'><i></i><span>LIVE</span></div>";
+
+    var screen = h("div", "tt-screen");
+    screen.setAttribute("aria-live", "polite");
+    screen.title = "Click to type at the prompt";
+
+    var foot = h("div", "tt-foot");
+    var footLeft = h("div", "tt-foot-cmds");
+    footLeft.innerHTML =
+      "<span class='tt-foot-key'><kbd>Enter</kbd> check</span>" +
+      "<button type='button' class='tt-chip' data-cmd='skip'>skip</button>" +
+      "<button type='button' class='tt-chip' data-cmd='restart'>restart</button>";
+    var timerEl = h("span", "tt-timer", "00:00 · UTF-8 · bash 5.2");
+    add(foot, footLeft, timerEl);
+
+    add(term, bar, screen, foot);
+    wrap.insertBefore(term, wrap.firstChild);
+
+    var idx = 0, score = 0, streak = 0, bestStreak = 0, attempts = 0;
+    var finished = false, waitingNext = false, results = [];
+    var seconds = 0, timerId = 0, nextTimer = 0, started = false;
+    var liveEl = bar.querySelector(".tt-live");
+    var liveLabel = bar.querySelector(".tt-live span");
+
+    function startTimer() {
+      if (started) return;
+      started = true;
+      timerId = setInterval(function () {
+        seconds++;
+        var m = String(Math.floor(seconds / 60)).padStart(2, "0");
+        var s = String(seconds % 60).padStart(2, "0");
+        timerEl.textContent = m + ":" + s + " · UTF-8 · bash 5.2";
+      }, 1000);
+    }
+    function stopTimer() { if (timerId) { clearInterval(timerId); timerId = 0; } }
+    function clearNext() { if (nextTimer) { clearTimeout(nextTimer); nextTimer = 0; } }
+    function scrollDown() { screen.scrollTop = screen.scrollHeight; }
+    function clearScreen() { screen.innerHTML = ""; screen.scrollTop = 0; }
+    function print(html, cls) {
+      var p = h("p", "tt-line" + (cls ? " " + cls : ""));
+      p.innerHTML = html;
+      screen.appendChild(p);
+      scrollDown();
+      return p;
+    }
+    function progressBar(doneCount) {
+      var slots = Math.min(total, 12);
+      var filled = total ? Math.round((doneCount / total) * slots) : 0;
+      return "[" + "█".repeat(filled) + "░".repeat(Math.max(0, slots - filled)) + "]";
+    }
+    function printStatus() {
+      var cur = Math.min(idx + 1, total);
+      print(
+        "<span class='tt-bar-ascii'>" + progressBar(results.length) + "</span> " +
+        "<b>" + cur + " / " + total + "</b>  ·  score: <b>" + score + " / " + (total * 10) + " pts</b>" +
+        (streak > 0 ? "  ·  streak: <b class='tt-ok'>" + streak + "</b>" : ""),
+        "tt-status"
+      );
+    }
+    function printRule() {
+      print("────────────────────────────────────────────────────────", "tt-rule");
+    }
+    function formatQ(raw) {
+      var html = notes(raw);
+      /* style runs of 3+ underscores outside tags */
+      html = html.replace(/(<[^>]+>)|(_{3,})/g, function (m, tag, blanks) {
+        return tag ? tag : "<span class='tt-blank'>_______</span>";
+      });
+      /* highlight trailing plain-text parenthetical cue like (secure) or (check) */
+      html = html.replace(/(\([^()<>]{1,42}\))(\s*)$/, "<span class='tt-cue'>$1</span>$2");
+      return html;
+    }
+    function formatFilled(raw, answer, isMiss) {
+      var html = notes(raw);
+      var cls = isMiss ? "tt-warn" : "tt-filled";
+      if (/_{3,}/.test(html)) {
+        html = html.replace(/(<[^>]+>)|(_{3,})/, function (m, tag) {
+          return tag ? tag : "<span class='" + cls + "'>" + esc(answer) + "</span>";
+        });
+        /* strip trailing root-word cue like (secure) or <i>(program)</i> once filled in */
+        html = html.replace(/\s*(?:<i>\([^()<>]{1,42}\)<\/i>|\([^()<>]{1,42}\))\s*$/, "");
+        return html;
+      }
+      return html + " <span class='tt-dim'>→</span> <span class='" + cls + "'>" + esc(answer) + "</span>";
+    }
+    function currentInput() { return screen.querySelector(".tt-in"); }
+    function focusInput() {
+      var inp = currentInput();
+      if (inp) inp.focus({ preventScroll: true });
+    }
+    function removePrompt() {
+      var old = screen.querySelector(".tt-prompt-row.tt-live-row");
+      if (old) old.remove();
+    }
+    function freezePrompt(typed) {
+      var row = screen.querySelector(".tt-prompt-row.tt-live-row");
+      if (!row) return;
+      row.classList.remove("tt-live-row");
+      row.innerHTML =
+        "<span class='tt-ps'>" + esc(handle) + "@forlab<span>:~$</span></span>" +
+        "<span class='tt-typed'>" + esc(typed) + "</span>";
+    }
+    function createPrompt(shouldFocus, customPlaceholder) {
+      removePrompt();
+      var row = h("div", "tt-prompt-row tt-live-row");
+      row.innerHTML = "<span class='tt-ps'>" + esc(handle) + "@forlab<span>:~$</span></span>";
+      var inp = h("input", "tt-in");
+      inp.type = "text";
+      inp.autocomplete = "off";
+      inp.spellcheck = false;
+      inp.setAttribute("autocapitalize", "off");
+      inp.setAttribute("aria-label", finished ? "Terminal command (type restart)" : "Your answer for question " + (idx + 1));
+      inp.placeholder = customPlaceholder || (finished ? "type restart…" : placeholder);
+      inp.addEventListener("input", startTimer);
+      inp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (waitingNext) { advanceNow(); return; }
+          if (finished) handleFinishCmd(inp.value);
+          else handleSubmit(inp.value);
+        }
+      });
+      row.appendChild(inp);
+      screen.appendChild(row);
+      scrollDown();
+      if (shouldFocus) setTimeout(function () { inp.focus({ preventScroll: true }); }, 20);
+      return row;
+    }
+    function recordOnce(itemIdx, ok) {
+      if (recorded[itemIdx]) return;
+      recorded[itemIdx] = true;
+      count(ok);
+      if (typeof hitStreak === "function") hitStreak(ok);
+      record(ctx + "." + itemIdx, ok);
+    }
+    function advanceNow() {
+      if (!waitingNext) return;
+      clearNext();
+      waitingNext = false;
+      askQuestion(true);
+    }
+    function scheduleNext(ms) {
+      waitingNext = true;
+      print("press <span class='tt-cyan'>Enter</span> or wait for next question…", "tt-next");
+      var inp = currentInput();
+      if (!inp) {
+        /* keep a silent focusable capture prompt so pressing Enter immediately advances */
+        var row = createPrompt(true, "press Enter for next…");
+        row.classList.add("tt-wait-row");
+      }
+      clearNext();
+      nextTimer = setTimeout(advanceNow, ms);
+    }
+
+    function askQuestion(shouldFocus) {
+      if (idx >= total) { finish(shouldFocus); return; }
+      attempts = 0;
+      waitingNext = false;
+      clearNext();
+      clearScreen();
+      var it = items[idx];
+      if (idx === 0) {
+        print("<span class='tt-ps-inline'>$</span> ./practice.sh <span class='tt-dim'>--lecture " + esc(L && L.code ? L.code : "forlab") + " --items " + total + "</span>", "tt-cmd");
+      }
+      printStatus();
+      printRule();
+      print("<span class='tt-qnum'>Q" + (idx + 1) + "</span> <span class='tt-dim'>· " + esc(placeholder) + " · 2 tries</span>", "tt-qhead");
+      print(formatQ(it.q), "tt-q");
+      createPrompt(!!shouldFocus);
+    }
+
+    function handleSubmit(raw) {
+      if (finished || waitingNext) return;
+      var trimmed = String(raw || "").trim();
+      if (!trimmed) { focusInput(); return; }
+      startTimer();
+      var low = norm(trimmed);
+      freezePrompt(trimmed);
+
+      if (low === "skip" || low === "show") { doSkip(true); return; }
+      if (low === "restart" || low === "reset") { reset(true); return; }
+      if (low === "help") {
+        print("<span class='tt-cyan'>commands:</span> <b class='tt-white'>skip</b> (reveal answer) · <b class='tt-white'>restart</b> (start over) · <b class='tt-white'>Enter</b> (check / next)", "tt-dim");
+        createPrompt(true);
+        return;
+      }
+
+      var it = items[idx];
+      attempts++;
+      var ok = it.answers.some(function (a) { return norm(a) === low || sameNumber(a, trimmed); });
+      if (ok) {
+        var pts = attempts === 1 ? 10 : 5;
+        var secondTry = attempts > 1;
+        score += pts;
+        streak++;
+        if (streak > bestStreak) bestStreak = streak;
+        results.push({ ok: true, pts: pts, secondTry: secondTry });
+        recordOnce(idx, true);
+        print("<span class='tt-ok'>✓ CORRECT</span>" + (secondTry ? " <span class='tt-warn'>(2nd try)</span>" : "") + " <span class='tt-dim'>— +" + pts + " pts" + (streak > 1 ? " · streak " + streak : "") + "</span>");
+        print(formatFilled(it.q, it.answers[0]), "tt-ans");
+        if (it.why) print(notes(it.why), "tt-why");
+        idx++;
+        scheduleNext(1850);
+      } else {
+        streak = 0;
+        if (attempts >= 2) {
+          results.push({ ok: false, pts: 0 });
+          recordOnce(idx, false);
+          print("<span class='tt-bad'>✗ WRONG</span> <span class='tt-dim'>— out of tries. answer:</span> <b class='tt-white'>" + esc(it.answers[0]) + "</b>");
+          print(formatFilled(it.q, it.answers[0]), "tt-ans");
+          if (it.why) print(notes(it.why), "tt-why");
+          idx++;
+          scheduleNext(2400);
+        } else {
+          print("<span class='tt-bad'>✗ WRONG</span> <span class='tt-warn'>— try again (1 try left · or type skip)</span>");
+          var row = createPrompt(true);
+          row.classList.remove("tt-shake");
+          void row.offsetWidth;
+          row.classList.add("tt-shake");
+        }
+      }
+    }
+
+    function doSkip(alreadyFrozen) {
+      if (finished || waitingNext || idx >= total) return;
+      startTimer();
+      if (!alreadyFrozen) freezePrompt("skip");
+      var it = items[idx];
+      streak = 0;
+      results.push({ ok: false, pts: 0, skipped: true });
+      recordOnce(idx, false);
+      print("<span class='tt-warn'>» SKIPPED</span> <span class='tt-dim'>— answer:</span> <b class='tt-white'>" + esc(it.answers[0]) + "</b>");
+      print(formatFilled(it.q, it.answers[0]), "tt-ans");
+      if (it.why) print(notes(it.why), "tt-why");
+      idx++;
+      scheduleNext(2200);
+    }
+
+    function finish(shouldFocus) {
+      finished = true;
+      waitingNext = false;
+      clearNext();
+      stopTimer();
+      liveEl.classList.add("tt-done");
+      liveLabel.textContent = "DONE";
+      clearScreen();
+      var okCount = results.filter(function (r) { return r.ok; }).length;
+      var maxScore = total * 10;
+      var pct = total ? Math.round((okCount / total) * 100) : 100;
+      var verdict = score === maxScore ? "Clean sweep — every answer on the first try."
+        : okCount === total ? "All correct — nice recovery on the second try."
+        : pct >= 70 ? "Solid run — review any misses below."
+        : "Good practice — check the answers below and run restart.";
+      print("<span class='tt-ps-inline'>$</span> ./results.sh", "tt-cmd");
+      printRule();
+      print("RESULT: <span class='tt-ok'>" + okCount + " / " + total + "</span> correct  ·  <span class='tt-white'>" + score + " / " + maxScore + " pts</span>", "tt-big");
+      print(esc(verdict) + " <span class='tt-dim'>(" + timerEl.textContent.split(" ·")[0] + " · best streak: " + bestStreak + ")</span>");
+      printRule();
+      items.forEach(function (it, i) {
+        var r = results[i] || { ok: false, pts: 0 };
+        if (r.ok) {
+          print("<span class='tt-ok'>✓</span> <span class='tt-dim'>" + (i + 1) + ".</span> " + formatFilled(it.q, it.answers[0], false) + " <span class='tt-dim'>(+" + r.pts + (r.secondTry ? " · 2nd try" : "") + ")</span>");
+        } else {
+          print("<span class='tt-bad'>✗</span> <span class='tt-dim'>" + (i + 1) + ".</span> " + formatFilled(it.q, it.answers[0], true));
+        }
+      });
+      printRule();
+      print("<span class='tt-ok'>session complete.</span> <span class='tt-dim'>type</span> <span class='tt-cyan'>restart</span> <span class='tt-dim'>to run again.</span>");
+      createPrompt(!!shouldFocus);
+    }
+
+    function handleFinishCmd(raw) {
+      var trimmed = String(raw || "").trim();
+      if (!trimmed) { focusInput(); return; }
+      freezePrompt(trimmed);
+      var low = norm(trimmed);
+      if (low === "restart" || low === "reset") { reset(true); return; }
+      print("<span class='tt-dim'>bash: " + esc(trimmed.split(/\s+/)[0]) + ": command not found — type</span> <span class='tt-cyan'>restart</span>");
+      createPrompt(true);
+    }
+
+    function reset(shouldFocus) {
+      clearNext();
+      stopTimer();
+      idx = 0; score = 0; streak = 0; bestStreak = 0; attempts = 0;
+      finished = false; waitingNext = false; results = [];
+      seconds = 0; started = false;
+      timerEl.textContent = "00:00 · UTF-8 · bash 5.2";
+      liveEl.classList.remove("tt-done");
+      liveLabel.textContent = "LIVE";
+      askQuestion(!!shouldFocus);
+    }
+
+    screen.addEventListener("click", function () {
+      if (waitingNext) advanceNow();
+      else focusInput();
+    });
+    footLeft.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest("[data-cmd]") : null;
+      if (!btn) return;
+      var cmd = btn.dataset.cmd;
+      if (cmd === "skip") { if (waitingNext) advanceNow(); else doSkip(false); }
+      else if (cmd === "restart") reset(true);
+    });
+
+    askQuestion(false);
+    return wrap;
+  };
+  B.flow = function (b) {
+    var f = h("div", "flow rv");
+    function node(n, cls) {
+      var d = h("div", "node" + (cls || ""));
+      add(d, h("h3", null, (n.icon ? ico(n.icon) : "") + "<span>" + n.title + "</span>"));
+      d.insertAdjacentHTML("beforeend", notes(n.html));
+      return d;
+    }
+    b.nodes.forEach(function (n, i) {
+      if (i) add(f, h("div", "arrow"));
+      add(f, node(n, n.sys ? " sys" : ""));
+    });
+    if (b.under) {
+      var u = h("div", "flow-under");
+      add(u, h("div", "arrow v"), node(b.under));
+      add(f, u);
+    }
+    return f;
+  };
+
+  /* a process drawn as boxes joined by labelled arrows; it stacks vertically on narrow screens */
+  B.pipe = function (b) {
+    var w = h("figure", "pipe rv");
+    if (b.title) add(w, h("figcaption", "pipe-title", b.title));
+    if (b.lead) add(w, h("p", "pipe-lead", b.lead));
+    b.rows.forEach(function (r) {
+      if (r.label) add(w, h("div", "pipe-label", r.label));
+      var row = h("div", "pipe-row");
+      r.steps.forEach(function (it) {
+        if (it.a != null) add(row, h("div", "pa" + (it.key ? " key" : ""), "<span>" + it.a + "</span>"));
+        else add(row, h("div", "pn" + (it.tone ? " " + it.tone : ""), "<b>" + it.n + "</b>" + (it.sub ? "<small>" + it.sub + "</small>" : "")));
+      });
+      add(w, row);
+    });
+    if (b.cap) add(w, h("p", "pipe-cap", b.cap));
+    return w;
+  };
+
+  B.builder = function (b) {
+    var w = h("div", "builder");
+    var keys = b.key || [["prefix", "prefix"], ["root / base word", "root"], ["suffix", "suffix"]];
+    add(w, h("div", "bkey rv", keys.map(function (k) { return "<span class='bp " + k[1] + "' style='opacity:1;transform:none'>" + k[0] + "</span>"; }).join("")));
+    b.items.forEach(function (it) {
+      var row = h("div", "brow");
+      row.setAttribute("data-inview", "in");
+      var t = 0;
+      it.parts.forEach(function (p, i) {
+        if (i) { var pl = h("span", "bplus", "+"); pl.style.setProperty("--d", t + "ms"); add(row, pl); }
+        var s = h("span", "bp " + p[1], p[0]); s.style.setProperty("--d", t + "ms"); add(row, s);
+        t += 220;
+      });
+      if (it.result) {
+        var eq = h("span", "beq", "="); eq.style.setProperty("--d", t + "ms");
+        var res = h("span", "bres", it.result); res.style.setProperty("--d", (t + 100) + "ms");
+        var mean = h("span", "bmean", it.meaning || ""); mean.style.setProperty("--d", (t + 300) + "ms");
+        add(row, eq, res, mean);
+      }
+      add(w, row);
+    });
+    return w;
+  };
+
+  B.chat = function (b) {
+    var wrap = h("div", "rv");
+    var c = h("div", "chat");
+    b.lines.forEach(function (ln) {
+      var d = h("div", "bubble " + (ln[0] === b.right ? "b" : "a"));
+      d.innerHTML = notes("<b class='who'>" + ln[0] + "</b>" + ln[1]);
+      add(c, d);
+    });
+    var timers = [];
+    function play() {
+      timers.forEach(clearTimeout); timers = [];
+      each(c.children, function (x) { x.classList.remove("show"); });
+      each(c.children, function (x, i) { timers.push(setTimeout(function () { x.classList.add("show"); }, reduce ? 0 : 200 + i * 600)); });
+    }
+    function all() { timers.forEach(clearTimeout); each(c.children, function (x) { x.classList.add("show"); }); }
+    c._play = play;
+    c.setAttribute("data-inview", "play");
+    var ctl = h("div", "chat-ctl");
+    var r = button("btn sm ghost", "Replay"); r.addEventListener("click", play);
+    var s = button("btn sm ghost", "Show all"); s.addEventListener("click", all);
+    add(ctl, r, s);
+    add(wrap, c, ctl);
+    return wrap;
+  };
+
+  B.reading = function (b) {
+    var d = h("div", "reading rv");
+    if (b.label) add(d, h("p", "lbl", b.label));
+    b.paras.forEach(function (p) { add(d, h("p", null, p)); });
+    return d;
+  };
+
+  B.layers = function (b) {
+    var w = h("div", "layers");
+    b.items.forEach(function (it, i) {
+      if (i) add(w, h("div", "layer-link"));
+      var d = h("div", "layer" + (it.tone ? " l-" + it.tone : ""));
+      add(d, h("div", "ico", ico(it.icon)), h("div", null, "<b>" + it.title + "</b><span>" + it.html + "</span>"));
+      d.style.setProperty("--w", (100 - (b.items.length - 1 - i) * 4) + "%");
+      add(w, d);
+    });
+    stagger(w.querySelectorAll(".layer"), 100);
+    return w;
+  };
+
+  /* shared: a list of names linked to parts of a picture */
+  function linked(w, pic, items) {
+    var list = h("div", "unit-list");
+    function sel(k) {
+      var already = w.dataset.sel === k;
+      w.dataset.sel = already ? "" : k;
+      w.classList.toggle("focus", !already);
+      each(w.querySelectorAll("[data-k]"), function (x) { x.classList.toggle("on", !already && x.dataset.k === k); });
+    }
+    items.forEach(function (it) {
+      var btn = button(null, notes("<b>" + it.title + "</b><span>" + it.html + "</span>"));
+      btn.dataset.k = it.k;
+      btn.addEventListener("click", function (e) { if (e.target.closest(".mn")) return; sel(it.k); });
+      add(list, btn);
+    });
+    stagger(list.children, 50, 120);
+    each(pic.querySelectorAll("[data-k]"), function (g) {
+      g.setAttribute("role", "button"); g.setAttribute("tabindex", "0");
+      g.addEventListener("click", function (e) { e.stopPropagation(); sel(g.dataset.k); });
+      g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); sel(g.dataset.k); } });
+    });
+    add(w, pic, list);
+    return w;
+  }
+
+  B.unit = function (b) {
+    var w = h("div", "unit rv");
+    var pic = h("div", null,
+      '<svg class="diagram" viewBox="0 0 600 440" role="img" aria-label="System unit (case), side view">' +
+      '<rect x="6" y="6" width="588" height="428" rx="14" fill="#efece3" stroke="#cfc9b8" stroke-width="2"/>' +
+      '<line x1="110" y1="95" x2="110" y2="122" stroke="#27364d" stroke-width="4"/>' +
+      '<g class="hs" data-k="mb"><rect class="shape" x="24" y="120" width="552" height="296" rx="8" fill="#2f6b4f"/><text x="566" y="404" text-anchor="end" fill="#fff">Motherboard</text></g>' +
+      '<g class="hs" data-k="psu"><rect class="shape" x="24" y="24" width="220" height="72" rx="6" fill="#465166"/><text x="134" y="65" text-anchor="middle" fill="#fff">Power supply unit (PSU)</text></g>' +
+      '<g class="hs" data-k="fan"><circle class="shape" cx="520" cy="62" r="42" fill="#8c95a6"/><g class="fan-blades" fill="#aab2c0"><ellipse cx="520" cy="40" rx="9" ry="20"/><ellipse cx="520" cy="84" rx="9" ry="20"/><ellipse cx="498" cy="62" rx="20" ry="9"/><ellipse cx="542" cy="62" rx="20" ry="9"/></g><circle cx="520" cy="62" r="17" fill="#5d6678"/><text x="520" y="66" text-anchor="middle" fill="#fff" style="font-size:12px">Fan</text></g>' +
+      '<g class="hs" data-k="ports"><rect class="shape" x="36" y="134" width="46" height="200" rx="4" fill="#8c93a8"/><text x="59" y="238" text-anchor="middle" fill="#fff">Ports</text></g>' +
+      '<g class="hs" data-k="cpu"><rect class="shape" x="128" y="146" width="136" height="122" rx="6" fill="#b9c0cd"/><text x="196" y="212" text-anchor="middle" fill="#122033">CPU + cooler</text></g>' +
+      '<g class="hs" data-k="ram"><rect x="296" y="138" width="78" height="150" fill="transparent"/><rect class="shape" x="300" y="140" width="12" height="130" fill="#1d3c6e"/><rect class="shape" x="319" y="140" width="12" height="130" fill="#1d3c6e"/><rect class="shape" x="338" y="140" width="12" height="130" fill="#1d3c6e"/><rect class="shape" x="357" y="140" width="12" height="130" fill="#1d3c6e"/><text x="335" y="290" text-anchor="middle" fill="#fff">RAM slots</text></g>' +
+      '<g class="hs" data-k="ssd"><rect class="shape" x="128" y="284" width="140" height="30" rx="4" fill="#c9a227"/><text x="198" y="304" text-anchor="middle" fill="#122033">M.2 SSD</text></g>' +
+      '<g class="hs" data-k="gpu"><rect class="shape" x="100" y="338" width="340" height="40" rx="5" fill="#2d3445"/><text x="270" y="363" text-anchor="middle" fill="#fff">Graphics card (GPU)</text></g>' +
+      "</svg><p class='cap'>System unit (case), side view. Select a part to find it.</p>");
+    return linked(w, pic, b.items);
+  };
+
+  B.gui = function (b) {
+    var w = h("div", "unit gui rv");
+    var n = function (i) { return "<i class='gn'>" + i + "</i>"; };
+    var pic = h("div", null,
+      "<div class='win' aria-label='Simplified word processor window with a Print dialog box'>" +
+        "<div class='w-title' data-k='title'>" + n(1) + "<span>Report.docx – WriteRight</span><span class='w-ctl'>–&nbsp;&nbsp;□&nbsp;&nbsp;×</span></div>" +
+        "<div class='w-menu' data-k='menu'>" + n(2) + "<span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Help</span></div>" +
+        "<div class='w-tool' data-k='tool'>" + n(3) + "<b>B</b><i>I</i><u>U</u><span>≡</span><span>A</span><span>⎙</span></div>" +
+        "<div class='w-body'>" +
+          "<div class='w-dialog' data-k='dialog'>" + n(4) +
+            "<div class='d-head'><b>Print</b><span>×</span></div>" +
+            "<div class='d-row'><label>Printer:</label><span class='d-drop' data-k='drop'>" + n(5) + "Office Printer 2 <em>▼</em></span></div>" +
+            "<div class='d-row top'><label>Pages:</label><div class='d-radio' data-k='radio'>" + n(6) +
+              "<span><em class='r on'></em>All</span><span><em class='r'></em>Current page</span><span><em class='r'></em>Custom: <span class='d-text' data-k='text'>" + n(7) + "1-3</span></span></div></div>" +
+            "<div class='d-row'><span class='d-check' data-k='check'>" + n(8) + "<em class='c'>✓</em>Print on both sides</span></div>" +
+            "<div class='d-btns' data-k='btn'>" + n(9) + "<span class='pb'>Print</span><span>Cancel</span></div>" +
+          "</div>" +
+          "<div class='w-scroll' data-k='scroll'>" + n(10) + "<span></span></div>" +
+        "</div>" +
+        "<div class='w-status' data-k='status'>" + n(11) + "<span>Page 1 of 3</span><span>412 words</span><span>English (UK)</span></div>" +
+      "</div><p class='cap'>A simplified, original drawing of a word processor with a Print dialog box.</p>");
+    return linked(w, pic, b.items);
+  };
+
+  /* B.bits (eight bits to switch on and off) is in 08-blocks-bytes.js */
+
+  function trim1(x) { return (Math.round(x * 10) / 10).toString(); }
+
+  /* processor speed: clock speed x word size */
+  B.clock = function (b) {
+    var w = h("div", "calc rv");
+    var ghz = b.ghz || 2.3, bits = b.bits || 64;
+    add(w, h("h4", null, "Try it: clock speed × word size"));
+    var inp = h("div", "calc-in");
+    var lab = h("label", null, "<span>Clock speed</span>");
+    var range = h("input"); range.type = "range"; range.min = "1"; range.max = "6"; range.step = "0.1"; range.value = String(ghz);
+    range.setAttribute("aria-label", "Clock speed in gigahertz");
+    var o = h("output");
+    add(lab, range, o);
+    var seg = h("div", "seg");
+    seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Word size");
+    var out = h("div", "calc-out c3");
+    out.setAttribute("aria-live", "polite");
+    function render() {
+      o.textContent = ghz.toFixed(1) + " GHz";
+      each(seg.children, function (x) { var on = +x.dataset.b === bits; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+      var bps = ghz * bits;
+      out.innerHTML =
+        "<div><small>Clock cycles per second</small><b>" + trim1(ghz) + " billion</b></div>" +
+        "<div><small>Word size</small><b>" + bits + " bits = " + bits / 8 + " bytes</b></div>" +
+        "<div><small>Bits per second</small><b>" + trim1(bps) + " billion</b></div>" +
+        "<p>" + bits + " × " + trim1(ghz) + " × 10<sup>9</sup> = " + trim1(bps) + " billion bits/second = " + trim1(bps / 8) + " billion bytes/second (theoretical, assuming one " + bits + "-bit operation per clock cycle)</p>";
+    }
+    [32, 64].forEach(function (n) {
+      var x = button(null, n + "-bit"); x.dataset.b = n;
+      x.addEventListener("click", function () { bits = n; render(); });
+      add(seg, x);
+    });
+    range.addEventListener("input", function () { ghz = parseFloat(range.value); render(); });
+    add(inp, lab, seg);
+    add(w, inp, out);
+    render();
+    return w;
+  };
+
+  /* decimal GB on the box vs binary GiB shown by Windows */
+  B.gib = function (b) {
+    var w = h("div", "calc rv");
+    var gb = b.gb || 1000;
+    add(w, h("h4", null, "Try it: the size on the box vs the size Windows shows"));
+    var inp = h("div", "calc-in");
+    var seg = h("div", "seg");
+    seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Drive size as sold");
+    var out = h("div", "calc-out c2");
+    out.setAttribute("aria-live", "polite");
+    function render() {
+      each(seg.children, function (x) { var on = +x.dataset.g === gb; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+      var gib = gb * 1e9 / 1073741824;
+      out.innerHTML =
+        "<div><small>Sold as (decimal GB)</small><b>" + gb.toLocaleString("en-US") + " GB</b></div>" +
+        "<div><small>Windows shows about</small><b>" + Math.round(gib).toLocaleString("en-US") + " GB</b></div>" +
+        "<p>" + gb.toLocaleString("en-US") + " × 1,000,000,000 bytes ÷ 1,073,741,824 = " + gib.toFixed(1) + " GiB (Windows labels this “GB”)</p>";
+    }
+    [256, 512, 1000, 2000].forEach(function (n) {
+      var x = button(null, n.toLocaleString("en-US") + " GB"); x.dataset.g = n;
+      x.addEventListener("click", function () { gb = n; render(); });
+      add(seg, x);
+    });
+    add(inp, seg);
+    add(w, inp, out);
+    render();
+    return w;
+  };
+
+  /* glossary: searchable, with a self-test mode and optional Arabic */
+  /* ------------------------------------------------------------------ animated blocks
+     Reusable: surgery (find the mistake, watch it fixed), explode (a word splits into its parts), sort (drag or tap
+     items into groups), steps (a process played step by step). Signature pieces: roles (1.3), describe (2.2),
+     licence (3.1), desktop (3.2), installer (3.3). Every one shows its final state at once when the reader asked
+     for less motion. */
+
+  /* move an element with a FLIP animation: measure, change the layout (fn), then slide from the old place */
+  function flip(el, fn) {
+    var a = el.getBoundingClientRect();
+    fn();
+    if (reduce || !el.animate) return;
+    var z = el.getBoundingClientRect(), dx = a.left - z.left, dy = a.top - z.top;
+    if (!dx && !dy) return;
+    el.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.22,1,.36,1)" });
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, reduce ? 0 : ms); }); }
+  /* words of a sentence (HTML allowed) wrapped so they can appear one after another */
+  function wordsIn(html, cls) {
+    var n = 0;
+    return html.split(/(<[^>]+>|\s+)/).map(function (p) {
+      if (!p || p.charAt(0) === "<" || /^\s+$/.test(p)) return p;
+      return "<span class='" + cls + "' style='--d:" + (n++ * 55) + "ms'>" + p + "</span>";
+    }).join("");
+  }
+
+  /* ---- find the mistake, then watch it cut out and the correction slide in (1.2, 2.2, 3.1, 3.3) */
+  B.surgery = function (b) {
+    var ctx = CTX;
+    practiceTotal += b.items.length;
+    var wrap = h("div", "surgery");
+    add(wrap, h("p", "hint sg-hint", b.hint || "Each sentence has one mistake. Tap the word that is wrong."));
+    var list = h("div", "sg-list");
+    add(wrap, list);
+    var count = tally(wrap, b.items.length);
+    function words(s, inBad) {
+      return s.split(/(\s+)/).map(function (w) {
+        if (!w || /^\s+$/.test(w)) return w;
+        return "<button type='button' class='sg-w" + (inBad ? " in" : "") + "'>" + esc(w) + "</button>";
+      }).join("");
+    }
+    b.items.forEach(function (it, i) {
+      var at = it.text.indexOf(it.wrong);
+      var card = h("div", "sg-item");
+      var line = h("p", "sg-line");
+      line.innerHTML = "<span class='sg-n'>" + (i + 1) + "</span>" + words(it.text.slice(0, at)) +
+        "<span class='sg-bad'>" + words(it.wrong, true) + "</span>" + (it.fix ? "<span class='sg-gap'> </span><span class='sg-fix'>" + esc(it.fix) + "</span>" : "") +
+        words(it.text.slice(at + it.wrong.length));
+      var why = h("div", "why", "<div><p></p></div>");
+      why.setAttribute("aria-live", "polite");
+      var done = false;
+      line.addEventListener("click", function (e) {
+        var w = e.target.closest(".sg-w");
+        if (!w || done) return;
+        done = true;
+        var ok = w.classList.contains("in");
+        if (!ok) w.classList.add("miss");
+        each(line.querySelectorAll(".sg-w"), function (x) { x.disabled = true; });
+        line.classList.add("sg-done");
+        why.querySelector("p").innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Not quite:</b> the mistake is <i>" + esc(it.wrong) + "</i>. ") + (it.why || ""));
+        why.classList.add("show");
+        count(ok);
+        if (typeof hitStreak === "function") hitStreak(ok);
+        record(ctx + "." + i, ok);
+      });
+      add(card, line, why);
+      add(list, card);
+    });
+    stagger(list.children, 50);
+    return wrap;
+  };
+
+  /* ---- a word splits into its parts, each labelled, and the meaning builds up (1.2, 4.1) */
+  B.explode = function (b) {
+    var w = h("div", "explode rv");
+    var cards = [];
+    b.items.forEach(function (it) {
+      var card = h("div", "xp-item");
+      var word = button("xp-word", "");
+      word.setAttribute("aria-expanded", "false");
+      it.parts.forEach(function (p) {
+        add(word, h("span", "xp-part k-" + p[1], "<b>" + esc(p[0]) + "</b><small>" + esc(p[1]) + "</small>" + (p[2] ? "<em>" + p[2] + "</em>" : "")));
+      });
+      var mean = h("p", "xp-mean", "<span>= </span>" + it.meaning);
+      var tip = h("p", "xp-tip", "Tap the word to split it");
+      word.addEventListener("click", function () {
+        var open = !card.classList.contains("open");
+        card.classList.toggle("open", open);
+        word.setAttribute("aria-expanded", open ? "true" : "false");
+        tip.textContent = open ? "Tap again to join it" : "Tap the word to split it";
+      });
+      add(card, word, mean, tip);
+      add(w, card);
+      cards.push(card);
+    });
+    /* the first word splits by itself once, so the reader sees what to do */
+    w.dataset.inview = "play";
+    w._play = function () { setTimeout(function () { if (cards[0] && !cards[0].classList.contains("open")) cards[0].querySelector(".xp-word").click(); }, 500); };
+    return w;
+  };
+
+  /* ---- sort items into groups: drag them with a mouse, or tap an item and then its group (2.3, 3.3) */
+  B.sort = function (b) {
+    var ctx = CTX;
+    practiceTotal += b.items.length;
+    var wrap = h("div", "sorter");
+    add(wrap, h("p", "hint so-hint", b.hint || "Drag each card to its group, or tap a card and then a group."));
+    var tray = h("div", "so-tray"), bins = h("div", "so-bins"), fb = h("p", "so-fb");
+    tray.setAttribute("aria-label", "Cards to sort");
+    fb.setAttribute("aria-live", "polite");
+    bins.style.setProperty("--n", b.groups.length);
+    var drops = b.groups.map(function (g, gi) {
+      var bin = h("div", "so-bin");
+      var head = button("so-head", esc(g));
+      head.dataset.g = gi;
+      var drop = h("div", "so-drop");
+      bin.dataset.g = gi;
+      add(bin, head, drop);
+      add(bins, bin);
+      head.addEventListener("click", function () { if (sel) place(sel, gi); });
+      bin.addEventListener("click", function (e) { if (sel && !e.target.closest(".so-head")) place(sel, gi); });
+      return drop;
+    });
+    var count = (function () { var c = h("div"); add(wrap, tray, bins, fb, c); return tally(c, b.items.length); })();
+    var sel = null, left = b.items.length;
+    function choose(chip) {
+      if (sel) { sel.classList.remove("sel"); sel.setAttribute("aria-pressed", "false"); }
+      sel = chip === sel ? null : chip;
+      if (sel) { sel.classList.add("sel"); sel.setAttribute("aria-pressed", "true"); }
+      wrap.classList.toggle("choosing", !!sel);
+    }
+    function place(chip, gi) {
+      var i = +chip.dataset.i, it = b.items[i], ok = it.g === gi;
+      choose(null);
+      chip.disabled = true;
+      chip.classList.add(ok ? "ok" : "no");
+      flip(chip, function () { add(drops[it.g], chip); });
+      fb.innerHTML = notes((ok ? "<b>Correct.</b> " : "<b>Not quite:</b> <i>" + it.t + "</i> belongs in <b>" + esc(b.groups[it.g]) + "</b>. ") + (it.why || ""));
+      fb.classList.remove("pop"); void fb.offsetWidth; fb.classList.add("pop");
+      count(ok);
+      if (typeof hitStreak === "function") hitStreak(ok);
+      record(ctx + "." + i, ok);
+      if (--left === 0) tray.classList.add("empty");
+    }
+    shuffle(b.items.map(function (_, i) { return i; })).forEach(function (i) {
+      var chip = button("so-chip", b.items[i].t);
+      chip.dataset.i = i;
+      chip.setAttribute("aria-pressed", "false");
+      chip.addEventListener("click", function () { if (!chip.disabled && !chip._dragged) choose(chip); chip._dragged = false; });
+      /* drag with a mouse or pen; on a touch screen a finger scrolls the page, so there it is tap and tap */
+      chip.addEventListener("pointerdown", function (e) {
+        if (e.pointerType === "touch" || chip.disabled || e.button !== 0) return;
+        var x0 = e.clientX, y0 = e.clientY, ghost = null, over = null;
+        function move(ev) {
+          if (!ghost && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return;
+          if (!ghost) {
+            var r = chip.getBoundingClientRect();
+            ghost = chip.cloneNode(true);
+            ghost.className = "so-chip so-ghost";
+            ghost.style.width = r.width + "px";
+            ghost._dx = x0 - r.left; ghost._dy = y0 - r.top;
+            document.body.appendChild(ghost);
+            chip.classList.add("lifted");
+          }
+          ghost.style.transform = "translate(" + (ev.clientX - ghost._dx) + "px," + (ev.clientY - ghost._dy) + "px)";
+          var under = document.elementFromPoint(ev.clientX, ev.clientY), bin = under && under.closest(".so-bin");
+          if (bin && !wrap.contains(bin)) bin = null;
+          if (over !== bin) { if (over) over.classList.remove("over"); over = bin; if (over) over.classList.add("over"); }
+        }
+        function up() {
+          document.removeEventListener("pointermove", move);
+          document.removeEventListener("pointerup", up);
+          document.removeEventListener("pointercancel", up);
+          if (!ghost) return;
+          ghost.remove();
+          chip.classList.remove("lifted");
+          chip._dragged = true;
+          if (over) { over.classList.remove("over"); place(chip, +over.dataset.g); }
+        }
+        document.addEventListener("pointermove", move);
+        document.addEventListener("pointerup", up);
+        document.addEventListener("pointercancel", up);
+      });
+      add(tray, chip);
+    });
+    return wrap;
+  };
+
+  /* ---- a stepper: a rail of dots, Back / Play / Next, one step at a time (steps, installer, conversion & flowchart labs)
+     Default voice is Male, auto-playing cleanly as it enters view (with early prefetch for zero Step-1 delay and a crisp
+     520ms breath between steps). Clicking the voice button switches Male ↔ Female directly; a separate small icon-only
+     button mutes / unmutes the voice. Preferences travel across .forlab.me via forlab_voice cookie. */
+  var TV_KEY = "forlab:tutor-voice", VG_KEY = "forlab:voice";
+  /* the tutorial whose voice is playing now: one at a time */
+  var TV_OWNER = { now: null };
+  function tvOn() {
+    if (window.ForlabCookies && window.ForlabCookies.getVoice) return !window.ForlabCookies.getVoice().muted;
+    try { return localStorage.getItem(TV_KEY) !== "off"; } catch (e) { return true; }
+  }
+  function tvGender() {
+    if (window.ForlabCookies && window.ForlabCookies.getVoice) return window.ForlabCookies.getVoice().gender;
+    try { return localStorage.getItem(VG_KEY) === "female" ? "female" : "male"; } catch (e) { return "male"; }
+  }
+  function tvSet(on, gender) {
+    if (window.ForlabCookies && window.ForlabCookies.setVoice) {
+      window.ForlabCookies.setVoice({ muted: !on, gender: gender });
+    } else {
+      try {
+        if (on) localStorage.removeItem(TV_KEY); else localStorage.setItem(TV_KEY, "off");
+        localStorage.setItem(VG_KEY, gender);
+      } catch (e) { /* not kept on this device */ }
+    }
+    window.dispatchEvent(new CustomEvent("forlab:voicepref"));
+  }
+  function tvLabel(vb, mb) {
+    var on = tvOn(), g = tvGender();
+    if (vb) {
+      vb.innerHTML = svg("sound") + "<span>" + (g === "female" ? "Female voice" : "Male voice") + "</span>";
+      vb.classList.toggle("off", !on);
+      vb.setAttribute("aria-label", "Voice: " + g + ". Switch to " + (g === "female" ? "male" : "female") + " voice");
+      vb.title = "Switch to " + (g === "female" ? "male" : "female") + " voice";
+    }
+    if (mb) {
+      mb.innerHTML = svg(on ? "sound" : "mute");
+      mb.classList.toggle("muted", !on);
+      mb.setAttribute("aria-pressed", String(!on));
+      mb.setAttribute("aria-label", on ? "Mute voice" : "Unmute voice");
+      mb.title = on ? "Mute voice" : "Unmute voice";
+    }
+  }
+  function stepper(n, show, ms, narr) {
+    var k = -1, run = 0, playing = false, used = false, speaking = false, voiced = false, waitTap = null, io = null;
+    var rail = h("div", "st-rail"), fill = h("span", "st-fill");
+    add(rail, fill);
+    rail._narr = narr; /* what each step says: lets a test read every step's spoken text */
+    var dots = [];
+    for (var i = 0; i < n; i++) (function (i) {
+      var d = button("st-dot", "<span>" + (i + 1) + "</span>");
+      d.setAttribute("aria-label", "Step " + (i + 1));
+      d.addEventListener("click", function () { stop(); used = true; go(i, true); });
+      dots.push(d); add(rail, d);
+    })(i);
+    var nav = h("div", "st-nav");
+    var back = button("btn sm ghost", "← Back"), play = button("btn sm", "▶ Play"), next = button("btn sm ghost", "Next →");
+    back.addEventListener("click", function () { stop(); used = true; go(k - 1, true); });
+    next.addEventListener("click", function () { stop(); used = true; go(k + 1, true); });
+    play.addEventListener("click", function () {
+      if (playing) { stop(); return; }
+      used = true;
+      start(true);
+    });
+    var vb = null, mb = null;
+    if (narr) {
+      vb = button("btn sm ghost st-voice", "");
+      mb = button("btn sm ghost st-mute", "");
+      tvLabel(vb, mb);
+      vb.addEventListener("click", function () {
+        /* Direct Male ↔ Female switch; if currently speaking/playing unmuted, switch immediately on this step */
+        var on = tvOn(), nextG = tvGender() === "male" ? "female" : "male";
+        tvSet(on, nextG);
+        if (on && window.ForlabVoice && window.ForlabVoice.warm && k >= 0) {
+          if (k + 1 < n) window.ForlabVoice.warm(narr(k + 1));
+        }
+        if (on && playing && voiced && k >= 0) {
+          used = true;
+          start(true);
+        }
+      });
+      mb.addEventListener("click", function () {
+        var nextOn = !tvOn();
+        tvSet(nextOn, tvGender());
+        if (!nextOn) {
+          if (speaking && window.ForlabVoice) window.ForlabVoice.stop();
+          drop();
+        } else if (playing && k >= 0) {
+          used = true;
+          start(true);
+        }
+      });
+      window.addEventListener("forlab:voicepref", function () { tvLabel(vb, mb); });
+    }
+    /* Playing by itself as it comes into view (play("auto")): it speaks as soon as the browser lets the page make
+       sound. That is after any tap, click or key press on the page, and in Chrome and Edge often without one (after a
+       click on a link from another page of the site, or on a site the reader often listens to): ForlabVoice.canPlay
+       tries to start the audio and says whether it was allowed. Only if the browser refuses does it play silently
+       with "Tap to hear", and the reader's first tap anywhere starts the voice from the step it has reached. One
+       tutorial speaks at a time: one that arrives while another voice is speaking plays quietly and takes the voice
+       over as soon as it is free. */
+    var me = {};
+    function busyElsewhere() {
+      var v = window.ForlabVoice;
+      return !!((TV_OWNER.now && TV_OWNER.now !== me) || (v && v.busy && v.busy() && !speaking));
+    }
+    function canSpeak() { var v = window.ForlabVoice; return !!(narr && v && tvOn() && v.ready && v.ready() && !busyElsewhere()); }
+    function once(type, fn) { var f = function () { window.removeEventListener(type, f); fn(); }; window.addEventListener(type, f); }
+    function tryVoice(my) {
+      var v = window.ForlabVoice;
+      if (my !== run || !playing || !narr || !tvOn()) return;
+      if (!v) { once("forlab:voice-loaded", function () { tryVoice(my); }); return; }
+      /* the voice is taken: keep playing quietly, and speak as soon as it is free */
+      if (busyElsewhere()) { setTimeout(function () { tryVoice(my); }, 700); return; }
+      (v.canPlay ? v.canPlay() : Promise.resolve(!!(v.ready && v.ready()))).then(function (ok) {
+        if (my !== run || !playing) return;
+        if (busyElsewhere()) { setTimeout(function () { tryVoice(my); }, 700); return; }
+        if (ok) { used = true; start(true); return; }
+        hint(true);
+        waitTap = function () {
+          drop();
+          if (my !== run || !playing || !tvOn()) return;
+          if (busyElsewhere()) { tryVoice(my); return; }
+          used = true;
+          start(true);
+        };
+        window.addEventListener("forlab:audio-ready", waitTap);
+      });
+    }
+    function hint(on) {
+      if (!vb) return;
+      vb.classList.toggle("tap", on);
+      if (on) vb.innerHTML = svg("sound") + "<span>Tap to hear</span>"; else tvLabel(vb, mb);
+    }
+    function drop() { if (waitTap) { window.removeEventListener("forlab:audio-ready", waitTap); waitTap = null; hint(false); } }
+    function auto() {
+      if (playing) return;
+      warmFirst();
+      if (canSpeak()) { used = true; start(true); return; }
+      start(false);
+      tryVoice(run);
+    }
+    /* a tutorial that is speaking stops cleanly when scrolled out of view */
+    function watch() {
+      if (io || !window.IntersectionObserver) return;
+      var box = nav.closest ? nav.closest(".cl, .steps, .installer, .fc-sim, .ps-lab") || nav.parentNode : nav.parentNode;
+      if (!box) return;
+      io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting && playing && voiced) stop(); }); });
+      io.observe(box);
+    }
+    /* prefetch the first three steps well before the block enters view, so they start with no wait. The whole block
+       is watched, 1200px ahead: its buttons sit at its foot, and watching only them started the fetch after the block
+       had already begun to play. */
+    var warmed0 = false;
+    function warmFirst() {
+      if (warmed0 || !narr || !tvOn()) return;
+      if (!window.ForlabVoice || !window.ForlabVoice.warm) { once("forlab:voice-loaded", warmFirst); return; }
+      warmed0 = true;
+      for (var j = 0; j < Math.min(3, n); j++) window.ForlabVoice.warm(narr(j));
+    }
+    play.addEventListener("pointerenter", warmFirst);
+    play.addEventListener("focus", warmFirst);
+    (function nearby(tries) {
+      if (!narr || !("IntersectionObserver" in window)) return;
+      if (!nav.isConnected) { if (tries < 40) setTimeout(function () { nearby(tries + 1); }, 250); return; }
+      var box = (nav.closest && nav.closest(".cl, .steps, .installer, .fc-sim, .ps-lab")) || nav.parentNode || nav;
+      var preIo = new IntersectionObserver(function (es) {
+        if (es.some(function (e) { return e.isIntersecting; })) { preIo.disconnect(); warmFirst(); }
+      }, { rootMargin: "1200px 0px" });
+      preIo.observe(box);
+    })(0);
+    /* say step i; resolves true once said, false if cut short (another voice started, or Pause), null if not said */
+    function say(i, voice) {
+      if (!voice || !used || !narr || !window.ForlabVoice || !tvOn()) return Promise.resolve(null);
+      speaking = true;
+      var p = window.ForlabVoice.say(narr(i), rail.closest(".rv") || rail.parentNode).then(function (r) { speaking = false; return r; }, function () { speaking = false; return null; });
+      if (window.ForlabVoice.warm) {
+        if (i + 1 < n) window.ForlabVoice.warm(narr(i + 1));
+        if (i + 2 < n) window.ForlabVoice.warm(narr(i + 2));
+      }
+      return p;
+    }
+    function stop() {
+      run++;
+      drop();
+      if (TV_OWNER.now === me) TV_OWNER.now = null;
+      playing = false;
+      play.textContent = "▶ Play";
+      if (speaking && window.ForlabVoice) window.ForlabVoice.stop();
+    }
+    /* play from the step shown (from the first if at the end): crisp 520ms beat between spoken instructions */
+    function start(voice) {
+      var my = ++run;
+      playing = true;
+      voiced = !!voice;
+      if (voice) { watch(); TV_OWNER.now = me; }
+      play.textContent = "❚❚ Pause";
+      var said = k >= n - 1 || k < 0 ? go(0, voice) : say(k, voice);
+      (function hold(p) {
+        var t0 = Date.now();
+        p.then(function (r) {
+          if (my !== run) return;
+          if (r === false) { stop(); return; }
+          setTimeout(function () {
+            if (my !== run) return;
+            if (k >= n - 1) { stop(); return; }
+            hold(go(k + 1, voice));
+          }, r === true ? 520 : Math.max(0, (ms || 2600) - (Date.now() - t0)));
+        });
+      })(said);
+    }
+    function go(i, voice) {
+      if (i < 0 || i >= n || i === k) return Promise.resolve(null);
+      var dir = i > k ? 1 : -1;
+      k = i;
+      dots.forEach(function (d, j) { d.classList.toggle("on", j === k); d.classList.toggle("past", j < k); if (j === k) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current"); });
+      fill.style.width = (n > 1 ? k / (n - 1) * 100 : 100) + "%";
+      back.disabled = k === 0; next.disabled = k === n - 1;
+      show(k, dir);
+      return say(k, voice);
+    }
+    add(nav, back, play, next, vb, mb);
+    /* play(true): as if the reader pressed Play (spoken); play("auto"): plays by itself as it comes into view (spoken
+       once the page may make sound); play(false): plays silently */
+    return { rail: rail, nav: nav, go: function (i) { return go(i, false); }, stop: stop,
+      play: function (mode) { if (mode === "auto") { auto(); return; } if (mode) used = true; if (!playing) start(!!mode); } };
+  }
+
+  /* ---- a process, step by step (3.3 automatic update) */
+  B.steps = function (b) {
+    var w = h("div", "steps rv");
+    if (b.title) add(w, h("h4", "st-title", b.title));
+    var stage = h("div", "st-stage");
+    stage.setAttribute("aria-live", "polite");
+    var s = stepper(b.steps.length, function (k, dir) {
+      var it = b.steps[k];
+      var card = h("div", "st-card " + (dir > 0 ? "from-r" : "from-l"),
+        "<span class='st-n'>Step " + (k + 1) + " of " + b.steps.length + "</span>" + (it.icon ? "<span class='st-ico'>" + ico(it.icon) + "</span>" : "") +
+        "<h5>" + it.title + "</h5>" + (it.html ? "<p>" + wordsIn(it.html, "st-w") + "</p>" : ""));
+      stage.innerHTML = "";
+      add(stage, card);
+    }, b.ms, function (k) { var it = b.steps[k]; return "Step " + (k + 1) + ". " + it.title + ". " + (it.html || ""); });
+    add(w, s.rail, stage, s.nav);
+    s.go(0);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce) s.play("auto"); };
+    return w;
+  };
+
+  /* ---- job role cards that flip over (1.3) */
+  B.roles = function (b) {
+    var w = h("div", "roles rv");
+    var track = h("div", "ro-track");
+    b.items.forEach(function (it) {
+      var card = button("ro-card", "");
+      card.setAttribute("aria-pressed", "false");
+      card.setAttribute("aria-label", it.role + ": select to see the job");
+      card.innerHTML = "<span class='ro-in'>" +
+        "<span class='ro-face ro-front'><span class='ro-ico'>" + ico(it.icon) + "</span><b>" + it.role + "</b><small>Tap to see the job</small></span>" +
+        "<span class='ro-face ro-back'><b>" + it.role + "</b><span class='ro-does'>" + it.does + "</span>" +
+        (it.skills ? "<span class='ro-skills'>" + it.skills.map(function (s) { return "<i>" + s + "</i>"; }).join("") + "</span>" : "") +
+        (it.says ? "<q class='ro-says'>" + it.says + "</q>" : "") + "</span></span>";
+      card.addEventListener("click", function (e) {
+        if (e.target.closest(".mn")) return;
+        var on = !card.classList.contains("flipped");
+        card.classList.toggle("flipped", on);
+        card.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      add(track, card);
+    });
+    var nav = h("div", "ro-nav");
+    var prev = button("ro-arrow", "←"), nxt = button("ro-arrow", "→");
+    prev.setAttribute("aria-label", "Previous roles"); nxt.setAttribute("aria-label", "More roles");
+    /* one dot for each place the row can stop at, not for each card: with three cards in view, eight cards
+       make six stops, and the last dot lights up on the last card */
+    var dots = h("div", "ro-dots");
+    dots.setAttribute("aria-hidden", "true");
+    function page(d) { var c = track.querySelector(".ro-card"); track.scrollBy({ left: d * (c ? c.offsetWidth + 14 : 240), behavior: reduce ? "auto" : "smooth" }); }
+    prev.addEventListener("click", function () { page(-1); });
+    nxt.addEventListener("click", function () { page(1); });
+    function mark() {
+      var c = track.querySelector(".ro-card"), step = c ? c.offsetWidth + 14 : 240;
+      var max = Math.max(0, track.scrollWidth - track.clientWidth), stops = max > 4 ? Math.round(max / step) + 1 : 1;
+      while (dots.children.length < stops) add(dots, h("i"));
+      while (dots.children.length > stops) dots.removeChild(dots.lastChild);
+      dots.style.display = stops < 2 ? "none" : ""; /* (its display:flex would beat the hidden attribute) */
+      var at = track.scrollLeft >= max - 4 ? stops - 1 : Math.min(stops - 1, Math.round(track.scrollLeft / step));
+      each(dots.children, function (d, i) { d.classList.toggle("on", i === at); });
+      prev.disabled = track.scrollLeft < 4;
+      nxt.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    }
+    track.addEventListener("scroll", function () { requestAnimationFrame(mark); }, { passive: true });
+    window.addEventListener("resize", mark);
+    add(nav, prev, dots, nxt);
+    add(w, track, nav);
+    setTimeout(mark, 0);
+    return w;
+  };
+
+  /* ---- choose a component and its sentence builds itself: the verb and preposition light up (2.2) */
+  B.describe = function (b) {
+    var w = h("div", "describe rv");
+    var row = h("div", "ds-parts"), out = h("p", "ds-out"), key = h("p", "ds-key", "<span class='ds-v'>verb</span> <span class='ds-p'>preposition</span>" + (b.key ? " · " + b.key : ""));
+    out.setAttribute("aria-live", "polite");
+    function sentence(s) {
+      var n = 0;
+      return s.split(/(\[[^\]]+\]|\s+)/).map(function (p) {
+        if (!p) return "";
+        if (/^\s+$/.test(p)) return p;
+        var m = p.match(/^\[([^\]:]+):(v|p)\]$/), txt = m ? m[1] : p, cls = m ? " ds-" + m[2] : "";
+        return "<span class='ds-w" + cls + "' style='--d:" + (n++ * 70) + "ms'>" + txt + "</span>";
+      }).join("");
+    }
+    var btns = b.items.map(function (it, i) {
+      var x = button("ds-part", "<span class='ds-ico'>" + ico(it.icon) + "</span>" + it.name);
+      x.setAttribute("aria-pressed", "false");
+      x.addEventListener("click", function () { show(i); });
+      add(row, x);
+      return x;
+    });
+    function show(i) {
+      btns.forEach(function (x, j) { x.classList.toggle("on", j === i); x.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+      out.innerHTML = sentence(b.items[i].say);
+      out.classList.remove("in"); void out.offsetWidth; out.classList.add("in");
+    }
+    add(w, row, out, key);
+    show(0);
+    return w;
+  };
+
+  /* ---- slide from closed and paid to free and open: the licence's terms change as it moves (3.1) */
+  B.licence = function (b) {
+    var w = h("div", "licence rv");
+    var n = b.stops.length;
+    var top = h("div", "li-top");
+    var range = document.createElement("input");
+    range.type = "range"; range.min = 0; range.max = n - 1; range.step = 1; range.value = 0;
+    range.className = "li-range";
+    range.setAttribute("aria-label", "Licence type");
+    var ends = h("div", "li-ends", "<span>" + (b.from || "paid, closed code") + "</span><span>" + (b.to || "free, open code") + "</span>");
+    var ticks = h("div", "li-ticks");
+    b.stops.forEach(function (s, i) { var t = button("li-tick", s.name); t.addEventListener("click", function () { range.value = i; show(i); }); add(ticks, t); });
+    add(top, range, ticks, ends);
+    var card = h("div", "li-card");
+    var name = h("h4", "li-name"), rows = h("dl", "li-rows"), free = h("p", "li-free");
+    var fields = b.rows || [["cost", "Cost"], ["source", "Source code"], ["means", "What it means"], ["examples", "Examples"]];
+    var cells = {};
+    fields.forEach(function (f) { var dt = h("dt", null, f[1]), dd = h("dd"); cells[f[0]] = dd; add(rows, dt, dd); });
+    var meter = h("div", "li-meter", "<span></span>");
+    add(card, name, meter, rows, free);
+    var last = null;
+    function show(i) {
+      var s = b.stops[i];
+      name.innerHTML = s.name;
+      meter.firstChild.style.width = Math.round(i / Math.max(1, n - 1) * 100) + "%";
+      fields.forEach(function (f) {
+        var v = s[f[0]] || "—", dd = cells[f[0]];
+        if (dd._v !== v) { dd._v = v; dd.innerHTML = notes(v); if (last !== null) { dd.classList.remove("flash"); void dd.offsetWidth; dd.classList.add("flash"); } }
+      });
+      free.innerHTML = s.free ? notes(s.free) : "";
+      free.classList.toggle("on", !!s.free);
+      each(ticks.children, function (t, j) { t.classList.toggle("on", j === i); });
+      range.setAttribute("aria-valuetext", s.name.replace(/<[^>]+>/g, ""));
+      last = i;
+    }
+    range.addEventListener("input", function () { show(+range.value); });
+    add(w, top, card);
+    show(0);
+    return w;
+  };
+
+  /* ---- a small Settings window: choose an instruction and watch it done, or try it yourself (3.2) */
+  B.desktop = function (b) {
+    var w = h("div", "desktop rv");
+    var tasks = h("div", "dk-tasks"), say = h("p", "dk-say");
+    say.setAttribute("aria-live", "polite");
+    var win = h("div", "dk-win"), bar = h("div", "dk-bar", "<span class='dk-app'>" + (b.app || "Settings") + "</span><span class='dk-btns' aria-hidden='true'><i>–</i><i>□</i><i>×</i></span>");
+    var body = h("div", "dk-body"), side = h("div", "dk-side"), pane = h("div", "dk-pane");
+    var cursor = h("span", "dk-cursor", "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 3l14 8-6 1.6L9.6 19z'/></svg>");
+    add(body, side, pane); add(win, bar, body, cursor);
+    var state = {}, current = null, els = {}, menuBtns = {};
+    Object.keys(b.panes).forEach(function (p) { b.panes[p].forEach(function (c) { state[c.k] = c.type === "text" ? (c.value || "") : !!c.on; }); });
+    b.menu.forEach(function (m) {
+      var x = button("dk-menu", m);
+      x.addEventListener("click", function () { open(m); });
+      menuBtns[m] = x; add(side, x);
+    });
+    function open(m) {
+      current = m;
+      each(side.children, function (x) { x.classList.toggle("on", x.textContent === m); });
+      pane.innerHTML = "";
+      add(pane, h("h5", null, m));
+      els = {};
+      b.panes[m].forEach(function (c) {
+        var rowEl = h("div", "dk-row");
+        if (c.type === "toggle" || c.type === "check") {
+          var x = button("dk-" + c.type, "<span></span>");
+          x.setAttribute("role", c.type === "toggle" ? "switch" : "checkbox");
+          var lab = h("span", null, c.label);
+          var sync = function () { x.setAttribute("aria-checked", state[c.k] ? "true" : "false"); if (c.k === b.darkKey) win.classList.toggle("dark", !!state[c.k]); };
+          x.addEventListener("click", function () { state[c.k] = !state[c.k]; sync(); });
+          sync();
+          if (c.type === "check") add(rowEl, x, lab); else add(rowEl, lab, x);
+          x.setAttribute("aria-label", c.label);
+          els[c.k] = x;
+        } else if (c.type === "text") {
+          var lb = document.createElement("label"), inp = document.createElement("input");
+          lb.textContent = c.label; inp.className = "dk-text"; inp.value = state[c.k]; inp.setAttribute("aria-label", c.label);
+          inp.addEventListener("input", function () { state[c.k] = inp.value; });
+          add(rowEl, lb, inp); els[c.k] = inp;
+        } else if (c.type === "button") {
+          var bt = button("dk-button", c.label);
+          bt.addEventListener("click", function () { bt.classList.remove("done"); void bt.offsetWidth; bt.classList.add("done"); });
+          add(rowEl, bt); els[c.k] = bt;
+        }
+        add(pane, rowEl);
+      });
+    }
+    function point(el) {
+      var a = win.getBoundingClientRect(), r = el.getBoundingClientRect();
+      cursor.style.transform = "translate(" + (r.left - a.left + Math.min(r.width * 0.6, 40)) + "px," + (r.top - a.top + r.height * 0.55) + "px)";
+      cursor.classList.add("on");
+    }
+    function press(el) {
+      cursor.classList.remove("click"); void cursor.offsetWidth; cursor.classList.add("click");
+      el.classList.add("pressed"); setTimeout(function () { el.classList.remove("pressed"); }, 250);
+    }
+    var busy = false;
+    function run(t, x) {
+      if (busy) return;
+      busy = true;
+      each(tasks.children, function (y) { y.classList.toggle("on", y === x); y.disabled = true; });
+      say.innerHTML = t.say;
+      say.classList.remove("in"); void say.offsetWidth; say.classList.add("in");
+      var chain = wait(250);
+      t.steps.forEach(function (s) {
+        chain = chain.then(function () {
+          var menu = /^menu:/.test(s.to) ? s.to.slice(5) : null;
+          var el = menu ? menuBtns[menu] : els[s.to];
+          if (!el) return null;
+          point(el);
+          return wait(700).then(function () {
+            press(el);
+            if (menu) { open(menu); return wait(450); }
+            if (s.type != null) {
+              el.value = ""; state[s.to] = ""; el.focus({ preventScroll: true });
+              var chars = String(s.type).split(""), p = Promise.resolve();
+              chars.forEach(function (ch) { p = p.then(function () { el.value += ch; state[s.to] = el.value; return wait(90); }); });
+              return p.then(function () { el.blur(); return wait(300); });
+            }
+            if (s.set != null) { if (state[s.to] !== s.set) el.click(); return wait(450); }
+            el.click();
+            return wait(450);
+          });
+        });
+      });
+      chain.then(function () {
+        cursor.classList.remove("on");
+        busy = false;
+        each(tasks.children, function (y) { y.disabled = false; });
+      });
+    }
+    b.tasks.forEach(function (t) {
+      var x = button("dk-task", t.say);
+      x.addEventListener("click", function () { run(t, x); });
+      add(tasks, x);
+    });
+    add(w, h("p", "hint dk-hint", b.hint || "Choose an instruction to watch it done, then try it yourself in the window."), tasks, win, say);
+    open(b.start || b.menu[0]);
+    return w;
+  };
+
+  /* ---- an installer, step by step, with the passive sentence for each step (3.3) */
+  B.installer = function (b) {
+    var w = h("div", "installer rv");
+    var app = b.app || "the app";
+    var win = h("div", "in-win"), bar = h("div", "in-bar", "<span>" + esc(app) + " Setup</span><span class='dk-btns' aria-hidden='true'><i>–</i><i>□</i><i>×</i></span>");
+    var body = h("div", "in-body"), say = h("p", "in-say");
+    say.setAttribute("aria-live", "polite");
+    add(win, bar, body);
+    var timers = [];
+    function later(fn, ms) { timers.push(setTimeout(fn, reduce ? 0 : ms)); }
+    function clear() { timers.forEach(clearTimeout); timers = []; }
+    function bar_(label, then) {
+      var p = h("div", "in-prog", "<div class='in-track'><span></span></div><small>" + label + "</small>");
+      var fill = p.querySelector("span"), pct = 0;
+      (function tick() {
+        pct = Math.min(100, pct + (reduce ? 100 : 7 + Math.random() * 9));
+        fill.style.width = pct + "%";
+        if (pct < 100) later(tick, 120); else if (then) then();
+      })();
+      return p;
+    }
+    var UI = {
+      check: function (s) {
+        var list = h("ul", "in-checks");
+        (s.checks || []).forEach(function (c, i) { var li = h("li", null, "<span class='in-tick'></span>" + c); add(list, li); later(function () { li.classList.add("ok"); }, 350 + i * 420); });
+        return list;
+      },
+      download: function (s) { return bar_(esc(s.file || app.replace(/\s+/g, "") + "Setup.exe") + " · downloading"); },
+      run: function () {
+        var d = h("div", "in-ask", "<p>Do you want to allow this app to make changes to your device?</p><div><span class='in-btn'>No</span><span class='in-btn yes'>Yes</span></div>");
+        later(function () { d.querySelector(".yes").classList.add("pressed"); }, 900);
+        return d;
+      },
+      licence: function (s) {
+        var d = h("div", "in-lic", "<div class='in-text'>" + (s.lines || ["END-USER LICENCE AGREEMENT", "1. This software is licensed, not sold.", "2. You may install it on up to three devices.", "3. You may not copy or resell it."]).map(function (l) { return "<p>" + l + "</p>"; }).join("") + "</div><p class='in-agree'><span class='in-box'></span> I accept the agreement</p>");
+        later(function () { d.querySelector(".in-agree").classList.add("ok"); }, 1100);
+        return d;
+      },
+      options: function (s) {
+        var d = h("div", "in-opts", "<label>Install location</label><div class='in-path'>" + esc(s.path || "C:\\Program Files\\" + app) + "</div><p class='in-agree'><span class='in-box'></span> Create a desktop shortcut</p>");
+        later(function () { d.querySelector(".in-agree").classList.add("ok"); }, 900);
+        return d;
+      },
+      copy: function (s) {
+        var files = s.files || ["app.exe", "core.dll", "templates/", "help/", "shortcut.lnk"], d = h("div");
+        var name = h("p", "in-file mono", "");
+        add(d, bar_("Copying files…"), name);
+        files.forEach(function (f, i) { later(function () { name.textContent = f; }, i * 260); });
+        return d;
+      },
+      launch: function () {
+        var d = h("div", "in-launch", "<span class='in-logo'>" + esc(app.charAt(0)) + "</span><b>" + esc(app) + "</b><small>Starting…</small>");
+        later(function () { d.classList.add("on"); }, 200);
+        return d;
+      },
+      activate: function () {
+        var d = h("div", "in-act", "<p class='in-agree'><span class='in-box'></span> Licence activated</p>");
+        later(function () { d.querySelector(".in-agree").classList.add("ok"); }, 500);
+        later(function () { add(d, bar_("Installing the latest updates…")); }, 900);
+        return d;
+      }
+    };
+    var s = stepper(b.steps.length, function (k, dir) {
+      clear();
+      var st = b.steps[k];
+      body.innerHTML = "";
+      var page = h("div", "in-page " + (dir > 0 ? "from-r" : "from-l"));
+      add(page, h("h5", null, "<span>" + (k + 1) + "</span>" + st.title));
+      var make = UI[st.ui];
+      if (make) add(page, make(st));
+      add(body, page);
+      say.innerHTML = wordsIn(st.say, "in-w");
+      say.classList.remove("in"); void say.offsetWidth; say.classList.add("in");
+    }, b.ms || 3200, function (k) { var st = b.steps[k]; return "Step " + (k + 1) + ". " + st.title + ". " + (st.say || ""); });
+    add(w, s.rail, win, say, s.nav);
+    s.go(0);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce) s.play("auto"); };
+    return w;
+  };
+  /* ------------------------------------------------------------------ one byte, lit up
+     bits      (4.1) eight switches with lamps; each lit bit sends its place value down a wire to the bus, and the
+               value rolls to its new number in binary, decimal, hex and octal. Fields: start ("00001011"),
+               show (["bin","dec","hex","oct"], the read-outs and their order), tags (MSB and LSB labels, default on),
+               group (the label under each group of four bits, default "4 bits").
+     bytelens  (4.2) the same switches feed four live meanings of one byte: a number (0 to 255), a character (ASCII),
+               a colour value and part of an IPv4 address. Fields: start, presets ([{ label, bits }]), ip (the first
+               three bytes, default [192, 168, 1]), channel ("r", "g" or "b"), group (default "nibble").
+     units     (4.2) the units from a bit to a terabyte as a staircase of drawings; each step shows its size and
+               example. Fields: items ([{ name, sym, size, ex, icon }]; icon is one of bit nibble byte doc photo film
+               drive) and by (the label on each rise, one fewer than the items). */
+  var BX_EXP = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷"];
+  function bxHex(v) { return ("0" + v.toString(16).toUpperCase()).slice(-2); }
+  function bxVal(st) { return st.reduce(function (a, s) { return a * 2 + s; }, 0); }
+  function bxBits(s) { return /^[01]{8}$/.test(s || "") ? s.split("").map(Number) : [0, 0, 0, 0, 0, 0, 0, 0]; }
+  /* a number that rolls from the value it shows to the new one */
+  function bxRoll(el, to, fmt) {
+    fmt = fmt || String;
+    var from = el.dataset.v == null ? to : +el.dataset.v;
+    el.dataset.v = to;
+    if (el._raf) cancelAnimationFrame(el._raf);
+    if (reduce || from === to) { el.textContent = fmt(to); return; }
+    var t0 = 0;
+    function f(t) {
+      if (!t0) t0 = t;
+      var k = Math.min(1, (t - t0) / 460), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(Math.round(from + (to - from) * e));
+      el._raf = k < 1 ? requestAnimationFrame(f) : 0;
+    }
+    el._raf = requestAnimationFrame(f);
+  }
+  /* restart a one-shot animation class */
+  function bxZap(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+  /* the eight switches, their wires, the bus and the two groups of four bits */
+  function bxRig(st, o, onFlip) {
+    var rig = h("div", "bx-rig"), keys = h("div", "bx-keys"), bus = h("div", "bx-bus", "<i></i>"), nibs = h("div", "bx-nibs");
+    st.forEach(function (_, i) {
+      var p = 7 - i, pv = 1 << p;
+      var k = button("bx-key", "<span class='bx-pv'><i>2" + BX_EXP[p] + "</i><b>" + pv + "</b></span><span class='bx-lamp'></span>" +
+        "<span class='bx-d'>0</span>" + (o.tags ? "<span class='bx-tag'>" + (i === 0 ? "MSB" : i === 7 ? "LSB" : "") + "</span>" : "") + "<span class='bx-wire'></span>");
+      k.setAttribute("aria-label", "Bit with place value " + pv);
+      k.style.setProperty("--k", i);
+      k.addEventListener("click", function () { st[i] = st[i] ? 0 : 1; bxZap(k, "zap"); bxZap(bus, "zap"); onFlip(i); });
+      add(keys, k);
+    });
+    [0, 1].forEach(function () { add(nibs, h("div", "bx-nib", "<span class='bx-nb'></span><span class='bx-nh'><small>" + esc(o.group) + " →</small><b></b></span>")); });
+    add(rig, keys, bus, nibs);
+    rig.sync = function () {
+      each(keys.children, function (k, i) {
+        k.classList.toggle("on", !!st[i]);
+        k.querySelector(".bx-d").textContent = st[i];
+        k.setAttribute("aria-pressed", st[i] ? "true" : "false");
+      });
+      bus.classList.toggle("on", st.indexOf(1) !== -1);
+      each(nibs.children, function (n, j) {
+        var four = st.slice(j * 4, j * 4 + 4), d = HEXD[parseInt(four.join(""), 2)], b = n.querySelector(".bx-nh b");
+        n.querySelector(".bx-nb").textContent = four.join("");
+        if (b.textContent !== d) { b.textContent = d; bxZap(b, "bx-pp"); }
+        n.classList.toggle("on", four.indexOf(1) !== -1);
+      });
+    };
+    return rig;
+  }
+  /* "64 + 1 = 65": a chip for each lit place value; the one just switched on pops in */
+  function bxSum(el, st, flipped) {
+    var parts = [], val = bxVal(st);
+    st.forEach(function (s, i) { if (s) parts.push("<span class='bx-chip" + (i === flipped ? " new" : "") + "'>" + (1 << (7 - i)) + "</span>"); });
+    el.innerHTML = parts.length ? parts.join("<i>+</i>") + "<i>=</i><b>" + val + "</b>" : "<span class='bx-none'>All bits are 0, so the value is 0</span>";
+  }
+
+  B.bits = function (b) {
+    var st = bxBits(b.start), w = h("div", "bx rv"), out = h("div", "bx-out"), sum = h("p", "bx-sum");
+    var show = b.show || ["bin", "dec", "hex", "oct"], cells = {};
+    var NAMES = { bin: "Binary", dec: "Decimal", hex: "Hexadecimal", oct: "Octal" };
+    var rig = bxRig(st, { tags: b.tags !== false, group: b.group || "4 bits" }, function (i) { render(i); });
+    show.forEach(function (k) {
+      var c = h("div", "bx-r bx-r-" + k, "<small>" + NAMES[k] + "</small><b></b>");
+      cells[k] = c.querySelector("b");
+      add(out, c);
+    });
+    out.setAttribute("aria-live", "polite");
+    function render(flipped) {
+      var val = bxVal(st);
+      rig.sync();
+      if (cells.bin) cells.bin.innerHTML = st.slice(0, 4).join("") + "<span class='bx-gap'></span>" + st.slice(4).join("") + "<sub>2</sub>";
+      if (cells.dec) bxRoll(cells.dec, val);
+      if (cells.hex) cells.hex.innerHTML = "<span class='bx-0x'>0x</span>" + bxHex(val);
+      if (cells.oct) cells.oct.innerHTML = val.toString(8) + "<sub>8</sub>";
+      bxSum(sum, st, flipped);
+    }
+    add(w, rig, sum, out);
+    render(-1);
+    return w;
+  };
+
+  /* binary ⇄ hex, live, in two nibbles: { t: "nibmap", start?: "00101101", examples: [{ label, bits? | hex? }],
+     steps: { b2h: [lines], h2b: [lines] } }. Tap a bit to flip it (binary → hex: each group of four shows its 8-4-2-1
+     sum and its hex digit), or step a hex digit with − / + (hex → binary: its four bits change). An example with fewer
+     than 8 bits shows the zeros added on the left, dashed. The steps (from the lecture) sit beside it, and the steps
+     of the direction being used light up. */
+  B.nibmap = function (b) {
+    var HX = "0123456789ABCDEF", W8 = [8, 4, 2, 1];
+    var bits = String(b.start || "00101101").split("").map(Number), lead = 0, dir = "b2h", pop = -1;
+    var w = h("div", "nm rv"), live = h("div", "nm-live"), board = h("div", "nm-board"), out = h("p", "nm-out");
+    out.setAttribute("aria-live", "polite");
+    var chips = h("div", "nm-chips", "<span>Try:</span>");
+    (b.examples || []).forEach(function (ex) {
+      var c = button("nm-chip", ex.label);
+      c.addEventListener("click", function () {
+        if (ex.bits) { var raw = String(ex.bits); lead = Math.max(0, 8 - raw.length); bits = (new Array(lead + 1).join("0") + raw).slice(-8).split("").map(Number); dir = "b2h"; }
+        else { var hx = String(ex.hex).toUpperCase(); hx = (hx.length < 2 ? "0" : "") + hx; bits = hx.split("").map(function (d) { return ("000" + HX.indexOf(d).toString(2)).slice(-4); }).join("").split("").map(Number); lead = 0; dir = "h2b"; }
+        pop = 2; render();
+      });
+      add(chips, c);
+    });
+    var nibs = [0, 1].map(function (k) {
+      var col = h("div", "nm-nib");
+      var wt = h("div", "nm-w", W8.map(function (v) { return "<span>" + v + "</span>"; }).join(""));
+      var row = h("div", "nm-bits"), cells = [];
+      for (var j = 0; j < 4; j++) (function (j) {
+        var bt = button("nm-bit", "0");
+        bt.setAttribute("aria-label", "Bit " + (k * 4 + j + 1) + " of 8 (worth " + W8[j] + ")");
+        bt.addEventListener("click", function () { bits[k * 4 + j] ^= 1; lead = 0; dir = "b2h"; pop = k; render(); });
+        cells.push(bt); add(row, bt);
+      })(j);
+      var sum = h("div", "nm-sum"), arrow = h("div", "nm-arrow", "<span>↓</span><span>↑</span>");
+      var hexRow = h("div", "nm-hexrow"), minus = button("nm-step", "−"), digit = h("b", "nm-hex"), plus = button("nm-step", "+");
+      minus.setAttribute("aria-label", "Hex digit " + (k + 1) + " down"); plus.setAttribute("aria-label", "Hex digit " + (k + 1) + " up");
+      function stepBy(d) {
+        var v = (parseInt(bits.slice(k * 4, k * 4 + 4).join(""), 2) + d + 16) % 16, b4 = ("000" + v.toString(2)).slice(-4);
+        for (var j = 0; j < 4; j++) bits[k * 4 + j] = +b4[j];
+        lead = 0; dir = "h2b"; pop = k; render();
+      }
+      minus.addEventListener("click", function () { stepBy(-1); });
+      plus.addEventListener("click", function () { stepBy(1); });
+      add(hexRow, minus, digit, plus);
+      add(col, wt, row, sum, arrow, hexRow);
+      add(board, col);
+      return { cells: cells, sum: sum, digit: digit, col: col };
+    });
+    var leadTag = h("div", "nm-lead-tag", "leading zeros added");
+    add(board, leadTag);
+    var steps = h("div", "nm-steps");
+    var st = b.steps || {};
+    steps.innerHTML = "<div class='nm-st' data-d='b2h'><b>Binary → hex</b><ol>" + (st.b2h || []).map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>" +
+      "<div class='nm-st' data-d='h2b'><b>Hex → binary</b><ol>" + (st.h2b || []).map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>";
+    function render() {
+      nibs.forEach(function (n, k) {
+        var four = bits.slice(k * 4, k * 4 + 4), v = parseInt(four.join(""), 2), on = [];
+        n.cells.forEach(function (c, j) {
+          c.textContent = four[j];
+          c.classList.toggle("on", four[j] === 1);
+          c.classList.toggle("nm-added", k * 4 + j < lead);
+          c.setAttribute("aria-pressed", four[j] === 1 ? "true" : "false");
+          if (four[j]) on.push(W8[j]);
+        });
+        n.sum.innerHTML = on.length ? on.join(" + ") + " = <b>" + v + "</b>" : "<b>0</b>";
+        n.digit.textContent = HX[v];
+        n.digit.setAttribute("title", "");
+        n.digit.classList.remove("nm-pop"); if (pop === k || pop === 2) { void n.digit.offsetWidth; n.digit.classList.add("nm-pop"); }
+      });
+      leadTag.hidden = !lead;
+      leadTag.style.setProperty("--lead", lead);
+      var dec = parseInt(bits.join(""), 2), hx = HX[parseInt(bits.slice(0, 4).join(""), 2)] + HX[parseInt(bits.slice(4).join(""), 2)];
+      out.innerHTML = "<span>Binary <b class='mono'>" + bits.slice(0, 4).join("") + " " + bits.slice(4).join("") + "</b></span><span class='nm-eq'>⇄</span>" +
+        "<span>Hex <b class='mono'>" + hx + "</b></span><span class='nm-dec'>= " + dec + " in decimal</span>";
+      each(steps.querySelectorAll(".nm-st"), function (x) { x.classList.toggle("on", x.dataset.d === dir); });
+      pop = -1;
+    }
+    add(live, chips, board, out);
+    add(w, live, steps);
+    render();
+    return w;
+  };
+
+  B.bytelens = function (b) {
+    var st = bxBits(b.start || "01000001"), ip = b.ip || [192, 168, 1], ch = "rgb".indexOf(b.channel || "r");
+    var w = h("div", "bx bx-lens rv");
+    var rig = bxRig(st, { tags: false, group: b.group || "nibble" }, function (i) { render(i); });
+
+    /* ready-made bytes */
+    var pre = null;
+    if (b.presets && b.presets.length) {
+      pre = h("div", "bx-pre", "<small>Try:</small>");
+      b.presets.forEach(function (p) {
+        var c = button("bx-pchip", esc(p.label) + " <span class='mono'>" + p.bits + "</span>");
+        c.addEventListener("click", function () { var nb = bxBits(p.bits); nb.forEach(function (x, i) { st[i] = x; }); bxZap(rig, "flood"); render(-1); });
+        add(pre, c);
+      });
+    }
+
+    /* the four meanings */
+    var grid = h("div", "bxl-grid");
+    var num = h("div", "bxl bxl-num",
+      "<h5><span>1</span>A number</h5>" +
+      "<div class='bxl-gauge'><svg viewBox='0 0 120 68' aria-hidden='true'><path class='bxl-track' d='M10 62 A50 50 0 0 1 110 62'/>" +
+      "<path class='bxl-arc' pathLength='255' d='M10 62 A50 50 0 0 1 110 62'/></svg><b class='bxl-big'></b></div>" +
+      "<p class='bxl-cap'>One byte: 2⁸ = <b>256</b> values, 0 to 255</p><p class='bx-sum bxl-sum'></p>");
+    var chr = h("div", "bxl bxl-chr",
+      "<h5><span>2</span>A character</h5>" +
+      "<div class='bxl-mon'><div class='bxl-scr'><span class='bxl-glyph'></span><span class='bxl-cur'></span></div><i class='bxl-stand'></i></div>" +
+      "<p class='bxl-cap bxl-chcap'></p>");
+    var col = h("div", "bxl bxl-col",
+      "<h5><span>3</span>A colour value</h5>" +
+      "<div class='bxl-seg' role='group' aria-label='Colour channel'></div>" +
+      "<div class='bxl-sw'><i></i></div><p class='bxl-hexc mono'></p><p class='bxl-cap bxl-colcap'></p>");
+    var adr = h("div", "bxl bxl-ip",
+      "<h5><span>4</span>Part of an address</h5>" +
+      "<div class='bxl-oct'>" + ip.map(function (x) { return "<span>" + x + "</span><i>.</i>"; }).join("") + "<span class='bxl-me'></span></div>" +
+      "<p class='bxl-cap'>An IPv4 address has <b>four bytes</b> (octets). Each part is 0–255.</p>");
+    chr.querySelector(".bxl-chcap").setAttribute("aria-live", "polite");
+    var seg = col.querySelector(".bxl-seg");
+    ["Red", "Green", "Blue"].forEach(function (n, j) {
+      var s = button("bxl-ch bxl-ch-" + "rgb"[j], n);
+      s.addEventListener("click", function () { ch = j; render(-1); });
+      add(seg, s);
+    });
+    add(grid, num, chr, col, adr);
+    stagger(grid.children, 80);
+
+    var big = num.querySelector(".bxl-big"), arc = num.querySelector(".bxl-arc"), glyph = chr.querySelector(".bxl-glyph");
+    function render(flipped) {
+      var v = bxVal(st), hx = bxHex(v);
+      rig.sync();
+      /* 1 a number */
+      bxRoll(big, v);
+      arc.style.strokeDashoffset = String(255 - v);
+      bxSum(num.querySelector(".bxl-sum"), st, flipped);
+      /* 2 a character: ASCII has 128 (0–127); 0–31 and 127 are control codes */
+      var g, cap;
+      if (v > 127) { g = "?"; cap = v + " is not in ASCII: ASCII uses <b>7 bits</b>, so it has 128 characters (0–127)."; }
+      else if (v < 32 || v === 127) { g = "·"; cap = "In ASCII, " + v + " is a <b>control code</b>, not a letter or a digit."; }
+      else if (v === 32) { g = "␣"; cap = "In ASCII, 32 = 0x20 = a <b>space</b>."; }
+      else { g = String.fromCharCode(v); cap = "In ASCII, <b>" + esc(g) + "</b> = " + v + " = 0x" + hx + " = <span class='mono'>" + st.join("") + "</span>."; }
+      chr.classList.toggle("off", v > 127 || v < 33 || v === 127);
+      if (glyph.textContent !== g) { glyph.textContent = g; bxZap(glyph, "bx-ty"); }
+      chr.querySelector(".bxl-chcap").innerHTML = cap;
+      /* 3 a colour value: this byte in one channel, the other two 0 */
+      var rgb = [0, 0, 0]; rgb[ch] = v;
+      col.querySelector(".bxl-sw i").style.background = "rgb(" + rgb.join(",") + ")";
+      col.querySelector(".bxl-hexc").innerHTML = "#" + rgb.map(function (x, j) { return j === ch ? "<b>" + bxHex(x) + "</b>" : bxHex(x); }).join("");
+      col.querySelector(".bxl-colcap").innerHTML = ["red", "green", "blue"].map(function (n, j) { return j === ch ? "<b>" + n + " = " + v + "</b>" : n + " = 0"; }).join(", ") + ".";
+      each(seg.children, function (s, j) { s.classList.toggle("on", j === ch); s.setAttribute("aria-pressed", j === ch ? "true" : "false"); });
+      /* 4 part of an address */
+      var me = adr.querySelector(".bxl-me");
+      if (me.textContent !== String(v)) { me.textContent = v; bxZap(me, "bx-pp"); }
+    }
+    add(w, pre, rig, grid);
+    render(-1);
+    return w;
+  };
+
+  /* the drawings on the unit staircase */
+  var BX_ICON = {
+    bit: "<rect x='8' y='17' width='32' height='16' rx='8' class='f2'/><circle cx='31' cy='25' r='6' class='f1'/><text x='16' y='29' class='t'>1</text>",
+    nibble: "<rect x='9' y='9' width='13' height='13' rx='3' class='f1'/><rect x='26' y='9' width='13' height='13' rx='3' class='f2'/><rect x='9' y='26' width='13' height='13' rx='3' class='f2'/><rect x='26' y='26' width='13' height='13' rx='3' class='f1'/>",
+    byte: "<rect x='9' y='7' width='30' height='34' rx='6' class='f1'/><text x='24' y='32' class='t big'>A</text>",
+    doc: "<path d='M12 6h17l9 9v27H12z' class='f2'/><path d='M29 6v9h9' class='s'/><path d='M17 22h16M17 28h16M17 34h10' class='s'/>",
+    photo: "<rect x='6' y='10' width='36' height='28' rx='4' class='f2'/><circle cx='16' cy='19' r='4' class='f1'/><path d='M8 36l11-11 7 7 6-5 9 9' class='f3'/>",
+    film: "<rect x='6' y='12' width='36' height='26' rx='3' class='f2'/><path d='M6 18h36M6 32h36' class='s'/><path d='M10 14v2M16 14v2M22 14v2M28 14v2M34 14v2M38 14v2M10 34v2M16 34v2M22 34v2M28 34v2M34 34v2M38 34v2' class='s'/><path d='M21 21l8 4-8 4z' class='f1'/>",
+    drive: "<rect x='7' y='9' width='34' height='30' rx='6' class='f2'/><rect x='12' y='31' width='14' height='3' rx='1.5' class='f3'/><circle cx='34' cy='32.5' r='2.5' class='f1 led'/><path d='M12 15h24' class='s'/>"
+  };
+
+  /* put things in order by tapping them: { t: "order", label?, low?, high?, items: [{ k, size? }] (in the right order,
+     smallest first), tray: [indexes] (the order they are shown in, as on the slide), by?: ["× 4", …] (between steps) }.
+     A right tap moves the item to the next step of a rising ladder and shows its size; a wrong tap shakes and says why.
+     One practice item: right when the order was built with no wrong tap. */
+  B.order = function (b) {
+    var ctx = CTX, items = b.items || [], n = items.length, by = b.by || [];
+    var tray = (b.tray && b.tray.length === n ? b.tray : items.map(function (x, i) { return i; }));
+    practiceTotal += 1;
+    var w = h("div", "od rv"), top = h("div", "od-top"), pool = h("div", "od-pool"), ladder = h("ol", "od-steps");
+    var msg = h("p", "od-msg"), again = button("btn sm ghost od-again", "Try again");
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", b.label || "Put the items in order");
+    msg.setAttribute("aria-live", "polite");
+    add(top, h("span", "od-lbl", b.label || "Tap them in order, smallest first"), again);
+    var next = 0, wrong = 0, chips = [], rows = [];
+    items.forEach(function (it, i) {
+      var li = h("li", "od-step");
+      li.style.setProperty("--od-w", b.seq ? "100%" : (34 + Math.round(66 * i / Math.max(1, n - 1))) + "%");
+      li.innerHTML = "<span class='od-n'>" + (i + 1) + "</span><span class='od-slot'></span><span class='od-bar' aria-hidden='true'><i></i></span>" +
+        (i < n - 1 && by[i] ? "<span class='od-by' aria-hidden='true'>" + by[i] + "</span>" : "");
+      rows.push(li); add(ladder, li);
+    });
+    tray.forEach(function (ix) {
+      var c = button("od-chip", items[ix].k);
+      c.dataset.ix = ix;
+      c.addEventListener("click", function () { pickIt(c); });
+      chips.push(c); add(pool, c);
+    });
+    function say(t) { msg.innerHTML = t; }
+    function pickIt(c) {
+      var ix = +c.dataset.ix;
+      if (c.disabled || next >= n) return;
+      if (ix !== next) {
+        wrong++;
+        c.classList.remove("od-no"); void c.offsetWidth; c.classList.add("od-no");
+        clearTimeout(c._odT); c._odT = setTimeout(function () { c.classList.remove("od-no"); }, 1400);
+        say(b.seq ? "<b>Not yet.</b> " + items[ix].k + " comes later. Find the one that comes next."
+          : "<b>Not yet.</b> " + items[ix].k + " is bigger than " + items[next].k + ", which is still in the row. Find the smallest one left.");
+        if (typeof hitStreak === "function") hitStreak(false);
+        return;
+      }
+      c.disabled = true; c.classList.add("od-gone");
+      var row = rows[next];
+      row.querySelector(".od-slot").innerHTML = "<b>" + items[ix].k + "</b>" + (items[ix].size ? "<small>" + items[ix].size + "</small>" : "");
+      row.classList.add("od-on");
+      next++;
+      if (next < n) { say(next === 1 ? "<b>Right:</b> " + items[ix].k + (b.seq ? " comes first. Now the next one." : " is the smallest. Now the next one up.") : "<b>Right.</b> " + (n - next) + " to go."); return; }
+      var clean = wrong === 0;
+      w.classList.add("od-done");
+      say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> Wrong taps: " + wrong + ". Try again for a clean run. ") +
+        items.map(function (x) { return x.k; }).join(" → "));
+      if (typeof hitStreak === "function") hitStreak(clean);
+      record(ctx, clean);
+    }
+    again.addEventListener("click", function () {
+      next = 0; wrong = 0; say("");
+      w.classList.remove("od-done");
+      chips.forEach(function (c) { c.disabled = false; c.classList.remove("od-gone", "od-no"); });
+      rows.forEach(function (r) { r.classList.remove("od-on"); r.querySelector(".od-slot").innerHTML = ""; });
+    });
+    add(w, top, pool, ladder, msg);
+    return w;
+  };
+
+  B.units = function (b) {
+    var items = b.items, by = b.by || [], n = items.length;
+    var w = h("div", "bxu rv"), stairs = h("ol", "bxu-st"), card = h("div", "bxu-card");
+    card.setAttribute("aria-live", "polite");
+    var cur = -1, timer = 0;
+    items.forEach(function (it, i) {
+      var li = h("li", "bxu-s");
+      li.style.setProperty("--i", i);
+      li.style.setProperty("--h", (0.22 + 0.78 * i / Math.max(1, n - 1)).toFixed(3));
+      var bt = button("bxu-b", "<svg viewBox='0 0 48 48' aria-hidden='true' class='bxu-ic'>" + (BX_ICON[it.icon] || "") + "</svg>" +
+        "<span class='bxu-bar'></span><span class='bxu-sym'>" + esc(it.sym) + "</span>");
+      bt.setAttribute("aria-label", it.name + ": " + it.size.replace(/<[^>]+>/g, ""));
+      bt.addEventListener("click", function () { stop(); pick(i); });
+      bt.addEventListener("mouseenter", function () { if (!timer) pick(i); });
+      add(li, bt);
+      if (i < n - 1 && by[i]) add(li, h("span", "bxu-by", esc(by[i])));
+      add(stairs, li);
+    });
+    function pick(i) {
+      if (i === cur) return;
+      cur = i;
+      each(stairs.children, function (li, j) { li.classList.toggle("on", j === i); li.classList.toggle("lit", j <= i); li.querySelector("button").setAttribute("aria-pressed", j === i ? "true" : "false"); });
+      var it = items[i];
+      card.innerHTML = "<svg viewBox='0 0 48 48' aria-hidden='true' class='bxu-ic'>" + (BX_ICON[it.icon] || "") + "</svg>" +
+        "<div><h5>" + it.name + "</h5><p class='bxu-size'>" + it.size + "</p><p class='bxu-ex'><small>Example</small>" + it.ex + "</p></div>";
+      bxZap(card, "bx-in");
+    }
+    function stop() { clearInterval(timer); timer = 0; w.classList.remove("auto"); }
+    w._play = function () {
+      if (reduce) return;
+      var i = 0; pick(0); w.classList.add("auto");
+      timer = setInterval(function () { i++; if (i >= n) { stop(); return; } pick(i); }, 1100);
+    };
+    w.dataset.inview = "play";
+    w.style.setProperty("--n", n);
+    add(w, stairs, card);
+    pick(reduce ? n - 1 : 0);
+    return w;
+  };
+
+  /* ------------------------------------------------------------------ the conversion lab (4.2)
+     Four conversions, animated one step at a time, each step said in the lecture's own language:
+       b2d  binary → decimal: the place values, the positions with a 1, their sum, the check
+       d2b  decimal → binary: divide by 2 until the quotient is 0, then read the remainders from bottom to top
+       b2h  binary → hex: groups of four bits from the right, leading zeros, one hex digit per group
+       h2b  hex → binary: each hex digit becomes four bits
+     The reader picks a method, then an example or a number of their own. Fields: modes (which tabs, in order) and
+     examples ({ b2d: ["10110"], d2b: [45], b2h: ["101101"], h2b: ["3A"] }; the first of each is shown first).
+     Built from parts that appear at a step (data-at), light up at one (data-hi) or stay lit from one (data-on); with
+     less motion the parts simply appear. */
+  var CL_NAMES = {
+    b2d: "Binary → decimal", d2b: "Decimal → binary", b2h: "Binary → hex", h2b: "Hex → binary",
+    b2o: "Binary → octal", o2b: "Octal → binary", o2d: "Octal → decimal", o2h: "Octal → hex",
+    h2d: "Hex → decimal", h2o: "Hex → octal"
+  };
+  var CL_ASK = {
+    b2d: "A binary number (up to 8 bits)", d2b: "A decimal number from 1 to 255",
+    b2h: "A binary number (up to 12 bits)", h2b: "A hex number (1 to 3 digits)",
+    b2o: "A binary number (up to 12 bits)", o2b: "An octal number (1 to 4 digits, 0–7)",
+    o2d: "An octal number (1 to 4 digits, 0–7)", o2h: "An octal number (1 to 4 digits, 0–7)",
+    h2d: "A hex number (1 to 3 digits, 0–F)", h2o: "A hex number (1 to 3 digits, 0–F)"
+  };
+  var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+  var TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+  /* a number in words, as the lecture says them (forty-five, one hundred and twenty-eight) */
+  function inWords(n) {
+    if (n < 20) return ONES[n];
+    if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? "-" + ONES[n % 10] : "");
+    return ONES[Math.floor(n / 100)] + " hundred" + (n % 100 ? " and " + inWords(n % 100) : "");
+  }
+  /* "the sixteens, fours and twos": place values as position names */
+  function placeNames(list) {
+    var names = list.map(function (v) { var w = inWords(v); return /x$/.test(w) ? w + "es" : w + "s"; });
+    return names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
+  }
+  function clList(parts, joiner) { return parts.length > 1 ? parts.slice(0, -1).join(", ") + " " + joiner + " " + parts[parts.length - 1] : parts[0]; }
+  var HEXD = "0123456789ABCDEF";
+  var SUPD = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  function supNum(n) { return String(n).split("").map(function (c) { return SUPD[+c] || c; }).join(""); }
+  function nib(v) { return ("0000" + v.toString(2)).slice(-4); }
+  function tri(v) { return ("000" + v.toString(2)).slice(-3); }
+  function trimBin(s) { return s.replace(/^0+(?=.)/, ""); }
+  function fmtNum(n) { return Number(n).toLocaleString("en-US"); }
+
+  /* ---- what the voice says. A step is shown with symbols (3A7₁₆, A(10) + C(12), 001 → 1) but spoken as a person would
+     say it: a step can be { t: what is shown, say: what is spoken }, or one string used for both. */
+  var SAY_LETTER = { A: "ay", B: "bee", C: "see", D: "dee", E: "ee", F: "eff" };
+  /* digits one by one: "3A7" "three ay seven", "0010" "zero zero one zero" */
+  function sayDigits(s) { return String(s).toUpperCase().split("").map(function (c) { return SAY_LETTER[c] || ONES[+c]; }).join(" "); }
+  /* a number with its base: "three ay seven base sixteen"; a decimal number is said as a number */
+  var SAY_BASE = { 2: "two", 8: "eight", 10: "ten", 16: "sixteen" };
+  function sayNum(raw, base) { return base === 10 ? String(raw) : sayDigits(raw) + " base " + SAY_BASE[base]; }
+  /* one digit's value: 7 "7"; 10 in hex "ay, which is 10," */
+  function sayVal(v, base) { return base === 16 && v > 9 ? SAY_LETTER[HEXD[v]] + ", which is " + v + "," : String(v); }
+  /* one digit to write: "7", or "ay" */
+  function sayDigit(v) { return v > 9 ? SAY_LETTER[HEXD[v]] : String(v); }
+  function sayList(parts) { return clList(parts, "and"); }
+  function sayZeros(n) { return n === 1 ? "a zero" : n === 2 ? "two zeros" : "three zeros"; }
+  /* every spoken sentence starts with a capital ("Ay is 10."), which also tells the voice where a sentence ends */
+  function step(t, say) { return { t: t, say: say.replace(/(^|[.!?]\s+)([a-z])/g, function (m, pre, c) { return pre + c.toUpperCase(); }) }; }
+  function stepT(x) { return typeof x === "string" ? x : x.t; }
+  function stepSay(x) { return typeof x === "string" ? x : x.say; }
+  /* the step line under the stage: what it shows, and (data-say) what the page's read-aloud says for it */
+  function showStep(el, i, x) {
+    el.innerHTML = "<span class='cl-n'>" + (i + 1) + "</span><span>" + stepT(x) + "</span>";
+    if (typeof x === "string") delete el.dataset.say; else el.dataset.say = x.say;
+  }
+
+  /* each method: read(text) → a value or null; plan(value) → { html of the stage, steps: [sentence, …] } */
+  var CL = {
+    b2d: {
+      read: function (t) { t = t.replace(/^0b/i, "").replace(/[\s₂]/g, ""); return /^[01]{1,8}$/.test(t) ? t : null; },
+      plan: function (bits) {
+        var n = bits.length, val = parseInt(bits, 2), ones = [], cols = "";
+        bits.split("").forEach(function (bit, i) {
+          var pv = Math.pow(2, n - 1 - i);
+          if (bit === "1") ones.push(pv);
+          cols += "<div class='cl-col" + (bit === "1" ? " one" : "") + "'><span class='cl-pv' data-at='1' style='--i:" + (n - 1 - i) + "'>" + pv + "</span>" +
+            "<span class='cl-bit' data-hi='2'" + (bit === "1" ? " data-on='2'" : "") + ">" + bit + "</span>" + (bit === "1" ? "<span class='cl-drop' data-at='3'>+" + pv + "</span>" : "<span class='cl-drop cl-nil'></span>") + "</div>";
+        });
+        var next = Math.pow(2, n), sum = ones.length > 1 ? ones.join(" + ") + " = " : "";
+        return {
+          html: "<div class='cl-row'>" + cols + "</div><p class='cl-eq' data-at='3'>" + sum + "<b>" + val + "</b></p>" +
+            "<p class='cl-check' data-at='4'>Check: " + val + " is smaller than the next place value, " + next + ". ✓</p>",
+          steps: [
+            "Here is the binary number <b>" + bits + "₂</b>.",
+            "First, write the place values above the bits, from right to left: " + clList(bits.split("").map(function (_, i) { return Math.pow(2, i); }), "and") + ".",
+            ones.length ? "Next, find the positions with a 1: the " + placeNames(ones) + "." : "There are no positions with a 1.",
+            ones.length > 1 ? "Then add their place values: " + ones.join(" plus ") + " equals <b>" + val + "</b>." :
+              ones.length ? "There is only one, so the value is its place value: <b>" + val + "</b>." : "So the value is <b>0</b>.",
+            "Finally, check: " + val + " is smaller than the next place value, " + next + ". " +
+              (ones.length ? "<i>Say:</i> There " + (ones.length > 1 ? "are ones" : "is a one") + " in the " + placeNames(ones) + " position" + (ones.length > 1 ? "s" : "") +
+              ", so the value is " + ones.map(inWords).join(" plus ") + (ones.length > 1 ? ", which equals " + inWords(val) : "") + "." : "")
+          ]
+        };
+      }
+    },
+    d2b: {
+      read: function (t) { t = t.replace(/[\s,]/g, ""); if (!/^\d{1,3}$/.test(t)) return null; var v = +t; return v >= 1 && v <= 255 ? v : null; },
+      plan: function (v) {
+        var rows = "", rem = [], q = v, steps = ["Divide " + v + " by 2 repeatedly, until the quotient is 0. Write each remainder."], k = 1;
+        while (q > 0) {
+          var nq = Math.floor(q / 2), r = q % 2;
+          rem.push(r);
+          rows += "<div class='cl-lad' data-at='" + k + "' data-hi='" + k + "'><span class='cl-div'>" + q + " ÷ 2</span><span class='cl-q'>" + nq + "</span><span class='cl-r'>" + r + "</span></div>";
+          steps.push(q + " divided by 2 is " + nq + ", remainder " + r + "." + (nq === 0 ? " The quotient is 0, so stop." : ""));
+          q = nq; k++;
+        }
+        var bin = rem.slice().reverse().join(""), parts = [];
+        bin.split("").forEach(function (bit, i) { if (bit === "1") parts.push(Math.pow(2, bin.length - 1 - i)); });
+        var out = bin.split("").map(function (bit, i) { return "<span class='cl-bit' style='--i:" + i + "'>" + bit + "</span>"; }).join("");
+        steps.push("Read the remainders <b>from bottom to top</b>: <b>" + bin + "</b>.");
+        steps.push("To check the answer, convert it back to decimal: " + parts.join(" + ") + " = " + v + ". ✓");
+        return {
+          html: "<div class='cl-ladder'><div class='cl-lad cl-head'><span>Calculation</span><span>Quotient</span><span>Remainder</span></div>" + rows +
+            "<span class='cl-up' data-at='" + k + "' aria-hidden='true'></span></div>" +
+            "<div class='cl-row cl-out' data-at='" + k + "'>" + out + "</div>" +
+            "<p class='cl-check' data-at='" + (k + 1) + "'>Check: " + parts.join(" + ") + " = " + v + " ✓</p>",
+          steps: steps
+        };
+      }
+    },
+    b2o: {
+      read: function (t) { t = t.replace(/^0b/i, "").replace(/[\s₂]/g, ""); return /^[01]{1,12}$/.test(t) ? t : null; },
+      plan: function (bits) {
+        var pad = (3 - bits.length % 3) % 3, full = "000".slice(0, pad) + bits, groups = full.match(/.{3}/g), oct = "", tris = "";
+        groups.forEach(function (g, gi) {
+          var v = parseInt(g, 2), cells = "";
+          g.split("").forEach(function (bit, i) {
+            var lead = gi === 0 && i < pad;
+            cells += "<span class='cl-bit" + (lead ? " cl-lead" : "") + "'" + (lead ? " data-at='2'" : "") + ">" + bit + "<small data-at='3'>" + [4, 2, 1][i] + "</small></span>";
+          });
+          oct += String(v);
+          tris += "<div class='cl-nib'><div class='cl-nibbits'>" + cells + "</div><span class='cl-arrow' data-at='3'>↓</span><span class='cl-hex' data-at='3' style='--i:" + gi + "'>" + v + "<small>octal</small></span></div>";
+        });
+        var dec = parseInt(bits, 2);
+        return {
+          html: "<div class='cl-row cl-nibs' data-split='1'>" + tris + "</div><p class='cl-eq' data-at='4'><b>" + oct + "₈</b> <span>(= " + fmtNum(dec) + ")</span></p>" +
+            "<p class='cl-check' data-at='4'>Check: both numbers equal " + fmtNum(dec) + " in decimal. ✓</p>",
+          steps: [
+            "Here is the binary number <b>" + bits + "₂</b>.",
+            step("Split the bits into <b>groups of 3</b>, starting from the <b>right</b>.", "Split the bits into groups of three, starting from the right."),
+            pad ? step("Add leading zeros on the left: " + bits + " → <b>" + groups.join(" ") + "</b>.",
+              "The group on the left is short, so add " + sayZeros(pad) + " at the front. Now the groups are " + sayList(groups.map(sayDigits)) + ".")
+              : "No leading zeros are needed: every group already has 3 bits.",
+            step("Convert each group (4-2-1): " + groups.map(function (g) { return g + " = " + parseInt(g, 2); }).join(", ") + ".",
+              "Now turn each group into one octal digit, with the place values four, two and one. " + groups.map(function (g) { return sayDigits(g) + " is " + parseInt(g, 2); }).join(". ") + "."),
+            step("Answer: <b>" + oct + "₈</b>. Check: both numbers equal <b>" + fmtNum(dec) + "</b> in decimal. (1 octal digit = 3 bits, because 8 = 2³.)",
+              "So the answer is " + sayNum(oct, 8) + ". To check, both numbers are " + fmtNum(dec) + " in decimal. One octal digit is always three bits, because eight is two cubed.")
+          ]
+        };
+      }
+    },
+    b2h: {
+      read: function (t) { t = t.replace(/^0b/i, "").replace(/[\s₂]/g, ""); return /^[01]{1,12}$/.test(t) ? t : null; },
+      plan: function (bits) {
+        var pad = (4 - bits.length % 4) % 4, full = "0000".slice(0, pad) + bits, groups = full.match(/.{4}/g), hx = "", nibs = "";
+        groups.forEach(function (g, gi) {
+          var v = parseInt(g, 2), cells = "";
+          g.split("").forEach(function (bit, i) {
+            var lead = gi === 0 && i < pad;
+            cells += "<span class='cl-bit" + (lead ? " cl-lead" : "") + "'" + (lead ? " data-at='2'" : "") + ">" + bit + "<small data-at='3'>" + [8, 4, 2, 1][i] + "</small></span>";
+          });
+          hx += HEXD[v];
+          nibs += "<div class='cl-nib'><div class='cl-nibbits'>" + cells + "</div><span class='cl-arrow' data-at='3'>↓</span><span class='cl-hex' data-at='3' style='--i:" + gi + "'>" + HEXD[v] + "<small>" + v + "</small></span></div>";
+        });
+        var dec = parseInt(bits, 2);
+        return {
+          html: "<div class='cl-row cl-nibs' data-split='1'>" + nibs + "</div><p class='cl-eq' data-at='4'><b>" + hx + "</b> <span>(= " + fmtNum(dec) + ")</span></p>",
+          steps: [
+            "Here is the binary number <b>" + bits + "₂</b>.",
+            "Split the bits into <b>groups of four</b>, starting from the <b>right</b>.",
+            pad ? step("Add leading zeros: " + bits + " → <b>" + groups.join(" ") + "</b>.",
+              "The group on the left is short, so add " + sayZeros(pad) + " at the front. Now the groups are " + sayList(groups.map(sayDigits)) + ".")
+              : "No leading zeros are needed: every group already has four bits.",
+            step("Convert each group: " + groups.map(function (g) { return g + " = " + HEXD[parseInt(g, 2)]; }).join(", ") + ".",
+              "Now turn each group into one hex digit. " + groups.map(function (g) { var v = parseInt(g, 2); return sayDigits(g) + " is " + (v > 9 ? v + ", which is " + SAY_LETTER[HEXD[v]] : v); }).join(". ") + "."),
+            step("Answer: <b>" + hx + "</b> (= " + fmtNum(dec) + "). One hex digit is four bits (one nibble), because 16 = 2⁴.",
+              "So the answer is " + sayNum(hx, 16) + ", which is " + fmtNum(dec) + " in decimal. One hex digit is four bits, one nibble, because sixteen is two to the power of four.")
+          ]
+        };
+      }
+    },
+    o2b: {
+      read: function (t) { t = t.replace(/^0o/i, "").replace(/[\s₈]/g, ""); return /^[0-7]{1,4}$/.test(t) ? t : null; },
+      plan: function (oct) {
+        var digits = oct.split(""), cols = "", steps = [step("Replace <b>each</b> octal digit with <b>3 bits</b> (4-2-1).", "Replace each octal digit with three bits, using the place values four, two and one.")];
+        digits.forEach(function (d, i) {
+          var v = +d, b3 = tri(v), parts = [];
+          [4, 2, 1].forEach(function (w, j) { if (b3[j] === "1") parts.push(w); });
+          cols += "<div class='cl-nib' data-hi='" + (i + 1) + "'><span class='cl-hex'>" + d + "<small>octal</small></span><span class='cl-arrow' data-at='" + (i + 1) + "'>↓</span>" +
+            "<div class='cl-nibbits' data-at='" + (i + 1) + "'>" + b3.split("").map(function (bit, j) { return "<span class='cl-bit' style='--i:" + j + "'>" + bit + "<small>" + [4, 2, 1][j] + "</small></span>"; }).join("") + "</div></div>";
+          steps.push(step(d + " → <b>" + b3 + "</b>" + (parts.length ? " (" + parts.join(" + ") + ")" : " (zero)") + ".",
+            v + " becomes " + sayDigits(b3) + (parts.length > 1 ? ", because " + parts.join(" plus ") + " is " + v : "") + "."));
+        });
+        var grouped = digits.map(function (d) { return tri(+d); }).join(" ");
+        var clean = trimBin(digits.map(function (d) { return tri(+d); }).join(""));
+        var dec = parseInt(oct, 8);
+        var dropped = clean.length < digits.length * 3;
+        steps.push(step("Join the groups" + (dropped ? " and drop the leading zeros: " + grouped + " → " : ": ") + "<b>" + clean + "₂</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal.",
+          "Join the groups" + (dropped ? " and drop the zeros at the front" : "") + ". The answer is " + sayNum(clean, 2) + ". To check, both numbers are " + fmtNum(dec) + " in decimal."));
+        return {
+          html: "<div class='cl-row cl-nibs'>" + cols + "</div><p class='cl-eq' data-at='" + (digits.length + 1) + "'><b>" + clean + "₂</b> <span>(= " + fmtNum(dec) + ")</span></p>" +
+            "<p class='cl-check' data-at='" + (digits.length + 1) + "'>Keep inner zeros; drop only leading zeros. Check: " + fmtNum(dec) + " ✓</p>",
+          steps: steps
+        };
+      }
+    },
+    o2d: {
+      read: function (t) { t = t.replace(/^0o/i, "").replace(/[\s₈]/g, ""); return /^[0-7]{1,4}$/.test(t) ? t : null; },
+      plan: function (oct) {
+        var ds = oct.split(""), n = ds.length, dec = parseInt(oct, 8), cols = "", terms = [], prods = [], says = [];
+        ds.forEach(function (d, i) {
+          var p = n - 1 - i, pv = Math.pow(8, p), v = +d, pr = v * pv;
+          terms.push(v + " × " + fmtNum(pv));
+          says.push(v + " times " + fmtNum(pv));
+          prods.push(fmtNum(pr));
+          cols += "<div class='cl-col" + (v > 0 ? " one" : "") + "'><span class='cl-pv' data-at='1' style='--i:" + p + "'>8" + supNum(p) + "=" + fmtNum(pv) + "</span>" +
+            "<span class='cl-bit' data-hi='2'" + (v > 0 ? " data-on='2'" : "") + ">" + d + "</span>" +
+            "<span class='cl-drop' data-at='3'>" + fmtNum(pr) + "</span></div>";
+        });
+        var pvs = ds.map(function (_, i) { return fmtNum(Math.pow(8, i)); });
+        return {
+          html: "<div class='cl-row'>" + cols + "</div><p class='cl-eq' data-at='3'>" + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b></p>" +
+            "<p class='cl-check' data-at='4'>Answer: " + oct + "₈ = " + fmtNum(dec) + "₁₀ ✓</p>",
+          steps: [
+            "Here is the octal number <b>" + oct + "₈</b>.",
+            step("Write the place values (powers of 8) from right to left: " + clList(pvs, "and") + ".", "Write the place values, the powers of eight, from right to left: " + clList(pvs, "and") + "."),
+            step("Multiply each digit by its place value: " + terms.join(" + ") + ".", "Multiply each digit by its place value: " + sayList(says) + "."),
+            step("Add the results: " + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b>.", "Add the results: " + prods.join(" plus ") + " equals " + fmtNum(dec) + "."),
+            step("Answer: <b>" + oct + "₈ = " + fmtNum(dec) + "₁₀</b>.", "So " + sayNum(oct, 8) + " is " + fmtNum(dec) + " in decimal.")
+          ]
+        };
+      }
+    },
+    o2h: {
+      read: function (t) { t = t.replace(/^0o/i, "").replace(/[\s₈]/g, ""); return /^[0-7]{1,4}$/.test(t) ? t : null; },
+      plan: function (oct) {
+        var ds = oct.split(""), rawBin = ds.map(function (d) { return tri(+d); }).join("");
+        var step1 = ds.map(function (d, i) {
+          var b3 = tri(+d);
+          return "<div class='cl-nib'><span class='cl-hex cl-oct'>" + d + "</span><span class='cl-arrow' data-at='1'>↓</span>" +
+            "<div class='cl-nibbits' data-at='1'>" + b3.split("").map(function (b) { return "<span class='cl-bit'>" + b + "</span>"; }).join("") + "</div></div>";
+        }).join("");
+        var trimmed = trimBin(rawBin);
+        var pad = (4 - trimmed.length % 4) % 4, full = "0000".slice(0, pad) + trimmed, groups = full.match(/.{4}/g);
+        var hx = "", step2 = "";
+        groups.forEach(function (g, gi) {
+          var v = parseInt(g, 2);
+          hx += HEXD[v];
+          step2 += "<div class='cl-nib'><div class='cl-nibbits' data-at='2'>" + g.split("").map(function (b, bi) {
+            var lead = gi === 0 && bi < pad;
+            return "<span class='cl-bit" + (lead ? " cl-lead" : "") + "'>" + b + "</span>";
+          }).join("") + "</div><span class='cl-arrow' data-at='3'>↓</span><span class='cl-hex' data-at='3' style='--i:" + gi + "'>" + HEXD[v] + "<small>" + v + "</small></span></div>";
+        });
+        var dec = parseInt(oct, 8);
+        return {
+          html: "<div class='cl-bridge'><div class='cl-bstep'><span class='cl-blbl'>Step 1 · Octal → binary (3 bits)</span><div class='cl-row cl-nibs cl-nibs-open'>" + step1 + "</div></div>" +
+            "<div class='cl-bstep' data-at='2'><span class='cl-blbl'>Step 2 · Regroup in 4s from right → hex</span><div class='cl-row cl-nibs cl-nibs-open'>" + step2 + "</div></div></div>" +
+            "<p class='cl-eq' data-at='4'><b>" + hx + "₁₆</b> <span>(= " + fmtNum(dec) + ")</span></p>" +
+            "<p class='cl-check' data-at='4'>Check: " + oct + "₈ and " + hx + "₁₆ both equal " + fmtNum(dec) + " in decimal. ✓</p>",
+          steps: [
+            step("To convert <b>" + oct + "₈</b> to hexadecimal, go <b>through binary</b>.", "To change " + sayNum(oct, 8) + " to hexadecimal, go through binary."),
+            step("Step 1: replace each octal digit with 3 bits: " + ds.map(function (d) { return d + " → " + tri(+d); }).join(", ") + ".",
+              "First, replace each octal digit with three bits. " + ds.map(function (d) { return d + " becomes " + sayDigits(tri(+d)); }).join(". ") + "."),
+            step("Step 2: regroup those bits in <b>4s from the right</b>" + (pad ? " (adding leading zeros)" : "") + ": <b>" + groups.join(" ") + "</b>.",
+              "Then regroup the bits in fours, starting from the right" + (pad ? ", with " + sayZeros(pad) + " added at the front" : "") + ". The groups are " + sayList(groups.map(sayDigits)) + "."),
+            step("Convert each 4-bit group to hex: " + groups.map(function (g) { return g + " = " + HEXD[parseInt(g, 2)]; }).join(", ") + ".",
+              "Now turn each group of four into one hex digit. " + groups.map(function (g) { var v = parseInt(g, 2); return sayDigits(g) + " is " + (v > 9 ? v + ", which is " + SAY_LETTER[HEXD[v]] : v); }).join(". ") + "."),
+            step("Answer: <b>" + oct + "₈ = " + hx + "₁₆</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal.",
+              "So " + sayNum(oct, 8) + " is " + sayNum(hx, 16) + ". To check, both are " + fmtNum(dec) + " in decimal.")
+          ]
+        };
+      }
+    },
+    h2b: {
+      read: function (t) { t = t.replace(/^0x/i, "").replace(/[\s₁₆]/g, "").toUpperCase(); return /^[0-9A-F]{1,3}$/.test(t) ? t : null; },
+      plan: function (hx) {
+        var digits = hx.split(""), cols = "", steps = ["Replace <b>each</b> hex digit with <b>four bits</b>."];
+        digits.forEach(function (d, i) {
+          var v = HEXD.indexOf(d), b4 = nib(v), parts = [];
+          [8, 4, 2, 1].forEach(function (w, j) { if (b4[j] === "1") parts.push(w); });
+          cols += "<div class='cl-nib' data-hi='" + (i + 1) + "'><span class='cl-hex'>" + d + "<small>" + v + "</small></span><span class='cl-arrow' data-at='" + (i + 1) + "'>↓</span>" +
+            "<div class='cl-nibbits' data-at='" + (i + 1) + "'>" + b4.split("").map(function (bit, j) { return "<span class='cl-bit' style='--i:" + j + "'>" + bit + "<small>" + [8, 4, 2, 1][j] + "</small></span>"; }).join("") + "</div></div>";
+          steps.push(step(d + (v > 9 ? " is " + v : "") + " = <b>" + b4 + "</b>" + (parts.length ? " (" + parts.join(" + ") + ")" : "") + ".",
+            (v > 9 ? SAY_LETTER[d] + " is " + v + ", and " + v : String(v)) + " becomes " + sayDigits(b4) + (parts.length > 1 ? ", because " + parts.join(" plus ") + " is " + v : "") + "."));
+        });
+        var all = digits.map(function (d) { return nib(HEXD.indexOf(d)); }).join(" "), dec = parseInt(hx, 16);
+        steps.push(step("Answer: <b>" + all + "</b> (= " + fmtNum(dec) + ").",
+          "So the answer is " + sayList(all.split(" ").map(sayDigits)) + ". That is " + fmtNum(dec) + " in decimal."));
+        return { html: "<div class='cl-row cl-nibs'>" + cols + "</div><p class='cl-eq' data-at='" + (digits.length + 1) + "'><b>" + all + "</b> <span>(= " + fmtNum(dec) + ")</span></p>", steps: steps };
+      }
+    },
+    h2d: {
+      read: function (t) { t = t.replace(/^0x/i, "").replace(/[\s₁₆]/g, "").toUpperCase(); return /^[0-9A-F]{1,3}$/.test(t) ? t : null; },
+      plan: function (hx) {
+        var ds = hx.split(""), n = ds.length, dec = parseInt(hx, 16), cols = "", terms = [], prods = [], letters = [], lettersSay = [], says = [];
+        ds.forEach(function (d, i) {
+          var p = n - 1 - i, pv = Math.pow(16, p), v = HEXD.indexOf(d), pr = v * pv;
+          if (v > 9) { letters.push(d + " = " + v); lettersSay.push(SAY_LETTER[d] + " is " + v); }
+          terms.push(v + " × " + fmtNum(pv));
+          says.push(v + " times " + fmtNum(pv));
+          prods.push(fmtNum(pr));
+          cols += "<div class='cl-col" + (v > 0 ? " one" : "") + "'><span class='cl-pv' data-at='1' style='--i:" + p + "'>16" + supNum(p) + "=" + fmtNum(pv) + "</span>" +
+            "<span class='cl-bit' data-hi='2'" + (v > 0 ? " data-on='2'" : "") + ">" + d + (v > 9 ? "<small>=" + v + "</small>" : "") + "</span>" +
+            "<span class='cl-drop' data-at='3'>" + fmtNum(pr) + "</span></div>";
+        });
+        var pvs = ds.map(function (_, i) { return fmtNum(Math.pow(16, i)); });
+        return {
+          html: "<div class='cl-row'>" + cols + "</div><p class='cl-eq' data-at='3'>" + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b></p>" +
+            "<p class='cl-check' data-at='4'>Answer: " + hx + "₁₆ = " + fmtNum(dec) + "₁₀ ✓</p>",
+          steps: [
+            "Here is the hexadecimal number <b>" + hx + "₁₆</b>.",
+            step("Write the place values (powers of 16) from right to left: " + clList(pvs, "and") + ".", "Write the place values, the powers of sixteen, from right to left: " + clList(pvs, "and") + "."),
+            step((letters.length ? "Change letters to numbers (" + letters.join(", ") + ") and multiply: " : "Multiply each digit by its place value: ") + terms.join(" + ") + ".",
+              (lettersSay.length ? "Change the letters to numbers: " + sayList(lettersSay) + ". Then multiply" : "Multiply") + " each digit by its place value: " + sayList(says) + "."),
+            step("Add the results: " + prods.join(" + ") + " = <b>" + fmtNum(dec) + "</b>.", "Add the results: " + prods.join(" plus ") + " equals " + fmtNum(dec) + "."),
+            step("Answer: <b>" + hx + "₁₆ = " + fmtNum(dec) + "₁₀</b>.", "So " + sayNum(hx, 16) + " is " + fmtNum(dec) + " in decimal.")
+          ]
+        };
+      }
+    },
+    h2o: {
+      read: function (t) { t = t.replace(/^0x/i, "").replace(/[\s₁₆]/g, "").toUpperCase(); return /^[0-9A-F]{1,3}$/.test(t) ? t : null; },
+      plan: function (hx) {
+        var ds = hx.split(""), rawBin = ds.map(function (d) { return nib(HEXD.indexOf(d)); }).join("");
+        var step1 = ds.map(function (d) {
+          var v = HEXD.indexOf(d), b4 = nib(v);
+          return "<div class='cl-nib'><span class='cl-hex'>" + d + "<small>" + v + "</small></span><span class='cl-arrow' data-at='1'>↓</span>" +
+            "<div class='cl-nibbits' data-at='1'>" + b4.split("").map(function (b) { return "<span class='cl-bit'>" + b + "</span>"; }).join("") + "</div></div>";
+        }).join("");
+        var trimmed = trimBin(rawBin);
+        var pad = (3 - trimmed.length % 3) % 3, full = "000".slice(0, pad) + trimmed, groups = full.match(/.{3}/g);
+        var oct = "", step2 = "";
+        groups.forEach(function (g, gi) {
+          var v = parseInt(g, 2);
+          oct += String(v);
+          step2 += "<div class='cl-nib'><div class='cl-nibbits' data-at='2'>" + g.split("").map(function (b, bi) {
+            var lead = gi === 0 && bi < pad;
+            return "<span class='cl-bit" + (lead ? " cl-lead" : "") + "'>" + b + "</span>";
+          }).join("") + "</div><span class='cl-arrow' data-at='3'>↓</span><span class='cl-hex cl-oct' data-at='3' style='--i:" + gi + "'>" + v + "<small>octal</small></span></div>";
+        });
+        var dec = parseInt(hx, 16);
+        return {
+          html: "<div class='cl-bridge'><div class='cl-bstep'><span class='cl-blbl'>Step 1 · Hex → binary (4 bits)</span><div class='cl-row cl-nibs cl-nibs-open'>" + step1 + "</div></div>" +
+            "<div class='cl-bstep' data-at='2'><span class='cl-blbl'>Step 2 · Regroup in 3s from right → octal</span><div class='cl-row cl-nibs cl-nibs-open'>" + step2 + "</div></div></div>" +
+            "<p class='cl-eq' data-at='4'><b>" + oct + "₈</b> <span>(= " + fmtNum(dec) + ")</span></p>" +
+            "<p class='cl-check' data-at='4'>Check: " + hx + "₁₆ and " + oct + "₈ both equal " + fmtNum(dec) + " in decimal. ✓</p>",
+          steps: [
+            step("To convert <b>" + hx + "₁₆</b> to octal, go <b>through binary</b>.", "To change " + sayNum(hx, 16) + " to octal, go through binary."),
+            step("Step 1: replace each hex digit with 4 bits: " + ds.map(function (d) { return d + " → " + nib(HEXD.indexOf(d)); }).join(", ") + ".",
+              "First, replace each hex digit with four bits. " + ds.map(function (d) { return sayDigits(d) + " becomes " + sayDigits(nib(HEXD.indexOf(d))); }).join(". ") + "."),
+            step("Step 2: regroup those bits in <b>3s from the right</b>" + (pad ? " (adding leading zeros)" : "") + ": <b>" + groups.join(" ") + "</b>.",
+              "Then regroup the bits in threes, starting from the right" + (pad ? ", with " + sayZeros(pad) + " added at the front" : "") + ". The groups are " + sayList(groups.map(sayDigits)) + "."),
+            step("Convert each 3-bit group to octal: " + groups.map(function (g) { return g + " = " + parseInt(g, 2); }).join(", ") + ".",
+              "Now turn each group of three into one octal digit. " + groups.map(function (g) { return sayDigits(g) + " is " + parseInt(g, 2); }).join(". ") + "."),
+            step("Answer: <b>" + hx + "₁₆ = " + oct + "₈</b>. Check: both equal <b>" + fmtNum(dec) + "</b> in decimal.",
+              "So " + sayNum(hx, 16) + " is " + sayNum(oct, 8) + ". To check, both are " + fmtNum(dec) + " in decimal.")
+          ]
+        };
+      }
+    }
+  };
+
+  B.convlab = function (b) {
+    var modes = (b.modes || ["b2d", "d2b", "b2h", "h2b"]).filter(function (m) { return CL[m]; }), ex = b.examples || {};
+    var w = h("div", "cl rv"), mode = modes[0], player = null, k = 0;
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", "Conversion lab");
+    var tabs = h("div", "cl-tabs"), tabBtns = {};
+    modes.forEach(function (m) {
+      var t = button("cl-tab", CL_NAMES[m]); t.setAttribute("aria-pressed", "false");
+      t.addEventListener("click", function () { choose(m); });
+      tabBtns[m] = t; add(tabs, t);
+    });
+    var form = h("form", "cl-form"), inp = h("input", "cl-in"), lab = h("label", "cl-lab"), chips = h("div", "cl-ex"), go = button("btn sm", "Show the steps");
+    inp.type = "text"; inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("autocapitalize", "characters");
+    go.type = "submit"; lab.appendChild(document.createTextNode(""));
+    add(form, lab, inp, go);
+    var err = h("p", "cl-err"); err.setAttribute("role", "alert");
+    var stage = h("div", "cl-stage"), say = h("p", "cl-say"), ctl = h("div", "cl-ctl");
+    say.setAttribute("aria-live", "polite");
+    add(w, tabs, form, chips, err, stage, say, ctl);
+
+    function show(i) {
+      k = i;
+      each(stage.querySelectorAll("[data-at]"), function (e) { e.classList.toggle("in", +e.dataset.at <= i); });
+      each(stage.querySelectorAll("[data-hi]"), function (e) { e.classList.toggle("now", +e.dataset.hi === i); });
+      each(stage.querySelectorAll("[data-on]"), function (e) { e.classList.toggle("on", i >= +e.dataset.on); });
+      each(stage.querySelectorAll("[data-split]"), function (e) { e.classList.toggle("split", i >= 1); });
+      showStep(say, i, current.steps[i]);
+    }
+    var current = null;
+    function load(value) {
+      current = CL[mode].plan(value);
+      stage.className = "cl-stage cl-" + mode;
+      stage.innerHTML = current.html;
+      if (player) player.stop();
+      ctl.innerHTML = "";
+      player = stepper(current.steps.length, show, 2400, function (i) { return stepSay(current.steps[i]); });
+      add(ctl, player.rail, player.nav);
+      k = -1;
+      player.go(0);
+    }
+    function choose(m) {
+      mode = m;
+      modes.forEach(function (x) { tabBtns[x].setAttribute("aria-pressed", String(x === m)); });
+      lab.firstChild.nodeValue = CL_ASK[m];
+      var list = (ex[m] || []).map(String);
+      chips.innerHTML = list.length ? "<span>Examples:</span>" : "";
+      list.forEach(function (v) {
+        var c = button("cl-chip", esc(v));
+        c.addEventListener("click", function () { inp.value = v; submit(); });
+        add(chips, c);
+      });
+      err.textContent = "";
+      inp.value = list[0] || "";
+      if (inp.value) load(CL[m].read(inp.value));
+    }
+    function submit() {
+      var v = CL[mode].read(inp.value || "");
+      if (v === null) { err.textContent = "That is not " + CL_ASK[mode].charAt(0).toLowerCase() + CL_ASK[mode].slice(1) + "."; return; }
+      err.textContent = "";
+      load(v);
+      if (!reduce && player) player.play(true); /* play it through, said aloud: the reader asked for it */
+    }
+    form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
+    choose(mode);
+    /* the first time it comes into view, the first example plays through, said aloud once the page may make sound */
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce && player) player.play("auto"); };
+    return w;
+  };
+
+  /* ------------------------------------------------------------------ the base arithmetic lab (5.1)
+     Animated column-by-column addition and subtraction in binary (base 2), octal (base 8),
+     hexadecimal (base 16), and decimal (base 10), showing carries / after-borrow values and
+     a decimal check at the end. */
+  var AL_MODES = {
+    bin_add: { name: "Binary +", base: 2, sub: "₂", op: "+", re: /^[01]{1,8}$/, ask: "Two binary numbers (1–8 bits)" },
+    bin_sub: { name: "Binary −", base: 2, sub: "₂", op: "−", re: /^[01]{1,8}$/, ask: "Two binary numbers (top ≥ bottom, 1–8 bits)" },
+    oct_add: { name: "Octal +", base: 8, sub: "₈", op: "+", re: /^[0-7]{1,5}$/, ask: "Two octal numbers (digits 0–7)" },
+    oct_sub: { name: "Octal −", base: 8, sub: "₈", op: "−", re: /^[0-7]{1,5}$/, ask: "Two octal numbers (top ≥ bottom, digits 0–7)" },
+    hex_add: { name: "Hex +", base: 16, sub: "₁₆", op: "+", re: /^[0-9A-F]{1,5}$/, ask: "Two hex numbers (digits 0–9, A–F)" },
+    hex_sub: { name: "Hex −", base: 16, sub: "₁₆", op: "−", re: /^[0-9A-F]{1,5}$/, ask: "Two hex numbers (top ≥ bottom, digits 0–F)" },
+    dec_add: { name: "Decimal +", base: 10, sub: "₁₀", op: "+", re: /^[0-9]{1,5}$/, ask: "Two decimal numbers" },
+    dec_sub: { name: "Decimal −", base: 10, sub: "₁₀", op: "−", re: /^[0-9]{1,5}$/, ask: "Two decimal numbers (top ≥ bottom)" }
+  };
+  function alDig(v, base) {
+    var d = HEXD[v];
+    return base === 16 && v >= 10 ? d + "(" + v + ")" : d;
+  }
+  function alClean(t, base) {
+    t = String(t || "").trim().replace(/[\s,₂₈₁₆₀]/g, "").toUpperCase();
+    if (base === 2) t = t.replace(/^0B/i, "");
+    if (base === 8) t = t.replace(/^0O/i, "");
+    if (base === 16) t = t.replace(/^0X/i, "");
+    return t;
+  }
+  /* the working for one column, line by line (the same as the column-step lab): addition shows the sum, the test
+     against the base and sum − base = the digit written, with the carried 1; subtraction shows the 1 lent, the borrow
+     (y + base) and (y + base) − bottom = the digit written */
+  function alWork(c, base, isAdd, pos) {
+    var L = [];
+    function line(math, note, tone) { L.push("<div class='cs-wl" + (tone ? " " + tone : "") + "' style='--d:" + L.length + "'><span class='cs-wm'>" + math + "</span>" + (note ? "<span class='cs-wn'>" + note + "</span>" : "") + "</div>"); }
+    function dn(v) { return v > 9 ? HEXD[v] + "<small>(" + v + ")</small>" : String(v); }
+    if (c.lead) line("1", "the last carry has no column left: write it at the front", "res");
+    else if (isAdd) {
+      line(dn(c.da) + " + " + dn(c.db) + (c.cIn ? " + <b class='cs-k'>1</b>" : "") + " = <b>" + c.sum + "</b>", c.cIn ? "the <b class='cs-k'>1</b> is the carry" : "");
+      if (c.out) {
+        line(c.sum + " ≥ " + base, "carry <b class='cs-k'>1</b> to the left ←", "carry");
+        line(c.sum + " − " + base + " = <b>" + c.wr + "</b>", "write <b>" + HEXD[c.wr] + "</b>", "res");
+      } else line(c.sum + " &lt; " + base, "write <b>" + HEXD[c.wr] + "</b>", "res");
+    } else if (c.bIn && c.ta === 0) {
+      line("0 − <b class='cs-k'>1</b>", "it lent 1 to the right, but it is 0", "lend");
+      line("0 + " + base + " − 1 = <b>" + c.eff + "</b>", "← so it borrows 1 from the left, worth " + base, "carry");
+      line(c.eff + " − " + dn(c.tb) + " = <b>" + c.diff + "</b>", "write <b>" + HEXD[c.diff] + "</b>", "res");
+    } else {
+      if (c.bIn) line(dn(c.ta) + " − <b class='cs-k'>1</b> = " + c.top, "it lent 1 to the right", "lend");
+      if (c.out) {
+        line(c.top + " &lt; " + dn(c.tb), "← borrow 1 from the left", "carry");
+        line(c.top + " + " + base + " = <b>" + c.eff + "</b>", "the borrowed 1 is worth " + base, "carry");
+        line("(" + c.top + " + " + base + ") − " + dn(c.tb) + " = <b>" + c.diff + "</b>", "write <b>" + HEXD[c.diff] + "</b>", "res");
+      } else line(c.top + " − " + dn(c.tb) + " = <b>" + c.diff + "</b>", "write <b>" + HEXD[c.diff] + "</b>", "res");
+    }
+    return "<div class='cs-wcard'><div class='al-wh'>" + (c.lead ? "The final carry" : "Column " + pos) + "</div>" + L.join("") + "</div>";
+  }
+  function alPlan(mKey, rawA, rawB) {
+    var cfg = AL_MODES[mKey], base = cfg.base, sub = cfg.sub, isAdd = cfg.op === "+";
+    var decA = parseInt(rawA, base), decB = parseInt(rawB, base);
+    var decRes = isAdd ? decA + decB : decA - decB;
+    var w = Math.max(rawA.length, rawB.length);
+    var padA = new Array(w - rawA.length + 1).join("0") + rawA;
+    var padB = new Array(w - rawB.length + 1).join("0") + rawB;
+    var steps = [];
+    var cols = []; /* left to right */
+
+    if (isAdd) {
+      var carry = 0, stepNum = 1, colData = [];
+      for (var i = w - 1; i >= 0; i--) {
+        var cIdx = w - i;
+        var da = parseInt(padA[i], base), db = parseInt(padB[i], base), cIn = carry;
+        var sum = da + db + cIn, wr = sum % base, nextC = Math.floor(sum / base);
+        var expr = alDig(da, base) + " + " + alDig(db, base) + (cIn ? " + " + cIn + " (carry)" : "") + " = " + sum;
+        var desc;
+        if (nextC) {
+          desc = "Column " + cIdx + ": " + expr + " = " + base + " + " + wr + " → write <b>" + HEXD[wr] + "</b>, carry <b>1</b>.";
+        } else {
+          desc = "Column " + cIdx + ": " + expr + " → write <b>" + HEXD[wr] + "</b>.";
+        }
+        /* said as a person would: "Column 2. Ay is 10 and see is 12. 10 plus 12, plus the 1 we carried, makes 23.
+           That is one full 16, with 7 left over, so write 7 and carry 1." */
+        var named = [da, db].filter(function (v, k, all) { return base === 16 && v > 9 && all.indexOf(v) === k; })
+          .map(function (v) { return SAY_LETTER[HEXD[v]] + " is " + v; });
+        var said = "Column " + cIdx + ". " + (named.length ? named.join(" and ") + ". " : "") +
+          da + " plus " + db + (cIn ? ", plus the 1 we carried," : "") + " makes " + sum + ". " +
+          (nextC ? "That is one full " + base + (wr ? ", with " + wr + " left over" : ", with nothing left over") + ", so write " + sayDigit(wr) + " and carry 1."
+            : "That is less than " + base + ", so just write " + sayDigit(wr) + (wr > 9 ? ", for " + wr : "") + ".");
+        desc = step(desc, said);
+        colData.unshift({ a: padA[i], b: padB[i], res: HEXD[wr], at: stepNum, da: da, db: db, cIn: cIn, sum: sum, wr: wr, out: nextC });
+        steps.push(desc);
+        carry = nextC;
+        stepNum++;
+      }
+      if (carry) {
+        colData.unshift({ a: "", b: "", res: HEXD[carry], at: stepNum, lead: true });
+        steps.push(step("The final carry becomes a new leftmost digit: write <b>" + HEXD[carry] + "</b>.", "There is still a carry of 1, and no column left, so write the 1 at the front."));
+        stepNum++;
+      }
+      cols = colData;
+      var ansStr = decRes.toString(base).toUpperCase();
+      steps.unshift(step("Add <b>" + rawA + sub + " + " + rawB + sub + "</b> column by column, from right to left. If the column sum is equal to or exceeds the base (sum ≥ " + base + "), carry 1 to the left, subtract the base (sum − " + base + "), and write the remainder down.",
+        "Let's add " + sayNum(rawA, base) + " and " + sayNum(rawB, base) + ". Work one column at a time, from right to left. If a column adds up to " + base + " or more, carry 1 to the left, take " + base + " away, and write down what is left."));
+      steps.push(step("Answer: <b>" + ansStr + sub + "</b>. Check in decimal: " + fmtNum(decA) + " + " + fmtNum(decB) + " = <b>" + fmtNum(decRes) + "</b>. ✓",
+        "So the answer is " + sayNum(ansStr, base) + "." + (base === 10 ? "" : " To check it in decimal: " + fmtNum(decA) + " plus " + fmtNum(decB) + " equals " + fmtNum(decRes) + ".")));
+    } else {
+      var borrow = 0, stepN = 1, subCols = [];
+      for (var j = w - 1; j >= 0; j--) {
+        var cN = w - j;
+        var ta = parseInt(padA[j], base), tb = parseInt(padB[j], base), bIn = borrow;
+        var afterLent = ta - bIn, needBorrow = afterLent < tb;
+        var eff = needBorrow ? afterLent + base : afterLent;
+        var diff = eff - tb, nextB = needBorrow ? 1 : 0;
+        var changed = bIn > 0 || needBorrow;
+        var sText;
+        if (ta === 0 && bIn > 0) {
+          sText = "Column " + cN + ": 0 has lent, borrow " + base + ": 0 + " + base + " − 1 = " + eff + "; " + eff + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
+        } else if (bIn > 0 && needBorrow) {
+          sText = "Column " + cN + ": " + alDig(ta, base) + " − 1 (lent) = " + afterLent + " &lt; " + alDig(tb, base) + ", borrow " + base + ": " + eff + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
+        } else if (needBorrow) {
+          sText = "Column " + cN + ": " + alDig(ta, base) + " &lt; " + alDig(tb, base) + ", borrow " + base + ": " + eff + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
+        } else if (bIn > 0) {
+          sText = "Column " + cN + ": " + alDig(ta, base) + " − 1 (lent) = " + eff + "; " + eff + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
+        } else {
+          sText = "Column " + cN + ": " + alDig(ta, base) + " − " + alDig(tb, base) + " = " + diff + (diff >= 10 ? " (" + HEXD[diff] + ")" : "") + " → write <b>" + HEXD[diff] + "</b>.";
+        }
+        subCols.unshift({ a: padA[j], b: padB[j], res: HEXD[diff], at: stepN, ta: ta, tb: tb, bIn: bIn, top: afterLent, out: needBorrow ? 1 : 0, eff: eff, diff: diff });
+        /* said as a person would: "Column 2. The top digit, see, is 12, but it lent 1, so now it is 11. 11 is less
+           than ee, which is 14, so borrow 1 from the next column. That adds 16, making 27. 27 minus 14 is 13, so write dee." */
+        var sNamed = [ta, tb].filter(function (v, k, all) { return base === 16 && v > 9 && all.indexOf(v) === k; })
+          .map(function (v) { return SAY_LETTER[HEXD[v]] + " is " + v; });
+        var sWrite = "so write " + sayDigit(diff) + ".";
+        var sSay;
+        if (ta === 0 && bIn > 0) sSay = "The top digit is 0, and it has already lent 1 to the column on its right. So it borrows 1 from the next column, worth " + base + ": 0 plus " + base + " minus 1 is " + eff + ". " + eff + " minus " + tb + " is " + diff + ", " + sWrite;
+        else if (bIn > 0 && needBorrow) sSay = "The top digit, " + ta + ", lent 1, so now it is " + afterLent + ". " + afterLent + " is less than " + tb + ", so borrow 1 from the next column. That adds " + base + ", making " + eff + ". " + eff + " minus " + tb + " is " + diff + ", " + sWrite;
+        else if (needBorrow) sSay = ta + " is less than " + tb + ", so borrow 1 from the next column. That adds " + base + ", making " + eff + ". " + eff + " minus " + tb + " is " + diff + ", " + sWrite;
+        else if (bIn > 0) sSay = "The top digit, " + ta + ", lent 1, so now it is " + eff + ". " + eff + " minus " + tb + " is " + diff + ", " + sWrite;
+        else sSay = ta + " minus " + tb + " is " + diff + ", " + sWrite;
+        sSay = (sNamed.length ? sNamed.join(" and ") + ". " : "") + sSay;
+        steps.push(step(sText, "Column " + cN + ". " + sSay));
+        borrow = nextB;
+        stepN++;
+      }
+      cols = subCols;
+      var ansSub = decRes.toString(base).toUpperCase();
+      steps.unshift(step("Subtract <b>" + rawA + sub + " − " + rawB + sub + "</b> column by column, from right to left. If the top digit is smaller than the bottom digit, borrow 1 from the column on the left: that digit goes down by 1 (x − 1), and the top digit here gains the base (y + " + base + ").",
+        "Let's take " + sayNum(rawB, base) + " away from " + sayNum(rawA, base) + ". Work one column at a time, from right to left. When the top digit is too small, borrow 1 from the column on the left: that digit goes down by 1, and the top digit here gains " + base + "."));
+      steps.push(step("Answer: <b>" + ansSub + sub + "</b>. Check in decimal: " + fmtNum(decA) + " − " + fmtNum(decB) + " = <b>" + fmtNum(decRes) + "</b>. ✓",
+        "So the answer is " + sayNum(ansSub, base) + "." + (base === 10 ? "" : " To check it in decimal: " + fmtNum(decA) + " minus " + fmtNum(decB) + " equals " + fmtNum(decRes) + ".")));
+    }
+
+    var lastStep = steps.length - 1;
+    var ansFinal = decRes.toString(base).toUpperCase();
+    /* The stage. Carry row: in addition, the +1 a column carries appears over the column on its left (and stays); in
+       subtraction, at the step a column borrows, the column on its left shows −1 → (it lends 1) and the column itself
+       shows +base. Top row: a digit that lent is struck through and shows x − 1; a digit that borrowed shows its new
+       value (y + base). Under the sum, each step has its working, line by line. */
+    var topRow = "<span class='al-lbl'>" + (isAdd ? "carry" : "borrow") + "</span><span class='al-op'></span>";
+    var rowA = "<span class='al-lbl'></span><span class='al-op'></span>";
+    var rowB = "<span class='al-lbl'></span><span class='al-op'>" + cfg.op + "</span>";
+    var rowR = "<span class='al-lbl'>answer</span><span class='al-op'></span>";
+    var works = "";
+    cols.forEach(function (c, j) {
+      var right = cols[j + 1];
+      if (isAdd) {
+        topRow += right && right.out ? "<span class='al-cell al-top al-plus' data-at='" + right.at + "'>+1</span>" : "<span class='al-cell al-top al-empty'>·</span>";
+      } else {
+        topRow += "<span class='al-cell al-chips'>" + (right && right.out ? "<i class='al-lend' data-hi='" + right.at + "'>−1<span class='cs-ar'> →</span></i>" : "") +
+          (c.out ? "<i class='al-gain' data-hi='" + c.at + "'>+" + base + "</i>" : "") + "</span>";
+      }
+      var lent = !isAdd && c.bIn && right;
+      rowA += "<span class='al-cell al-dig" + (lent ? " al-can-strike" : "") + "' data-hi='" + c.at + "'" + (lent ? " data-on='" + right.at + "'" : "") + ">" + (c.a || "") +
+        (lent ? "<small class='al-new' data-at='" + right.at + "'>" + (c.ta > 0 ? c.ta - 1 : "−1") + "</small>" : "") +
+        (!isAdd && c.out ? "<small class='al-eff' data-at='" + c.at + "'>" + c.eff + "</small>" : "") + "</span>";
+      rowB += "<span class='al-cell al-dig' data-hi='" + c.at + "'>" + (c.b || "") + "</span>";
+      rowR += "<span class='al-cell al-res' data-at='" + c.at + "' data-hi='" + c.at + "'>" + c.res + "</span>";
+      works += "<div class='al-work' data-hi='" + c.at + "'>" + alWork(c, base, isAdd, cols.length - j) + "</div>";
+    });
+    var gridStyle = "--cols:" + cols.length;
+    var html = "<div class='al-grid' style='" + gridStyle + "'>" +
+      "<div class='al-line al-carries'>" + topRow + "</div>" +
+      "<div class='al-line'>" + rowA + "</div>" +
+      "<div class='al-line al-bar'>" + rowB + "</div>" +
+      "<div class='al-line al-out'>" + rowR + "</div>" +
+      "</div>" + works +
+      "<p class='cl-eq' data-at='" + lastStep + "'><b>" + ansFinal + sub + "</b></p>" +
+      "<p class='cl-check' data-at='" + lastStep + "'>Decimal check: " + fmtNum(decA) + " " + cfg.op + " " + fmtNum(decB) + " = " + fmtNum(decRes) + " ✓</p>";
+    return { html: html, steps: steps };
+  }
+
+  B.arithlab = function (b) {
+    var modes = (b.modes || ["bin_add", "bin_sub"]).filter(function (m) { return AL_MODES[m]; }), ex = b.examples || {};
+    var w = h("div", "cl al rv"), mode = modes[0], player = null;
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", "Base arithmetic lab");
+    var tabs = h("div", "cl-tabs"), tabBtns = {};
+    modes.forEach(function (m) {
+      var t = button("cl-tab", AL_MODES[m].name); t.setAttribute("aria-pressed", "false");
+      t.addEventListener("click", function () { choose(m); });
+      tabBtns[m] = t; add(tabs, t);
+    });
+    var form = h("form", "cl-form al-form"), lab = h("label", "cl-lab");
+    var inpA = h("input", "cl-in al-in"), opBadge = h("span", "al-op-badge", "+"), inpB = h("input", "cl-in al-in");
+    var go = button("btn sm", "Show the steps");
+    [inpA, inpB].forEach(function (x) { x.type = "text"; x.autocomplete = "off"; x.spellcheck = false; x.setAttribute("autocapitalize", "characters"); });
+    inpA.setAttribute("aria-label", "First number"); inpB.setAttribute("aria-label", "Second number");
+    go.type = "submit"; lab.appendChild(document.createTextNode(""));
+    add(form, lab, inpA, opBadge, inpB, go);
+    var chips = h("div", "cl-ex"), err = h("p", "cl-err"); err.setAttribute("role", "alert");
+    var stage = h("div", "cl-stage al-stage"), say = h("p", "cl-say"), ctl = h("div", "cl-ctl");
+    say.setAttribute("aria-live", "polite");
+    if (modes.length > 1) add(w, tabs);
+    add(w, form, chips, err, stage, say, ctl);
+
+    var current = null;
+    function show(i) {
+      each(stage.querySelectorAll("[data-at]"), function (e) { e.classList.toggle("in", +e.dataset.at <= i); });
+      each(stage.querySelectorAll("[data-hi]"), function (e) { e.classList.toggle("now", +e.dataset.hi === i); });
+      each(stage.querySelectorAll("[data-on]"), function (e) { e.classList.toggle("on", i >= +e.dataset.on); });
+      showStep(say, i, current.steps[i]);
+    }
+    function load(a, bVal) {
+      current = alPlan(mode, a, bVal);
+      stage.innerHTML = current.html;
+      if (player) player.stop();
+      ctl.innerHTML = "";
+      player = stepper(current.steps.length, show, 2400, function (i) { return stepSay(current.steps[i]); });
+      add(ctl, player.rail, player.nav);
+      player.go(0);
+    }
+    function choose(m) {
+      mode = m;
+      var cfg = AL_MODES[m];
+      modes.forEach(function (x) { if (tabBtns[x]) tabBtns[x].setAttribute("aria-pressed", String(x === m)); });
+      lab.firstChild.nodeValue = cfg.ask;
+      opBadge.textContent = cfg.op;
+      var list = ex[m] || [];
+      chips.innerHTML = list.length ? "<span>Examples:</span>" : "";
+      list.forEach(function (pair) {
+        var c = button("cl-chip", esc(pair[0] + " " + cfg.op + " " + pair[1]));
+        c.addEventListener("click", function () { inpA.value = pair[0]; inpB.value = pair[1]; submit(); });
+        add(chips, c);
+      });
+      err.textContent = "";
+      if (list[0]) { inpA.value = list[0][0]; inpB.value = list[0][1]; load(alClean(list[0][0], cfg.base), alClean(list[0][1], cfg.base)); }
+    }
+    function submit() {
+      var cfg = AL_MODES[mode];
+      var a = alClean(inpA.value, cfg.base), bVal = alClean(inpB.value, cfg.base);
+      if (!cfg.re.test(a) || !cfg.re.test(bVal)) {
+        err.textContent = "Please enter " + cfg.ask.charAt(0).toLowerCase() + cfg.ask.slice(1) + ".";
+        return;
+      }
+      if (cfg.op === "−" && parseInt(a, cfg.base) < parseInt(bVal, cfg.base)) {
+        err.textContent = "For subtraction here, the first number must be greater than or equal to the second.";
+        return;
+      }
+      err.textContent = "";
+      load(a, bVal);
+      if (!reduce && player) player.play(true);
+    }
+    form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
+    choose(mode);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce && player) player.play("auto"); };
+    return w;
+  };
+  /* =========================================================================
+     CREATIVE INTERACTIVE BLOCKS (Lectures 5.1 & 5.2 — native ForLab core tokens)
+     1. B.bitboard   — Live 8-bit toggle switches + 0–15 strip + 4-base telemetry + cheat sheet
+     2. B.bitbridge  — Interactive unfold-and-regroup 3-bit ↔ 4-bit binary bridge
+     3. B.placescale — Visual place-value coin multiplier & balance meter (base 8 / base 16)
+     4. B.carrygame  — Hands-on interactive carry & borrow column challenge (base 2 / base 8)
+     5. B.symmatch   — Fast SVG flowchart-symbol ↔ pseudocode keyword snap matcher
+     6. B.formulalab — Live sequence machines (scaling circle, glowing thermometer + 5/9 bug, sum/zero guard)
+     7. B.branchgate — Interactive decision-diamond chute simulator with equal-value boundary fix
+     8. B.loopmeter  — Live loop pass odometer + <=98/<=100 boundary switch + inline symbol check
+     9. B.oddgrid    — Geometric k² L-layer square builder for odd-number sums (1+3+5+7+9 = 25)
+    10. B.tracefill  — Interactive fill-the-blank trace table challenge + WHILE/FOR code switcher
+     ========================================================================= */
+
+  /* ---- 1. B.bitboard (5.1 §2) ---- */
+  B.bitboard = function (b) {
+    var w = h("div", "cr-box cr-bb rv"), bits = (b.initial || [0, 0, 0, 0, 1, 1, 0, 1]).slice(0, 8);
+    while (bits.length < 8) bits.unshift(0);
+    var weights = [128, 64, 32, 16, 8, 4, 2, 1];
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Sandbox</span><h4>Flip any bit — watch all four systems move together</h4></div>");
+    var strip = h("div", "cr-strip"), swRow = h("div", "cr-bits"), sumLine = h("p", "cr-sum"), readouts = h("div", "cr-read4");
+    var drawerBtn = button("btn sm ghost cr-tog", "Show full 0–15 reference table");
+    var drawer = h("div", "cr-drawer"); drawer.hidden = true;
+    var rows = "";
+    for (var n = 0; n < 16; n++) {
+      rows += "<tr><td><b>" + n + "</b></td><td class='mono'>" + ("0000" + n.toString(2)).slice(-4) + "</td><td class='mono'>" + n.toString(8) + "</td><td class='mono'><b>" + n.toString(16).toUpperCase() + "</b></td></tr>";
+    }
+    drawer.innerHTML = "<div class='table-wrap'><table><thead><tr><th>Decimal</th><th>Binary (4 bits)</th><th>Octal</th><th>Hex</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+    drawerBtn.addEventListener("click", function () {
+      drawer.hidden = !drawer.hidden;
+      drawerBtn.textContent = drawer.hidden ? "Show full 0–15 reference table" : "Hide 0–15 reference table";
+    });
+
+    function paint() {
+      var val = parseInt(bits.join(""), 2);
+      var oct = val.toString(8), hex = val.toString(16).toUpperCase();
+      var binTrim = val.toString(2);
+      strip.innerHTML = "<span class='cr-plbl'>Quick 0–15:</span>" + Array.apply(null, Array(16)).map(function (_, i) {
+        return "<button type='button' class='cr-pill" + (val === i ? " on" : "") + "' data-v='" + i + "'>" + i + "</button>";
+      }).join("");
+      each(strip.querySelectorAll("[data-v]"), function (bt) {
+        bt.addEventListener("click", function () {
+          var v = +bt.dataset.v, s = ("00000000" + v.toString(2)).slice(-8);
+          bits = s.split("").map(Number);
+          paint();
+        });
+      });
+      swRow.innerHTML = bits.map(function (bit, i) {
+        return "<div class='cr-bcol'><span class='cr-wt'>" + weights[i] + "</span><button type='button' class='cr-btile" + (bit ? " on" : "") + "' data-i='" + i + "' aria-pressed='" + (bit ? "true" : "false") + "'>" + bit + "</button></div>";
+      }).join("");
+      each(swRow.querySelectorAll("[data-i]"), function (bt) {
+        bt.addEventListener("click", function () { var idx = +bt.dataset.i; bits[idx] = bits[idx] ? 0 : 1; paint(); });
+      });
+      var parts = [];
+      weights.forEach(function (wt, i) { if (bits[i]) parts.push(wt); });
+      sumLine.innerHTML = parts.length ? ("Active place values: " + parts.join(" + ") + " = <b>" + val + "</b>") : "All bits are 0 → value = <b>0</b>";
+      readouts.innerHTML =
+        "<div class='cr-stat'><span>Decimal (base 10)</span><b>" + val + "<sub>10</sub></b></div>" +
+        "<div class='cr-stat'><span>Binary (base 2)</span><b>" + binTrim + "<sub>2</sub></b></div>" +
+        "<div class='cr-stat hi'><span>Octal (3-bit groups)</span><b>" + oct + "<sub>8</sub></b></div>" +
+        "<div class='cr-stat hi2'><span>Hex (4-bit groups)</span><b>" + hex + "<sub>16</sub></b></div>";
+    }
+    paint();
+    add(w, head, strip, swRow, sumLine, readouts, drawerBtn, drawer);
+    return w;
+  };
+
+  /* ---- 2. B.bitbridge (5.1 §4 — interactive 3-bit ↔ 4-bit regrouping bridge) ---- */
+  B.bitbridge = function (b) {
+    var items = b.items || [
+      { label: "75₈ → Hex", from: 8, val: "75", to: 16 },
+      { label: "1534₈ → Hex", from: 8, val: "1534", to: 16 },
+      { label: "B6₁₆ → Octal", from: 16, val: "B6", to: 8 },
+      { label: "7D2₁₆ → Octal", from: 16, val: "7D2", to: 8 },
+      { label: "2F₁₆ → Octal (Exit)", from: 16, val: "2F", to: 8 }
+    ];
+    var w = h("div", "cr-box cr-br rv"), idx = 0, unfolded = {}, phase = 0, revealed = {};
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Hands-on binary bridge</span><h4>Unfold digits into bits, then slice &amp; regroup from the right</h4></div>");
+    var tabs = h("div", "cl-tabs"), stage = h("div", "cr-stage"), foot = h("div", "cr-foot");
+
+    function padBits(s, sz) {
+      var r = (sz - s.length % sz) % sz;
+      return { pad: r, full: new Array(r + 1).join("0") + s };
+    }
+    function paint() {
+      var it = items[idx], fromSz = it.from === 8 ? 3 : 4, toSz = it.to === 8 ? 3 : 4;
+      var digits = it.val.split(""), dec = parseInt(it.val, it.from), targetStr = dec.toString(it.to).toUpperCase();
+      var allUnfolded = digits.every(function (_, i) { return unfolded[i]; });
+      var rawBin = digits.map(function (d) { return ("0000" + parseInt(d, it.from).toString(2)).slice(-fromSz); }).join("");
+      var cleanBin = rawBin.replace(/^0+(?=.)/, "");
+      var pg = padBits(cleanBin, toSz), groups = pg.full.match(new RegExp(".{" + toSz + "}", "g"));
+      var allRev = groups.every(function (_, i) { return revealed[i]; });
+
+      var srcHtml = "<div class='cr-br-row'>" + digits.map(function (d, i) {
+        var bStr = ("0000" + parseInt(d, it.from).toString(2)).slice(-fromSz);
+        var open = !!unfolded[i];
+        return "<button type='button' class='cr-dig-card" + (open ? " open" : "") + "' data-u='" + i + "'>" +
+          "<span class='cr-dig-big'>" + d + "<sub>" + it.from + "</sub></span>" +
+          (open ? "<span class='cr-dig-bits'>" + bStr + "</span>" : "<span class='cr-dig-tap'>Tap → " + fromSz + " bits</span>") +
+          "</button>";
+      }).join("") + "</div>";
+
+      var actionHtml = "<div class='cr-br-mid'>" +
+        (!allUnfolded
+          ? "<button type='button' class='btn sm' id='brUnfoldAll'>Unfold all digits (" + fromSz + " bits each) ↓</button>"
+          : "<button type='button' class='btn sm" + (phase ? " ghost" : "") + "' id='brSlice'>" + (phase ? "↺ Back to " + fromSz + "-bit groups" : "Slice into " + toSz + "-bit groups from right ⇄") + "</button>") +
+        "</div>";
+
+      var dstHtml = "";
+      if (phase === 1) {
+        dstHtml = "<div class='cr-br-row cr-br-dst'>" + groups.map(function (g, gi) {
+          var v = parseInt(g, 2), outCh = v.toString(it.to).toUpperCase(), rev = !!revealed[gi];
+          var bCells = g.split("").map(function (ch, bi) {
+            var isPad = gi === 0 && bi < pg.pad;
+            return "<i class='" + (isPad ? "pad" : "") + "'>" + ch + "</i>";
+          }).join("");
+          return "<button type='button' class='cr-grp-card" + (rev ? " rev" : "") + "' data-r='" + gi + "'>" +
+            "<span class='cr-grp-bits'>" + bCells + "</span>" +
+            (rev ? "<span class='cr-grp-out'>" + outCh + (v >= 10 ? "<small>=" + v + "</small>" : "") + "</span>" : "<span class='cr-dig-tap'>Tap to read</span>") +
+            "</button>";
+        }).join("") + "</div>";
+      }
+
+      stage.innerHTML = srcHtml + actionHtml + dstHtml;
+      each(stage.querySelectorAll("[data-u]"), function (bt) {
+        bt.addEventListener("click", function () { unfolded[+bt.dataset.u] = true; paint(); });
+      });
+      var uAll = stage.querySelector("#brUnfoldAll");
+      if (uAll) uAll.addEventListener("click", function () { digits.forEach(function (_, i) { unfolded[i] = true; }); phase = 1; paint(); });
+      var sl = stage.querySelector("#brSlice");
+      if (sl) sl.addEventListener("click", function () { phase = phase ? 0 : 1; revealed = {}; paint(); });
+      each(stage.querySelectorAll("[data-r]"), function (bt) {
+        bt.addEventListener("click", function () { revealed[+bt.dataset.r] = true; paint(); });
+      });
+
+      if (phase === 1 && allRev) {
+        foot.innerHTML = "<span class='cr-ok'>✓ " + it.val + "<sub>" + it.from + "</sub> = <b>" + targetStr + "<sub>" + it.to + "</sub></b> — Decimal check: both equal <b>" + dec.toLocaleString("en-US") + "</b>!</span>";
+      } else if (phase === 1) {
+        foot.innerHTML = "<span class='cr-hint'>Tap each " + toSz + "-bit bracket to read its base-" + it.to + " digit" + (pg.pad ? " (dashed zeros were added on the left)." : ".") + "</span>";
+      } else if (allUnfolded) {
+        foot.innerHTML = "<span class='cr-hint'>All digits expanded! Now press <b>Slice into " + toSz + "-bit groups from right</b> above.</span>";
+      } else {
+        foot.innerHTML = "<span class='cr-hint'>Tap each digit above to expand it into " + fromSz + " bits, or press <b>Unfold all digits</b>.</span>";
+      }
+    }
+
+    items.forEach(function (it, i) {
+      var bt = button("cl-tab", it.label);
+      bt.setAttribute("aria-pressed", String(i === 0));
+      bt.addEventListener("click", function () {
+        idx = i; unfolded = {}; phase = 0; revealed = {};
+        each(tabs.children, function (c, ci) { c.setAttribute("aria-pressed", String(ci === i)); });
+        paint();
+      });
+      add(tabs, bt);
+    });
+    paint();
+    add(w, head, tabs, stage, foot);
+    return w;
+  };
+
+  /* ---- 3. B.placescale (5.1 §5 — interactive place-value coin multiplier) ---- */
+  B.placescale = function (b) {
+    var items = b.items || [
+      { label: "145₈ → Decimal", base: 8, val: "145" },
+      { label: "2075₈ → Decimal", base: 8, val: "2075" },
+      { label: "3F₁₆ → Decimal", base: 16, val: "3F" },
+      { label: "2C9₁₆ → Decimal", base: 16, val: "2C9" }
+    ];
+    var w = h("div", "cr-box cr-ps rv"), idx = 0, dropped = {};
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Place-value builder</span><h4>Tap each column to drop its weighted value into the total</h4></div>");
+    var tabs = h("div", "cl-tabs"), stage = h("div", "cr-stage");
+
+    function paint() {
+      var it = items[idx], ds = it.val.split(""), n = ds.length, total = parseInt(it.val, it.base);
+      var curSum = 0, expr = [];
+      var cols = ds.map(function (d, i) {
+        var p = n - 1 - i, pv = Math.pow(it.base, p), v = parseInt(d, 16), prod = v * pv, on = !!dropped[i];
+        if (on) { curSum += prod; expr.push(prod.toLocaleString("en-US")); }
+        return "<button type='button' class='cr-ps-col" + (on ? " on" : "") + "' data-c='" + i + "'>" +
+          "<span class='cr-ps-pv'>" + it.base + "<sup>" + p + "</sup> = " + pv.toLocaleString("en-US") + "</span>" +
+          "<span class='cr-ps-d'>" + d + (v >= 10 ? "<small>=" + v + "</small>" : "") + "</span>" +
+          "<span class='cr-ps-prod'>" + (on ? (v + " × " + pv.toLocaleString("en-US") + " = <b>" + prod.toLocaleString("en-US") + "</b>") : "Tap to weigh") + "</span>" +
+          "</button>";
+      }).join("");
+      var pct = total ? Math.round((curSum / total) * 100) : 100;
+      var allOn = ds.every(function (_, i) { return dropped[i]; });
+      stage.innerHTML = "<div class='cr-ps-row'>" + cols + "</div>" +
+        "<div class='cr-meter'><div class='cr-meter-bar'><i style='width:" + pct + "%'></i></div>" +
+        "<div class='cr-meter-txt'>" + (expr.length ? expr.join(" + ") + " = " : "Total so far: ") + "<b>" + curSum.toLocaleString("en-US") + "</b>" + (allOn ? " <span class='cr-ok'>✓ " + it.val + "<sub>" + it.base + "</sub> = " + total.toLocaleString("en-US") + "<sub>10</sub></span>" : "") + "</div></div>" +
+        (!allOn ? "<div class='cr-br-mid'><button type='button' class='btn sm ghost' id='psAll'>Drop all columns</button></div>" : "");
+      each(stage.querySelectorAll("[data-c]"), function (bt) {
+        bt.addEventListener("click", function () { dropped[+bt.dataset.c] = !dropped[+bt.dataset.c]; paint(); });
+      });
+      var allBtn = stage.querySelector("#psAll");
+      if (allBtn) allBtn.addEventListener("click", function () { ds.forEach(function (_, i) { dropped[i] = true; }); paint(); });
+    }
+
+    items.forEach(function (it, i) {
+      var bt = button("cl-tab", it.label);
+      bt.setAttribute("aria-pressed", String(i === 0));
+      bt.addEventListener("click", function () {
+        idx = i; dropped = {};
+        each(tabs.children, function (c, ci) { c.setAttribute("aria-pressed", String(ci === i)); });
+        paint();
+      });
+      add(tabs, bt);
+    });
+    paint();
+    add(w, head, tabs, stage);
+    return w;
+  };
+
+  /* ---- 4. B.carrygame (5.1 §7 — hands-on carry & borrow column challenge) ---- */
+  B.carrygame = function (b) {
+    var tasks = b.tasks || [
+      { label: "1011₂ + 0111₂", base: 2, op: "+", a: "1011", b: "0111" },
+      { label: "101000₂ − 010011₂", base: 2, op: "−", a: "101000", b: "010011" },
+      { label: "467₈ + 235₈", base: 8, op: "+", a: "467", b: "235" },
+      { label: "724₈ − 356₈", base: 8, op: "−", a: "724", b: "356" },
+      { label: "5020₈ − 1647₈", base: 8, op: "−", a: "5020", b: "1647" }
+    ];
+    var w = h("div", "cr-box cr-cg rv"), tIdx = 0, step = 0, solved = {};
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Hands-on column challenge</span><h4>You drive the carries and borrows — right to left</h4></div>");
+    var tabs = h("div", "cl-tabs"), stage = h("div", "cr-stage");
+
+    function buildMoves(t) {
+      var base = t.base, isAdd = t.op === "+", wLen = Math.max(t.a.length, t.b.length);
+      var pa = new Array(wLen - t.a.length + 1).join("0") + t.a;
+      var pb = new Array(wLen - t.b.length + 1).join("0") + t.b;
+      var moves = [], carry = 0, borrow = 0;
+      if (isAdd) {
+        for (var i = wLen - 1; i >= 0; i--) {
+          var da = parseInt(pa[i], base), db = parseInt(pb[i], base), cIn = carry;
+          var sum = da + db + cIn, wr = sum % base, nC = Math.floor(sum / base);
+          moves.push({ col: i, kind: "pick", carryIn: cIn, nextCarry: nC, wr: wr,
+            msg: "Col " + (wLen - i) + ": <b>" + da + " + " + db + (cIn ? " + " + cIn + " (carry)" : "") + " = " + sum + "</b>" + (nC ? " (= " + base + " + " + wr + " → carry 1!)." : ".") + " Which digit do you write?" });
+          carry = nC;
+        }
+        if (carry) moves.push({ col: -1, kind: "final", wr: carry, msg: "A carry of <b>1</b> remains past the leftmost column! Drop it as the new front digit." });
+      } else {
+        for (var j = wLen - 1; j >= 0; j--) {
+          var ta = parseInt(pa[j], base), tb = parseInt(pb[j], base), bIn = borrow;
+          var after = ta - bIn, need = after < tb, eff = need ? after + base : after, diff = eff - tb;
+          if (need) {
+            moves.push({ col: j, kind: "borrow", eff: eff,
+              msg: "Col " + (wLen - j) + ": " + (ta === 0 && bIn ? "0 lent 1 → borrow " + base + " so 0 + " + base + " − 1 = <b>" + eff + "</b>." : (bIn ? ta + " − 1 (lent) = " + after : ta) + " &lt; " + tb + " — borrow <b>" + base + "</b> so it becomes <b>" + eff + "</b>!") });
+          }
+          moves.push({ col: j, kind: "pick", eff: eff, changed: bIn > 0 || need, wr: diff,
+            msg: "Col " + (wLen - j) + ": <b>" + eff + " − " + tb + " = ?</b> Tap the result digit." });
+          borrow = need ? 1 : 0;
+        }
+      }
+      return { pa: pa, pb: pb, wLen: wLen, moves: moves, hasExtra: isAdd && carry > 0 };
+    }
+
+    function paint() {
+      var t = tasks[tIdx], data = buildMoves(t), mv = data.moves[step], done = step >= data.moves.length;
+      var sub = t.base === 2 ? "₂" : "₈";
+      var totalCols = data.wLen + (data.hasExtra ? 1 : 0);
+      var off = data.hasExtra ? 1 : 0;
+      var topVals = new Array(totalCols).fill(""), struck = new Array(totalCols).fill(false), ansVals = new Array(totalCols).fill("");
+
+      for (var k = 0; k < Math.min(step, data.moves.length); k++) {
+        var m = data.moves[k];
+        if (t.op === "+") {
+          if (m.kind === "pick") {
+            ansVals[m.col + off] = String(m.wr);
+            if (m.nextCarry) topVals[m.col + off - 1] = "1";
+          } else if (m.kind === "final") {
+            ansVals[0] = String(m.wr);
+          }
+        } else {
+          if (m.kind === "borrow") { topVals[m.col] = String(m.eff); struck[m.col] = true; }
+          else if (m.kind === "pick") {
+            if (m.changed) { topVals[m.col] = String(m.eff); struck[m.col] = true; }
+            ansVals[m.col] = String(m.wr);
+          }
+        }
+      }
+      var activeG = done ? -99 : (mv.col === -1 ? 0 : mv.col + off);
+
+      var topRow = "<span class='al-lbl'>" + (t.op === "+" ? "carry" : "after borrow") + "</span><span class='al-op'></span>";
+      var rowA = "<span class='al-lbl'></span><span class='al-op'></span>";
+      var rowB = "<span class='al-lbl'></span><span class='al-op'>" + t.op + "</span>";
+      var rowR = "<span class='al-lbl'>answer</span><span class='al-op'></span>";
+      for (var c = 0; c < totalCols; c++) {
+        var aCh = c < off ? "" : data.pa[c - off];
+        var bCh = c < off ? "" : data.pb[c - off];
+        topRow += "<span class='al-cell al-top" + (topVals[c] ? " in" : " al-empty") + "'>" + (topVals[c] || "·") + "</span>";
+        rowA += "<span class='al-cell al-dig" + (c === activeG ? " now" : "") + (struck[c] ? " al-can-strike on" : "") + "'>" + aCh + "</span>";
+        rowB += "<span class='al-cell al-dig" + (c === activeG ? " now" : "") + "'>" + bCh + "</span>";
+        rowR += "<span class='al-cell al-res" + (ansVals[c] ? " in" : " cr-qmark") + "'>" + (ansVals[c] || "?") + "</span>";
+      }
+
+      var ctrlHtml = "";
+      if (done) {
+        var decA = parseInt(t.a, t.base), decB = parseInt(t.b, t.base), decR = t.op === "+" ? decA + decB : decA - decB;
+        solved[tIdx] = true;
+        ctrlHtml = "<p class='cr-ok'>✓ Solved! <b>" + decR.toString(t.base).toUpperCase() + sub + "</b> — Decimal check: " + decA.toLocaleString("en-US") + " " + t.op + " " + decB.toLocaleString("en-US") + " = <b>" + decR.toLocaleString("en-US") + "</b></p>" +
+          "<button type='button' class='btn sm ghost' id='cgReset'>Replay ↺</button>";
+      } else if (mv.kind === "borrow") {
+        ctrlHtml = "<p class='cr-cg-msg'>" + mv.msg + "</p><button type='button' class='btn sm' id='cgAct'>Borrow " + t.base + " → " + mv.eff + "</button>";
+      } else if (mv.kind === "final") {
+        ctrlHtml = "<p class='cr-cg-msg'>" + mv.msg + "</p><button type='button' class='btn sm' id='cgAct'>Write front digit 1</button>";
+      } else {
+        var opts = t.base === 2 ? [0, 1] : [mv.wr, (mv.wr + 1) % 8, (mv.wr + 2) % 8, (mv.wr + 7) % 8].filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (x, y) { return x - y; });
+        ctrlHtml = "<p class='cr-cg-msg'>" + mv.msg + "</p><div class='cr-cg-opts'>" + opts.map(function (o) {
+          return "<button type='button' class='cr-cg-btn' data-o='" + o + "'>" + o + "</button>";
+        }).join("") + "</div><p class='cr-cg-err' id='cgErr'></p>";
+      }
+
+      stage.innerHTML = "<div class='al-grid' style='--cols:" + totalCols + "'>" +
+        "<div class='al-line al-carries'>" + topRow + "</div><div class='al-line'>" + rowA + "</div>" +
+        "<div class='al-line al-bar'>" + rowB + "</div><div class='al-line al-out'>" + rowR + "</div></div>" +
+        "<div class='cr-cg-ctrl'>" + ctrlHtml + "</div>";
+
+      var act = stage.querySelector("#cgAct");
+      if (act) act.addEventListener("click", function () { step++; paint(); });
+      var rst = stage.querySelector("#cgReset");
+      if (rst) rst.addEventListener("click", function () { step = 0; paint(); });
+      each(stage.querySelectorAll("[data-o]"), function (bt) {
+        bt.addEventListener("click", function () {
+          if (+bt.dataset.o === mv.wr) { step++; paint(); }
+          else {
+            bt.classList.add("bad");
+            var err = stage.querySelector("#cgErr");
+            if (err) err.textContent = "Try again — check the column math in base " + t.base + "!";
+          }
+        });
+      });
+      each(tabs.children, function (c, ci) {
+        c.textContent = (solved[ci] ? "✓ " : "") + tasks[ci].label;
+      });
+    }
+
+    tasks.forEach(function (t, i) {
+      var bt = button("cl-tab", t.label);
+      bt.setAttribute("aria-pressed", String(i === 0));
+      bt.addEventListener("click", function () {
+        tIdx = i; step = 0;
+        each(tabs.children, function (c, ci) { c.setAttribute("aria-pressed", String(ci === i)); });
+        paint();
+      });
+      add(tabs, bt);
+    });
+    paint();
+    add(w, head, tabs, stage);
+    return w;
+  };
+
+  /* ---- 5. B.symmatch (5.2 §2 — flowchart shape ↔ pseudocode snap matcher) ---- */
+  B.symmatch = function () {
+    var pairs = [
+      { id: 0, shape: "<svg viewBox='0 0 80 30'><rect x='6' y='4' width='68' height='22' rx='11'/></svg>", name: "Terminal", kw: "START · END" },
+      { id: 1, shape: "<svg viewBox='0 0 80 30'><polygon points='14,4 74,4 66,26 6,26'/></svg>", name: "Parallelogram", kw: "INPUT · PRINT" },
+      { id: 2, shape: "<svg viewBox='0 0 80 30'><rect x='8' y='4' width='64' height='22' rx='3'/></svg>", name: "Rectangle", kw: "SET I = 10 · C = A + B" },
+      { id: 3, shape: "<svg viewBox='0 0 80 30'><polygon points='40,2 74,15 40,28 6,15'/></svg>", name: "Diamond", kw: "IF … THEN … ELSE" },
+      { id: 4, shape: "<svg viewBox='0 0 80 30'><path d='M58 22 H22 V8 H56' fill='none'/><polygon points='54,4 62,8 54,12'/></svg>", name: "Loop arrow", kw: "WHILE … DO … END WHILE" },
+      { id: 5, shape: "<svg viewBox='0 0 80 30'><circle cx='40' cy='15' r='11'/></svg>", name: "Connector", kw: "(no keyword — continues at A)" }
+    ];
+    var orderR = [3, 0, 4, 1, 5, 2];
+    var w = h("div", "cr-box cr-sm rv"), selL = null, done = {}, msg = "Tap a flowchart symbol on the left, then its matching pseudocode on the right.";
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Quick snap match</span><h4>Pair every symbol with its pseudocode</h4></div>");
+    var grid = h("div", "cr-sm-grid"), fb = h("p", "cr-hint");
+
+    function paint() {
+      var nDone = Object.keys(done).length;
+      var leftHtml = "<div class='cr-sm-col'>" + pairs.map(function (p) {
+        return "<button type='button' class='cr-sm-btn" + (done[p.id] ? " ok" : selL === p.id ? " sel" : "") + "' data-l='" + p.id + "'" + (done[p.id] ? " disabled" : "") + ">" + p.shape + "<span>" + p.name + "</span></button>";
+      }).join("") + "</div>";
+      var rightHtml = "<div class='cr-sm-col'>" + orderR.map(function (id) {
+        var p = pairs[id];
+        return "<button type='button' class='cr-sm-btn cr-sm-kw" + (done[id] ? " ok" : "") + "' data-r='" + id + "'" + (done[id] ? " disabled" : "") + "><code>" + p.kw + "</code></button>";
+      }).join("") + "</div>";
+      grid.innerHTML = leftHtml + rightHtml;
+      fb.innerHTML = nDone === pairs.length ? "<span class='cr-ok'>✓ All 6 symbols matched! Every shape maps cleanly to pseudocode.</span>" : msg;
+      each(grid.querySelectorAll("[data-l]"), function (bt) {
+        bt.addEventListener("click", function () { selL = +bt.dataset.l; msg = "Now tap the pseudocode for <b>" + pairs[selL].name + "</b>."; paint(); });
+      });
+      each(grid.querySelectorAll("[data-r]"), function (bt) {
+        bt.addEventListener("click", function () {
+          if (selL === null) { msg = "Pick a symbol on the left first!"; paint(); return; }
+          if (+bt.dataset.r === selL) { done[selL] = true; msg = "<span class='cr-ok'>✓ Matched " + pairs[selL].name + " → " + pairs[selL].kw + "</span>"; selL = null; paint(); }
+          else { bt.classList.add("bad"); msg = "Not that one — try matching <b>" + pairs[selL].name + "</b> again."; fb.innerHTML = msg; }
+        });
+      });
+    }
+    paint();
+    add(w, head, grid, fb);
+    return w;
+  };
+
+  /* ---- 6. B.formulalab (5.2 §3 — live visual sequence machines for Problems 1–3) ---- */
+  B.formulalab = function () {
+    var w = h("div", "cr-box cr-fl rv"), tab = 0;
+    var rVal = 5, fVal = 98.6, intBug = false, aVal = 7, bVal = 5;
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Live sequence machines · Problems 1–3</span><h4>Drag the inputs &amp; test the edge cases</h4></div>");
+    var tabs = h("div", "cl-tabs"), stage = h("div", "cr-stage");
+
+    /* Each tab is built once (build), and a drag or a keystroke only updates the readouts (update): rebuilding the
+       slider while it is being dragged stopped the drag after one step, and rebuilding a number box lost the typing. */
+    var built = -1, q = function (sel) { return stage.querySelector(sel); };
+    function build() {
+      built = tab;
+      if (tab === 0) {
+        stage.innerHTML = "<div class='cr-fl-split'>" +
+          "<div class='cr-fl-vis'><svg viewBox='0 0 160 160' class='cr-fl-svg'><circle cx='80' cy='80' r='12' class='cr-circ'/>" +
+            "<line x1='80' y1='80' x2='92' y2='80' class='cr-rad'/><text x='80' y='152' class='cr-svg-lbl'></text></svg></div>" +
+          "<div class='cr-fl-ctl'><label class='cr-rng'>Radius <b class='fl-lbl'></b><input type='range' id='flR' min='-2' max='10' step='1'></label>" +
+            "<div class='cr-chips'><button type='button' class='cl-chip' data-rv='1'>r = 1</button><button type='button' class='cl-chip' data-rv='5'>r = 5</button><button type='button' class='cl-chip' data-rv='10'>r = 10</button><button type='button' class='cl-chip' data-rv='-2'>r = −2 (test error)</button></div>" +
+            "<div class='cr-code-mini'><code>START → INPUT r → AREA = 3.14 * r * r → PRINT AREA → END</code></div>" +
+            "<div class='fl-res'></div></div></div>";
+        q("#flR").addEventListener("input", function (e) { rVal = +e.target.value; update(); });
+        each(stage.querySelectorAll("[data-rv]"), function (bt) { bt.addEventListener("click", function () { rVal = +bt.dataset.rv; update(); }); });
+      } else if (tab === 1) {
+        stage.innerHTML = "<div class='cr-fl-split'>" +
+          "<div class='cr-fl-vis'><svg viewBox='0 0 110 160' class='cr-fl-svg'><rect x='45' y='14' width='20' height='104' rx='10' class='cr-th-tube'/>" +
+            "<rect x='49' y='100' width='12' height='16' rx='6' class='cr-th-fill fl-col'/><circle cx='55' cy='124' r='16' class='cr-th-fill fl-bulb'/>" +
+            "<text x='55' y='154' class='cr-svg-lbl'></text></svg></div>" +
+          "<div class='cr-fl-ctl'><label class='cr-rng'>Fahrenheit <b class='fl-lbl'></b><input type='range' id='flF' min='-40' max='212' step='0.2'></label>" +
+            "<div class='cr-chips'><button type='button' class='cl-chip' data-fv='212'>212 °F (boils)</button><button type='button' class='cl-chip' data-fv='98.6'>98.6 °F (body)</button><button type='button' class='cl-chip' data-fv='32'>32 °F (freezes)</button><button type='button' class='cl-chip' data-fv='-40'>−40 °F (same!)</button></div>" +
+            "<label class='cr-bug-tog'><input type='checkbox' id='flBug'><span>Simulate integer-division bug (<code>5 / 9 = 0</code>)</span></label>" +
+            "<div class='fl-res'></div></div></div>";
+        q("#flF").addEventListener("input", function (e) { fVal = Math.round(+e.target.value * 10) / 10; update(); });
+        each(stage.querySelectorAll("[data-fv]"), function (bt) { bt.addEventListener("click", function () { fVal = +bt.dataset.fv; update(); }); });
+        q("#flBug").addEventListener("change", function (e) { intBug = e.target.checked; update(); });
+      } else {
+        stage.innerHTML = "<div class='cr-fl-sum'>" +
+          "<div class='cr-fl-pair'><label>A <input type='number' step='0.5' id='flA'></label><span>+</span><label>B <input type='number' step='0.5' id='flB'></label></div>" +
+          "<div class='cr-chips'><button type='button' class='cl-chip' data-ab='7,5'>7, 5</button><button type='button' class='cl-chip' data-ab='-3,10'>−3, 10 (negative)</button><button type='button' class='cl-chip' data-ab='2.5,4.5'>2.5, 4.5 (decimal)</button><button type='button' class='cl-chip' data-ab='8,0'>8, 0 (zero guard!)</button></div>" +
+          "<div class='fl-res'></div></div>";
+        q("#flA").addEventListener("input", function (e) { aVal = +e.target.value || 0; update(); });
+        q("#flB").addEventListener("input", function (e) { bVal = +e.target.value || 0; update(); });
+        each(stage.querySelectorAll("[data-ab]"), function (bt) {
+          bt.addEventListener("click", function () { var p = bt.dataset.ab.split(","); aVal = +p[0]; bVal = +p[1]; update(); });
+        });
+      }
+    }
+    /* a control is set from the value only when the reader is not using it (a chip was pressed) */
+    function setCtl(el, v) { if (el && document.activeElement !== el && String(el.value) !== String(v)) el.value = v; }
+    function update() {
+      if (built !== tab) build();
+      if (tab === 0) {
+        var neg = rVal < 0, area = Math.round(3.14 * rVal * rVal * 100) / 100, circ = Math.round(2 * 3.14 * rVal * 100) / 100;
+        var radPx = neg ? 8 : Math.max(12, Math.min(68, 12 + rVal * 5.6));
+        var c = q(".cr-circ"); c.setAttribute("r", radPx); c.classList.toggle("err", neg);
+        q(".cr-rad").setAttribute("x2", 80 + radPx);
+        q(".cr-svg-lbl").textContent = "r = " + rVal + " cm";
+        q(".fl-lbl").textContent = "r = " + rVal;
+        setCtl(q("#flR"), rVal);
+        q(".fl-res").innerHTML = neg ? "<p class='cr-bad-box'><b>IF r &lt; 0 THEN PRINT \"Error\"</b> — A negative radius makes no sense! Guarding it prevents a misleading area.</p>"
+          : "<div class='cr-fl-out'><span>AREA = 3.14 × " + rVal + " × " + rVal + " = <b>" + area + " cm²</b></span><small>Extend: Circumference C = 2 × 3.14 × r = " + circ + " cm</small></div>";
+      } else if (tab === 1) {
+        var cVal = intBug ? 0 : Math.round(((5 / 9) * (fVal - 32)) * 100) / 100;
+        var pct = Math.max(4, Math.min(100, ((fVal + 40) / 252) * 100)), hMerc = Math.round(pct * 0.96);
+        var col = q(".fl-col"); col.setAttribute("y", 116 - hMerc); col.setAttribute("height", hMerc);
+        col.classList.toggle("bug", intBug); q(".fl-bulb").classList.toggle("bug", intBug);
+        q(".cr-svg-lbl").textContent = cVal + " °C";
+        q(".fl-lbl").textContent = "F = " + fVal + " °F";
+        setCtl(q("#flF"), fVal);
+        q("#flBug").checked = intBug;
+        q(".fl-res").innerHTML = intBug ? "<p class='cr-bad-box'><b>Bug active!</b> <code>5 / 9</code> truncates to <b>0</b>, so <code>0 × (" + fVal + " − 32) = 0 °C</code> for EVERY input! Fix: write <code>5.0 / 9</code> or <code>(F − 32) × 5 / 9</code>.</p>"
+          : "<div class='cr-fl-out'><span>C = 5/9 × (" + fVal + " − 32) = <b>" + cVal + " °C</b></span><small>" + (fVal === -40 ? "−40 is the exact same temperature in both scales!" : "Reverse algorithm: F = 9 / 5 × C + 32") + "</small></div>";
+      } else {
+        var sum = Math.round((aVal + bVal) * 100) / 100, avg = Math.round(((aVal + bVal) / 2) * 100) / 100;
+        var zero = bVal === 0, quot = zero ? "Blocked (B = 0)" : String(Math.round((aVal / bVal) * 100) / 100);
+        setCtl(q("#flA"), aVal); setCtl(q("#flB"), bVal);
+        q(".fl-res").innerHTML = "<div class='cr-read4 cr-read3'>" +
+            "<div class='cr-stat hi'><span>Sum (C = A + B)</span><b>" + sum + "</b></div>" +
+            "<div class='cr-stat'><span>Average (AV)</span><b>" + avg + "</b></div>" +
+            "<div class='cr-stat" + (zero ? " bad" : "") + "'><span>Quotient (A / B)</span><b>" + quot + "</b></div>" +
+          "</div>" +
+          (zero ? "<p class='cr-bad-box'><b>Selection needed!</b> Dividing by 0 crashes — add <code>IF B = 0 THEN PRINT \"Cannot divide\"</code>.</p>" : "<p class='cr-hint'>Good test data covers positive, negative, zero and decimal values.</p>");
+      }
+    }
+    var paint = update;
+
+    ["1. Circle area", "2. °F → °C thermometer", "3. Sum & zero guard"].forEach(function (lbl, i) {
+      var bt = button("cl-tab", lbl);
+      bt.setAttribute("aria-pressed", String(i === 0));
+      bt.addEventListener("click", function () {
+        tab = i;
+        each(tabs.children, function (c, ci) { c.setAttribute("aria-pressed", String(ci === i)); });
+        paint();
+      });
+      add(tabs, bt);
+    });
+    paint();
+    add(w, head, tabs, stage);
+    return w;
+  };
+
+  /* ---- 7. B.branchgate (5.2 §4 — interactive selection diamond chute for Problem 4) ---- */
+  B.branchgate = function () {
+    var w = h("div", "cr-box cr-bg rv"), a = 8, bVal = 3, fixTie = false;
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Decision gate · Problem 4</span><h4>Drop two numbers into the diamond — only ONE branch runs</h4></div>");
+    var stage = h("div", "cr-stage");
+
+    function paint() {
+      var tie = a === bVal, gt = a > bVal;
+      var branch = (tie && fixTie) ? "eq" : (gt ? "true" : "false");
+      var out = branch === "eq" ? "\"Equal\" (A = B = " + a + ")" : branch === "true" ? ("PRINT A → " + a) : ("PRINT B → " + bVal);
+      /* the two number boxes and the chips are built once: rebuilding a box while typing lost the typing */
+      if (!stage.querySelector("#bgA")) {
+        stage.innerHTML = "<div class='cr-fl-pair'><label>A <input type='number' id='bgA'></label><span class='cr-vs'>vs</span><label>B <input type='number' id='bgB'></label></div>" +
+          "<div class='cr-chips'><button type='button' class='cl-chip' data-ab='8,3'>8, 3 (True)</button><button type='button' class='cl-chip' data-ab='2,9'>2, 9 (False)</button><button type='button' class='cl-chip' data-ab='4,4'>4, 4 (Boundary tie!)</button></div>" +
+          "<div class='bg-res'></div>" +
+          "<label class='cr-bug-tog bg-tog' hidden><input type='checkbox' id='bgFix'><span>Improve it: add <code>IF A = B THEN PRINT \"Equal\"</code></span></label><div class='bg-msg'></div>";
+        stage.querySelector("#bgFix").addEventListener("change", function (e) { fixTie = e.target.checked; paint(); });
+        stage.querySelector("#bgA").addEventListener("input", function (e) { a = +e.target.value || 0; paint(); });
+        stage.querySelector("#bgB").addEventListener("input", function (e) { bVal = +e.target.value || 0; paint(); });
+        each(stage.querySelectorAll("[data-ab]"), function (bt) {
+          bt.addEventListener("click", function () { var p = bt.dataset.ab.split(","); a = +p[0]; bVal = +p[1]; paint(); });
+        });
+      }
+      [["#bgA", a], ["#bgB", bVal]].forEach(function (x) { var el = stage.querySelector(x[0]); if (document.activeElement !== el && String(el.value) !== String(x[1])) el.value = x[1]; });
+      stage.querySelector(".bg-res").innerHTML = "<div class='cr-gate-diag'>" +
+          "<div class='cr-dia'><span>" + a + " &gt; " + bVal + " ?</span><b>" + (gt ? "True" : "False") + "</b></div>" +
+          "<div class='cr-chutes'>" +
+            "<div class='cr-chute" + (branch === "true" ? " live ok" : " dim") + "'><small>True branch</small><b>PRINT A (" + a + ")</b></div>" +
+            "<div class='cr-chute" + (branch === "false" ? " live" : " dim") + "'><small>False (ELSE) branch</small><b>PRINT B (" + bVal + ")</b></div>" +
+          "</div>" +
+          "<div class='cr-end-pill'>Both branches rejoin at END · Output: <b>" + out + "</b></div>" +
+        "</div>";
+      stage.querySelector(".bg-tog").hidden = !tie;
+      stage.querySelector("#bgFix").checked = fixTie;
+      stage.querySelector(".bg-msg").innerHTML = (tie ? (!fixTie ? "<p class='cr-bad-box'><b>Boundary spotted!</b> For 4 and 4, <code>4 &gt; 4</code> is False so it prints B = 4 even though neither number is greater. Toggle the fix above!</p>"
+            : "<p class='cr-ok'>✓ Boundary handled! Equal values now print <b>\"Equal\"</b> cleanly.</p>") : "<p class='cr-hint'>Say: <i>If A is greater than B, the algorithm prints A; otherwise, it prints B.</i></p>");
+    }
+    paint();
+    add(w, head, stage);
+    return w;
+  };
+
+  /* ---- 8. B.loopmeter (5.2 §5 — live loop odometer + boundary switch + symbol check for Problem 5) ---- */
+  B.loopmeter = function () {
+    var w = h("div", "cr-box cr-lm rv"), limit = 98, curI = 10, pass = 0, outList = [], timer = null, symPick = null;
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Loop odometer &amp; boundary switch · Problem 5</span><h4>Watch <code>I</code> step by 2 from 10 until the condition stops it</h4></div>");
+    var stage = h("div", "cr-stage");
+
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function stepOnce() {
+      if (curI > limit) { stop(); return; }
+      pass++;
+      outList.push(curI);
+      curI += 2;
+      paint();
+      if (curI > limit) stop();
+    }
+    function paint() {
+      var total = (limit - 10) / 2 + 1, stopped = curI > limit;
+      var shown = outList.length > 10 ? outList.slice(0, 4).concat(["…"], outList.slice(-4)) : outList;
+      stage.innerHTML = "<div class='cr-lm-top'>" +
+        "<div class='cr-lm-dial'><span>Current I</span><b>" + curI + "</b><small>" + (stopped ? curI + " &lt;= " + limit + " → No (STOP)" : curI + " &lt;= " + limit + " → Yes (repeat)") + "</small></div>" +
+        "<div class='cr-lm-dial'><span>Passes</span><b>" + pass + " / " + total + "</b><small>(" + limit + " − 10) ÷ 2 + 1 = " + total + "</small></div>" +
+        "</div>" +
+        "<div class='cr-lm-strip'>" + (shown.length ? shown.map(function (v) { return "<span>" + v + "</span>"; }).join("") : "<small class='cr-hint'>Press Step or Run to start printing even numbers…</small>") + "</div>" +
+        "<div class='cr-lm-acts'>" +
+          "<button type='button' class='btn sm' id='lmStep'" + (stopped ? " disabled" : "") + ">Step +1 pass</button>" +
+          "<button type='button' class='btn sm ghost' id='lmRun'" + (stopped ? " disabled" : "") + ">" + (timer ? "Pause" : "Run fast ▶") + "</button>" +
+          "<button type='button' class='btn sm ghost' id='lmJump'" + (stopped ? " disabled" : "") + ">Jump to pass " + total + "</button>" +
+          "<button type='button' class='btn sm ghost' id='lmReset'>Reset ↺</button>" +
+        "</div>" +
+        "<label class='cr-bug-tog'><input type='checkbox' id='lmBound'" + (limit === 100 ? " checked" : "") + "><span>Boundary check: include 100? (<code>I &lt;= 100</code> → 46 passes instead of 45)</span></label>" +
+        "<div class='cr-sym-mini'><span><b>Symbol check:</b> Which shape holds <code>I = I + 2</code>?</span>" +
+          "<button type='button' class='cl-chip" + (symPick === "rect" ? " ok" : "") + "' data-sp='rect'>Rectangle (Process)</button>" +
+          "<button type='button' class='cl-chip" + (symPick === "io" ? " bad" : "") + "' data-sp='io'>Parallelogram (I/O)</button>" +
+          (symPick ? "<small class='" + (symPick === "rect" ? "cr-ok" : "cr-err-t") + "'>" + (symPick === "rect" ? "✓ Correct! Updating I is a process, not input/output." : "✗ Parallelogram is only for READ/WRITE. I = I + 2 is a process rectangle!") + "</small>" : "") +
+        "</div>";
+
+      stage.querySelector("#lmStep").addEventListener("click", function () { stop(); stepOnce(); });
+      stage.querySelector("#lmRun").addEventListener("click", function () {
+        if (timer) { stop(); paint(); return; }
+        timer = setInterval(stepOnce, 120);
+        paint();
+      });
+      stage.querySelector("#lmJump").addEventListener("click", function () {
+        stop(); outList = []; pass = 0;
+        for (var v = 10; v <= limit; v += 2) { outList.push(v); pass++; }
+        curI = limit + 2;
+        paint();
+      });
+      stage.querySelector("#lmReset").addEventListener("click", function () { stop(); curI = 10; pass = 0; outList = []; paint(); });
+      stage.querySelector("#lmBound").addEventListener("change", function (e) { stop(); limit = e.target.checked ? 100 : 98; curI = 10; pass = 0; outList = []; paint(); });
+      each(stage.querySelectorAll("[data-sp]"), function (bt) { bt.addEventListener("click", function () { symPick = bt.dataset.sp; paint(); }); });
+    }
+    paint();
+    add(w, head, stage);
+    return w;
+  };
+
+  /* ---- 9. B.oddgrid (5.2 §6 — geometric k² L-layer square builder for Problem 6) ---- */
+  B.oddgrid = function () {
+    var w = h("div", "cr-box cr-og rv"), k = 1, maxK = 6;
+    var colors = ["#1f5fd1", "#1a7f5a", "#d97706", "#7c5ce0", "#dc2626", "#0891b2"];
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Visual proof · Problem 6 pattern</span><h4>Why the sum of the first <i>k</i> odd numbers is always <b>k²</b></h4></div>");
+    var stage = h("div", "cr-stage");
+
+    function paint() {
+      var cells = "";
+      for (var r = 0; r < k; r++) {
+        for (var c = 0; c < k; c++) {
+          var layer = Math.max(r, c);
+          cells += "<span class='cr-og-cell" + (layer === k - 1 ? " newest" : "") + "' style='background:" + colors[layer % colors.length] + "'>" + (2 * layer + 1) + "</span>";
+        }
+      }
+      var odds = [];
+      for (var i = 0; i < k; i++) odds.push(2 * i + 1);
+      stage.innerHTML = "<div class='cr-og-wrap'>" +
+        "<div class='cr-og-grid' style='--k:" + k + "'>" + cells + "</div>" +
+        "<div class='cr-og-info'>" +
+          "<p class='cr-og-eq'>" + odds.join(" + ") + " = <b>" + (k * k) + "</b> = " + k + "²</p>" +
+          "<p class='cr-hint'>Count <b>W = " + k + "</b> odd numbers · Running total <b>S = " + (k * k) + "</b>. Each new odd number wraps cleanly around the previous square as one new L-shaped layer!</p>" +
+          "<div class='cr-lm-acts'>" +
+            "<button type='button' class='btn sm' id='ogAdd'" + (k >= maxK ? " disabled" : "") + ">+ Add next odd (" + (2 * k + 1) + ")</button>" +
+            "<button type='button' class='btn sm ghost' id='ogReset'>Reset to 1 ↺</button>" +
+          "</div></div></div>";
+      stage.querySelector("#ogAdd").addEventListener("click", function () { if (k < maxK) { k++; paint(); } });
+      stage.querySelector("#ogReset").addEventListener("click", function () { k = 1; paint(); });
+    }
+    paint();
+    add(w, head, stage);
+    return w;
+  };
+
+  /* ---- 10. B.tracefill (5.2 §7 — hands-on fill-the-blank trace table for Problem 7) ---- */
+  B.tracefill = function () {
+    var blanks = [
+      { row: 0, col: "Sum", ans: 70, opts: [70, 85, 0] },
+      { row: 1, col: "Sum", ans: 155, opts: [140, 155, 165] },
+      { row: 2, col: "Sum", ans: 245, opts: [235, 245, 255] },
+      { row: 3, col: "Av", ans: 81.67, opts: [78.33, 81.67, 85] }
+    ];
+    var w = h("div", "cr-box cr-tf rv"), cur = 0, mode = "while25";
+    var head = h("div", "cr-head", "<div><span class='cr-k'>Fill the trace table · Problem 7</span><h4>Test small with 3 scores (70, 85, 90) before scaling to 25</h4></div>");
+    var stage = h("div", "cr-stage");
+
+    var CODES = {
+      while25: "START\nSET Sum = 0 · SET C = 0\nWHILE C < 25 DO\n  INPUT S · Sum = Sum + S · C = C + 1\nEND WHILE\nAv = Sum / 25 · PRINT Av · END",
+      whileN: "START\nINPUT N\nSET Sum = 0 · SET C = 0\nWHILE C < N DO\n  INPUT S · Sum = Sum + S · C = C + 1\nEND WHILE\nAv = Sum / N · PRINT Av · END",
+      forLoop: "START\nSET Sum = 0\nFOR C = 1 TO 25\n  INPUT S\n  Sum = Sum + S\nEND FOR\nAv = Sum / 25 · PRINT Av · END"
+    };
+
+    function cell(i, val) {
+      if (cur > i) return "<b class='cr-ok'>" + val + " ✓</b>";
+      if (cur === i) return "<span class='cr-tf-cur'>?</span>";
+      return "—";
+    }
+
+    function paint() {
+      var done = cur >= blanks.length, bNow = blanks[cur];
+      stage.innerHTML = "<div class='table-wrap'><table class='tl-tbl'><thead><tr><th>S (input)</th><th>Sum = Sum + S</th><th>C = C + 1</th><th>C = 3 ?</th></tr></thead><tbody>" +
+        "<tr class='" + (cur === 0 ? "now" : "") + "'><td>70</td><td>" + cell(0, 70) + "</td><td>1</td><td>No (repeat)</td></tr>" +
+        "<tr class='" + (cur === 1 ? "now" : "") + "'><td>85</td><td>" + cell(1, 155) + "</td><td>2</td><td>No (repeat)</td></tr>" +
+        "<tr class='" + (cur === 2 ? "now" : "") + "'><td>90</td><td>" + cell(2, 245) + "</td><td>3</td><td>Yes (exit)</td></tr>" +
+        "<tr class='" + (cur === 3 ? "now" : "") + "'><td></td><td>Av = 245 / 3</td><td></td><td>PRINT " + cell(3, "81.67") + "</td></tr>" +
+        "</tbody></table></div>" +
+        "<div class='cr-cg-ctrl'>" +
+          (done ? "<p class='cr-ok'>✓ Trace complete! Average = <b>81.67</b>. Now compare how to scale or rewrite the loop:</p>" +
+            "<div class='cl-tabs' style='justify-content:center;margin:8px 0'>" +
+              "<button type='button' class='cl-tab' data-m='while25' aria-pressed='" + (mode === "while25") + "'>Original (25 scores)</button>" +
+              "<button type='button' class='cl-tab' data-m='whileN' aria-pressed='" + (mode === "whileN") + "'>Generalised (N scores)</button>" +
+              "<button type='button' class='cl-tab' data-m='forLoop' aria-pressed='" + (mode === "forLoop") + "'>FOR loop</button>" +
+            "</div><pre class='cr-pre'>" + esc(CODES[mode]) + "</pre>"
+            : "<p class='cr-cg-msg'>Step " + (cur + 1) + " of 4 — choose the value for <b>" + bNow.col + "</b>:</p>" +
+              "<div class='cr-cg-opts'>" + bNow.opts.map(function (o) { return "<button type='button' class='cr-cg-btn' data-v='" + o + "'>" + o + "</button>"; }).join("") + "</div><p class='cr-cg-err' id='tfErr'></p>") +
+        "</div>";
+
+      each(stage.querySelectorAll("[data-v]"), function (bt) {
+        bt.addEventListener("click", function () {
+          if (+bt.dataset.v === bNow.ans) { cur++; paint(); }
+          else { bt.classList.add("bad"); var e = stage.querySelector("#tfErr"); if (e) e.textContent = "Check the addition or division and try again!"; }
+        });
+      });
+      each(stage.querySelectorAll("[data-m]"), function (bt) {
+        bt.addEventListener("click", function () { mode = bt.dataset.m; paint(); });
+      });
+    }
+    paint();
+    add(w, head, stage);
+    return w;
+  };
+  /* ------------------------------------------------------------------ algorithms & flowcharts (4.3)
+     Four interactive blocks built for Lecture 4.3:
+       tea        interactive "making tea" warm-up algorithm studio with animated kettle, boiling loop & sugar decision
+       symbols    living ISO 5807 flowchart symbol gallery with per-shape micro-animations & built-in Flash Quiz mode
+       flowsim    animated SVG flowchart simulator with flowing arrows & natural voice stepper:
+                    mode "structures": Sequence, Selection (instant live Mark slider), Iteration (swinging SVG bell)
+                    mode "portal":     Student portal login flowchart synced 1-to-1 with a live Student Portal UI mockup
+       pseudolab  13-step pseudocode tracer with editable / random 5 marks, live 5-bar chart + average line & voice
+     Every block follows --t-* theme tokens, respects prefers-reduced-motion, avoids accidental text selection on
+     tapped controls, and supplies natural spoken English to stepper() so keywords like TO are never spelled out. */
+
+  /* ---- 0. Warm-up: Interactive "Making tea" algorithm studio (Slide 2) */
+  B.tea = function () {
+    var STEPS = [
+      { id: "c", lbl: "c) Fill the kettle with water.", kind: "seq", tag: "Sequence" },
+      { id: "e", lbl: "e) Switch on the kettle.", kind: "seq", tag: "Sequence" },
+      { id: "b", lbl: "b) Is the water boiling? If not, wait.", kind: "loop", tag: "Loop" },
+      { id: "f", lbl: "f) Put a tea bag in the cup.", kind: "seq", tag: "Sequence" },
+      { id: "a", lbl: "a) Pour the water into the cup.", kind: "seq", tag: "Sequence" },
+      { id: "d", lbl: "d) Do you want sugar? If yes, add it.", kind: "dec", tag: "Decision" }
+    ];
+    /* display cards in Slide 2's exact scrambled order a..f */
+    var SCRAMBLED = ["a", "b", "c", "d", "e", "f"].map(function (id) {
+      return STEPS.filter(function (s) { return s.id === id; })[0];
+    });
+    var MODEL = ["c", "e", "b", "f", "a", "d"];
+
+    var w = h("div", "tea-lab rv"), top = h("div", "tea-top"), grid = h("div", "tea-grid");
+    var stageWrap = h("div", "tea-stage"), right = h("div", "tea-right");
+    var tray = h("div", "tea-tray"), slots = h("ol", "tea-slots"), msg = h("p", "tea-msg");
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", "Interactive tea-making algorithm");
+    msg.setAttribute("aria-live", "polite");
+
+    var sugarYes = true, chosen = [], runTimer = null, running = false;
+
+    /* top bar: sugar decision toggle + action buttons */
+    var decWrap = h("div", "tea-dec-tog");
+    decWrap.appendChild(h("span", "tea-dec-lbl", "Decision (step d) — Sugar?"));
+    var bYes = button("fc-pchip", "Yes, add sugar"), bNo = button("fc-pchip", "No sugar");
+    bYes.setAttribute("aria-pressed", "true"); bNo.setAttribute("aria-pressed", "false");
+    var bRun = button("btn sm", "▶ Watch it run"), bReset = button("btn sm ghost", "Reset");
+    var acts = h("div", "tea-acts");
+    add(decWrap, bYes, bNo);
+    add(acts, bRun, bReset);
+    add(top, decWrap, acts);
+
+    /* animated SVG kitchen stage */
+    var svgBox = h("div", "tea-svg-wrap");
+    svgBox.innerHTML =
+      "<svg class='tea-svg' viewBox='0 0 280 198' aria-hidden='true'>" +
+        "<rect class='t-table' x='12' y='162' width='256' height='12' rx='6'/>" +
+        /* kettle group */
+        "<g class='t-kettle'>" +
+          "<path class='t-khandle' d='M42 96 C22 96 22 142 42 142' fill='none'/>" +
+          "<path class='t-kspout' d='M110 96 L128 84 L118 112 Z'/>" +
+          "<clipPath id='tea-kclip'><rect x='44' y='84' width='68' height='74' rx='12'/></clipPath>" +
+          "<rect class='t-kbody' x='44' y='84' width='68' height='74' rx='12'/>" +
+          "<rect class='t-kwater' clip-path='url(#tea-kclip)' x='44' y='158' width='68' height='0'/>" +
+          "<g class='t-bubbles' clip-path='url(#tea-kclip)'>" +
+            "<circle cx='62' cy='144' r='3.5'/><circle cx='78' cy='148' r='4.2'/><circle cx='94' cy='143' r='3'/>" +
+          "</g>" +
+          "<rect class='t-kbase' x='40' y='154' width='76' height='8' rx='4'/>" +
+          "<rect class='t-kcoil' x='52' y='155' width='52' height='4' rx='2'/>" +
+          "<rect class='t-klid' x='50' y='78' width='56' height='8' rx='4'/>" +
+          "<circle class='t-kled' cx='98' cy='144' r='4'/>" +
+        "</g>" +
+        /* pouring stream from spout to cup */
+        "<path class='t-pour' d='M126 86 Q162 82 184 128'/>" +
+        /* teacup group */
+        "<g class='t-cup'>" +
+          "<path class='t-chandle' d='M222 118 C240 118 240 148 222 148' fill='none'/>" +
+          "<clipPath id='tea-cclip'><path d='M162 110 H222 L216 156 Q214 162 206 162 H178 Q170 162 168 156 Z'/></clipPath>" +
+          "<path class='t-cbody' d='M162 110 H222 L216 156 Q214 162 206 162 H178 Q170 162 168 156 Z'/>" +
+          "<rect class='t-ctea' clip-path='url(#tea-cclip)' x='160' y='162' width='66' height='0'/>" +
+          "<g class='t-bag'>" +
+            "<line x1='196' y1='110' x2='196' y2='132'/>" +
+            "<rect x='186' y='130' width='20' height='22' rx='4'/>" +
+            "<rect class='t-tag' x='224' y='110' width='12' height='12' rx='2'/>" +
+          "</g>" +
+          "<rect class='t-sugar' x='186' y='66' width='12' height='12' rx='2'/>" +
+          "<g class='t-steam'>" +
+            "<path d='M178 102 Q173 92 178 82 Q183 72 178 64'/>" +
+            "<path d='M192 100 Q187 88 192 78 Q197 68 192 58'/>" +
+            "<path d='M206 102 Q201 92 206 82 Q211 72 206 64'/>" +
+          "</g>" +
+        "</g>" +
+      "</svg>";
+    var badge = h("div", "tea-badge", "Tap the 6 steps in order — or press <b>Watch it run</b>.");
+    add(stageWrap, svgBox, badge);
+
+    function setVisual(state) {
+      svgBox.className = "tea-svg-wrap" + (state.filled ? " s-fill" : "") + (state.on ? " s-on" : "") +
+        (state.boil ? " s-boil" : "") + (state.bag ? " s-bag" : "") + (state.pour ? " s-pour" : "") +
+        (state.sugar ? " s-sugar" : "");
+    }
+
+    function stopRun() {
+      if (runTimer) { clearTimeout(runTimer); runTimer = null; }
+      running = false;
+      bRun.textContent = "▶ Watch it run";
+    }
+
+    var stepBtns = {};
+    function renderSlots() {
+      slots.innerHTML = "";
+      for (var i = 0; i < 6; i++) {
+        var id = chosen[i];
+        var st = id ? STEPS.filter(function (x) { return x.id === id; })[0] : null;
+        var li = h("li", "tea-slot" + (st ? " filled k-" + st.kind : ""));
+        li.innerHTML = "<span class='tea-sn'>" + (i + 1) + "</span>" +
+          (st ? "<span class='tea-st'>" + esc(st.lbl) + "</span><em class='tea-tag k-" + st.kind + "'>" + esc(st.tag) + "</em>"
+              : "<span class='tea-ph'>Tap step " + (i + 1) + "…</span>");
+        add(slots, li);
+      }
+      SCRAMBLED.forEach(function (st) {
+        var used = chosen.indexOf(st.id) !== -1;
+        stepBtns[st.id].disabled = used;
+        stepBtns[st.id].classList.toggle("used", used);
+        if (used) stepBtns[st.id].classList.remove("nope");
+      });
+    }
+
+    function canPick(id) {
+      var has = function (k) { return chosen.indexOf(k) !== -1; };
+      if (id === "c") return true;
+      if (id === "f") return true; /* tea bag can go in cup at any point before pouring */
+      if (id === "e") return has("c") ? true : "Fill the kettle with water first (c) before switching it on!";
+      if (id === "b") return has("e") ? true : "Switch on the kettle (e) before checking if the water is boiling!";
+      if (id === "a") {
+        if (!has("b")) return "Wait until the water is boiling (b) before pouring!";
+        if (!has("f")) return "Put the tea bag in the cup (f) before pouring the water!";
+        return true;
+      }
+      if (id === "d") return has("a") ? true : "Pour the hot water into the cup (a) before asking about sugar!";
+      return true;
+    }
+
+    function syncVisualFromChosen() {
+      var has = function (k) { return chosen.indexOf(k) !== -1; };
+      setVisual({
+        filled: has("c"), on: has("e"), boil: has("b"), bag: has("f"),
+        pour: has("a"), sugar: has("d") && sugarYes
+      });
+    }
+
+    function pickStep(id) {
+      stopRun();
+      var ok = canPick(id);
+      if (ok !== true) {
+        var btn = stepBtns[id];
+        btn.classList.remove("nope"); void btn.offsetWidth; btn.classList.add("nope");
+        msg.className = "tea-msg warn";
+        msg.innerHTML = "<b>Not yet:</b> " + esc(ok);
+        return;
+      }
+      chosen.push(id);
+      renderSlots();
+      syncVisualFromChosen();
+      var st = STEPS.filter(function (x) { return x.id === id; })[0];
+      if (chosen.length === 6) {
+        msg.className = "tea-msg ok";
+        msg.innerHTML = "<b>Tea is ready!</b> Step <b>b</b> is the <b>repeated loop</b> (check &amp; wait until boiling), and step <b>d</b> is the <b>decision</b> (<i>If yes, add sugar</i>).";
+        badge.innerHTML = sugarYes ? "☕ Cup of tea ready — <b>with sugar</b>!" : "☕ Cup of tea ready — <b>no sugar</b>!";
+      } else {
+        msg.className = "tea-msg";
+        msg.innerHTML = "Added <b>" + esc(st.lbl) + "</b>";
+        badge.innerHTML = st.kind === "loop" ? "🔁 <b>Loop:</b> checking if water is boiling…" :
+          st.kind === "dec" ? "🔀 <b>Decision:</b> sugar " + (sugarYes ? "Yes → add cube" : "No → skip") :
+          "✓ " + esc(st.lbl);
+      }
+    }
+
+    function runAnimation() {
+      if (running) { stopRun(); return; }
+      running = true;
+      bRun.textContent = "❚❚ Stop";
+      chosen = [];
+      renderSlots();
+      setVisual({});
+      var frames = [
+        { id: "c", st: { filled: true }, badge: "1 · <b>Sequence:</b> Fill the kettle with water." },
+        { id: "e", st: { filled: true, on: true }, badge: "2 · <b>Sequence:</b> Switch on the kettle." },
+        { id: "b", st: { filled: true, on: true, boil: true }, badge: "3 · 🔁 <b>Loop (pass 1):</b> Is the water boiling? <b>No → wait…</b>", hold: true },
+        { id: "b", st: { filled: true, on: true, boil: true }, badge: "3 · 🔁 <b>Loop (pass 2):</b> Is the water boiling? <b>Yes!</b> Exit loop." },
+        { id: "f", st: { filled: true, on: true, boil: true, bag: true }, badge: "4 · <b>Sequence:</b> Put a tea bag in the cup." },
+        { id: "a", st: { filled: true, on: true, boil: true, bag: true, pour: true }, badge: "5 · <b>Sequence:</b> Pour the boiling water into the cup." },
+        { id: "d", st: { filled: true, on: true, boil: true, bag: true, pour: true, sugar: sugarYes }, badge: sugarYes ? "6 · 🔀 <b>Decision:</b> Sugar? <b>Yes → add sugar!</b> ☕" : "6 · 🔀 <b>Decision:</b> Sugar? <b>No → enjoy plain tea!</b> ☕" }
+      ];
+      var i = 0;
+      function next() {
+        if (!running || i >= frames.length) {
+          running = false; bRun.textContent = "▶ Watch it run";
+          msg.className = "tea-msg ok";
+          msg.innerHTML = "<b>Model order complete:</b> <b>b</b> is the <b>repeated loop</b> and <b>d</b> is the <b>decision</b>. Toggle <i>Sugar</i> above and watch again!";
+          return;
+        }
+        var fr = frames[i++];
+        if (!fr.hold && chosen.indexOf(fr.id) === -1) chosen.push(fr.id);
+        renderSlots();
+        setVisual(fr.st);
+        badge.innerHTML = fr.badge;
+        runTimer = setTimeout(next, reduce ? 120 : 1250);
+      }
+      next();
+    }
+
+    SCRAMBLED.forEach(function (st) {
+      var bt = button("tea-chip", esc(st.lbl));
+      bt.addEventListener("click", function () { pickStep(st.id); });
+      stepBtns[st.id] = bt;
+      add(tray, bt);
+    });
+    bYes.addEventListener("click", function () {
+      sugarYes = true; bYes.setAttribute("aria-pressed", "true"); bNo.setAttribute("aria-pressed", "false");
+      if (chosen.indexOf("d") !== -1) { syncVisualFromChosen(); badge.innerHTML = "☕ Decision changed: <b>Yes → add sugar!</b>"; }
+    });
+    bNo.addEventListener("click", function () {
+      sugarYes = false; bYes.setAttribute("aria-pressed", "false"); bNo.setAttribute("aria-pressed", "true");
+      if (chosen.indexOf("d") !== -1) { syncVisualFromChosen(); badge.innerHTML = "☕ Decision changed: <b>No → skip sugar!</b>"; }
+    });
+    bRun.addEventListener("click", runAnimation);
+    bReset.addEventListener("click", function () {
+      stopRun(); chosen = []; renderSlots(); setVisual({});
+      msg.className = "tea-msg"; msg.innerHTML = "";
+      badge.innerHTML = "Tap the 6 steps in order — or press <b>Watch it run</b>.";
+    });
+
+    add(right, h("div", "tea-sub", "Scrambled steps (tap in order):"), tray, h("div", "tea-sub", "Your tea algorithm:"), slots);
+    add(grid, stageWrap, right);
+    add(w, top, grid, msg);
+    renderSlots();
+    return w;
+  };
+
+  /* ---- 1. Living Standard Flowchart Symbols Studio (Slide 5) */
+  var SYM_SVG = {
+    terminator: "<rect class='fs-sh fs-anim-pulse' x='12' y='16' width='96' height='36' rx='18'/>",
+    process: "<rect class='fs-sh' x='12' y='14' width='96' height='40' rx='3'/><rect class='fs-bar' x='22' y='30' width='76' height='8' rx='4'/>",
+    decision: "<polygon class='fs-sh' points='60,8 108,34 60,60 12,34'/><line class='fs-tick fs-ty' x1='108' y1='34' x2='117' y2='34'/><line class='fs-tick fs-tn' x1='60' y1='60' x2='60' y2='67'/>",
+    io: "<polygon class='fs-sh' points='24,14 110,14 96,54 10,54'/><rect class='fs-pkt' x='32' y='30' width='22' height='8' rx='4'/>",
+    flowline: "<line class='fs-sh fs-ln' x1='14' y1='34' x2='98' y2='34'/><polyline class='fs-sh fs-ln' points='86,23 100,34 86,45'/><circle class='fs-dot' cx='26' cy='34' r='4'/>",
+    predefined: "<rect class='fs-sh' x='12' y='14' width='96' height='40' rx='2'/><line class='fs-sh' x1='24' y1='14' x2='24' y2='54'/><line class='fs-sh' x1='96' y1='14' x2='96' y2='54'/><rect class='fs-sub' x='34' y='26' width='52' height='16' rx='3'/>",
+    connector: "<circle class='fs-sh' cx='60' cy='34' r='20'/><circle class='fs-ring' cx='60' cy='34' r='12'/><circle class='fs-fill' cx='60' cy='34' r='4'/>",
+    document: "<path class='fs-sh' d='M14 14 H106 V49 Q83 39 60 49 T14 49 Z'/><line class='fs-docl' x1='26' y1='24' x2='86' y2='24'/><line class='fs-docl d2' x1='26' y1='33' x2='72' y2='33'/>"
+  };
+
+  B.symbols = function (b) {
+    var items = b.items || [];
+    var w = h("div", "fc-sym rv"), bar = h("div", "fc-sbar"), grid = h("div", "fc-sgrid"), spot = h("div", "fc-spot");
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", "Standard flowchart symbols");
+    spot.setAttribute("aria-live", "polite");
+    var bExp = button("fc-tab", "Explore symbols"), bQuiz = button("fc-tab", "⚡ Flash quiz (0 / " + items.length + ")");
+    bExp.setAttribute("aria-pressed", "true"); bQuiz.setAttribute("aria-pressed", "false");
+    add(bar, bExp, bQuiz);
+
+    var btns = [], quizOn = false, order = [], qPos = 0, score = 0, streak = 0, locked = false;
+
+    function pick(idx) {
+      var it = items[idx]; if (!it) return;
+      btns.forEach(function (bt, j) {
+        bt.classList.remove("q-ok", "q-bad", "q-revealed");
+        bt.classList.toggle("on", j === idx);
+        bt.setAttribute("aria-pressed", String(j === idx));
+      });
+      spot.innerHTML =
+        "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg></div>" +
+        "<div class='fc-spot-body'>" +
+          "<div class='fc-spot-top'><h5>" + esc(it.name) + "</h5>" + (it.shape ? "<span class='fc-shape-pill'>" + esc(it.shape) + "</span>" : "") + "</div>" +
+          "<p class='fc-spot-def'>" + notes(it.def || "") + "</p>" +
+          (it.ex ? "<p class='fc-spot-ex'><small>Example</small> " + notes(it.ex) + "</p>" : "") +
+        "</div>";
+      spot.classList.remove("fc-pop"); void spot.offsetWidth; spot.classList.add("fc-pop");
+    }
+
+    function showQuestion() {
+      locked = false;
+      bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
+      btns.forEach(function (bt) { bt.classList.remove("on", "q-bad"); bt.setAttribute("aria-pressed", "false"); });
+      if (qPos >= order.length) {
+        spot.innerHTML =
+          "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'><circle class='fs-sh fs-anim-pulse' cx='60' cy='34' r='22'/><path class='fs-sh fs-ln' d='M50 34l7 7 14-15'/></svg></div>" +
+          "<div class='fc-spot-body'>" +
+            "<div class='fc-spot-top'><h5>All " + items.length + " symbols matched!</h5><span class='fc-shape-pill'>" + score + " / " + items.length + "</span></div>" +
+            "<p class='fc-spot-def'>You recognized every ISO 5807 symbol by shape alone. Switch back to <b>Explore symbols</b> or play another shuffled round.</p>" +
+            "<p class='fc-spot-ex'><button class='btn sm' type='button' id='fcAgain'>Play again</button></p>" +
+          "</div>";
+        var ag = spot.querySelector("#fcAgain");
+        if (ag) ag.addEventListener("click", startQuiz);
+        if (window.ForlabCelebrate) window.ForlabCelebrate();
+        if (window.ForlabXP) window.ForlabXP.earn("sym-all:" + XP_CODE, 35, "All symbols mastered!");
+        return;
+      }
+      var it = items[order[qPos]];
+      spot.innerHTML =
+        "<div class='fc-spot-art fc-mystery' aria-hidden='true'><span>?</span></div>" +
+        "<div class='fc-spot-body'>" +
+          "<div class='fc-spot-top'><h5>Which shape does this job?</h5><span class='fc-shape-pill'>" + (qPos + 1) + " of " + items.length + "</span>" +
+            (streak >= 2 ? "<span class='fc-streak-pill'>🔥 " + streak + " streak</span>" : "") + "</div>" +
+          "<p class='fc-spot-def'>" + notes(it.def || "") + "</p>" +
+          (it.ex ? "<p class='fc-spot-ex'><small>Example</small> " + notes(it.ex) + "</p>" : "") +
+          "<p class='fc-spot-ex' id='fcQHint'><button type='button' class='fc-hint-btn' id='fcHintBtn'>Need a hint?</button></p>" +
+        "</div>";
+      var hb = spot.querySelector("#fcHintBtn");
+      if (hb) hb.addEventListener("click", function () {
+        var hEl = spot.querySelector("#fcQHint");
+        if (hEl) hEl.innerHTML = "<small>Hint</small> Symbol name: <b>" + esc(it.name) + "</b>";
+      });
+      spot.classList.remove("fc-pop"); void spot.offsetWidth; spot.classList.add("fc-pop");
+    }
+
+    function startQuiz() {
+      quizOn = true; score = 0; qPos = 0; streak = 0; locked = false;
+      order = items.map(function (_, i) { return i; }).sort(function () { return Math.random() - .5; });
+      bExp.setAttribute("aria-pressed", "false"); bQuiz.setAttribute("aria-pressed", "true");
+      grid.classList.add("quiz-mode");
+      btns.forEach(function (bt) { bt.classList.remove("q-ok", "q-bad", "q-revealed", "on"); });
+      showQuestion();
+    }
+
+    function stopQuiz() {
+      quizOn = false; locked = false;
+      bExp.setAttribute("aria-pressed", "true"); bQuiz.setAttribute("aria-pressed", "false");
+      bQuiz.textContent = "⚡ Flash quiz (0 / " + items.length + ")";
+      grid.classList.remove("quiz-mode");
+      if (items.length) pick(0);
+    }
+
+    bExp.addEventListener("click", stopQuiz);
+    bQuiz.addEventListener("click", startQuiz);
+
+    items.forEach(function (it, i) {
+      var btn = button("fc-stile", "<svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg><b>" + esc(it.name) + "</b>" + (it.short ? "<span>" + esc(it.short) + "</span>" : ""));
+      btn.style.setProperty("--i", i);
+      btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", it.name);
+      btn.addEventListener("click", function () {
+        if (!quizOn) { pick(i); return; }
+        if (locked || qPos >= order.length || btn.classList.contains("q-ok")) return;
+        if (i === order[qPos]) {
+          locked = true;
+          score++; streak++;
+          btn.classList.add("q-ok", "q-revealed");
+          bQuiz.textContent = "⚡ Flash quiz (" + score + " / " + items.length + ")";
+          if (window.ForlabXP) window.ForlabXP.earn("sym:" + XP_CODE + ":" + (it.icon || i), 10, "Symbol matched");
+          /* briefly reveal the matched symbol animation and shape name before moving on */
+          spot.innerHTML =
+            "<div class='fc-spot-art on'><svg viewBox='0 0 120 68' aria-hidden='true'>" + (SYM_SVG[it.icon] || SYM_SVG.process) + "</svg></div>" +
+            "<div class='fc-spot-body'>" +
+              "<div class='fc-spot-top'><h5>✓ " + esc(it.name) + "</h5>" + (it.shape ? "<span class='fc-shape-pill'>" + esc(it.shape) + "</span>" : "") + "</div>" +
+              "<p class='fc-spot-def'>" + notes(it.def || "") + "</p>" +
+            "</div>";
+          qPos++;
+          setTimeout(showQuestion, reduce ? 120 : 760);
+        } else {
+          streak = 0;
+          btn.classList.remove("q-bad"); void btn.offsetWidth; btn.classList.add("q-bad");
+          var hint = spot.querySelector("#fcQHint");
+          if (hint) hint.innerHTML = "<small>Not quite</small> Look closely at the job above and pick a different shape, or <button type='button' class='fc-hint-btn' id='fcHintBtn2'>reveal symbol name</button>.";
+          var hb2 = spot.querySelector("#fcHintBtn2");
+          if (hb2) hb2.addEventListener("click", function () {
+            var cur = items[order[qPos]];
+            if (hint && cur) hint.innerHTML = "<small>Hint</small> Symbol name: <b>" + esc(cur.name) + "</b>";
+          });
+        }
+      });
+      btns.push(btn); add(grid, btn);
+    });
+    add(w, bar, grid, spot);
+    if (b.note) add(w, h("p", "fc-foot", notes(b.note)));
+    if (items.length) pick(0);
+    return w;
+  };
+
+  /* ---- 2. Interactive Flowchart Simulator: Control Structures (Slide 6) & Login Portal (Slide 7) */
+  function fcNode(id, shape, x, y, w, hh, lines, extraCls) {
+    var cx = x + w / 2, cy = y + hh / 2, sh = "";
+    if (shape === "term") sh = "<rect class='fn-bg' x='" + x + "' y='" + y + "' width='" + w + "' height='" + hh + "' rx='" + (hh / 2) + "'/>";
+    else if (shape === "dec") sh = "<polygon class='fn-bg' points='" + cx + "," + y + " " + (x + w) + "," + cy + " " + cx + "," + (y + hh) + " " + x + "," + cy + "'/>";
+    else if (shape === "io") sh = "<polygon class='fn-bg' points='" + (x + 14) + "," + y + " " + (x + w) + "," + y + " " + (x + w - 14) + "," + (y + hh) + " " + x + "," + (y + hh) + "'/>";
+    else sh = "<rect class='fn-bg' x='" + x + "' y='" + y + "' width='" + w + "' height='" + hh + "' rx='7'/>";
+    var ls = Array.isArray(lines) ? lines : [lines];
+    var dy0 = ls.length === 1 ? 4 : -4;
+    var txt = ls.map(function (t, i) {
+      return "<text class='fn-t' x='" + cx + "' y='" + (cy + dy0 + i * 14) + "' text-anchor='middle'>" + esc(t) + "</text>";
+    }).join("");
+    return "<g class='fn fn-" + shape + (extraCls ? " " + extraCls : "") + "' data-node='" + id + "'>" + sh + txt + "</g>";
+  }
+  function fcEdge(id, d, label, lx, ly, tone) {
+    return "<g class='fe" + (tone ? " fe-" + tone : "") + "' data-edge='" + id + "'>" +
+      "<path class='fe-p' d='" + d + "' marker-end='url(#fc-arr)'/>" +
+      "<path class='fe-flow' d='" + d + "'/>" +
+      (label ? "<text class='fe-lbl' x='" + lx + "' y='" + ly + "' text-anchor='middle'>" + esc(label) + "</text>" : "") +
+      "</g>";
+  }
+  var FC_DEFS = "<defs>" +
+    "<marker id='fc-arr' viewBox='0 0 10 10' refX='8.5' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M1 1.5 L8.5 5 L1 8.5 Z' fill='currentColor'/></marker>" +
+    "</defs>";
+
+  var BELL_SVG = "<svg class='fc-bell' viewBox='0 0 24 24' aria-hidden='true'>" +
+    "<path class='b-wave' d='M4 8 C2.5 10 2.5 13 4 15 M20 8 C21.5 10 21.5 13 20 15'/>" +
+    "<g class='b-body'><path d='M12 3a6 6 0 0 0-6 6v4l-1.5 2.5h15L18 13V9a6 6 0 0 0-6-6Z'/><path d='M10 18a2 2 0 0 0 4 0'/></g></svg>";
+
+  function buildStructures(w) {
+    var tabs = h("div", "fc-tabs"), ctrl = h("div", "fc-extra"), stage = h("div", "fc-stage"), say = h("p", "fc-say"), ctl = h("div", "fc-ctl");
+    say.setAttribute("aria-live", "polite");
+    var mode = "seq", mark = 72, player = null;
+    var TAB_LIST = [["seq", "1 · Sequence"], ["sel", "2 · Selection (decision)"], ["iter", "3 · Iteration (loop)"]];
+    var tabBtns = {};
+
+    function plan() {
+      if (mode === "seq") {
+        var svg = "<svg class='fc-svg' viewBox='0 0 360 286' aria-hidden='true'>" + FC_DEFS +
+          fcEdge("e1", "M180 42 V64") + fcEdge("e2", "M180 100 V122") + fcEdge("e3", "M180 158 V180") + fcEdge("e4", "M180 216 V238") +
+          fcNode("s0", "term", 120, 8, 120, 34, "Start") +
+          fcNode("s1", "proc", 90, 64, 180, 36, "Open the app") +
+          fcNode("s2", "proc", 90, 122, 180, 36, "Enter your password") +
+          fcNode("s3", "proc", 90, 180, 180, 36, "Select Log in") +
+          fcNode("s4", "term", 120, 238, 120, 34, "End") +
+          "</svg>";
+        return {
+          svg: svg,
+          watch: function (i) { return "<span class='fc-pill'>Structure: <b>Sequence</b></span><span class='fc-pill'>Step <b>" + (i + 1) + " of 5</b></span>"; },
+          steps: [
+            { node: "s0", edges: [], text: "<b>Start:</b> in a sequence, the steps run in order, one after another.", say: "Start. In a sequence, the steps run in order, one after another." },
+            { node: "s1", edges: ["e1"], text: "<b>First</b>, open the app.", say: "First, open the app." },
+            { node: "s2", edges: ["e1", "e2"], text: "<b>Then</b>, enter your password.", say: "Then, enter your password." },
+            { node: "s3", edges: ["e1", "e2", "e3"], text: "<b>Next</b>, select Log in.", say: "Next, select Log in." },
+            { node: "s4", edges: ["e1", "e2", "e3", "e4"], text: "<b>Finally</b>, the sequence ends. Every step ran once, in order.", say: "Finally, the sequence ends. Every step ran once, in order." }
+          ]
+        };
+      }
+      if (mode === "sel") {
+        var pass = mark >= 50;
+        var svg = "<svg class='fc-svg' viewBox='0 0 420 248' aria-hidden='true'>" + FC_DEFS +
+          fcEdge("ey", "M138 56 H86 V110", "Yes", 104, 48, "yes") +
+          fcEdge("en", "M282 56 H334 V110", "No", 316, 48, "no") +
+          fcEdge("ey2", "M86 150 V214 H156", "", 0, 0, "yes") +
+          fcEdge("en2", "M334 150 V214 H264", "", 0, 0, "no") +
+          fcNode("d1", "dec", 138, 16, 144, 80, "Mark ≥ 50?") +
+          fcNode("oy", "io", 20, 110, 132, 40, 'Output "Pass"', "fn-yes") +
+          fcNode("on", "io", 268, 110, 132, 40, 'Output "Fail"', "fn-no") +
+          fcNode("end", "term", 156, 196, 108, 36, "End") +
+          "</svg>";
+        return {
+          svg: svg,
+          watch: function (i) {
+            var out = i >= 1 ? (pass ? '"Pass"' : '"Fail"') : "—";
+            return "<span class='fc-pill'>Mark = <b>" + mark + "</b></span><span class='fc-pill " + (pass ? "ok" : "bad") + "'>Mark ≥ 50? <b>" + (pass ? "Yes" : "No") + "</b></span><span class='fc-pill" + (i >= 1 ? (pass ? " ok" : " bad") : "") + "'>Output: <b>" + out + "</b></span>";
+          },
+          steps: [
+            { node: "d1", edges: [], text: "Test the condition: is <b>" + mark + " ≥ 50</b>? A decision chooses a path depending on a condition.", say: "Test the condition: is " + mark + " fifty or more? A decision chooses a path depending on a condition." },
+            { node: pass ? "oy" : "on", edges: [pass ? "ey" : "en"], text: pass ? "<b>Yes</b> (" + mark + " is 50 or more): <b>\"Pass\"</b> is displayed." : "<b>No</b> (" + mark + " is less than 50): otherwise, <b>\"Fail\"</b> is displayed.", say: pass ? "Yes, " + mark + " is fifty or more, so Pass is displayed." : "No, " + mark + " is less than fifty. Otherwise, Fail is displayed." },
+            { node: "end", edges: [pass ? "ey" : "en", pass ? "ey2" : "en2"], text: "If the mark is 50 or more, \"Pass\" is displayed; otherwise, \"Fail\" is displayed.", say: "If the mark is fifty or more, Pass is displayed; otherwise, Fail is displayed." }
+          ]
+        };
+      }
+      /* Iteration (loop): count <- 1, while count <= 3 ring the bell */
+      var svg = "<svg class='fc-svg' viewBox='0 0 430 278' aria-hidden='true'>" + FC_DEFS +
+        fcEdge("e0", "M186 42 V64") +
+        fcEdge("ey", "M186 138 V162", "Yes", 204, 154, "yes") +
+        fcEdge("e2", "M186 200 V222") +
+        fcEdge("eloop", "M110 241 H42 V101 H116", "", 0, 0, "loop") +
+        fcEdge("eno", "M256 101 H354 V196", "No", 312, 92, "no") +
+        fcNode("init", "proc", 126, 8, 120, 34, "count ← 1") +
+        fcNode("cond", "dec", 116, 64, 140, 74, "count ≤ 3?") +
+        fcNode("ring", "proc", 114, 162, 144, 38, "Ring the bell") +
+        fcNode("inc", "proc", 110, 222, 152, 38, "count ← count + 1") +
+        fcNode("end", "term", 306, 196, 96, 36, "End") +
+        "</svg>";
+      return {
+        svg: svg,
+        watch: function (i) {
+          var vals = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4];
+          var rings = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3];
+          var ringing = (i === 2 || i === 5 || i === 8);
+          var c = vals[i] || 1, r = rings[i] || 0;
+          return "<span class='fc-pill'>count = <b>" + c + "</b></span>" +
+            "<span class='fc-pill" + (r ? " ok" : "") + (ringing ? " ringing" : "") + "'>" + BELL_SVG + " Rings: <b>" + r + " / 3</b></span>";
+        },
+        steps: [
+          { node: "init", edges: [], text: "First, <b>count</b> is set to <b>1</b>.", say: "First, count is set to 1." },
+          { node: "cond", edges: ["e0"], text: "Check the condition: is <b>1 ≤ 3</b>? Yes, so enter the loop.", say: "Check the condition: is 1 three or less? Yes, so enter the loop." },
+          { node: "ring", edges: ["e0", "ey"], text: "<b>Pass 1:</b> ring the bell (1st ring).", say: "Pass 1: ring the bell, first ring." },
+          { node: "inc", edges: ["ey", "e2"], text: "<b>count</b> increases by 1: count becomes <b>2</b>.", say: "Count increases by 1, so count becomes 2." },
+          { node: "cond", edges: ["eloop"], text: "Loop back and test again: is <b>2 ≤ 3</b>? Yes.", say: "Loop back and test again: is 2 three or less? Yes." },
+          { node: "ring", edges: ["ey"], text: "<b>Pass 2:</b> ring the bell (2nd ring).", say: "Pass 2: ring the bell, second ring." },
+          { node: "inc", edges: ["e2"], text: "<b>count</b> increases by 1: count becomes <b>3</b>.", say: "Count increases by 1, so count becomes 3." },
+          { node: "cond", edges: ["eloop"], text: "Loop back and test again: is <b>3 ≤ 3</b>? Yes.", say: "Loop back and test again: is 3 three or less? Yes." },
+          { node: "ring", edges: ["ey"], text: "<b>Pass 3:</b> ring the bell (3rd ring).", say: "Pass 3: ring the bell, third ring." },
+          { node: "inc", edges: ["e2"], text: "<b>count</b> increases by 1: count becomes <b>4</b>.", say: "Count increases by 1, so count becomes 4." },
+          { node: "cond", edges: ["eloop"], text: "Test again: is <b>4 ≤ 3</b>? <b>No</b>, so the loop ends.", say: "Test again: is 4 three or less? No, so the loop ends." },
+          { node: "end", edges: ["eno"], text: "The bell rings while the count is 3 or less. The loop is <b>repeated</b> three times.", say: "The bell rings while the count is 3 or less. The loop is repeated three times." }
+        ]
+      };
+    }
+
+    var current = null, watchEl = null;
+    function show(i) {
+      var st = current.steps[i];
+      if (watchEl) watchEl.innerHTML = current.watch(i);
+      each(stage.querySelectorAll(".fn"), function (el) { el.classList.toggle("now", el.dataset.node === st.node); });
+      each(stage.querySelectorAll(".fe"), function (el) { el.classList.toggle("now", st.edges.indexOf(el.dataset.edge) !== -1); });
+      say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+      if (st.say) say.dataset.say = st.say; else delete say.dataset.say;
+    }
+    function load(autoPlay, startStep) {
+      current = plan();
+      stage.innerHTML = "<div class='fc-watch'></div>" + current.svg;
+      watchEl = stage.querySelector(".fc-watch");
+      if (player) player.stop();
+      ctl.innerHTML = "";
+      player = stepper(current.steps.length, show, 2100, function (i) { return current.steps[i].say || current.steps[i].text; });
+      add(ctl, player.rail, player.nav);
+      player.go(startStep || 0);
+      if (autoPlay && !reduce) player.play(true);
+    }
+    function drawExtra() {
+      ctrl.innerHTML = "";
+      if (mode !== "sel") { ctrl.hidden = true; return; }
+      ctrl.hidden = false;
+      var row = h("div", "fc-mark-row");
+      var lbl = h("label", "fc-mark-lbl", "Try a mark: <b id='fcMarkVal'>" + mark + "</b>");
+      var rng = document.createElement("input");
+      rng.type = "range"; rng.min = "0"; rng.max = "100"; rng.value = String(mark);
+      rng.setAttribute("aria-label", "Student mark from 0 to 100");
+      var presets = h("div", "fc-presets");
+      [35, 50, 72].forEach(function (v) {
+        var b = button("fc-pchip", String(v));
+        b.addEventListener("click", function () { mark = v; rng.value = String(v); lbl.querySelector("b").textContent = String(v); load(false, 1); });
+        add(presets, b);
+      });
+      rng.addEventListener("input", function () { mark = +rng.value; lbl.querySelector("b").textContent = String(mark); load(false, 1); });
+      add(row, lbl, rng, presets);
+      add(ctrl, row);
+    }
+    function choose(m, autoPlay) {
+      mode = m;
+      TAB_LIST.forEach(function (x) { tabBtns[x[0]].setAttribute("aria-pressed", String(x[0] === m)); });
+      drawExtra();
+      load(autoPlay, 0);
+    }
+    TAB_LIST.forEach(function (x) {
+      var bt = button("fc-tab", x[1]);
+      bt.setAttribute("aria-pressed", "false");
+      bt.addEventListener("click", function () { choose(x[0], false); });
+      tabBtns[x[0]] = bt; add(tabs, bt);
+    });
+    add(w, tabs, ctrl, stage, say, ctl);
+    choose("seq", false);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce && player) player.play("auto"); };
+  }
+
+  function buildPortal(w) {
+    var tabs = h("div", "fc-tabs"), stage = h("div", "fc-stage fc-stage-portal"), say = h("p", "fc-say"), ctl = h("div", "fc-ctl");
+    say.setAttribute("aria-live", "polite");
+    var SCENARIOS = [
+      { id: "ok1", label: "Correct on 1st try" },
+      { id: "ok2", label: "Wrong once, then correct" },
+      { id: "lock", label: "3 wrong attempts (locked)" }
+    ];
+    var scen = "ok2", player = null, tabBtns = {};
+
+    var PORTAL_SVG = "<svg class='fc-svg fc-svg-portal' viewBox='0 0 520 436' aria-hidden='true'>" + FC_DEFS +
+      fcEdge("e-st", "M160 40 V58") +
+      fcEdge("e-in", "M160 94 V114") +
+      fcEdge("e-inc", "M160 156 V174") +
+      fcEdge("e-pw", "M160 210 V228") +
+      fcEdge("e-yes", "M160 304 V328", "Yes", 178, 320, "yes") +
+      fcEdge("e-end1", "M160 370 V392", "", 0, 0, "yes") +
+      fcEdge("e-no", "M242 266 H302", "No", 272, 256, "no") +
+      fcEdge("e-loop", "M382 228 V135 H254", "No", 398, 184, "loop") +
+      fcEdge("e-lock", "M382 304 V328", "Yes", 400, 320, "no") +
+      fcEdge("e-end2", "M382 370 V392", "", 0, 0, "no") +
+      fcNode("start", "term", 106, 6, 108, 34, "Start") +
+      fcNode("init", "proc", 88, 58, 144, 36, "attempts ← 0") +
+      fcNode("input", "io", 62, 114, 196, 42, ["Input username", "and password"]) +
+      fcNode("inc", "proc", 72, 174, 176, 36, "attempts ← attempts + 1") +
+      fcNode("checkpw", "dec", 78, 228, 164, 76, ["Password", "correct?"]) +
+      fcNode("dash", "io", 72, 328, 176, 42, ["Open the", "dashboard"], "fn-yes") +
+      fcNode("end1", "term", 106, 392, 108, 34, "End") +
+      fcNode("check3", "dec", 302, 228, 160, 76, "attempts = 3?") +
+      fcNode("locked", "io", 278, 328, 208, 42, ['Output "Account', 'locked for 15 minutes"'], "fn-no") +
+      fcNode("end2", "term", 328, 392, 108, 34, "End") +
+      "</svg>";
+
+    function portalScreen(ui, att) {
+      if (ui === "dash") {
+        return "<div class='fp-scr fp-ok'><div class='fp-ico'>✓</div><b>Dashboard Opened</b><span>Welcome back, student01</span><div class='fp-cards'><i></i><i></i><i></i></div></div>";
+      }
+      if (ui === "lock") {
+        return "<div class='fp-scr fp-bad'><div class='fp-ico'>🔒</div><b>Account locked for 15 minutes</b><span>3 of 3 failed attempts</span><div class='fp-timer'>15:00</div></div>";
+      }
+      var dots = (ui === "typing" || ui === "check" || ui === "wrong") ? "••••••••" : "";
+      var note = ui === "wrong" ? "<div class='fp-alert bad'>Wrong password — checking attempts (" + att + "/3)</div>" :
+        ui === "retry" ? "<div class='fp-alert'>Try again (" + att + " of 3 attempts used)</div>" :
+        ui === "check" ? "<div class='fp-alert info'>Checking password…</div>" :
+        ui === "typing" ? "<div class='fp-alert info'>Entering username &amp; password…</div>" :
+        "<div class='fp-alert'>Ready · attempts = " + att + "</div>";
+      return "<div class='fp-form" + (ui === "wrong" ? " shake" : "") + "'>" +
+        "<div class='fp-f'><small>Username</small><div>student01</div></div>" +
+        "<div class='fp-f" + (ui === "typing" ? " typing" : "") + "'><small>Password</small><div>" + (dots || "<em>Enter password</em>") + "</div></div>" +
+        note + "</div>";
+    }
+
+    function stepsFor(id) {
+      var s = [
+        { node: "start", edges: [], att: 0, ui: "idle", st: "Login page opened", tone: "", text: "The algorithm <b>starts</b> when the user opens the login page.", say: "The algorithm starts when the user opens the login page." },
+        { node: "init", edges: ["e-st"], att: 0, ui: "idle", st: "Counter set to 0", tone: "", text: "The number of attempts <b>is set to 0</b>.", say: "The number of attempts is set to zero." }
+      ];
+      if (id === "ok1") {
+        s.push(
+          { node: "input", edges: ["e-in"], att: 0, ui: "typing", st: "Entering details", tone: "", text: "The user <b>enters</b> a username and password.", say: "The user enters a username and password." },
+          { node: "inc", edges: ["e-inc"], att: 1, ui: "typing", st: "Attempt 1 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>1</b>.", say: "The counter increases by one, so attempts becomes one." },
+          { node: "checkpw", edges: ["e-pw"], att: 1, ui: "check", st: "Checking password", tone: "", text: "Decision: is the <b>password correct</b>? Yes.", say: "Decision: is the password correct? Yes." },
+          { node: "dash", edges: ["e-yes"], att: 1, ui: "dash", st: "Dashboard opened", tone: "ok", text: "<b>If</b> the password is correct, the dashboard <b>is opened</b>.", say: "If the password is correct, the dashboard is opened." },
+          { node: "end1", edges: ["e-yes", "e-end1"], att: 1, ui: "dash", st: "Signed in", tone: "ok", text: "The algorithm reaches <b>End</b>.", say: "The algorithm reaches End." }
+        );
+      } else if (id === "ok2") {
+        s.push(
+          { node: "input", edges: ["e-in"], att: 0, ui: "typing", st: "Attempt 1: wrong password", tone: "", text: "The user <b>enters</b> a username and password (wrong password).", say: "The user enters a username and password, with a wrong password." },
+          { node: "inc", edges: ["e-inc"], att: 1, ui: "typing", st: "Attempt 1 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>1</b>.", say: "The counter increases by one, so attempts becomes one." },
+          { node: "checkpw", edges: ["e-pw"], att: 1, ui: "wrong", st: "Password wrong", tone: "bad", text: "Is the password correct? <b>No</b>.", say: "Is the password correct? No." },
+          { node: "check3", edges: ["e-no"], att: 1, ui: "wrong", st: "1 = 3? No", tone: "", text: "<b>If not</b>, the algorithm <b>checks</b> the number of attempts: is 1 = 3? No.", say: "If not, the algorithm checks the number of attempts: does attempts equal three? No." },
+          { node: "input", edges: ["e-loop"], att: 1, ui: "retry", st: "Repeating input", tone: "", text: "Input <b>is repeated</b>: the user enters the password again (correct this time).", say: "Input is repeated: the user enters the password again, and this time it is correct." },
+          { node: "inc", edges: ["e-inc"], att: 2, ui: "typing", st: "Attempt 2 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>2</b>.", say: "The counter increases by one, so attempts becomes two." },
+          { node: "checkpw", edges: ["e-pw"], att: 2, ui: "check", st: "Password correct!", tone: "ok", text: "Is the password correct? <b>Yes</b>.", say: "Is the password correct? Yes." },
+          { node: "dash", edges: ["e-yes"], att: 2, ui: "dash", st: "Dashboard opened", tone: "ok", text: "<b>If</b> the password is correct, the dashboard <b>is opened</b>.", say: "If the password is correct, the dashboard is opened." },
+          { node: "end1", edges: ["e-yes", "e-end1"], att: 2, ui: "dash", st: "Signed in", tone: "ok", text: "Input was repeated until the password was correct.", say: "Input was repeated until the password was correct." }
+        );
+      } else {
+        s.push(
+          { node: "input", edges: ["e-in"], att: 0, ui: "typing", st: "Attempt 1: wrong", tone: "", text: "The user <b>enters</b> a username and password (wrong).", say: "The user enters a username and password, which is wrong." },
+          { node: "inc", edges: ["e-inc"], att: 1, ui: "typing", st: "Attempt 1 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>1</b>.", say: "The counter increases by one, so attempts becomes one." },
+          { node: "checkpw", edges: ["e-pw"], att: 1, ui: "wrong", st: "Password wrong", tone: "bad", text: "Is the password correct? <b>No</b>.", say: "Is the password correct? No." },
+          { node: "check3", edges: ["e-no"], att: 1, ui: "wrong", st: "1 = 3? No → loop", tone: "", text: "<b>If not</b>, the algorithm checks the number of attempts: 1 is not 3, so repeat.", say: "If not, the algorithm checks the number of attempts: one is not three, so repeat." },
+          { node: "input", edges: ["e-loop"], att: 1, ui: "retry", st: "Attempt 2: wrong", tone: "", text: "Input <b>is repeated</b>: the user tries a second wrong password.", say: "Input is repeated: the user tries a second wrong password." },
+          { node: "inc", edges: ["e-inc"], att: 2, ui: "typing", st: "Attempt 2 of 3", tone: "", text: "The counter <b>increases by 1</b>: attempts becomes <b>2</b>.", say: "The counter increases by one, so attempts becomes two." },
+          { node: "check3", edges: ["e-pw", "e-no"], att: 2, ui: "wrong", st: "2 = 3? No → loop", tone: "", text: "Password wrong again. Is attempts = 3? No, so input is repeated.", say: "Password wrong again. Does attempts equal three? No, so input is repeated." },
+          { node: "input", edges: ["e-loop"], att: 2, ui: "retry", st: "Attempt 3: wrong", tone: "", text: "Third try: the user enters a third wrong password.", say: "Third try: the user enters a third wrong password." },
+          { node: "inc", edges: ["e-inc"], att: 3, ui: "typing", st: "Attempt 3 of 3", tone: "bad", text: "The counter <b>increases by 1</b>: attempts becomes <b>3</b>.", say: "The counter increases by one, so attempts becomes three." },
+          { node: "check3", edges: ["e-pw", "e-no"], att: 3, ui: "wrong", st: "3 = 3? Yes!", tone: "bad", text: "Password wrong. Check attempts: is <b>attempts = 3</b>? <b>Yes</b>.", say: "Password wrong. Check attempts: does attempts equal three? Yes." },
+          { node: "locked", edges: ["e-lock"], att: 3, ui: "lock", st: "Locked for 15 minutes", tone: "bad", text: "After three wrong attempts, the account <b>is locked for 15 minutes</b>.", say: "After three wrong attempts, the account is locked for fifteen minutes." },
+          { node: "end2", edges: ["e-lock", "e-end2"], att: 3, ui: "lock", st: "Ended (locked)", tone: "bad", text: "Input is repeated until the password is correct <b>or</b> there have been three attempts.", say: "Input is repeated until the password is correct or there have been three attempts." }
+        );
+      }
+      return s;
+    }
+
+    var current = [], watchEl = null, uiEl = null;
+    function show(i) {
+      var st = current[i];
+      var pips = "";
+      for (var p = 0; p < 3; p++) pips += "<i class='" + (p < st.att ? "on" : "") + "'></i>";
+      watchEl.innerHTML = "<span class='fc-pill'>attempts = <b>" + st.att + "</b> <span class='fc-pips' aria-hidden='true'>" + pips + "</span></span>" +
+        "<span class='fc-pill" + (st.tone ? " " + st.tone : "") + "'>" + esc(st.st) + "</span>";
+      if (uiEl) uiEl.innerHTML = "<div class='fp-bar'><i></i><i></i><i></i><span>student-portal.edu/login</span></div>" + portalScreen(st.ui, st.att);
+      each(stage.querySelectorAll(".fn"), function (el) { el.classList.toggle("now", el.dataset.node === st.node); });
+      each(stage.querySelectorAll(".fe"), function (el) { el.classList.toggle("now", st.edges.indexOf(el.dataset.edge) !== -1); });
+      say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+      if (st.say) say.dataset.say = st.say; else delete say.dataset.say;
+    }
+    function choose(id, autoPlay) {
+      scen = id;
+      SCENARIOS.forEach(function (x) { tabBtns[x.id].setAttribute("aria-pressed", String(x.id === id)); });
+      current = stepsFor(id);
+      stage.innerHTML = "<div class='fc-watch'></div><div class='fc-portal-split'><div class='fc-portal-ui'></div>" + PORTAL_SVG + "</div>";
+      watchEl = stage.querySelector(".fc-watch");
+      uiEl = stage.querySelector(".fc-portal-ui");
+      if (player) player.stop();
+      ctl.innerHTML = "";
+      player = stepper(current.length, show, 2200, function (i) { return current[i].say || current[i].text; });
+      add(ctl, player.rail, player.nav);
+      player.go(0);
+      if (autoPlay && !reduce) player.play(true);
+    }
+    SCENARIOS.forEach(function (x) {
+      var bt = button("fc-tab", x.label);
+      bt.setAttribute("aria-pressed", "false");
+      bt.addEventListener("click", function () { choose(x.id, true); });
+      tabBtns[x.id] = bt; add(tabs, bt);
+    });
+    add(w, tabs, stage, say, ctl);
+    choose("ok2", false);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce && player) player.play("auto"); };
+  }
+
+  B.flowsim = function (b) {
+    var w = h("div", "fc-sim rv");
+    w.setAttribute("role", "group");
+    w.setAttribute("aria-label", b.mode === "portal" ? "Login flowchart simulator" : "Control structures simulator");
+    if (b.mode === "portal") buildPortal(w); else buildStructures(w);
+    return w;
+  };
+
+  /* ---- 3. Interactive Pseudocode Execution Tracer (Slide 9) */
+  var PS_LINES = [
+    "<em class='ps-kw'>START</em>",
+    "  <em class='ps-kw'>SET</em> <span class='ps-var'>total</span> <em class='ps-kw'>TO</em> 0",
+    "  <em class='ps-kw'>SET</em> <span class='ps-var'>count</span> <em class='ps-kw'>TO</em> 0",
+    "  <em class='ps-kw'>REPEAT</em>",
+    "    <em class='ps-kw'>INPUT</em> <span class='ps-var'>mark</span>",
+    "    <span class='ps-var'>total</span> <em class='ps-op'>←</em> <span class='ps-var'>total</span> + <span class='ps-var'>mark</span>",
+    "    <span class='ps-var'>count</span> <em class='ps-op'>←</em> <span class='ps-var'>count</span> + 1",
+    "  <em class='ps-kw'>UNTIL</em> <span class='ps-var'>count</span> = 5",
+    "  <span class='ps-var'>average</span> <em class='ps-op'>←</em> <span class='ps-var'>total</span> / 5",
+    "  <em class='ps-kw'>OUTPUT</em> <span class='ps-var'>average</span>",
+    "<em class='ps-kw'>END</em>"
+  ];
+
+  B.pseudolab = function (b) {
+    var presets = b.presets || [
+      { label: "80, 90, 70, 85, 75", marks: [80, 90, 70, 85, 75] },
+      { label: "60, 70, 80, 90, 100", marks: [60, 70, 80, 90, 100] },
+      { label: "50, 55, 65, 70, 60", marks: [50, 55, 65, 70, 60] }
+    ];
+    var w = h("div", "ps-lab rv"), top = h("div", "ps-top"), grid = h("div", "ps-grid"), codeEl = h("div", "ps-code"), side = h("div", "ps-side");
+    var say = h("p", "fc-say"), ctl = h("div", "fc-ctl");
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", "Pseudocode execution tracer");
+    say.setAttribute("aria-live", "polite");
+
+    var pBtns = [], player = null, steps = [], curMarks = presets[0].marks.slice(), predictOn = false, predBox = h("div", "ps-pred");
+    predBox.hidden = true;
+    function buildSteps(marks) {
+      var list = [
+        { lines: [0], mark: "—", total: "—", count: "—", avg: "—", read: 0, hi: "",
+          text: "<b>START:</b> this algorithm reads five marks and outputs their average.",
+          say: "Start. This algorithm reads five marks and outputs their average." },
+        { lines: [1], mark: "—", total: 0, count: "—", avg: "—", read: 0, hi: "total",
+          text: "<b>SET total TO 0:</b> the variable <i>total</i> is set to 0.",
+          say: "Set total to zero: the variable total is set to zero." },
+        { lines: [2], mark: "—", total: 0, count: 0, avg: "—", read: 0, hi: "count",
+          text: "<b>SET count TO 0:</b> the counter <i>count</i> is set to 0.",
+          say: "Set count to zero: the counter count is set to zero." }
+      ];
+      var tot = 0;
+      marks.forEach(function (m, idx) {
+        var c = idx + 1, nextTot = tot + m;
+        if (idx === 0) {
+          list.push(
+            { lines: [4], mark: m, total: tot, count: 0, avg: "—", read: 1, hi: "mark",
+              text: "<b>Pass 1 — INPUT mark:</b> reads the first mark, <b>" + m + "</b>.",
+              say: "Pass 1, input mark: reads the first mark, " + m + "." },
+            { lines: [5], mark: m, total: nextTot, count: 0, avg: "—", read: 1, hi: "total",
+              pred: { label: "total", prev: tot, add: m, ans: nextTot },
+              text: "<b>total ← total + mark:</b> total becomes 0 plus " + m + " = <b>" + nextTot + "</b>.",
+              say: "Total becomes total plus mark: total becomes zero plus " + m + ", which is " + nextTot + "." },
+            { lines: [6], mark: m, total: nextTot, count: 1, avg: "—", read: 1, hi: "count",
+              text: "<b>count ← count + 1:</b> count increases by 1 to <b>1</b>.",
+              say: "Count becomes count plus one: count increases by one to one." },
+            { lines: [7], mark: m, total: nextTot, count: 1, avg: "—", read: 1, hi: "",
+              text: "<b>UNTIL count = 5:</b> count is 1 (not 5 yet), so repeat the loop.",
+              say: "Until count equals five: count is one, not five yet, so repeat the loop." }
+          );
+        } else if (c < 5) {
+          list.push(
+            { lines: [4, 5, 6, 7], mark: m, total: nextTot, count: c, avg: "—", read: c, hi: "total",
+              pred: { label: "total", prev: tot, add: m, ans: nextTot },
+              text: "<b>Pass " + c + " of 5:</b> reads mark <b>" + m + "</b>; total becomes " + tot + " + " + m + " = <b>" + nextTot + "</b>; count becomes <b>" + c + "</b> (not 5 → repeat).",
+              say: "Pass " + c + " of 5: reads mark " + m + "; total becomes " + tot + " plus " + m + ", which is " + nextTot + "; count becomes " + c + ", not five yet, so repeat." }
+          );
+        } else {
+          list.push(
+            { lines: [4, 5, 6, 7], mark: m, total: nextTot, count: 5, avg: "—", read: 5, hi: "count",
+              pred: { label: "total", prev: tot, add: m, ans: nextTot },
+              text: "<b>Pass 5 of 5:</b> reads mark <b>" + m + "</b>; total becomes " + tot + " + " + m + " = <b>" + nextTot + "</b>; count becomes <b>5</b> → <i>UNTIL count = 5</i> ends the loop.",
+              say: "Pass 5 of 5: reads mark " + m + "; total becomes " + tot + " plus " + m + ", which is " + nextTot + "; count becomes five, so until count equals five ends the loop." }
+          );
+        }
+        tot = nextTot;
+      });
+      var avg = Math.round((tot / 5) * 100) / 100;
+      list.push(
+        { lines: [8], mark: marks[4], total: tot, count: 5, avg: avg, read: 5, hi: "avg",
+          pred: { label: "average", div: tot, ans: avg },
+          text: "<b>average ← total / 5:</b> average becomes " + tot + " divided by 5 = <b>" + avg + "</b>.",
+          say: "Average becomes total divided by five: average becomes " + tot + " divided by five, which is " + avg + "." },
+        { lines: [9], mark: marks[4], total: tot, count: 5, avg: avg, read: 5, hi: "out",
+          text: "<b>OUTPUT average:</b> displays <b>" + avg + "</b>. The algorithm reads five marks and outputs their average.",
+          say: "Output average: displays " + avg + ". The algorithm reads five marks and outputs their average." }
+      );
+      return list;
+    }
+
+    codeEl.innerHTML = PS_LINES.map(function (ln, i) {
+      return "<div class='ps-ln' data-ln='" + i + "'><span class='ps-num'>" + (i + 1) + "</span><code>" + ln + "</code></div>";
+    }).join("");
+
+    /* live editable 5-mark inputs + visual bar chart + variable watch */
+    var qWrap = h("div", "ps-q"), barsWrap = h("div", "ps-bars"), varsWrap = h("div", "ps-vars"), outWrap = h("div", "ps-out");
+    add(side, qWrap, barsWrap, varsWrap, outWrap);
+
+    function renderInputs(st) {
+      var inputs = qWrap.querySelectorAll("input.ps-in");
+      if (inputs.length !== 5) {
+        qWrap.innerHTML = "<small>5 marks (tap any mark to edit)</small><div class='ps-inrow'>" +
+          curMarks.map(function (m, idx) {
+            return "<input class='ps-in' type='number' min='0' max='100' value='" + m + "' aria-label='Mark " + (idx + 1) + "'>";
+          }).join("") + "</div>";
+        each(qWrap.querySelectorAll("input.ps-in"), function (inp, idx) {
+          inp.addEventListener("change", function () {
+            var v = Math.max(0, Math.min(100, Math.round(+inp.value || 0)));
+            inp.value = String(v);
+            curMarks[idx] = v;
+            pBtns.forEach(function (bt) { bt.setAttribute("aria-pressed", "false"); });
+            runMarks(curMarks, false);
+          });
+        });
+        inputs = qWrap.querySelectorAll("input.ps-in");
+      }
+      each(inputs, function (inp, idx) {
+        if (document.activeElement !== inp) inp.value = String(curMarks[idx]);
+        inp.classList.toggle("done", idx < st.read);
+        inp.classList.toggle("now", idx === st.read - 1 && (st.hi === "mark" || st.lines.length > 1));
+      });
+    }
+
+    function show(i) {
+      var st = steps[i];
+      each(codeEl.querySelectorAll(".ps-ln"), function (el) { el.classList.toggle("now", st.lines.indexOf(+el.dataset.ln) !== -1); });
+      renderInputs(st);
+      var needPred = predictOn && st.pred && !st._solved;
+      var showAvg = st.avg !== "—" && !(needPred && st.pred.label === "average");
+      var avgPct = showAvg ? Math.max(4, Math.min(96, st.avg)) : 0;
+      barsWrap.innerHTML =
+        "<div class='ps-bars-area'>" +
+          curMarks.map(function (m, idx) {
+            var on = idx < st.read;
+            var ht = on ? Math.max(6, Math.min(100, m)) : 6;
+            return "<div class='ps-bar-track'><i class='ps-bar-fill" + (on ? " on" : "") + (idx === st.read - 1 ? " now" : "") + "' style='height:" + ht + "%'></i></div>";
+          }).join("") +
+          (showAvg ? "<div class='ps-avg-ln' style='bottom:" + avgPct + "%'><em>avg " + st.avg + "</em></div>" : "") +
+        "</div><div class='ps-bars-lbls'>" +
+          curMarks.map(function (m, idx) { return "<span>" + (idx < st.read ? m : "·") + "</span>"; }).join("") +
+        "</div>";
+
+      var cell = function (k, name, val) {
+        return "<div class='ps-v" + (st.hi === k ? " hit" : "") + "'><span>" + name + "</span><b>" + val + "</b></div>";
+      };
+      var dispTotal = needPred && st.pred.label === "total" ? "?" : st.total;
+      var dispAvg = needPred && st.pred.label === "average" ? "?" : st.avg;
+      varsWrap.innerHTML = cell("mark", "mark", st.mark) + cell("total", "total", dispTotal) + cell("count", "count", st.count) + cell("avg", "average", dispAvg);
+      outWrap.className = "ps-out" + (st.hi === "out" ? " on" : "");
+      outWrap.innerHTML = "<span>Output</span><b>" + (st.hi === "out" ? st.avg : "—") + "</b>";
+      say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + (needPred ? "<b>Predict the value!</b> Choose the right result above to unlock this step." : st.text) + "</span>";
+      if (st.say && !needPred) say.dataset.say = st.say; else delete say.dataset.say;
+
+      if (needPred) {
+        if (player) player.stop();
+        var pr = st.pred, ans = pr.ans;
+        var choices = [ans, ans + (pr.label === "average" ? 4 : 10), Math.max(0, ans - (pr.label === "average" ? 5 : 15))];
+        choices = choices.filter(function (v, idx, a) { return a.indexOf(v) === idx; });
+        while (choices.length < 3) choices.push(ans + choices.length * 7);
+        choices = shuffle(choices);
+        var qTxt = pr.label === "average"
+          ? "<b>average ← " + pr.div + " / 5</b> — what is <i>average</i>?"
+          : "<b>total ← " + pr.prev + " + " + pr.add + "</b> — what is the new <i>total</i>?";
+        predBox.innerHTML = "<span class='ps-pq'>" + qTxt + "</span><div class='ps-popts'>" +
+          choices.map(function (v) { return "<button type='button' class='fc-pchip' data-val='" + v + "'>" + v + "</button>"; }).join("") + "</div>";
+        predBox.hidden = false;
+        each(predBox.querySelectorAll("button"), function (bt) {
+          bt.addEventListener("click", function () {
+            var ok = Number(bt.dataset.val) === ans;
+            if (ok) {
+              st._solved = true;
+              if (typeof hitStreak === "function") hitStreak(true);
+              if (window.ForlabXP) window.ForlabXP.earn("pred:" + XP_CODE + ":" + i, 15, "Predicted right");
+              predBox.hidden = true;
+              show(i);
+            } else {
+              bt.disabled = true;
+              bt.classList.add("nope");
+              if (typeof hitStreak === "function") hitStreak(false);
+            }
+          });
+        });
+      } else {
+        predBox.hidden = true;
+      }
+    }
+
+    function runMarks(marks, autoPlay) {
+      curMarks = marks.slice();
+      steps = buildSteps(curMarks);
+      if (player) player.stop();
+      ctl.innerHTML = "";
+      player = stepper(steps.length, show, 1850, function (i) { return steps[i].say || steps[i].text; });
+      add(ctl, player.rail, player.nav);
+      player.go(0);
+      if (autoPlay && !reduce) player.play(true);
+    }
+
+    function loadPreset(idx, autoPlay) {
+      pBtns.forEach(function (bt, j) { bt.setAttribute("aria-pressed", String(j === idx)); });
+      runMarks(presets[idx].marks, autoPlay);
+    }
+
+    top.appendChild(h("span", "ps-plbl", "Sample 5 marks:"));
+    presets.forEach(function (pr, i) {
+      var bt = button("fc-pchip", pr.label);
+      bt.setAttribute("aria-pressed", "false");
+      bt.addEventListener("click", function () { loadPreset(i, true); });
+      pBtns.push(bt); add(top, bt);
+    });
+    var rnd = button("fc-pchip ps-rnd", "🎲 Random");
+    rnd.addEventListener("click", function () {
+      pBtns.forEach(function (bt) { bt.setAttribute("aria-pressed", "false"); });
+      var arr = [];
+      for (var k = 0; k < 5; k++) arr.push(45 + Math.floor(Math.random() * 11) * 5);
+      runMarks(arr, true);
+    });
+    var predBtn = button("fc-pchip ps-pred-tog", "🧠 Predict mode");
+    predBtn.setAttribute("aria-pressed", "false");
+    predBtn.addEventListener("click", function () {
+      predictOn = !predictOn;
+      predBtn.setAttribute("aria-pressed", String(predictOn));
+      steps.forEach(function (s) { s._solved = false; });
+      if (player) player.stop();
+      predBox.hidden = true;
+      runMarks(curMarks, false);
+    });
+    add(top, rnd, predBtn);
+
+    add(grid, codeEl, side);
+    add(w, top, grid, predBox, say, ctl);
+    loadPreset(0, false);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce && player) player.play("auto"); };
+    return w;
+  };
+
+  /* ---- 4. Worked Flowchart + Synchronized Pseudocode + Live Trace Table Lab (5.2) */
+  function tlTerm(id, x, y, w, h, txt) {
+    return "<g class='fn tl-n' data-node='" + id + "'><rect class='fn-box fn-term' x='" + (x - w / 2) + "' y='" + (y - h / 2) + "' width='" + w + "' height='" + h + "' rx='" + (h / 2) + "'/><text class='fn-t fn-t-inv' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
+  }
+  function tlIO(id, x, y, w, h, txt) {
+    var x1 = x - w / 2, y1 = y - h / 2, sk = 12;
+    var pts = (x1 + sk) + "," + y1 + " " + (x1 + w) + "," + y1 + " " + (x1 + w - sk) + "," + (y1 + h) + " " + x1 + "," + (y1 + h);
+    return "<g class='fn tl-n' data-node='" + id + "'><polygon class='fn-box fn-io' points='" + pts + "'/><text class='fn-t' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
+  }
+  function tlProc(id, x, y, w, h, txt) {
+    return "<g class='fn tl-n' data-node='" + id + "'><rect class='fn-box fn-proc' x='" + (x - w / 2) + "' y='" + (y - h / 2) + "' width='" + w + "' height='" + h + "' rx='6'/><text class='fn-t' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
+  }
+  function tlDec(id, x, y, w, h, txt) {
+    var pts = x + "," + (y - h / 2) + " " + (x + w / 2) + "," + y + " " + x + "," + (y + h / 2) + " " + (x - w / 2) + "," + y;
+    return "<g class='fn tl-n' data-node='" + id + "'><polygon class='fn-box fn-dec' points='" + pts + "'/><text class='fn-t' x='" + x + "' y='" + (y + 4) + "'>" + esc(txt) + "</text></g>";
+  }
+  function tlEdge(id, d, lbl, lx, ly, cls) {
+    return "<path class='fe tl-e" + (cls ? " " + cls : "") + "' data-edge='" + id + "' d='" + d + "' marker-end='url(#tl-arr)'/>" +
+      (lbl ? "<text class='tl-elbl" + (cls ? " " + cls : "") + "' x='" + lx + "' y='" + ly + "'>" + esc(lbl) + "</text>" : "");
+  }
+  function tlSvg(w, h, body) {
+    return "<svg class='tl-svg' viewBox='0 0 " + w + " " + h + "' role='img' aria-label='Algorithm flowchart'>" +
+      "<defs><marker id='tl-arr' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M1 1.5 L8.5 5 L1 8.5 Z' fill='currentColor'/></marker></defs>" +
+      body + "</svg>";
+  }
+  function tlKw(line) {
+    return esc(line).replace(/\b(START|END WHILE|END IF|END|INPUT|SET|PRINT|WHILE|DO|IF|THEN|ELSE)\b/g, "<em class='ps-kw'>$1</em>");
+  }
+  function tlRound(v) { return Math.round(v * 100) / 100; }
+
+  var TL_PROBS = {
+    circle: {
+      name: "1. Area of a circle",
+      tag: "SEQUENCE",
+      cols: ["r (input)", "AREA = 3.14 × r × r", "PRINT AREA"],
+      code: ["START", "INPUT r", "AREA = 3.14 * r * r", "PRINT AREA", "END"],
+      svg: tlSvg(240, 290,
+        tlEdge("e1", "M120 40 V62") + tlEdge("e2", "M120 96 V120") + tlEdge("e3", "M120 156 V180") + tlEdge("e4", "M120 214 V238") +
+        tlTerm("n0", 120, 24, 92, 30, "START") + tlIO("n1", 120, 79, 134, 34, "READ r") +
+        tlProc("n2", 120, 138, 178, 36, "AREA = 3.14 × r × r") + tlIO("n3", 120, 197, 146, 34, "PRINT AREA") +
+        tlTerm("n4", 120, 254, 92, 30, "END")
+      ),
+      presets: [
+        { label: "r = 5", val: 5 },
+        { label: "r = 1", val: 1 },
+        { label: "r = 10", val: 10 }
+      ],
+      steps: function (r) {
+        var area = tlRound(3.14 * r * r);
+        return [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Every step runs once, in order — this is a <b>sequence</b>.", say: "Start. Every step runs once, in order. This is a sequence." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(r), "—", "—"]], out: "—", text: "<b>INPUT r:</b> The user enters the radius <b>r = " + r + "</b>.", say: "Input r. The user enters the radius: r is " + r + "." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(r), "3.14 × " + r + " × " + r + " = " + area, "—"]], out: "—", text: "<b>AREA = 3.14 × r × r:</b> The area is calculated: 3.14 × " + r + " × " + r + " = <b>" + area + "</b>.", say: "Area equals 3.14 times r times r. So the area is 3.14 times " + r + " times " + r + ", which is " + area + "." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>PRINT AREA:</b> The result <b>" + area + "</b> is printed.", say: "Print area. The result, " + area + ", is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(r), "3.14 × " + r + " × " + r, String(area)]], out: String(area), text: "<b>END:</b> <i>Say:</i> The algorithm reads the radius, calculates the area of the circle and prints it.", say: "End. You can say: the algorithm reads the radius, calculates the area of the circle and prints it." }
+        ];
+      }
+    },
+    temp: {
+      name: "2. Fahrenheit → Celsius",
+      tag: "SEQUENCE",
+      cols: ["F (input)", "C = 5/9 × (F − 32)", "PRINT C"],
+      code: ["START", "INPUT F", "C = 5 / 9 * (F - 32)", "PRINT C", "END"],
+      svg: tlSvg(240, 290,
+        tlEdge("e1", "M120 40 V62") + tlEdge("e2", "M120 96 V120") + tlEdge("e3", "M120 156 V180") + tlEdge("e4", "M120 214 V238") +
+        tlTerm("n0", 120, 24, 92, 30, "START") + tlIO("n1", 120, 79, 134, 34, "READ F") +
+        tlProc("n2", 120, 138, 178, 36, "C = 5/9 × (F − 32)") + tlIO("n3", 120, 197, 138, 34, "PRINT C") +
+        tlTerm("n4", 120, 254, 92, 30, "END")
+      ),
+      presets: [
+        { label: "212 °F (boils)", val: 212 },
+        { label: "98.6 °F (body)", val: 98.6 },
+        { label: "32 °F (freezes)", val: 32 },
+        { label: "−40 °F (same)", val: -40 }
+      ],
+      steps: function (f) {
+        var c = tlRound((5 / 9) * (f - 32));
+        return [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A three-step sequence converts Fahrenheit (F) into Celsius (C).", say: "Start. This three-step sequence converts Fahrenheit, F, into Celsius, C." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(f), "—", "—"]], out: "—", text: "<b>INPUT F:</b> The user enters a temperature in Fahrenheit: <b>" + f + " °F</b>.", say: "Input F. The user enters a temperature in Fahrenheit: " + f + " degrees." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(f), "5/9 × (" + f + " − 32) = " + c, "—"]], out: "—", text: "<b>C = 5/9 × (F − 32):</b> 32 is subtracted from " + f + ", and the result is multiplied by 5/9 to get <b>" + c + " °C</b>.", say: "C equals five ninths times F minus 32. So 32 is subtracted from " + f + ", and the result is multiplied by five ninths. That gives " + c + " degrees Celsius." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>PRINT C:</b> The temperature in Celsius (<b>" + c + "</b>) is printed.", say: "Print C. The temperature in Celsius, " + c + ", is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(f), "5/9 × (" + f + " − 32)", String(c)]], out: c + " °C", text: "<b>END:</b> <i>Say:</i> The algorithm converts a temperature from Fahrenheit to Celsius.", say: "End. You can say: the algorithm converts a temperature from Fahrenheit to Celsius." }
+        ];
+      }
+    },
+    sum: {
+      name: "3. Sum of two numbers",
+      tag: "SEQUENCE",
+      cols: ["A", "B", "C = A + B", "PRINT C"],
+      code: ["START", "INPUT A, B", "C = A + B", "PRINT C", "END"],
+      svg: tlSvg(240, 290,
+        tlEdge("e1", "M120 40 V62") + tlEdge("e2", "M120 96 V120") + tlEdge("e3", "M120 156 V180") + tlEdge("e4", "M120 214 V238") +
+        tlTerm("n0", 120, 24, 92, 30, "START") + tlIO("n1", 120, 79, 140, 34, "READ A, B") +
+        tlProc("n2", 120, 138, 152, 36, "C = A + B") + tlIO("n3", 120, 197, 138, 34, "PRINT C") +
+        tlTerm("n4", 120, 254, 92, 30, "END")
+      ),
+      presets: [
+        { label: "7 and 5", val: [7, 5] },
+        { label: "−3 and 10", val: [-3, 10] },
+        { label: "2.5 and 4.5", val: [2.5, 4.5] }
+      ],
+      steps: function (pair) {
+        var a = pair[0], bVal = pair[1], c = tlRound(a + bVal);
+        return [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test with positive, negative and decimal values.", say: "Start. Test it with positive, negative and decimal values." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> The user enters two numbers: A = <b>" + a + "</b> and B = <b>" + bVal + "</b>.", say: "Input ay and bee. The user enters two numbers: ay is " + a + ", and bee is " + bVal + "." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), a + " + " + bVal + " = " + c, "—"]], out: "—", text: "<b>C = A + B:</b> Their sum (<b>" + c + "</b>) is stored in C.", say: "C equals ay plus bee. Their sum, " + c + ", is stored in C." },
+          { node: "n3", edges: ["e3"], ln: [3], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>PRINT C:</b> C (<b>" + c + "</b>) is printed.", say: "Print C. C, which is " + c + ", is printed." },
+          { node: "n4", edges: ["e4"], ln: [4], rows: [[String(a), String(bVal), a + " + " + bVal, String(c)]], out: String(c), text: "<b>END:</b> <i>Say:</i> The algorithm reads two numbers, adds them and prints their sum.", say: "End. You can say: the algorithm reads two numbers, adds them and prints their sum." }
+        ];
+      }
+    },
+    greater: {
+      name: "4. Greater of two numbers",
+      tag: "SELECTION (DECISION)",
+      cols: ["A", "B", "A > B ?", "Output"],
+      code: ["START", "INPUT A, B", "IF A > B THEN", "  PRINT A", "ELSE", "  PRINT B", "END IF", "END"],
+      svg: tlSvg(268, 302,
+        tlEdge("e1", "M134 38 V58") + tlEdge("e2", "M134 90 V112") +
+        tlEdge("et", "M84 140 H58 V176", "True", 62, 132, "yes") +
+        tlEdge("ef", "M184 140 H210 V176", "False", 204, 132, "no") +
+        tlEdge("et2", "M58 210 V248 H88") + tlEdge("ef2", "M210 210 V248 H180") +
+        tlTerm("n0", 134, 22, 88, 28, "START") + tlIO("n1", 134, 74, 136, 32, "READ A, B") +
+        tlDec("n2", 134, 140, 102, 54, "A > B ?") +
+        tlIO("nA", 58, 193, 98, 32, "PRINT A") + tlIO("nB", 210, 193, 98, 32, "PRINT B") +
+        tlTerm("n4", 134, 248, 88, 28, "END")
+      ),
+      presets: [
+        { label: "A = 8, B = 3 (True)", val: [8, 3] },
+        { label: "A = 2, B = 9 (False)", val: [2, 9] },
+        { label: "A = 4, B = 4 (Equal!)", val: [4, 4] }
+      ],
+      steps: function (pair) {
+        var a = pair[0], bVal = pair[1], gt = a > bVal;
+        var outStr = gt ? ("A = " + a) : ("B = " + bVal);
+        return [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> A decision diamond splits execution into two branches — only <b>one</b> branch runs.", say: "Start. A decision diamond splits the algorithm into two branches, and only one branch runs." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [[String(a), String(bVal), "—", "—"]], out: "—", text: "<b>INPUT A, B:</b> Reads A = <b>" + a + "</b> and B = <b>" + bVal + "</b>.", say: "Input ay and bee. It reads ay, which is " + a + ", and bee, which is " + bVal + "." },
+          { node: "n2", edges: ["e2"], ln: [2], rows: [[String(a), String(bVal), gt ? "True" : "False", "—"]], out: "—", text: "<b>IF A &gt; B THEN:</b> Is " + a + " &gt; " + bVal + "? <b>" + (gt ? "True" : "False") + "</b>" + (a === bVal ? " (boundary case: they are equal, so the False branch runs!)." : "."), say: "If ay is greater than bee. Is " + a + " greater than " + bVal + "? " + (gt ? "Yes, that is true." : "No, that is false.") + (a === bVal ? " This is the boundary case: they are equal, so the false branch runs." : "") },
+          gt
+            ? { node: "nA", edges: ["et"], ln: [3], rows: [[String(a), String(bVal), "True", outStr]], out: outStr, text: "<b>PRINT A:</b> Because A &gt; B is True, A (<b>" + a + "</b>) is printed and the ELSE branch is skipped.", say: "Print ay. Because ay is greater than bee, ay, which is " + a + ", is printed, and the else branch is skipped." }
+            : { node: "nB", edges: ["ef"], ln: [4, 5], rows: [[String(a), String(bVal), "False", outStr]], out: outStr, text: "<b>ELSE → PRINT B:</b> Because A &gt; B is False, B (<b>" + bVal + "</b>) is printed.", say: "Else, print bee. Because ay is not greater than bee, bee, which is " + bVal + ", is printed." },
+          { node: "n4", edges: [gt ? "et2" : "ef2"], ln: [6, 7], rows: [[String(a), String(bVal), gt ? "True" : "False", outStr]], out: outStr, text: "<b>END:</b> Both branches meet again at END. <i>Say:</i> If A is greater than B, the algorithm prints A; otherwise, it prints B.", say: "End. Both branches meet again at the end. You can say: if ay is greater than bee, the algorithm prints ay; otherwise, it prints bee." }
+        ];
+      }
+    },
+    evens: {
+      name: "5. Even numbers (9–100)",
+      tag: "ITERATION (LOOP)",
+      cols: ["Pass", "WRITE I", "I = I + 2", "I <= 98 ?"],
+      code: ["START", "SET I = 10", "WHILE I <= 98 DO", "  PRINT I", "  I = I + 2", "END WHILE", "END"],
+      svg: tlSvg(260, 326,
+        tlEdge("e1", "M112 36 V54") + tlEdge("e2", "M112 86 V112") + tlEdge("e3", "M112 146 V168") + tlEdge("e4", "M112 200 V218") +
+        tlEdge("eloop", "M166 246 H226 V99 H115", "Yes", 198, 238, "yes") +
+        tlEdge("eend", "M112 274 V290", "No", 126, 286, "no") +
+        tlTerm("n0", 112, 22, 86, 28, "START") + tlProc("n1", 112, 70, 114, 30, "I = 10") +
+        tlIO("n2", 112, 129, 126, 32, "WRITE I") + tlProc("n3", 112, 184, 126, 30, "I = I + 2") +
+        tlDec("n4", 112, 246, 108, 54, "I <= 98 ?") + tlTerm("n5", 112, 304, 86, 28, "END")
+      ),
+      presets: [
+        { label: "10..98 (Slide 13 · 45 passes)", val: 98 },
+        { label: "10..16 (Short trace · 4 passes)", val: 16 }
+      ],
+      steps: function (limit) {
+        var rows = [], st = [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> We want every even number strictly between 9 and 100 (10, 12, 14 … 98).", say: "Start. We want every even number between 9 and 100: 10, 12, 14, and so on, up to 98." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>SET I = 10:</b> I starts at <b>10</b>, the first even number after 9.", say: "Set I to 10. I starts at 10, the first even number after 9." }
+        ];
+        var seq = limit === 98 ? [10, 12, 14, -1, 96, 98] : [10, 12, 14, 16];
+        var passMap = { 10: 1, 12: 2, 14: 3, 16: 4, 96: 44, 98: 45 };
+        seq.forEach(function (v) {
+          if (v === -1) {
+            rows = rows.concat([["…", "…", "…", "…"]]);
+            st.push({ node: "n2", edges: ["eloop"], ln: [2, 3, 4], rows: rows.slice(), out: "10, 12, 14 …", text: "<b>Passes 4–43:</b> The loop keeps printing I and increasing I by 2 each pass.", say: "Passes 4 to 43. The loop keeps printing I, and adding 2 to I on each pass." });
+            return;
+          }
+          var nxt = v + 2, keep = nxt <= limit, pNum = passMap[v];
+          rows = rows.concat([[String(pNum), String(v), String(nxt), keep ? "Yes (repeat)" : "No (stop)"]]);
+          st.push({
+            node: keep ? "n4" : "n4", edges: pNum === 1 ? ["e2", "e3", "e4"] : ["eloop", "e3", "e4"],
+            ln: [2, 3, 4], rows: rows.slice(), out: limit === 98 ? "10..98 (45 nums)" : "10, 12, 14, 16",
+            text: "<b>Pass " + pNum + ":</b> Prints <b>" + v + "</b>, then I = I + 2 becomes <b>" + nxt + "</b>. Is " + nxt + " ≤ " + limit + "? <b>" + (keep ? "Yes — loop back!" : "No — stop!") + "</b>", say: "Pass " + pNum + ". It prints " + v + ", then adds 2 to I, so I becomes " + nxt + ". Is " + nxt + " less than or equal to " + limit + "? " + (keep ? "Yes, so loop back." : "No, so stop.")
+          });
+        });
+        st.push({ node: "n5", edges: ["eend"], ln: [5, 6], rows: rows.slice(), out: limit === 98 ? "45 even numbers" : "10, 12, 14, 16", text: "<b>END:</b> When I becomes " + (limit + 2) + ", the loop stops. Count = (" + limit + " − 10) ÷ 2 + 1 = <b>" + ((limit - 10) / 2 + 1) + "</b> numbers.", say: "End. When I becomes " + (limit + 2) + ", the loop stops. To count them: " + limit + " minus 10, divided by 2, plus 1, gives " + ((limit - 10) / 2 + 1) + " numbers." });
+        return st;
+      }
+    },
+    odds: {
+      name: "6. Odd numbers < n, sum & count",
+      tag: "ITERATION + COUNTER + TOTAL",
+      cols: ["I", "I < n ?", "PRINT I", "S", "W", "I = I + 2"],
+      code: ["START", "INPUT n", "SET S = 0", "SET W = 0", "SET I = 1", "WHILE I < n DO", "  PRINT I", "  S = S + I", "  W = W + 1", "  I = I + 2", "END WHILE", "PRINT S", "PRINT W", "END"],
+      svg: tlSvg(286, 356,
+        tlEdge("e1", "M112 32 V48") + tlEdge("e2", "M112 78 V94") + tlEdge("e3", "M112 122 V142") +
+        tlEdge("ey", "M112 192 V208", "Yes", 126, 203, "yes") +
+        tlEdge("en", "M164 167 H224 V216", "No", 196, 160, "no") +
+        tlEdge("e4", "M112 238 V252") + tlEdge("e5", "M112 278 V292") +
+        tlEdge("eloop", "M48 306 H18 V132 H109") +
+        tlEdge("eout", "M224 248 V270") +
+        tlTerm("n0", 112, 18, 82, 26, "START") + tlIO("n1", 112, 63, 118, 28, "READ n") +
+        tlProc("n2", 112, 108, 134, 28, "S=0, W=0, I=1") +
+        tlDec("n3", 112, 167, 104, 50, "I < n ?") +
+        tlIO("n4", 112, 223, 118, 28, "WRITE I") +
+        tlProc("n5", 112, 265, 128, 26, "S=S+I, W=W+1") +
+        tlProc("n6", 112, 306, 128, 26, "I = I + 2") +
+        tlIO("n7", 224, 232, 110, 30, "WRITE S, W") + tlTerm("n8", 224, 284, 82, 26, "END")
+      ),
+      presets: [
+        { label: "n = 10 (Slide 15)", val: 10 },
+        { label: "n = 9 (boundary)", val: 9 },
+        { label: "n = 6", val: 6 }
+      ],
+      steps: function (n) {
+        var rows = [], s = 0, wCount = 0, iVal = 1, printed = [];
+        var st = [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Prints odd numbers below n, their running total <b>S</b> and their count <b>W</b>.", say: "Start. This prints the odd numbers below n, their running total, S, and how many there are, W." },
+          { node: "n1", edges: ["e1"], ln: [1], rows: [], out: "—", text: "<b>INPUT n:</b> Reads <b>n = " + n + "</b>.", say: "Input n. It reads n, which is " + n + "." },
+          { node: "n2", edges: ["e2"], ln: [2, 3, 4], rows: [], out: "—", text: "<b>Initialise:</b> SET S = 0, SET W = 0, SET I = 1. S and W must start at 0 so the total and count stay accurate.", say: "Initialise. Set S to 0, W to 0, and I to 1. S and W must start at 0, so the total and the count stay accurate." }
+        ];
+        while (iVal < n) {
+          var nextS = s + iVal, nextW = wCount + 1, nextI = iVal + 2;
+          printed.push(iVal);
+          rows = rows.concat([[String(iVal), iVal + " < " + n + ": Yes", String(iVal), String(nextS), String(nextW), String(nextI)]]);
+          st.push({
+            node: "n5", edges: rows.length === 1 ? ["e3", "ey", "e4", "e5"] : ["eloop", "ey", "e4", "e5"],
+            ln: [5, 6, 7, 8, 9], rows: rows.slice(), out: printed.join(", "),
+            text: "<b>I = " + iVal + " (&lt; " + n + "):</b> Prints <b>" + iVal + "</b>, adds it to S (" + s + " + " + iVal + " = <b>" + nextS + "</b>), increments W to <b>" + nextW + "</b>, and advances I to <b>" + nextI + "</b>.", say: "I is " + iVal + ", which is less than " + n + ", so the loop runs. It prints " + iVal + " and adds it to S: " + s + " plus " + iVal + " is " + nextS + ". W goes up to " + nextW + ", and I moves on to " + nextI + "."
+          });
+          s = nextS; wCount = nextW; iVal = nextI;
+        }
+        rows = rows.concat([[String(iVal), iVal + " < " + n + ": No", "—", String(s), String(wCount), "stop"]]);
+        st.push({
+          node: "n3", edges: ["eloop"], ln: [5, 10], rows: rows.slice(), out: "S=" + s + ", W=" + wCount,
+          text: "<b>Condition False:</b> I = " + iVal + ", and " + iVal + " &lt; " + n + " is <b>No</b> — exit the loop!", say: "Now I is " + iVal + ". Is " + iVal + " less than " + n + "? No, so the loop ends."
+        });
+        st.push({
+          node: "n7", edges: ["en"], ln: [11, 12], rows: rows.slice(), out: "S = " + s + ", W = " + wCount,
+          text: "<b>PRINT S, PRINT W:</b> Displays total <b>S = " + s + "</b> (= " + wCount + "²) and count <b>W = " + wCount + "</b>.", say: "Print S and W. The total, S, is " + s + ", which is " + wCount + " squared, and the count, W, is " + wCount + "."
+        });
+        st.push({
+          node: "n8", edges: ["eout"], ln: [13], rows: rows.slice(), out: "S = " + s + ", W = " + wCount,
+          text: "<b>END:</b> <i>Pattern:</i> The sum of the first " + wCount + " odd numbers is " + wCount + "² = <b>" + s + "</b>.", say: "End. Here is the pattern: the sum of the first " + wCount + " odd numbers is " + wCount + " squared, which is " + s + "."
+        });
+        return st;
+      }
+    },
+    scores: {
+      name: "7. Average of exam scores",
+      tag: "ITERATION (COUNTED LOOP)",
+      cols: ["S (input)", "Sum = Sum + S", "C = C + 1", "C = N ?"],
+      code: ["START", "SET Sum = 0", "SET C = 0", "WHILE C < N DO", "  INPUT S", "  Sum = Sum + S", "  C = C + 1", "END WHILE", "Av = Sum / N", "PRINT Av", "END"],
+      svg: tlSvg(286, 344,
+        tlEdge("e1", "M108 32 V48") + tlEdge("e2", "M108 78 V100") + tlEdge("e3", "M108 130 V146") + tlEdge("e4", "M108 174 V190") + tlEdge("e5", "M108 218 V234") +
+        tlEdge("eloop", "M54 260 H18 V89 H105", "No", 36, 252, "no") +
+        tlEdge("eyes", "M162 260 H180", "Yes", 171, 252, "yes") +
+        tlEdge("e6", "M228 274 V290") + tlEdge("e7", "M228 318 V332") +
+        tlTerm("n0", 108, 18, 82, 26, "START") + tlProc("n1", 108, 63, 128, 28, "Sum = 0, C = 0") +
+        tlIO("n2", 108, 115, 130, 28, "INPUT score S") + tlProc("n3", 108, 160, 132, 26, "Sum = Sum + S") +
+        tlProc("n4", 108, 204, 114, 26, "C = C + 1") + tlDec("n5", 108, 260, 108, 50, "C = N ?") +
+        tlProc("n6", 228, 260, 96, 28, "Av = Sum / N") + tlIO("n7", 228, 304, 96, 28, "PRINT Av") +
+        tlTerm("n8", 228, 336, 70, 20, "END")
+      ),
+      presets: [
+        { label: "70, 85, 90 (Slide 17 · N=3)", val: [70, 85, 90] },
+        { label: "60, 80, 100 (N=3)", val: [60, 80, 100] },
+        { label: "45, 80, 62, 30 (Task 6 · N=4)", val: [45, 80, 62, 30] }
+      ],
+      steps: function (arr) {
+        var n = arr.length, rows = [], sum = 0;
+        var st = [
+          { node: "n0", edges: [], ln: [0], rows: [], out: "—", text: "<b>START:</b> Test small with <b>" + n + " scores</b> (same logic as 25 scores — just change N back to 25!).", say: "Start. Test it small, with " + n + " scores. The logic is the same as for 25 scores: just change N back to 25." },
+          { node: "n1", edges: ["e1"], ln: [1, 2], rows: [], out: "—", text: "<b>SET Sum = 0, SET C = 0:</b> Initialise both the running total Sum and counter C to 0.", say: "Set Sum to 0 and C to 0. Both the running total, Sum, and the counter, C, start at 0." }
+        ];
+        arr.forEach(function (sc, idx) {
+          var c = idx + 1, nextSum = sum + sc, done = c === n;
+          rows = rows.concat([[String(sc), String(nextSum), String(c), done ? "Yes" : "No (repeat)"]]);
+          st.push({
+            node: "n5", edges: idx === 0 ? ["e2", "e3", "e4", "e5"] : ["eloop", "e3", "e4", "e5"],
+            ln: [3, 4, 5, 6], rows: rows.slice(), out: "Sum = " + nextSum,
+            text: "<b>Score " + c + " (" + sc + "):</b> Sum becomes " + sum + " + " + sc + " = <b>" + nextSum + "</b>; C becomes <b>" + c + "</b>. Is C = " + n + "? <b>" + (done ? "Yes — exit loop!" : "No — repeat!") + "</b>", say: "Score " + c + " is " + sc + ". Sum becomes " + sum + " plus " + sc + ", which is " + nextSum + ", and C becomes " + c + ". Is C equal to " + n + "? " + (done ? "Yes, so leave the loop." : "No, so repeat.")
+          });
+          sum = nextSum;
+        });
+        var av = tlRound(sum / n);
+        rows = rows.concat([["", "Av = " + sum + " / " + n, "", "PRINT " + av]]);
+        st.push({
+          node: "n6", edges: ["eyes"], ln: [7, 8], rows: rows.slice(), out: String(av),
+          text: "<b>Av = Sum / " + n + ":</b> Computes " + sum + " ÷ " + n + " = <b>" + av + "</b>.", say: "Av equals Sum divided by " + n + ". So " + sum + " divided by " + n + " is " + av + "."
+        });
+        st.push({
+          node: "n7", edges: ["e6"], ln: [9, 10], rows: rows.slice(), out: String(av),
+          text: "<b>PRINT Av → END:</b> Prints average <b>" + av + "</b>. <i>Say:</i> The algorithm reads the scores, adds them up and prints their average.", say: "Print Av, then end. It prints the average, " + av + ". You can say: the algorithm reads the scores, adds them up and prints their average."
+        });
+        return st;
+      }
+    }
+  };
+
+  B.tracelab = function (b) {
+    var ids = (b.problems || ["circle", "temp", "sum"]).filter(function (id) { return TL_PROBS[id]; });
+    var w = h("div", "fc-sim tl rv"), tabs = h("div", "fc-tabs"), pBar = h("div", "tl-presets");
+    var grid = h("div", "tl-grid"), fcWrap = h("div", "tl-fc"), right = h("div", "tl-right");
+    var codeWrap = h("div", "ps-code tl-code"), tblWrap = h("div", "tl-tbl-wrap");
+    var say = h("p", "fc-say"), ctl = h("div", "fc-ctl");
+    w.setAttribute("role", "group"); w.setAttribute("aria-label", "Worked flowchart and trace table lab");
+    say.setAttribute("aria-live", "polite");
+
+    var curId = ids[0], curPreset = 0, steps = [], player = null, tabBtns = {};
+    ids.forEach(function (id) {
+      var bt = button("fc-tab", TL_PROBS[id].name);
+      bt.setAttribute("aria-pressed", "false");
+      bt.addEventListener("click", function () { choose(id, 0, false); });
+      tabBtns[id] = bt; add(tabs, bt);
+    });
+
+    function show(i) {
+      var st = steps[i], P = TL_PROBS[curId];
+      each(fcWrap.querySelectorAll(".tl-n"), function (el) { el.classList.toggle("now", el.dataset.node === st.node); });
+      each(fcWrap.querySelectorAll(".tl-e"), function (el) { el.classList.toggle("now", st.edges.indexOf(el.dataset.edge) !== -1); });
+      each(codeWrap.querySelectorAll(".ps-ln"), function (el) { el.classList.toggle("now", st.ln.indexOf(+el.dataset.ln) !== -1); });
+      var head = "<tr>" + P.cols.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr>";
+      var body = st.rows.length
+        ? st.rows.map(function (r, ri) { return "<tr class='" + (ri === st.rows.length - 1 ? "now" : "") + "'>" + r.map(function (c) { return "<td>" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("")
+        : "<tr><td colspan='" + P.cols.length + "' class='tl-empty'>Step through to populate the trace table…</td></tr>";
+      tblWrap.innerHTML = "<div class='tl-tbar'><span>Trace table</span><b class='tl-out-pill'>Output: " + esc(st.out) + "</b></div><table class='tl-tbl'><thead>" + head + "</thead><tbody>" + body + "</tbody></table>";
+      say.innerHTML = "<span class='fc-n'>" + (i + 1) + "</span><span>" + st.text + "</span>";
+      if (st.say) say.dataset.say = st.say; else delete say.dataset.say;
+    }
+
+    function choose(id, pi, autoPlay) {
+      curId = id; curPreset = pi || 0;
+      var P = TL_PROBS[id];
+      ids.forEach(function (x) { if (tabBtns[x]) tabBtns[x].setAttribute("aria-pressed", String(x === id)); });
+      pBar.innerHTML = "<span class='tl-tag'>" + esc(P.tag) + "</span><span class='tl-plbl'>Test data:</span>";
+      P.presets.forEach(function (pr, idx) {
+        var chip = button("fc-pchip", pr.label);
+        chip.setAttribute("aria-pressed", String(idx === curPreset));
+        chip.addEventListener("click", function () { choose(id, idx, true); });
+        add(pBar, chip);
+      });
+      fcWrap.innerHTML = P.svg;
+      codeWrap.innerHTML = P.code.map(function (ln, li) {
+        return "<div class='ps-ln' data-ln='" + li + "'><span class='ps-num'>" + (li + 1) + "</span><code>" + tlKw(ln) + "</code></div>";
+      }).join("");
+      steps = P.steps(P.presets[curPreset].val);
+      if (player) player.stop();
+      ctl.innerHTML = "";
+      player = stepper(steps.length, show, 2300, function (i) { return steps[i].say || steps[i].text; });
+      add(ctl, player.rail, player.nav);
+      player.go(0);
+      if (autoPlay && !reduce) player.play(true);
+    }
+
+    add(right, codeWrap, tblWrap);
+    add(grid, fcWrap, right);
+    if (ids.length > 1) add(w, tabs);
+    add(w, pBar, grid, say, ctl);
+    choose(curId, 0, false);
+    w.dataset.inview = "play";
+    w._play = function () { if (!reduce && player) player.play("auto"); };
+    return w;
+  };
+  /* ------------------------------------------------------------------ number-systems lab blocks (4.1)
+     wild:      numbers as they appear in real places (a style sheet, a router label, a terminal, a textbook, code).
+                Guess the system, then the answer opens with the allowed digits lit up and a live tool to play with.
+     placewalk: place value, step by step: positions from 0 on the right, place values, digit × place value, sum. */
+
+  /* run fn once, the first time el is on screen (at once where there is no IntersectionObserver) */
+  function nlSeen(el, fn, margin) {
+    if (!("IntersectionObserver" in window)) { setTimeout(fn, 0); return; }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { io.disconnect(); fn(); } });
+    }, { rootMargin: margin || "0px 0px -15% 0px" });
+    io.observe(el);
+  }
+  /* type text into el, one character at a time */
+  function nlType(el, text, speed, done) {
+    if (reduce) { el.textContent = text; if (done) done(); return; }
+    var i = 0;
+    el.textContent = "";
+    (function step() {
+      el.textContent = text.slice(0, ++i);
+      if (i < text.length) setTimeout(step, speed || 55); else if (done) done();
+    })();
+  }
+  var NL_SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  function nlSup(n) { return String(n).split("").map(function (c) { return NL_SUP[c]; }).join(""); }
+  var NL_SYS = {
+    dec: { name: "Decimal", base: 10, digits: "0123456789" },
+    bin: { name: "Binary", base: 2, digits: "01" },
+    oct: { name: "Octal", base: 8, digits: "01234567" },
+    hex: { name: "Hexadecimal", short: "Hex", base: 16, digits: "0123456789ABCDEF" }
+  };
+  function nlHex2(v) { return ("0" + v.toString(16).toUpperCase()).slice(-2); }
+
+  /* ---- the context each number is seen in */
+  function nlStage(it) {
+    var st = h("div", "nw-stage nw-s-" + it.kind), v = esc(it.value);
+    if (it.kind === "css") {
+      st.innerHTML = "<div class='nw-win'><div class='nw-tb'><i></i><i></i><i></i><span>style.css</span></div>" +
+        "<pre class='nw-code'><span class='nw-sel'>.header</span> {\n  <span class='nw-prop'>background</span>: <span class='nw-val nw-type' data-v='" + v + "'></span><span class='nw-sw'></span>;\n}</pre></div>";
+    } else if (it.kind === "router") {
+      st.innerHTML = "<div class='nw-label'><div class='nw-lb-top'>" + svg("wifi") + "<b>Wi-Fi router</b></div>" +
+        "<div class='nw-lb-row'><span>IP address</span><b class='nw-val nw-type' data-v='" + v + "'></b></div>" +
+        "<div class='nw-lb-code' aria-hidden='true'>" + new Array(29).join("<i></i>") + "</div></div>";
+    } else if (it.kind === "terminal") {
+      st.innerHTML = "<div class='nw-win nw-term'><div class='nw-tb'><i></i><i></i><i></i><span>Terminal</span></div>" +
+        "<pre class='nw-code'><span class='nw-pr'>$</span> <span class='nw-type' data-v='" + v + " app.sh'></span><span class='nw-cur'></span>\n<span class='nw-out'></span></pre></div>";
+    } else if (it.kind === "book") {
+      st.innerHTML = "<div class='nw-page'><div class='nw-pg-l'><i></i><i></i><i style='width:72%'></i></div>" +
+        "<p class='nw-val nw-type nw-bk' data-v='" + v + "'></p><div class='nw-pg-l'><i style='width:84%'></i><i></i><i style='width:58%'></i></div></div>";
+    } else {
+      st.innerHTML = "<div class='nw-win'><div class='nw-tb'><i></i><i></i><i></i><span class='nw-tabs'><b class='on'>main.c</b><b>main.py</b></span></div>" +
+        "<pre class='nw-code'><span class='nw-c'><span class='nw-kw'>int</span> x = <span class='nw-val nw-type' data-v='" + v + "'></span>;</span>" +
+        "<span class='nw-py' hidden>x = <span class='nw-val'>" + v + "</span></span></pre></div>";
+      var tabs = st.querySelectorAll(".nw-tabs b");
+      each(tabs, function (t, k) {
+        t.addEventListener("click", function () {
+          each(tabs, function (x, j) { x.classList.toggle("on", j === k); });
+          st.querySelector(".nw-c").hidden = k !== 0;
+          st.querySelector(".nw-py").hidden = k !== 1;
+        });
+      });
+    }
+    return st;
+  }
+
+  /* ---- the allowed digits of the right system, with the digits this number uses lit up */
+  function nlStrip(sys, value) {
+    var S = NL_SYS[sys], used = {}, strip = h("div", "nw-strip");
+    value.toUpperCase().replace(/^0X|^#/, "").split("").forEach(function (c) { if (S.digits.indexOf(c) !== -1) used[c] = true; });
+    add(strip, h("span", "nw-st-l", "Base " + S.base + " uses"));
+    var row = h("span", "nw-st-d");
+    S.digits.split("").forEach(function (c, i) { add(row, h("i", used[c] ? "u" : null, c)).lastChild.style.setProperty("--d", i * 45 + "ms"); });
+    add(strip, row);
+    return strip;
+  }
+
+  /* ---- the live tool for each kind of number */
+  function nlToolCss(it, card) {
+    var m = it.value.match(/[0-9A-F]{6}/i), v = m ? m[0] : "1F4E79";
+    var ch = [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
+    var t = h("div", "nw-tool nw-mix");
+    var names = ["Red", "Green", "Blue"], rows = [];
+    var big = h("div", "nw-mx-top");
+    add(t, big);
+    names.forEach(function (nm, k) {
+      var r = h("label", "nw-mx-row nw-c" + k, "<span class='nw-mx-n'>" + nm + "</span><b class='nw-mx-h'></b><input type='range' min='0' max='255' step='1'><span class='nw-mx-d'></span>");
+      var inp = r.querySelector("input");
+      inp.value = ch[k];
+      inp.setAttribute("aria-label", nm + ", 0 to 255");
+      inp.addEventListener("input", function () { ch[k] = +inp.value; draw(); });
+      rows.push(r);
+      add(t, r);
+    });
+    add(t, h("p", "nw-tip", "Each pair of hex digits is one colour: from <b>00</b> (0, none) to <b>FF</b> (255, full)."));
+    function draw() {
+      var code = "#" + ch.map(nlHex2).join("");
+      big.innerHTML = "<span class='nw-mx-sw' style='background:" + code + "'></span><span><code>" + code.slice(0, 1) + "<b class='nw-c0'>" + nlHex2(ch[0]) + "</b><b class='nw-c1'>" + nlHex2(ch[1]) + "</b><b class='nw-c2'>" + nlHex2(ch[2]) + "</b></code><small>rgb(" + ch.join(", ") + ")</small></span>";
+      rows.forEach(function (r, k) {
+        r.querySelector(".nw-mx-h").textContent = nlHex2(ch[k]);
+        r.querySelector(".nw-mx-d").textContent = "= " + ch[k];
+        r.style.setProperty("--p", (ch[k] / 255 * 100) + "%");
+      });
+      var val = card.querySelector(".nw-stage .nw-val"), sw = card.querySelector(".nw-sw");
+      if (val) val.textContent = code;
+      if (sw) sw.style.background = code;
+    }
+    draw();
+    return t;
+  }
+  function nlToolRouter(it) {
+    var t = h("div", "nw-tool nw-ip"), parts = it.value.split(".");
+    var row = h("div", "nw-ip-row");
+    parts.forEach(function (p, k) {
+      if (k) add(row, h("span", "nw-ip-dot", "."));
+      add(row, h("span", "nw-ip-p", "<b>" + esc(p) + "</b><small>number " + (k + 1) + "</small>")).lastChild.style.setProperty("--d", k * 140 + "ms");
+    });
+    add(t, row, h("p", "nw-tip", "Four ordinary decimal numbers, separated by dots. No letters, no prefix: every digit is from 0 to 9."));
+    return t;
+  }
+  function nlToolTerminal(it, card) {
+    var m = it.value.match(/\d{3}/), start = m ? m[0] : "755";
+    var who = ["Owner", "Group", "Others"], bits = [["r", "read", 4], ["w", "write", 2], ["x", "run", 1]];
+    var val = start.split("").map(Number);
+    var t = h("div", "nw-tool nw-perm"), grid = h("div", "nw-pm-grid"), cmd = h("p", "nw-pm-cmd");
+    var cols = who.map(function (nm, k) {
+      var col = h("div", "nw-pm-col", "<span class='nw-pm-who'>" + nm + "</span><b class='nw-pm-dig'></b>");
+      var btns = bits.map(function (b) {
+        var x = button("nw-pm-b", "<i>" + b[0] + "</i><span>" + b[1] + "</span><small>" + b[2] + "</small>");
+        x.addEventListener("click", function () { val[k] ^= b[2]; draw(true, k); });
+        add(col, x);
+        return x;
+      });
+      add(col, h("span", "nw-pm-bin"));
+      add(grid, col);
+      return { col: col, btns: btns };
+    });
+    add(t, grid, cmd, h("p", "nw-tip", "Each octal digit is the sum of three permissions: read = 4, write = 2, run = 1. So one octal digit is three bits (0–7)."));
+    function draw(anim, k) {
+      var code = val.join(""), rwx = "-";
+      cols.forEach(function (c, i) {
+        var d = c.col.querySelector(".nw-pm-dig");
+        d.textContent = val[i];
+        if (anim && i === k && !reduce) { d.classList.remove("nw-bump"); void d.offsetWidth; d.classList.add("nw-bump"); }
+        c.btns.forEach(function (x, j) { var on = !!(val[i] & bits[j][2]); x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); rwx += on ? bits[j][0] : "-"; });
+        c.col.querySelector(".nw-pm-bin").textContent = ("00" + val[i].toString(2)).slice(-3);
+      });
+      cmd.innerHTML = "<span class='nw-pr'>$</span> chmod <b>" + code + "</b> app.sh <span class='nw-pm-ls'>" + rwx + "</span>";
+      var typed = card.querySelector(".nw-stage .nw-type");
+      if (typed && anim) typed.textContent = "chmod " + code + " app.sh";
+      var out = card.querySelector(".nw-out");
+      if (out) out.innerHTML = "<span class='nw-pr'>$</span> ls -l app.sh\n" + rwx + "  app.sh";
+    }
+    draw(false);
+    return t;
+  }
+  function nlToolBook(it) {
+    var bytes = it.value.split(/\s+/), t = h("div", "nw-tool nw-dec");
+    var rows = bytes.map(function (by) {
+      var r = h("div", "nw-dc-row"), cells = h("span", "nw-dc-bits"), n = parseInt(by, 2);
+      by.split("").forEach(function (c, i) { add(cells, h("i", c === "1" ? "on" : null, "<small>" + Math.pow(2, 7 - i) + "</small>" + c)); });
+      add(r, cells, h("span", "nw-dc-eq", "= <b>" + n + "</b>"), h("span", "nw-dc-ch", "<b>" + esc(String.fromCharCode(n)) + "</b>"));
+      add(t, r);
+      return r;
+    });
+    var go = button("btn sm nw-dc-go", "Decode the bytes");
+    add(t, go, h("p", "nw-tip", "Groups of eight bits are bytes. As text (ASCII, Lecture 4.2), 72 is <b>H</b> and 105 is <b>i</b>."));
+    go.addEventListener("click", function () {
+      go.disabled = true;
+      rows.forEach(function (r, k) { setTimeout(function () { r.classList.add("done"); }, reduce ? 0 : k * 700); });
+      setTimeout(function () { t.classList.add("read"); go.textContent = "“" + rows.map(function (r) { return r.querySelector(".nw-dc-ch b").textContent; }).join("") + "”"; }, reduce ? 0 : rows.length * 700);
+    });
+    return t;
+  }
+  function nlToolCode(it) {
+    var digits = it.value.replace(/^0x/i, "").toUpperCase().split(""), n = digits.length, t = h("div", "nw-tool nw-x");
+    var row = h("div", "nw-x-row"), sum = h("p", "nw-x-sum"), step = 0;
+    add(row, h("span", "nw-x-pre", "<b>0x</b><small>means hex</small>"));
+    var cells = digits.map(function (d, i) {
+      var p = n - 1 - i, v = parseInt(d, 16);
+      return add(row, h("span", "nw-x-d", "<b>" + d + "</b><small>" + (v > 9 ? d + " = " + v : "&nbsp;") + "</small><em>× 16" + nlSup(p) + "</em><strong>" + (v * Math.pow(16, p)).toLocaleString("en-US") + "</strong>")).lastChild;
+    });
+    var next = button("btn sm nw-x-go", "Show the next step");
+    add(t, row, sum, next);
+    sum.setAttribute("aria-live", "polite");
+    function draw() {
+      cells.forEach(function (c, i) { c.classList.toggle("lit", i >= n - step); });
+      var on = digits.map(function (d, i) { return i >= n - step ? parseInt(d, 16) * Math.pow(16, n - 1 - i) : null; }).filter(function (x) { return x !== null; });
+      var total = digits.reduce(function (a, d, i) { return a + parseInt(d, 16) * Math.pow(16, n - 1 - i); }, 0);
+      sum.innerHTML = step === 0 ? "Start on the right: each place is worth 16 times the place to its right." :
+        on.map(function (x) { return x.toLocaleString("en-US"); }).join(" + ") + (step === n ? " = <b>" + total.toLocaleString("en-US") + "</b> in decimal" : " + …");
+      next.textContent = step === n ? "Start again" : "Show the next step";
+    }
+    next.addEventListener("click", function () { step = step === n ? 0 : step + 1; draw(); });
+    draw();
+    return t;
+  }
+
+  B.wild = function (b) {
+    var w = h("div", "nw"), count = tally(w, b.items.length);
+    var list = h("div", "nw-list");
+    add(w, list);
+    w.insertBefore(list, w.firstChild);
+    b.items.forEach(function (it, i) {
+      var card = h("article", "nw-card rv nw-k-" + it.kind);
+      card.style.setProperty("--d", Math.min(i * 70, 400) + "ms");
+      var head = h("header", "nw-head", "<span class='nw-n'>" + (i + 1) + "</span><span class='nw-where'>" + it.where + "</span>");
+      var stage = nlStage(it);
+      var guess = h("div", "nw-guess", "<span class='nw-g-l'>Which system?</span>");
+      var opts = h("div", "nw-g-o");
+      ["dec", "bin", "oct", "hex"].forEach(function (k) {
+        var x = button("nw-g-b", NL_SYS[k].short || NL_SYS[k].name);
+        x.dataset.k = k;
+        x.addEventListener("click", function () { choose(k); });
+        add(opts, x);
+      });
+      var skip = button("nw-g-skip", "Show answer");
+      skip.addEventListener("click", function () { choose(null); });
+      add(guess, opts, skip);
+      var ans = h("div", "nw-ans");
+      ans.hidden = true;
+      var verdict = h("p", "nw-verdict");
+      verdict.setAttribute("aria-live", "polite");
+      add(card, head, stage, guess, verdict, ans);
+      add(list, card);
+      var done = false;
+      function choose(k) {
+        if (done) return;
+        done = true;
+        var ok = k === it.answer;
+        each(opts.children, function (x) {
+          x.disabled = true;
+          if (x.dataset.k === it.answer) x.classList.add("right");
+          else if (x.dataset.k === k) x.classList.add("wrong");
+        });
+        skip.hidden = true;
+        card.classList.add(k === null ? "shown" : ok ? "ok" : "no");
+        verdict.innerHTML = k === null ? "" : ok ? svg("check") + "<span>Right!</span>" : "<span>Not quite: it is <b>" + NL_SYS[it.answer].name.toLowerCase() + "</b>.</span>";
+        count(ok); /* a skipped card counts as not guessed */
+        ans.innerHTML = "<p class='nw-a'>" + notes(it.a) + "</p>";
+        add(ans, nlStrip(it.answer, it.kind === "terminal" ? (it.value.match(/\d+/) || [""])[0] : it.value));
+        var tool = it.kind === "css" ? nlToolCss(it, card) : it.kind === "router" ? nlToolRouter(it) : it.kind === "terminal" ? nlToolTerminal(it, card) :
+          it.kind === "book" ? nlToolBook(it) : nlToolCode(it);
+        add(ans, h("p", "nw-try", svg("play") + "<span>" + (it.kind === "css" ? "Mix your own colour" : it.kind === "router" ? "Four numbers, one address" :
+          it.kind === "terminal" ? "Switch the permissions" : it.kind === "book" ? "Read the bits" : "Expand the hex number") + "</span>"), tool);
+        ans.hidden = false;
+        if (!reduce) { ans.classList.remove("in"); void ans.offsetWidth; ans.classList.add("in"); }
+      }
+      /* the number types itself in when the card comes on screen */
+      nlSeen(card, function () {
+        var typed = stage.querySelector(".nw-type"), sw = stage.querySelector(".nw-sw");
+        if (!typed) return;
+        nlType(typed, typed.dataset.v, it.kind === "book" ? 40 : 65, function () {
+          if (sw) sw.style.background = it.value;
+          var cur = stage.querySelector(".nw-cur");
+          if (cur) cur.classList.add("idle");
+        });
+      });
+    });
+    return w;
+  };
+
+  /* ---- place value, step by step */
+  B.placewalk = function (b) {
+    var w = h("div", "pw rv"), k = 0, step = 0, timer = 0, auto = false;
+    var tabs = h("div", "pw-tabs"), stage = h("div", "pw-stage"), say = h("p", "pw-say"), sum = h("div", "pw-sum");
+    var ctrl = h("div", "pw-ctrl"), back = button("pw-btn", "← Back"), play = button("pw-btn pw-play", ""), fwd = button("pw-btn pw-pri", "Next step →");
+    var dots = h("div", "pw-dots");
+    say.setAttribute("aria-live", "polite");
+    tabs.setAttribute("role", "tablist");
+    b.items.forEach(function (it, i) {
+      var t = button("pw-tab", "<span>" + (it.label || ({ 2: "Binary", 8: "Octal", 10: "Decimal", 16: "Hex" })[it.base] + " (base " + it.base + ")") + "</span><b>" + esc(it.value) + "</b>");
+      t.setAttribute("role", "tab");
+      t.addEventListener("click", function () { stopAuto(); k = i; step = 0; build(); draw(); });
+      add(tabs, t);
+    });
+    add(ctrl, back, play, fwd);
+    add(w, tabs, stage, sum, say, dots, ctrl);
+    var STEPS = 5;
+    for (var d = 0; d < STEPS; d++) add(dots, h("i"));
+    function cur() { return b.items[k]; }
+    function digitVal(c) { return parseInt(c, 16); }
+    var cols = [];
+    function build() {
+      var it = cur(), ds = it.value.toUpperCase().split(""), n = ds.length;
+      stage.innerHTML = "";
+      stage.style.setProperty("--n", n);
+      var rowLab = h("div", "pw-lab", "<span class='pw-l1'>position</span><span class='pw-l2'>place value</span><span class='pw-l3'>digit</span><span class='pw-l4'>digit × place value</span>");
+      add(stage, rowLab);
+      cols = ds.map(function (c, i) {
+        var p = n - 1 - i, pv = Math.pow(it.base, p), v = digitVal(c);
+        var col = h("div", "pw-col" + (v === 0 ? " zero" : ""),
+          "<span class='pw-pos'>" + p + "</span>" +
+          "<span class='pw-pv'><em>" + it.base + nlSup(p) + "</em><b>" + pv.toLocaleString("en-US") + "</b></span>" +
+          "<span class='pw-dig'><b>" + c + "</b>" + (v > 9 ? "<small>" + c + " = " + v + "</small>" : "") + "</span>" +
+          "<span class='pw-prod'><em>" + v + " × " + pv.toLocaleString("en-US") + "</em><b>" + (v * pv).toLocaleString("en-US") + "</b></span>");
+        col.style.setProperty("--r", (n - 1 - i) * 120 + "ms");
+        add(stage, col);
+        return { col: col, v: v, pv: pv };
+      });
+      each(tabs.children, function (t, i) { t.classList.toggle("on", i === k); t.setAttribute("aria-selected", i === k ? "true" : "false"); });
+    }
+    function line() {
+      var it = cur();
+      return cols.map(function (c) { return c.v + " × " + c.pv.toLocaleString("en-US"); }).join(" + ");
+    }
+    function total() { return cols.reduce(function (a, c) { return a + c.v * c.pv; }, 0); }
+    function draw() {
+      var it = cur(), n = cols.length;
+      stage.className = "pw-stage s" + step;
+      var texts = [
+        "<b>" + esc(it.value) + "</b> in base " + it.base + " has " + n + " digits. Each digit sits in a <b>position</b>.",
+        "Count the positions from <b>0</b>, starting on the <b>right</b>.",
+        "Each position has a <b>place value</b>: the base (" + it.base + ") to the power of the position" + (it.base === 2 ? ". In binary, each place value is twice the one to its right." : "."),
+        "Multiply each digit by its place value." + (it.base === 16 && /[A-F]/.test(it.value.toUpperCase()) ? " In hex, the letters are values: A = 10 … F = 15." : ""),
+        "Add the results: " + line() + " = <b>" + total().toLocaleString("en-US") + "</b>" + (it.base !== 10 ? " in decimal." : ".")
+      ];
+      say.innerHTML = texts[step];
+      sum.innerHTML = step < 4 ? "" : "<span>" + cols.filter(function (c) { return true; }).map(function (c) { return "<i" + (c.v ? "" : " class='z'") + ">" + (c.v * c.pv).toLocaleString("en-US") + "</i>"; }).join("<em>+</em>") + "<em>=</em><b class='pw-tot'>" + total().toLocaleString("en-US") + "</b>" + (it.base !== 10 ? "<small>in decimal</small>" : "") + "</span>";
+      if (step === 4 && !reduce) { var tt = sum.querySelector(".pw-tot"); if (tt) countUp(tt, total()); }
+      each(dots.children, function (x, i) { x.classList.toggle("on", i <= step); });
+      back.disabled = step === 0;
+      fwd.textContent = step === STEPS - 1 ? (k < b.items.length - 1 ? "Next example →" : "Start again") : "Next step →";
+      play.innerHTML = auto ? svg("close") + "<span>Pause</span>" : svg("play") + "<span>Play</span>";
+    }
+    function countUp(el, to) {
+      var t0 = 0, dur = 650;
+      function f(ts) { if (!t0) t0 = ts; var p = Math.min(1, (ts - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString("en-US"); if (p < 1 && el.isConnected) requestAnimationFrame(f); }
+      requestAnimationFrame(f);
+    }
+    function forward() {
+      if (step < STEPS - 1) step++;
+      else if (k < b.items.length - 1) { k++; step = 0; build(); }
+      else { k = 0; step = 0; build(); }
+      draw();
+    }
+    function stopAuto() { auto = false; clearTimeout(timer); }
+    function tick() {
+      if (!auto) return;
+      if (step === STEPS - 1 && k === b.items.length - 1) { stopAuto(); draw(); return; }
+      forward();
+      timer = setTimeout(tick, step === 0 ? 1700 : 2300);
+    }
+    fwd.addEventListener("click", function () { stopAuto(); forward(); });
+    back.addEventListener("click", function () { stopAuto(); if (step > 0) step--; draw(); });
+    play.addEventListener("click", function () {
+      if (auto) { stopAuto(); draw(); return; }
+      auto = true;
+      if (step === STEPS - 1 && k === b.items.length - 1) { k = 0; step = 0; build(); draw(); }
+      timer = setTimeout(tick, 900);
+      draw();
+    });
+    build();
+    draw();
+    /* plays through the first example by itself when it comes on screen (not with reduced motion) */
+    if (!reduce) nlSeen(w, function () { if (step === 0 && k === 0 && !auto) { auto = true; draw(); timer = setTimeout(function first() { if (!auto) return; if (step === STEPS - 1) { stopAuto(); draw(); return; } forward(); timer = setTimeout(first, 2300); }, 1200); } }, "0px 0px -30% 0px");
+    return w;
+  };
+
+  /* ---- UTF-8: how many bytes each character takes (4.2 reading: one byte for ASCII, two to four for others) */
+  B.utf8 = function (b) {
+    var w = h("div", "u8 rv"), enc = window.TextEncoder ? new TextEncoder() : null;
+    var top = h("div", "u8-top"), inp = h("input", "u8-in");
+    inp.type = "text"; inp.value = b.start || "Hi بيت 🚀"; inp.maxLength = 40; inp.setAttribute("aria-label", "Type English, Arabic or emoji"); inp.setAttribute("dir", "auto");
+    var stats = h("div", "u8-stats");
+    add(top, inp, stats);
+    var quick = h("div", "u8-quick", "<span>Add:</span>");
+    (b.quick || ["A", "z", "ب", "ي", "ت", "🚀", "💻"]).forEach(function (c) {
+      var x = button("u8-q", "<b>" + esc(c) + "</b>");
+      x.addEventListener("click", function () { if (Array.from(inp.value).length < 40) { inp.value += c; draw(true); } });
+      add(quick, x);
+    });
+    var clear = button("u8-q u8-clr", "Clear");
+    clear.addEventListener("click", function () { inp.value = ""; draw(false); inp.focus(); });
+    add(quick, clear);
+    var bag = h("div", "u8-bag"), legend = h("div", "u8-leg",
+      "<span><i class='u8-b1'></i>1 byte · ASCII</span><span><i class='u8-b2'></i>2 bytes · e.g. Arabic</span><span><i class='u8-b3'></i>3 bytes</span><span><i class='u8-b4'></i>4 bytes · e.g. emoji</span>");
+    var myth = h("p", "u8-myth", "UTF-8 does <b>not</b> use four bytes for every character: ASCII characters take <b>one</b> byte, an Arabic letter normally takes <b>two</b>, and other characters take up to <b>four</b>.");
+    add(w, top, quick, bag, legend, myth);
+    var last = [];
+    function bytesOf(ch) {
+      if (enc) return Array.prototype.slice.call(enc.encode(ch));
+      var u = unescape(encodeURIComponent(ch)), out = [];
+      for (var i = 0; i < u.length; i++) out.push(u.charCodeAt(i));
+      return out;
+    }
+    function draw(anim) {
+      var chars = Array.from(inp.value), total = 0;
+      bag.innerHTML = "";
+      chars.forEach(function (ch, i) {
+        var by = bytesOf(ch), n = by.length, cp = ch.codePointAt(0);
+        total += n;
+        var box = h("div", "u8-ch u8-n" + Math.min(n, 4) + (ch === " " ? " u8-sp" : ""));
+        box.innerHTML = "<b class='u8-glyph'" + (/[؀-ۿ]/.test(ch) ? " lang='ar'" : "") + ">" + (ch === " " ? "␣" : esc(ch)) + "</b><small>U+" + ("000" + cp.toString(16).toUpperCase()).slice(-4) + "</small>" +
+          "<span class='u8-bytes'>" + by.map(function (x) { return "<i>" + nlHex2(x) + "</i>"; }).join("") + "</span><em>" + n + (n === 1 ? " byte" : " bytes") + "</em>";
+        if (anim && !reduce && (i >= last.length || last[i] !== ch)) box.classList.add("u8-new");
+        add(bag, box);
+      });
+      if (!chars.length) bag.innerHTML = "<p class='u8-empty'>Type or add a character.</p>";
+      stats.innerHTML = "<span><b>" + chars.length + "</b> characters</span><span class='u8-arrow'>→</span><span class='u8-total'><b>" + total + "</b> bytes</span>";
+      last = chars;
+    }
+    inp.addEventListener("input", function () { draw(true); });
+    draw(false);
+    return w;
+  };
+
+  /* ---- b and B: a download race (Mbps is megabits per second; a file is measured in megabytes) */
+  B.race = function (b) {
+    var w = h("div", "rc rv"), plans = b.plans || [50, 100, 200, 400], files = b.files || [100, 250, 400];
+    var plan = b.plan || 100, file = b.file || 100, raf = 0, running = false;
+    var pick = h("div", "rc-pick");
+    function seg(label, list, unit, get, set) {
+      var g = h("div", "rc-seg", "<span>" + label + "</span>"), row = h("div", "rc-sg");
+      list.forEach(function (v) {
+        var x = button("rc-o", v + " " + unit);
+        x.addEventListener("click", function () { set(v); stop(); draw(); });
+        add(row, x);
+      });
+      add(g, row);
+      return g;
+    }
+    var gp = seg("Internet plan", plans, "Mbps", function () { return plan; }, function (v) { plan = v; });
+    var gf = seg("File size", files, "MB", function () { return file; }, function (v) { file = v; });
+    add(pick, gp, gf);
+    var math = h("div", "rc-math");
+    var lanes = h("div", "rc-lanes");
+    var wrong = h("div", "rc-lane rc-wrong", "<div class='rc-lt'><b>Reading b as B</b><span></span></div><div class='rc-track'><i></i></div><div class='rc-num'></div>");
+    var right = h("div", "rc-lane rc-right", "<div class='rc-lt'><b>Real download</b><span></span></div><div class='rc-track'><i></i></div><div class='rc-num'></div>");
+    add(lanes, wrong, right);
+    var go = button("btn sm rc-go", svg("play") + "<span>Start the download</span>");
+    var note = h("p", "rc-note");
+    add(w, pick, math, lanes, go, note);
+    function times() { var mbs = plan / 8; return { mbs: mbs, real: file / mbs, naive: file / plan }; }
+    function fmt(s) { return (Math.round(s * 10) / 10).toString(); }
+    function draw() {
+      each(gp.querySelectorAll(".rc-o"), function (x, i) { x.classList.toggle("on", plans[i] === plan); });
+      each(gf.querySelectorAll(".rc-o"), function (x, i) { x.classList.toggle("on", files[i] === file); });
+      var t = times();
+      math.innerHTML = "<span class='rc-chip'><b>" + plan + "</b> Mbps</span><span class='rc-op'>÷ 8</span><span class='rc-chip rc-hi'><b>" + fmt(t.mbs) + "</b> MB/s</span>" +
+        "<span class='rc-op'>→</span><span class='rc-chip'><b>" + file + "</b> MB ÷ " + fmt(t.mbs) + " = <b>" + fmt(t.real) + " s</b></span>";
+      wrong.querySelector(".rc-lt span").textContent = file + " MB at " + plan + " “MB/s” = " + fmt(t.naive) + " s";
+      right.querySelector(".rc-lt span").textContent = file + " MB at " + fmt(t.mbs) + " MB/s = " + fmt(t.real) + " s";
+      set(0);
+      note.innerHTML = "<b>b</b> = bit, <b>B</b> = byte, and 1 byte = 8 bits. So the real time is <b>8 ×</b> longer than the wrong guess.";
+    }
+    function set(sec) {
+      var t = times();
+      [[wrong, t.naive], [right, t.real]].forEach(function (p) {
+        var f = Math.min(1, sec / p[1]);
+        p[0].querySelector(".rc-track i").style.width = (f * 100) + "%";
+        p[0].querySelector(".rc-num").innerHTML = "<b>" + fmt(Math.min(sec, p[1])) + " s</b> · " + Math.round(f * file) + " / " + file + " MB";
+        p[0].classList.toggle("done", f >= 1);
+      });
+    }
+    function stop() { running = false; cancelAnimationFrame(raf); go.disabled = false; }
+    go.addEventListener("click", function () {
+      var t = times(), speed = Math.max(1, t.real / 8), t0 = 0;
+      if (reduce) { set(t.real); return; }
+      running = true; go.disabled = true;
+      note.innerHTML = speed > 1 ? "Shown " + fmt(speed) + "× faster than real time." : "Real time: watch the seconds.";
+      raf = requestAnimationFrame(function f(ts) {
+        if (!running) return;
+        if (!t0) t0 = ts;
+        var sec = (ts - t0) / 1000 * speed;
+        set(sec);
+        if (sec < t.real) raf = requestAnimationFrame(f);
+        else { stop(); note.innerHTML = "Done: " + fmt(t.real) + " s, not " + fmt(t.naive) + " s. <b>Mbps ÷ 8 = MB/s.</b>"; }
+      });
+    });
+    draw();
+    return w;
+  };
+
+  /* ---- column addition and subtraction in any base, one column at a time (5.1) */
+  B.colstep = function (b) {
+    var w = h("div", "cs rv"), D = "0123456789ABCDEF";
+    var presets = b.presets || [];
+    var base = 2, op = "+", A = "", Bv = "", plan = null, step = 0, auto = 0, practice = false;
+    var head = h("div", "cs-head");
+    var bases = h("div", "cs-seg"), ops = h("div", "cs-seg");
+    [2, 8, 10, 16].forEach(function (bs) { var x = button("cs-o", "Base " + bs); x.dataset.b = bs; x.addEventListener("click", function () { base = bs; var p = presets.filter(function (q) { return q.base === bs && q.op === op; })[0] || presets.filter(function (q) { return q.base === bs; })[0]; if (p) { op = p.op; load(p.a, p.b); } else randomise(); }); add(bases, x); });
+    ["+", "−"].forEach(function (o) { var x = button("cs-o", o === "+" ? "Add +" : "Subtract −"); x.dataset.o = o; x.addEventListener("click", function () { op = o; var p = presets.filter(function (q) { return q.base === base && q.op === o; })[0]; if (p) load(p.a, p.b); else randomise(); }); add(ops, x); });
+    var ia = h("input", "cs-in"), ib = h("input", "cs-in"), lbtn = button("cs-o cs-load", "Load"), rnd = button("cs-o", "Random");
+    ia.setAttribute("aria-label", "First number"); ib.setAttribute("aria-label", "Second number");
+    ia.maxLength = ib.maxLength = 8; ia.spellcheck = ib.spellcheck = false;
+    var own = h("div", "cs-own"); add(own, ia, h("span", "cs-own-op"), ib, lbtn, rnd);
+    add(head, bases, ops);
+    var pre = h("div", "cs-pre");
+    presets.forEach(function (p) {
+      var x = button("cs-p", esc(p.a) + " " + p.op + " " + esc(p.b) + "<sub>" + p.base + "</sub>");
+      x.addEventListener("click", function () { base = p.base; op = p.op; load(p.a, p.b); });
+      add(pre, x);
+    });
+    var err = h("p", "cs-err"); err.setAttribute("aria-live", "polite");
+    var board = h("div", "cs-board"), work = h("div", "cs-work"), say = h("p", "cs-say"), check = h("div", "cs-check");
+    work.setAttribute("aria-live", "polite");
+    say.setAttribute("aria-live", "polite");
+    var scrub = h("input", "cs-scrub"); scrub.type = "range"; scrub.min = 0; scrub.setAttribute("aria-label", "Step");
+    var ctrl = h("div", "cs-ctrl"), prev = button("pw-btn", "← Back"), play = button("pw-btn", ""), next = button("pw-btn pw-pri", "Next column →");
+    var prac = h("label", "cs-prac", "<input type='checkbox'><span>Practice: I work out each column</span>");
+    var tryBox = h("div", "cs-try");
+    add(ctrl, prev, play, next);
+    add(w, head, pre, own, err, board, work, scrub, say, tryBox, ctrl, prac, check);
+    function val(s) { return s.split("").reduce(function (a, c) { return a * base + D.indexOf(c); }, 0); }
+    function ok(s) { return s.length > 0 && s.split("").every(function (c) { var k = D.indexOf(c); return k >= 0 && k < base; }); }
+    function digitName(k) { return k > 9 ? D[k] + "(" + k + ")" : String(k); }
+    function load(a, bb) {
+      a = String(a).toUpperCase().replace(/\s/g, ""); bb = String(bb).toUpperCase().replace(/\s/g, "");
+      ia.value = a; ib.value = bb;
+      if (!ok(a) || !ok(bb)) { err.textContent = "Base " + base + " uses only the digits " + (base === 16 ? "0–9 and A–F" : "0–" + (base - 1)) + "."; return; }
+      if (op === "−" && val(a) < val(bb)) { err.textContent = "For subtraction, put the larger number first."; return; }
+      err.textContent = "";
+      A = a; Bv = bb; build(); step = 0; stopAuto(); draw();
+    }
+    function randomise() {
+      var len = base === 2 ? 6 : base === 16 ? 3 : 3, mk = function () { var s = D[1 + Math.floor(Math.random() * (base - 1))]; for (var i = 1; i < len; i++) s += D[Math.floor(Math.random() * base)]; return s; };
+      var a = mk(), bb = mk();
+      if (op === "−" && val(a) < val(bb)) { var t = a; a = bb; bb = t; }
+      load(a, bb);
+    }
+    /* the whole sum, worked out column by column, with what to say at each one */
+    function build() {
+      var n = Math.max(A.length, Bv.length), a = A.padStart(n, "0"), bb = Bv.padStart(n, "0"), cols = [], carry = 0;
+      for (var i = n - 1; i >= 0; i--) {
+        var x = D.indexOf(a[i]), y = D.indexOf(bb[i]), c = { a: x, b: y, cin: carry }, pos = n - i;
+        if (op === "+") {
+          var s = x + y + carry;
+          c.out = s >= base ? 1 : 0; c.r = s - c.out * base; c.sum = s;
+          c.say = "Column " + pos + ": " + digitName(x) + " + " + digitName(y) + (carry ? " + 1 (carried)" : "") + " = " + s + ". " +
+            (c.out ? s + " reaches the base (" + base + "), so write " + s + " − " + base + " = <b>" + D[c.r] + "</b> and carry 1." : "Less than " + base + ", so write <b>" + D[c.r] + "</b>.");
+        } else {
+          var top = x - carry, X = digitName(x), Y = digitName(y), P = "Column " + pos + ": ";
+          c.out = top < y ? 1 : 0; c.r = top + c.out * base - y; c.top = top; c.eff = top + c.out * base;
+          var R = "<b>" + D[c.r] + "</b>.";
+          if (!c.out) c.say = P + (carry ? X + " − 1 (lent) = " + top + "; " + top : X) + " − " + Y + " = " + R;
+          else if (carry && x === 0) c.say = P + "the 0 has lent, so borrow 1 worth " + base + ": 0 + " + base + " − 1 = " + (base - 1) + "; " + (base - 1) + " − " + Y + " = " + R + " (A 0 that has lent becomes " + D[base - 1] + ".)";
+          else if (carry) c.say = P + X + " − 1 (lent) = " + top + ". " + top + " is less than " + Y + ", so borrow 1 worth " + base + ": " + top + " + " + base + " = " + (top + base) + "; " + (top + base) + " − " + Y + " = " + R;
+          else c.say = P + X + " is less than " + Y + ", so borrow 1 worth " + base + ": " + x + " + " + base + " = " + (x + base) + "; " + (x + base) + " − " + Y + " = " + R;
+        }
+        carry = c.out;
+        cols.unshift(c);
+      }
+      if (op === "+" && carry) cols.unshift({ a: -1, b: -1, cin: 1, out: 0, r: 1, lead: true, say: "The last carry becomes a new digit on the left: <b>1</b>." });
+      var res = cols.map(function (c) { return D[c.r]; }).join("");
+      if (op === "−") res = res.replace(/^0+(?=.)/, "");
+      plan = { n: n, a: a, b: bb, cols: cols, res: res };
+      scrub.max = cols.length;
+      render();
+    }
+    function render() {
+      var cols = plan.cols, m = cols.length;
+      board.style.setProperty("--m", m + 1);
+      var rows = { c: "", a: "", b: "", r: "" };
+      rows.c += "<span class='cs-lab'>" + (op === "+" ? "carry" : "borrow") + "</span>";
+      rows.a += "<span class='cs-lab'></span>";
+      rows.b += "<span class='cs-lab cs-opl'>" + op + "</span>";
+      rows.r += "<span class='cs-lab'>=</span>";
+      cols.forEach(function (c, i) {
+        rows.c += "<span class='cs-cell cs-cc' data-i='" + i + "'></span>";
+        rows.a += "<span class='cs-cell cs-ca' data-i='" + i + "'>" + (c.lead ? "" : "<b>" + D[c.a] + "</b>") + "</span>";
+        rows.b += "<span class='cs-cell cs-cb' data-i='" + i + "'>" + (c.lead ? "" : "<b>" + D[c.b] + "</b>") + "</span>";
+        rows.r += "<span class='cs-cell cs-cr' data-i='" + i + "'><b></b></span>";
+      });
+      board.innerHTML = "<div class='cs-row cs-rc'>" + rows.c + "</div><div class='cs-row cs-ra'>" + rows.a + "</div><div class='cs-row cs-rb'>" + rows.b + "</div><div class='cs-line'></div><div class='cs-row cs-rr'>" + rows.r + "</div>";
+      each(bases.children, function (x) { x.classList.toggle("on", +x.dataset.b === base); });
+      each(ops.children, function (x) { x.classList.toggle("on", x.dataset.o === op); });
+      own.querySelector(".cs-own-op").textContent = op;
+      each(pre.children, function (x, i) { var p = presets[i]; x.classList.toggle("on", p.base === base && p.op === op && p.a.toUpperCase() === A && p.b.toUpperCase() === Bv); });
+    }
+    function draw() {
+      var cols = plan.cols, m = cols.length, done = m - step; /* columns from index done onwards are worked */
+      scrub.value = step;
+      each(board.querySelectorAll(".cs-cell"), function (cell) {
+        var i = +cell.dataset.i, c = cols[i], worked = i >= done;
+        if (cell.classList.contains("cs-cr")) { cell.querySelector("b").textContent = worked ? D[c.r] : ""; cell.classList.toggle("in", worked); }
+        if (cell.classList.contains("cs-cc")) {
+          /* the carry into this column (+1), or for subtraction the 1 this column lends to the right (−1) and the base
+             it gains when it borrows itself (+16): each shown from the step it happens, the newest one moving in */
+          var into = i + 1 < m ? cols[i + 1] : null, fresh = into && into.out && i + 1 === done;
+          /* a carry stays on its column; a lend and a borrow are shown only at the step they happen */
+          var gave = into && into.out && (op === "+" ? i + 1 >= done : fresh);
+          var gain = op === "−" && !c.lead && c.out && i === done;
+          cell.innerHTML = (gave ? "<i class='" + (op === "+" ? "cs-plus" : "cs-lend") + (fresh ? " cs-fly" : "") + "'>" + (op === "+" ? "+1" : "−1<span class='cs-ar'> →</span>") + "</i>" : "") +
+            (gain ? "<i class='cs-gain" + (i === done ? " cs-pop" : "") + "'>+" + base + "</i>" : "");
+          cell.classList.toggle("in", !!(gave || gain));
+        }
+        if (cell.classList.contains("cs-ca") && op === "−" && !c.lead) {
+          /* a digit that lent 1 to the right is struck through and shows its new value (x − 1) */
+          var lent = c.cin && i + 1 >= done, borrowed = c.out && i >= done;
+          cell.classList.toggle("lent", !!lent);
+          cell.classList.toggle("gained", !!borrowed);
+          cell.innerHTML = "<b>" + D[c.a] + "</b>" + (borrowed ? "<small class='cs-eff'>" + c.eff + "</small>" : lent ? "<small>" + (c.a > 0 ? c.a - 1 : "−1") + "</small>" : "");
+        }
+      });
+      each(board.querySelectorAll(".cs-cell"), function (cell) { cell.classList.toggle("now", +cell.dataset.i === m - step && step > 0); });
+      var askI = practice && step < m && !cols[m - 1 - step].lead ? m - 1 - step : -1;
+      each(board.querySelectorAll(".cs-cell"), function (cell) {
+        var ask = +cell.dataset.i === askI && !cell.classList.contains("cs-cc");
+        cell.classList.toggle("ask", ask);
+        if (cell.classList.contains("cs-cr") && ask) cell.querySelector("b").textContent = "?";
+      });
+      var fin = step === m;
+      drawWork(step > 0 ? cols[m - step] : null, m - step);
+      say.innerHTML = step === 0 ? "Start with the rightmost column and work from right to left. " + (op === "+" ?
+        "If the column sum is equal to or exceeds the base (sum ≥ base), carry 1 to the left, subtract the base (sum − base), and write the remainder down." :
+        "If the top digit is smaller than the bottom digit, borrow 1 from the column on the left: that digit goes down by 1, and the top digit here gains the base (+" + base + ").")
+        : cols[m - step].say + (fin ? " Answer: <b>" + plan.res + "<sub>" + base + "</sub></b>." : "");
+      check.innerHTML = fin ? "<span class='cs-ck'>" + svg("check") + "Decimal check</span><span>" + val(A).toLocaleString("en-US") + " " + op + " " + val(Bv).toLocaleString("en-US") + " = <b>" + (op === "+" ? val(A) + val(Bv) : val(A) - val(Bv)).toLocaleString("en-US") + "</b>, and " + plan.res + "<sub>" + base + "</sub> = <b>" + parseInt(plan.res, base).toLocaleString("en-US") + "</b>.</span>" : "";
+      check.classList.toggle("on", fin);
+      prev.disabled = step === 0;
+      next.textContent = fin ? "Start again" : step === 0 ? "First column →" : "Next column →";
+      play.innerHTML = auto ? svg("close") + "<span>Pause</span>" : svg("play") + "<span>Play</span>";
+      drawTry();
+    }
+    /* the working for the column just done, line by line, under that column: addition shows the sum, the test against
+       the base, and sum − base = the digit written (the +1 moves to the left); subtraction shows the 1 lent, the borrow
+       (top + base) and (top + base) − bottom = the digit written */
+    function dn(k) { return k > 9 ? D[k] + "<small>(" + k + ")</small>" : String(k); }
+    function drawWork(c, i) {
+      if (!c) { work.innerHTML = ""; work.classList.remove("on"); return; }
+      var L = [];
+      function line(math, note, tone) { L.push("<div class='cs-wl" + (tone ? " " + tone : "") + "' style='--d:" + L.length + "'><span class='cs-wm'>" + math + "</span>" + (note ? "<span class='cs-wn'>" + note + "</span>" : "") + "</div>"); }
+      if (c.lead) line("1", "the last carry has no column left: write it at the front", "res");
+      else if (op === "+") {
+        line(dn(c.a) + " + " + dn(c.b) + (c.cin ? " + <b class='cs-k'>1</b>" : "") + " = <b>" + c.sum + "</b>", c.cin ? "the <b class='cs-k'>1</b> is the carry" : "");
+        if (c.out) {
+          line(c.sum + " ≥ " + base, "carry <b class='cs-k'>1</b> to the left ←", "carry");
+          line(c.sum + " − " + base + " = <b>" + c.r + "</b>", "write <b>" + D[c.r] + "</b>", "res");
+        } else line(c.sum + " &lt; " + base, "write <b>" + D[c.r] + "</b>", "res");
+      } else {
+        if (c.cin && c.a === 0) {
+          /* a 0 that has lent has nothing to give: it borrows too (the lecture: 0 + 16 − 1 = 15) */
+          line("0 − <b class='cs-k'>1</b>", "it lent 1 to the right, but it is 0", "lend");
+          line("0 + " + base + " − 1 = <b>" + c.eff + "</b>", "← so it borrows 1 from the left, worth " + base, "carry");
+          line(c.eff + " − " + dn(c.b) + " = <b>" + c.r + "</b>", "write <b>" + D[c.r] + "</b>", "res");
+        } else if (c.cin) line(dn(c.a) + " − <b class='cs-k'>1</b> = " + c.top, "it lent 1 to the right", "lend");
+        if (c.cin && c.a === 0) { /* done above */ }
+        else if (c.out) {
+          line(c.top + " &lt; " + dn(c.b), "← borrow 1 from the left", "carry");
+          line(c.top + " + " + base + " = <b>" + c.eff + "</b>", "the borrowed 1 is worth " + base, "carry");
+          line("(" + c.top + " + " + base + ") − " + dn(c.b) + " = <b>" + c.r + "</b>", "write <b>" + D[c.r] + "</b>", "res");
+        } else line(c.top + " − " + dn(c.b) + " = <b>" + c.r + "</b>", "write <b>" + D[c.r] + "</b>", "res");
+      }
+      work.innerHTML = "<div class='cs-wcard'>" + L.join("") + "</div>";
+      work.classList.add("on");
+      /* the card points at its column */
+      var cell = board.querySelector(".cs-ca[data-i='" + i + "']");
+      if (cell) {
+        var bx = work.getBoundingClientRect(), cx = cell.getBoundingClientRect();
+        work.style.setProperty("--px", Math.round(cx.left + cx.width / 2 - bx.left) + "px");
+      }
+    }
+    /* practice: the student gives the digit and the carry (or borrow) before the column is shown */
+    function drawTry() {
+      tryBox.innerHTML = "";
+      tryBox.hidden = !practice || step >= plan.cols.length;
+      if (tryBox.hidden) return;
+      var c = plan.cols[plan.cols.length - 1 - step];
+      if (c.lead) { tryBox.hidden = true; return; }
+      /* say exactly what to work out: which column, its numbers, and two plain questions in the order a student
+         thinks them (subtraction: borrow first, then the digit; addition: the digit, then the carry) */
+      var top = op === "−" ? (c.cin ? D[c.a] + " <small>(it lent 1, so " + (c.a > 0 ? "now " + D[c.a - 1] : "it must borrow too") + ")</small>" : D[c.a]) : D[c.a];
+      var sum = op === "+" ? D[c.a] + " + " + D[c.b] + (c.cin ? " + <b class='cs-k'>1</b> <small>(carried)</small>" : "") : top + " − " + D[c.b];
+      var qDigit = "<label class='cs-t-q'><span class='cs-t-n'>{n}</span><span>Which digit do you write in the answer row, under this column?</span><input class='cs-t-d' maxlength='1' aria-label='Digit to write'></label>";
+      var qYN = "<div class='cs-t-q'><span class='cs-t-n'>{n}</span><span>" + (op === "+" ? "Do you carry 1 to the next column on the left? <small>(you carry when the sum is " + base + " or more)</small>" :
+        "Do you borrow 1 from the column on the left? <small>(you borrow when the top digit is smaller than the bottom digit)</small>") +
+        "</span><span class='cs-t-yn'><button type='button' data-v='0'>No</button><button type='button' data-v='1'>Yes</button></span></div>";
+      tryBox.innerHTML = "<div class='cs-t-head'>Your turn · Column " + (step + 1) + ": <span class='cs-t-sum'>" + sum + "</span></div>" +
+        (op === "+" ? qDigit.replace("{n}", "1") + qYN.replace("{n}", "2") : qYN.replace("{n}", "1") + qDigit.replace("{n}", "2")) +
+        "<div class='cs-t-act'><button type='button' class='pw-btn pw-pri cs-t-go'>Check</button></div><span class='cs-t-msg'></span>";
+      var yn = null;
+      each(tryBox.querySelectorAll(".cs-t-yn button"), function (x) { x.addEventListener("click", function () { yn = +x.dataset.v; each(tryBox.querySelectorAll(".cs-t-yn button"), function (q) { q.classList.toggle("on", q === x); }); }); });
+      var inD = tryBox.querySelector(".cs-t-d"), msg = tryBox.querySelector(".cs-t-msg");
+      tryBox.querySelector(".cs-t-go").addEventListener("click", function () {
+        var d = (inD.value || "").toUpperCase();
+        if (!d || yn === null) { msg.textContent = "Answer both questions: the digit, and yes or no."; msg.className = "cs-t-msg"; return; }
+        var okD = D.indexOf(d) === c.r, okYN = yn === c.out;
+        if (okD && okYN) { msg.textContent = "Right!"; msg.className = "cs-t-msg good"; setTimeout(function () { step++; draw(); }, 500); return; }
+        /* a hint for the part that is wrong, without giving the answer */
+        msg.className = "cs-t-msg bad";
+        if (!okYN) msg.textContent = op === "+" ? "Check the carry: is the column sum " + base + " or more?" : "Check the borrow: is the top digit" + (c.cin ? " (after lending 1)" : "") + " smaller than " + D[c.b] + "?";
+        else msg.textContent = op === "+" ? "Check the digit: if the sum is " + base + " or more, write the sum − " + base + "; otherwise write the sum." : "Check the digit: if you borrow, add " + base + " to the top digit first, then subtract " + D[c.b] + ".";
+      });
+    }
+    function stopAuto() { clearTimeout(auto); auto = 0; }
+    function tick() {
+      if (step >= plan.cols.length) { stopAuto(); draw(); return; }
+      step++; draw();
+      auto = setTimeout(tick, 2200);
+    }
+    next.addEventListener("click", function () { stopAuto(); step = step >= plan.cols.length ? 0 : step + 1; draw(); });
+    prev.addEventListener("click", function () { stopAuto(); if (step > 0) step--; draw(); });
+    play.addEventListener("click", function () { if (auto) { stopAuto(); draw(); return; } if (step >= plan.cols.length) step = 0; practice = false; prac.querySelector("input").checked = false; auto = setTimeout(tick, 400); draw(); });
+    scrub.addEventListener("input", function () { stopAuto(); step = +scrub.value; draw(); });
+    prac.querySelector("input").addEventListener("change", function (e) { practice = e.target.checked; stopAuto(); draw(); });
+    lbtn.addEventListener("click", function () { load(ia.value, ib.value); });
+    rnd.addEventListener("click", randomise);
+    [ia, ib].forEach(function (x) { x.addEventListener("keydown", function (e) { if (e.key === "Enter") load(ia.value, ib.value); }); });
+    var first = presets[0] || { base: 2, op: "+", a: "1011", b: "0111" };
+    base = first.base; op = first.op; load(first.a, first.b);
+    return w;
+  };
+  /* ================================================================== Week 6: cybersecurity (6.1, 6.2, 6.3)
+     Interactive pictures and demonstrations for the security lectures. Every text a student reads comes from the
+     lecture file (the block's fields); these functions only draw and move it. Class names start with sx-. */
+
+  /* a small toolbar of tabs: names, the one chosen, and what happens on a choice */
+  function sxTabs(names, on, pick) {
+    var bar = h("div", "sx-tabs");
+    names.forEach(function (n, i) {
+      var b = button("sx-tab" + (i === on ? " on" : ""), n);
+      b.setAttribute("aria-pressed", i === on ? "true" : "false");
+      b.addEventListener("click", function () {
+        each(bar.children, function (x, k) { x.classList.toggle("on", k === i); x.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+        pick(i);
+      });
+      add(bar, b);
+    });
+    return bar;
+  }
+
+  /* ---- 6.1 threat, vulnerability, risk: the lecture's two analogies (a house, a university network) drawn as a
+     scene. The threat keeps trying; the reader closes the vulnerability with the control, and the risk falls.
+     { scenes: [{ art: "house" | "network", name, asset, threat, vuln, risk, control, closed }], note } */
+  B.riskscene = function (b) {
+    var w = h("div", "sx sx-risk rv"), cur = 0, closed = false, timer = 0;
+    var stage = h("div", "sx-risk-stage"), side = h("div", "sx-risk-side"), meter = h("div", "sx-risk-meter"), ctl = button("btn sm sx-risk-btn", "");
+    meter.setAttribute("aria-live", "polite");
+    var tabs = sxTabs(b.scenes.map(function (s) { return s.name; }), 0, function (i) { cur = i; closed = false; draw(); });
+    function art(s) {
+      if (s.art === "house") return "<svg viewBox='0 0 320 200' class='sx-art' aria-hidden='true'>" +
+        "<path class='sx-ground' d='M0 182 H320'/>" +
+        "<path class='sx-wall' d='M60 182 V96 L150 40 L240 96 V182 Z'/>" +
+        "<rect class='sx-door' x='164' y='128' width='34' height='54' rx='3'/>" +
+        "<g class='sx-win" + (closed ? " shut" : "") + "'><rect class='sx-frame' x='84' y='120' width='52' height='42' rx='3'/>" +
+          "<rect class='sx-pane' x='86' y='122' width='" + (closed ? 48 : 18) + "' height='38'/><path class='sx-bar' d='" + (closed ? "M110 120 V162" : "M104 120 V162") + "'/></g>" +
+        "<g class='sx-asset'><rect x='98' y='146' width='24' height='14' rx='2'/><path d='M94 162 H126'/></g>" +
+        "<g class='sx-thief" + (closed ? " bounce" : " in") + "'><circle cx='0' cy='-30' r='8'/><path d='M0 -22 V2 M-10 -12 L10 -12 M0 2 L-8 20 M0 2 L8 20'/><path class='sx-mask' d='M-7 -32 H7'/></g>" +
+        "</svg>";
+      return "<svg viewBox='0 0 320 200' class='sx-art' aria-hidden='true'>" +
+        "<g class='sx-cloud'><path d='M18 70 Q18 48 40 50 Q48 32 68 40 Q86 34 90 54 Q106 56 102 72 Z'/><text x='60' y='64'>Internet</text></g>" +
+        "<g class='sx-server" + (closed ? " safe" : "") + "'><rect x='140' y='60' width='56' height='92' rx='6'/><path d='M150 80 H186 M150 98 H186 M150 116 H186'/>" +
+          "<circle class='sx-led' cx='186' cy='136' r='4'/><text x='168' y='172'>" + (closed ? "updated" : "no update") + "</text></g>" +
+        "<g class='sx-db'><path d='M240 86 V126 Q266 140 292 126 V86'/><path d='M240 106 Q266 120 292 106'/><ellipse cx='266' cy='86' rx='26' ry='9'/></g>" +
+        "<path class='sx-link' d='M102 70 Q122 70 140 96 M196 106 H240'/>" +
+        "<g class='sx-pkts" + (closed ? " blocked" : " through") + "'><circle r='5'/><circle r='5'/><circle r='5'/></g>" +
+        (closed ? "<g class='sx-shield'><path d='M128 92 L140 86 L152 92 V104 Q152 114 140 120 Q128 114 128 104 Z'/></g>" : "") +
+        "</svg>";
+    }
+    function row(k, label, text, tone) { return "<li class='sx-rk-" + k + (tone ? " " + tone : "") + "'><b>" + label + "</b><span>" + text + "</span></li>"; }
+    function draw() {
+      var s = b.scenes[cur];
+      stage.innerHTML = art(s);
+      side.innerHTML = "<ul class='sx-rk-list'>" + row("a", "Asset", s.asset) + row("t", "Threat", s.threat) +
+        row("v", "Vulnerability", closed ? "<s>" + s.vuln + "</s> " + (s.closed || "") : s.vuln, closed ? "done" : "hot") +
+        row("c", "Control", s.control, closed ? "done" : "") + "</ul>";
+      meter.className = "sx-risk-meter " + (closed ? "low" : "high");
+      meter.innerHTML = "<span class='sx-rm-bar'><i></i></span><b>Risk: " + (closed ? "low" : "high") + "</b><small>" + (closed ? b.note : s.risk) + "</small>";
+      ctl.innerHTML = closed ? svg("repeat") + "Undo the control" : svg("shield") + "Apply the control: " + s.control;
+    }
+    ctl.addEventListener("click", function () { closed = !closed; draw(); });
+    add(w, tabs, h("div", "sx-risk-grid"), meter, ctl);
+    var grid = w.querySelector(".sx-risk-grid"); add(grid, stage, side);
+    draw();
+    return w;
+  };
+
+  /* ---- 6.1 the CIA triad: a triangle of the three goals. Goals: tap a corner for its meaning, example and controls.
+     Controls: tap a control to see the goals it mainly protects. Harmed?: for each situation, tap the goal it harms.
+     { goals: [{ k: "c"|"i"|"a", name, means, ex, controls }], controls: [{ name, does, protects: ["c"…] }],
+       cases: [{ t, g }], modes?: ["goals", "controls", "harmed"] } */
+  B.ciatriad = function (b) {
+    var ctx = CTX, w = h("div", "sx sx-cia rv"), mode = 0, sel = null, ci = 0, score = 0, tried = {};
+    var cases = (b.modes && b.modes.indexOf("harmed") === -1) ? [] : (b.cases || []);
+    practiceTotal += cases.length;
+    var POS = { c: [160, 34], i: [52, 214], a: [268, 214] }, ICON = { c: "lock", i: "check", a: "bolt" };
+    var tri = h("div", "sx-cia-tri"), panel = h("div", "sx-cia-panel"), chips = h("div", "sx-cia-chips");
+    panel.setAttribute("aria-live", "polite");
+    /* modes: which tabs to show (default all three; "harmed" only when there are cases) */
+    var NAMES = { goals: "Goals", controls: "Controls", harmed: "Which goal is harmed?" }, ORDER = ["goals", "controls", "harmed"];
+    var modes = (b.modes || ORDER).filter(function (m) { return NAMES[m] && (m !== "harmed" || cases.length) && (m !== "controls" || (b.controls || []).length); });
+    mode = ORDER.indexOf(modes[0]);
+    var tabs = modes.length > 1 ? sxTabs(modes.map(function (m) { return NAMES[m]; }), 0, function (i) { mode = ORDER.indexOf(modes[i]); sel = null; draw(); }) : null;
+    tri.innerHTML = "<svg viewBox='0 0 320 250' class='sx-art' aria-hidden='true'><path class='sx-tri' d='M160 34 L52 214 L268 214 Z'/>" +
+      "<text class='sx-tri-mid' x='160' y='158'>CIA</text></svg>";
+    var nodes = {};
+    b.goals.forEach(function (g) {
+      var n = button("sx-cia-node sx-g-" + g.k, svg(ICON[g.k] || "shield") + "<b>" + g.name + "</b>");
+      n.style.left = (POS[g.k][0] / 3.2) + "%"; n.style.top = (POS[g.k][1] / 2.5) + "%";
+      n.addEventListener("click", function () { tap(g.k); });
+      nodes[g.k] = n; add(tri, n);
+    });
+    function goal(k) { return b.goals.filter(function (g) { return g.k === k; })[0]; }
+    function light(ks, cls) { Object.keys(nodes).forEach(function (k) { nodes[k].classList.remove("lit", "sx-bad", "ok"); if (ks.indexOf(k) !== -1) nodes[k].classList.add(cls || "lit"); }); }
+    function tap(k) {
+      if (mode === 0) { sel = k; draw(); return; }
+      if (mode === 2 && ci < cases.length) {
+        var c = cases[ci], ok = c.g === k;
+        if (!tried[ci]) { tried[ci] = 1; record(ctx + "." + ci, ok); if (ok) score++; if (typeof hitStreak === "function") hitStreak(ok); }
+        light([c.g], "sx-bad");
+        if (!ok) nodes[k].classList.add("miss");
+        panel.innerHTML = "<p class='sx-cia-case'>" + c.t + "</p><p class='" + (ok ? "sx-ok" : "sx-no") + "'><b>" + (ok ? "Right: " : "Not quite: ") + "</b>" +
+          goal(c.g).name.toLowerCase() + " is harmed (" + goal(c.g).name.toLowerCase() + ": " + goal(c.g).means.charAt(0).toLowerCase() + goal(c.g).means.slice(1).replace(/\.$/, "") + ").</p>";
+        var nx = button("btn sm", ci + 1 < cases.length ? "Next situation →" : "See your score");
+        nx.addEventListener("click", function () { ci++; each(tri.querySelectorAll(".miss"), function (x) { x.classList.remove("miss"); }); draw(); });
+        add(panel, nx);
+      }
+    }
+    function draw() {
+      chips.innerHTML = ""; chips.hidden = mode !== 1;
+      tri.classList.toggle("ask", mode === 2);
+      if (mode === 0) {
+        light(sel ? [sel] : []);
+        var g = sel && goal(sel);
+        panel.innerHTML = g ? "<h5>" + g.name + "</h5><p>" + g.means + "</p><p class='sx-ex'><i>" + g.ex + "</i></p><p class='sx-ctl'><b>Controls:</b> " + g.controls + "</p>"
+          : "<p class='sx-hint'>Tap a goal on the triangle.</p>";
+      } else if (mode === 1) {
+        light([]);
+        panel.innerHTML = "<p class='sx-hint'>Tap a control to see which goals it mainly protects.</p>";
+        b.controls.forEach(function (c) {
+          var x = button("sx-chip", c.name);
+          x.addEventListener("click", function () {
+            each(chips.children, function (y) { y.classList.toggle("on", y === x); });
+            light(c.protects);
+            panel.innerHTML = "<h5>" + c.name + "</h5><p>" + c.does + ".</p><p class='sx-ctl'><b>Protects mainly:</b> " +
+              (c.protects.length === 3 ? "all three" : c.protects.map(function (k) { return goal(k).name.toLowerCase(); }).join(", ")) + "</p>";
+          });
+          add(chips, x);
+        });
+      } else {
+        light([]);
+        if (ci >= cases.length) {
+          panel.innerHTML = "<p class='sx-ok'><b>" + score + " of " + cases.length + "</b> right.</p>";
+          var again = button("btn sm ghost", "Try again");
+          again.addEventListener("click", function () { ci = 0; score = 0; tried = {}; draw(); });
+          add(panel, again);
+        } else panel.innerHTML = "<p class='sx-q'><span>" + (ci + 1) + " / " + cases.length + "</span>" + cases[ci].t + "</p><p class='sx-hint'>Tap the goal it harms.</p>";
+      }
+    }
+    var grid = h("div", "sx-cia-grid");
+    add(grid, tri, h("div", "sx-cia-right"));
+    add(grid.lastChild, chips, panel);
+    add(w, tabs, grid);
+    draw();
+    return w;
+  };
+
+  /* ---- 6.2 warm-up: an inbox of subject lines; mark each real or suspicious, then see why.
+     { items: [{ subject, verdict: "real" | "suspicious", why }] } */
+  B.inbox = function (b) {
+    var ctx = CTX, w = h("div", "sx sx-inbox rv"), list = h("ol", "sx-mails");
+    practiceTotal += b.items.length;
+    b.items.forEach(function (it, i) {
+      var li = h("li", "sx-mail");
+      li.innerHTML = "<span class='sx-mail-ico'>" + svg("doc") + "</span><span class='sx-mail-s'>" + it.subject + "</span>" +
+        "<span class='sx-mail-act'><button type='button' data-v='real'>Real</button><button type='button' data-v='suspicious'>Suspicious</button></span><p class='sx-mail-why' hidden></p>";
+      each(li.querySelectorAll("button"), function (x) {
+        x.addEventListener("click", function () {
+          var ok = x.dataset.v === it.verdict;
+          each(li.querySelectorAll("button"), function (y) { y.disabled = true; y.classList.toggle("on", y.dataset.v === it.verdict); });
+          if (!ok) x.classList.add("miss");
+          li.classList.add(it.verdict === "real" ? "is-real" : "is-sus");
+          var why = li.querySelector(".sx-mail-why");
+          why.innerHTML = "<b>" + (ok ? "Right: " : "Not quite: ") + (it.verdict === "real" ? "real." : "suspicious.") + "</b> " + it.why;
+          why.hidden = false;
+          record(ctx + "." + i, ok);
+          if (typeof hitStreak === "function") hitStreak(ok);
+        });
+      });
+      add(list, li);
+    });
+    add(w, list);
+    return w;
+  };
+
+  /* replay a lab's animation on its own while it is on screen: it starts again when the reader scrolls to it, rests
+     between runs, and stops when it is scrolled away or the tab is hidden. Not with less motion (reduce). */
+  var SX_REST = 2600;
+  function sxAutoplay(w, replay, halt) {
+    var st = { on: false, held: false };
+    if (reduce || !("IntersectionObserver" in window)) return st;
+    new IntersectionObserver(function (es) {
+      var e = es[es.length - 1];
+      if (e.isIntersecting && !st.on) { st.on = true; replay(); }
+      else if (!e.isIntersecting && st.on) { st.on = false; halt(); }
+    }, { threshold: .35 }).observe(w);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden && st.on) { st.held = true; halt(); }
+      else if (!document.hidden && st.held) { st.held = false; if (st.on) replay(); }
+    });
+    return st;
+  }
+
+  /* ---- 6.2 types of malware: a small lab of computers; choose a type and watch what it does.
+     { items: [{ k: virus|worm|trojan|ransomware|spyware|keylogger|botnet, name, how, effect }] } */
+  B.malwarelab = function (b) {
+    var w = h("div", "sx sx-mal rv"), cur = 0, t = [], kl = "";
+    var stage = h("div", "sx-mal-stage"), info = h("div", "sx-mal-info"), play = button("btn sm", svg("play") + "Play again");
+    info.setAttribute("aria-live", "polite");
+    var tabs = sxTabs(b.items.map(function (it) { return it.name; }), 0, function (i) { cur = i; show(); });
+    tabs.classList.add("sx-scroll");
+    function later(fn, ms) { t.push(setTimeout(fn, reduce ? 0 : ms)); }
+    function stop() { t.forEach(clearTimeout); t = []; }
+    function pc(n, extra) { return "<div class='sx-pc" + (extra ? " " + extra : "") + "' data-n='" + n + "'>" + svg("monitor") + "<span class='sx-pc-badge'></span></div>"; }
+    function show() {
+      stop();
+      var it = b.items[cur], k = it.k, html = "";
+      info.innerHTML = "<h5>" + it.name + "</h5><p><b>How it works:</b> " + it.how + "</p><p><b>Typical effect:</b> " + it.effect + "</p>";
+      if (k === "virus") html = "<div class='sx-files'>" + [1, 2, 3, 4, 5].map(function (n) { return "<span class='sx-file' data-n='" + n + "'>" + svg("doc") + "</span>"; }).join("") + "</div><p class='sx-cap'>A file with a virus is opened…</p>";
+      else if (k === "worm") html = "<div class='sx-netrow'>" + [1, 2, 3, 4, 5].map(function (n) { return pc(n); }).join("<i class='sx-wire'></i>") + "</div><p class='sx-cap'>Nobody opens a file.</p>";
+      else if (k === "trojan") html = "<div class='sx-troj'><span class='sx-gift'>" + svg("star") + "<b>Useful program</b></span><span class='sx-bdoor'>" + svg("exit") + "<b>back door</b></span><span class='sx-att'>" + svg("user") + "<b>attacker</b></span></div>";
+      else if (k === "ransomware") html = "<div class='sx-files'>" + [1, 2, 3, 4, 5].map(function (n) { return "<span class='sx-file' data-n='" + n + "'>" + svg("doc") + "</span>"; }).join("") + "</div><div class='sx-note' hidden>" + svg("lock") + "<b>" + (b.ransomNote || "files cannot be opened") + "</b></div>";
+      else if (k === "spyware") html = "<div class='sx-spy'><div class='sx-browser'><span>" + svg("globe") + "</span><ol class='sx-hist'></ol></div><div class='sx-eye'>" + svg("eye") + "<ol class='sx-log'></ol></div></div>";
+      else if (k === "keylogger") html = "<div class='sx-kl'><label class='sx-kl-in'>Type a password here <input type='password' maxlength='24' autocomplete='off' aria-label='Type something: the keylogger records every key'></label><div class='sx-eye'>" + svg("keyboard") + "<code class='sx-keys'></code></div></div>";
+      else if (k === "botnet") html = "<div class='sx-bot'><span class='sx-boss'>" + svg("user") + "<b>attacker</b></span><div class='sx-bots'>" + [1, 2, 3, 4, 5, 6].map(function (n) { return pc(n, "bot"); }).join("") + "</div><span class='sx-target'>" + svg("monitor") + "<b>a website</b><i class='sx-load'><i></i></i></span></div>";
+      stage.innerHTML = html;
+      stage.dataset.k = k;
+      run(k);
+      /* how long each animation runs (ms), then the rest and the next run; the keylogger waits for the reader's typing */
+      var END = { virus: 2900, worm: 3600, trojan: 2400, ransomware: 2700, botnet: 3700, spyware: 700 + (b.spyItems || ["", ""]).length * 700 };
+      if (auto && auto.on && END[k]) later(show, END[k] + SX_REST);
+    }
+    function run(k) {
+      var q = function (s) { return stage.querySelector(s); }, qa = function (s) { return stage.querySelectorAll(s); };
+      if (k === "virus") {
+        later(function () { q(".sx-file[data-n='1']").classList.add("open", "sx-bad"); q(".sx-cap").textContent = "…it spreads when the file is opened: files are damaged or deleted."; }, 500);
+        [2, 3, 4].forEach(function (n, i) { later(function () { q(".sx-file[data-n='" + n + "']").classList.add("sx-bad"); }, 1100 + i * 450); });
+        later(function () { q(".sx-file[data-n='4']").classList.add("gone"); }, 2700);
+      } else if (k === "worm") {
+        [1, 2, 3, 4, 5].forEach(function (n, i) { later(function () { q(".sx-pc[data-n='" + n + "']").classList.add("sx-bad"); if (i) qa(".sx-wire")[i - 1].classList.add("hot"); }, 400 + i * 550); });
+        later(function () { stage.classList.add("crash"); q(".sx-cap").textContent = "It spreads by itself across the network: the network slows down or crashes."; }, 3300);
+      } else if (k === "trojan") {
+        later(function () { q(".sx-gift").classList.add("open"); }, 600);
+        later(function () { q(".sx-bdoor").classList.add("on"); }, 1400);
+        later(function () { q(".sx-att").classList.add("in"); }, 2100);
+      } else if (k === "ransomware") {
+        [1, 2, 3, 4, 5].forEach(function (n, i) { later(function () { q(".sx-file[data-n='" + n + "']").classList.add("locked"); }, 400 + i * 350); });
+        later(function () { q(".sx-note").hidden = false; }, 2400);
+      } else if (k === "spyware") {
+        (b.spyItems || ["browsing", "personal data"]).forEach(function (p, i) {
+          later(function () { add(q(".sx-hist"), h("li", null, p)); add(q(".sx-log"), h("li", "in", p)); }, 500 + i * 700);
+        });
+      } else if (k === "keylogger") {
+        var inp = q("input"), keys = q(".sx-keys");
+        kl = "";
+        inp.addEventListener("keydown", function (e) {
+          if (e.key.length === 1) kl += e.key; else if (e.key === "Backspace") kl += "⌫";
+          keys.textContent = kl.slice(-30);
+          keys.classList.remove("blip"); void keys.offsetWidth; keys.classList.add("blip");
+        });
+        inp.addEventListener("input", function (e) { if (e.inputType === "insertText" && e.data && !kl.endsWith(e.data)) { kl += e.data; keys.textContent = kl.slice(-30); } });
+      } else if (k === "botnet") {
+        [1, 2, 3, 4, 5, 6].forEach(function (n, i) { later(function () { q(".sx-pc[data-n='" + n + "']").classList.add("sx-bad"); }, 300 + i * 250); });
+        later(function () { stage.classList.add("flood"); }, 2000);
+        later(function () { q(".sx-target").classList.add("down"); }, 3400);
+      }
+    }
+    play.addEventListener("click", show);
+    var grid = h("div", "sx-mal-grid");
+    add(grid, stage, info);
+    add(w, tabs, grid, play);
+    var auto = null;
+    show();
+    auto = sxAutoplay(w, show, stop);
+    return w;
+  };
+
+  /* ---- 6.2 anatomy of a phishing email: a (fictional) message in a mail window; find its red flags by tapping
+     them. Hovering or focusing the button shows where its link really goes, in a status bar.
+     { label, from, subject, greeting, body: [{ text, flag? }], button, link, sign: [..], flags: [{ k, text }] } */
+  B.phishmail = function (b) {
+    var ctx = CTX, w = h("div", "sx sx-phish rv"), found = {}, shown = false, flags = b.flags || [];
+    practiceTotal += 1;
+    var num = {}; flags.forEach(function (f, i) { num[f.k] = i + 1; });
+    function spot(k, html, tag) { return "<" + (tag || "span") + " class='sx-spot' data-k='" + k + "' tabindex='0' role='button'>" + html + "<i class='sx-pin'>" + (num[k] || "") + "</i></" + (tag || "span") + ">"; }
+    var mail = h("div", "sx-mailwin");
+    mail.innerHTML = "<div class='sx-mw-bar'><span></span><span></span><span></span><b>Inbox</b><small>" + (b.label || "") + "</small></div>" +
+      "<div class='sx-mw-head'><p><span>From:</span> " + spot("from", b.from) + "</p><p><span>Subject:</span> " + spot("subject", "<b>" + b.subject + "</b>") + "</p></div>" +
+      "<div class='sx-mw-body'><p>" + spot("greet", b.greeting) + "</p>" +
+        b.body.map(function (p) { return "<p>" + (p.flag ? spot(p.flag, p.text) : p.text) + "</p>"; }).join("") +
+        "<p class='sx-mw-btnrow'>" + spot("link", "<span class='sx-mw-btn'>" + b.button + "</span>") + "</p>" +
+        "<p>" + spot("sign", b.sign.join("<br>")) + "</p></div>" +
+      "<div class='sx-mw-status' aria-hidden='true'></div>";
+    var side = h("div", "sx-flags"), count = h("p", "sx-flag-count"), showAll = button("btn sm ghost", "Show all red flags");
+    count.setAttribute("aria-live", "polite");
+    var ol = h("ol", "sx-flag-list");
+    flags.forEach(function (f) { add(ol, h("li", null, "<i>" + num[f.k] + "</i><span>" + f.text + "</span>")); });
+    add(side, h("h5", null, "Red flags"), count, ol, showAll);
+    var status = mail.querySelector(".sx-mw-status");
+    function hit(k, auto) {
+      if (found[k]) return;
+      found[k] = 1;
+      each(mail.querySelectorAll(".sx-spot[data-k='" + k + "']"), function (x) { x.classList.add("hit"); });
+      var li = ol.children[num[k] - 1]; if (li) li.classList.add("on");
+      var n = Object.keys(found).length;
+      count.innerHTML = "<b>" + n + " of " + flags.length + "</b> found" + (n === flags.length && !shown ? " — all of them." : "");
+      if (n === flags.length && !auto) { record(ctx, !shown); if (typeof hitStreak === "function") hitStreak(!shown); }
+    }
+    each(mail.querySelectorAll(".sx-spot"), function (x) {
+      x.addEventListener("click", function (e) { e.preventDefault(); hit(x.dataset.k); });
+      x.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hit(x.dataset.k); } });
+    });
+    var btn = mail.querySelector(".sx-spot[data-k='link']");
+    function peek(on) { status.textContent = on ? "Link: " + b.link : ""; status.classList.toggle("on", on); }
+    btn.addEventListener("pointerenter", function () { peek(true); }); btn.addEventListener("pointerleave", function () { peek(false); });
+    btn.addEventListener("focus", function () { peek(true); }); btn.addEventListener("blur", function () { peek(false); });
+    showAll.addEventListener("click", function () { if (Object.keys(found).length < flags.length) { if (!shown) record(ctx, false); shown = true; } flags.forEach(function (f) { hit(f.k, true); }); });
+    count.innerHTML = "<b>0 of " + flags.length + "</b> found. Tap each suspicious part of the email.";
+    var grid = h("div", "sx-phish-grid"); add(grid, mail, side);
+    add(w, grid);
+    return w;
+  };
+
+  /* ---- 6.2 authentication: choose how a login proves who you are; it is MFA only with two or more DIFFERENT
+     factors. With a password, its length is checked against the guidance (15 alone, 8 with MFA).
+     { factors: [{ k, name, ex }], methods: [{ label, f, pw? }], alone, withMfa, rules: [..] } */
+  B.authlab = function (b) {
+    var w = h("div", "sx sx-auth rv"), on = {};
+    var pick = h("div", "sx-auth-pick"), slots = h("div", "sx-auth-slots"), verdict = h("div", "sx-auth-verdict"), pw = h("div", "sx-auth-pw");
+    verdict.setAttribute("aria-live", "polite");
+    var ICON = { know: "keyboard", have: "phone", are: "user" };
+    b.factors.forEach(function (f) { add(slots, h("div", "sx-slot sx-f-" + f.k, svg(ICON[f.k] || "lock") + "<b>" + f.name + "</b><small>" + f.ex + "</small>")); });
+    add(pick, h("p", "sx-hint", "Choose up to three ways to log in:"));
+    var row = h("div", "sx-chips"); add(pick, row);
+    b.methods.forEach(function (m, i) {
+      var c = button("sx-chip sx-f-" + m.f, m.label);
+      c.setAttribute("aria-pressed", "false");
+      c.addEventListener("click", function () {
+        if (on[i]) delete on[i]; else if (Object.keys(on).length < 3) on[i] = 1;
+        draw();
+      });
+      add(row, c);
+    });
+    pw.innerHTML = "<label>Try a password <input type='text' autocomplete='off' spellcheck='false' maxlength='64' aria-label='Try a password'></label><div class='sx-pw-meter'><i></i></div><p class='sx-pw-says'></p>";
+    var input = pw.querySelector("input");
+    input.addEventListener("input", draw);
+    var rules = h("div", "sx-auth-rules", "<h5>" + (b.rulesTitle || "Passwords") + "</h5>" + bullets(b.rules || []).outerHTML);
+    function draw() {
+      var picked = Object.keys(on).map(function (i) { return b.methods[i]; }), kinds = {};
+      picked.forEach(function (m) { kinds[m.f] = 1; });
+      each(row.children, function (c, i) { c.classList.toggle("on", !!on[i]); c.setAttribute("aria-pressed", on[i] ? "true" : "false"); });
+      each(slots.children, function (s, i) { s.classList.toggle("lit", !!kinds[b.factors[i].k]); });
+      var n = Object.keys(kinds).length, mfa = n >= 2, name = function (k) { return b.factors.filter(function (f) { return f.k === k; })[0].name; };
+      if (!picked.length) verdict.innerHTML = "<p class='sx-hint'>Nothing chosen yet.</p>";
+      else if (mfa) verdict.innerHTML = "<p class='sx-ok'>" + svg("check") + "<b>MFA:</b> " + n + " different factors (" + Object.keys(kinds).map(name).join(" + ") + ").</p>";
+      else verdict.innerHTML = "<p class='sx-no'>" + svg("close") + "<b>Not MFA:</b> " + (picked.length > 1 ? "all of these are " + name(picked[0].f) + ". MFA needs two or more different factors." : "one factor only (" + name(picked[0].f) + ").") + "</p>";
+      var usesPw = picked.some(function (m) { return m.pw; });
+      pw.hidden = !usesPw;
+      if (usesPw) {
+        var need = mfa ? b.withMfa : b.alone, len = Array.from(input.value).length, ok = len >= need;
+        pw.querySelector(".sx-pw-meter i").style.width = Math.min(100, len / need * 100) + "%";
+        pw.classList.toggle("ok", ok);
+        pw.querySelector(".sx-pw-says").innerHTML = "<b>" + len + " / " + need + "</b> characters " + (mfa ? "(a password with MFA)" : "(a password used alone)") + (ok ? ": long enough." : ".");
+      }
+    }
+    var grid = h("div", "sx-auth-grid"); add(grid, pick, h("div", "sx-auth-right"));
+    add(grid.lastChild, slots, verdict, pw);
+    add(w, grid, rules);
+    draw();
+    return w;
+  };
+
+  /* ---- 6.2 how encryption works: type a message, encrypt it with a key, send it past someone listening on the
+     network, and decrypt it. Symmetric (one shared key) or public-key (the public key encrypts; only the private
+     key decrypts). With the wrong key it stays unreadable. The scrambling is a picture of the idea, not a real cipher.
+     { plain, steps: [{ name, html }] (the five steps), modes: [{ name, note }], https } */
+  B.cryptolab = function (b) {
+    var w = h("div", "sx sx-crypt rv"), mode = 0, wrong = false, busy = 0;
+    var CH = "AbCdEfGhJkLmNpQrStUvWxYz23456789#$%&!?*+=@";
+    function scramble(s, seed) { return Array.from(s).map(function (c, i) { var x = (c.charCodeAt(0) * 7 + seed * 13 + i * 5) % CH.length; return CH[x]; }).join(""); }
+    var tabs = sxTabs(b.modes.map(function (m) { return m.name; }), 0, function (i) { mode = i; reset(); });
+    var row = h("div", "sx-crypt-row");
+    row.innerHTML =
+      "<div class='sx-c-end'><b>Sender</b><input class='sx-c-in' maxlength='24' aria-label='Plaintext to send' spellcheck='false'></div>" +
+      "<div class='sx-c-key sx-k-enc'>" + svg("lock") + "<span></span></div>" +
+      "<div class='sx-c-wire'><span class='sx-c-pkt'></span><div class='sx-c-spy'>" + svg("eye") + "<code></code></div></div>" +
+      "<div class='sx-c-key sx-k-dec'>" + svg("lock") + "<span></span></div>" +
+      "<div class='sx-c-end'><b>Receiver</b><output class='sx-c-out'></output></div>";
+    var steps = h("ol", "sx-c-steps");
+    b.steps.forEach(function (s, i) { add(steps, h("li", null, "<i>" + (i + 1) + "</i><b>" + s.name + "</b><span>" + s.html + "</span>")); });
+    var ctl = h("div", "sx-c-ctl"), send = button("btn sm", svg("play") + "Encrypt and send"), wk = h("label", "sx-c-wrong", "<input type='checkbox'><span>The receiver uses the wrong key</span>");
+    var note = h("p", "sx-c-note"); note.setAttribute("aria-live", "polite");
+    add(ctl, send, wk);
+    var inp = row.querySelector(".sx-c-in"); inp.value = b.plain;
+    var out = row.querySelector(".sx-c-out"), spy = row.querySelector(".sx-c-spy code"), pkt = row.querySelector(".sx-c-pkt");
+    function keys() {
+      var enc = row.querySelector(".sx-k-enc span"), dec = row.querySelector(".sx-k-dec span");
+      row.classList.toggle("pk", mode === 1);
+      if (mode === 0) { enc.textContent = "shared key"; dec.textContent = wrong ? "a different key" : "shared key"; }
+      else { enc.textContent = "public key"; dec.textContent = wrong ? "public key" : "private key"; }
+      row.querySelector(".sx-k-dec").classList.toggle("sx-bad", wrong);
+    }
+    function lightStep(i) { each(steps.children, function (li, k) { li.classList.toggle("now", k === i); li.classList.toggle("done", k < i); }); }
+    function morph(el, from, to, ms, done) {
+      if (reduce) { el.textContent = to; if (done) done(); return; }
+      var t0 = performance.now(), L = Math.max(from.length, to.length);
+      (function f(t) {
+        var k = Math.min(1, (t - t0) / ms), n = Math.floor(k * L), s = "";
+        for (var i = 0; i < L; i++) s += i < n ? (to[i] || "") : CH[(i * 11 + Math.floor(t / 60)) % CH.length];
+        el.textContent = s;
+        if (k < 1) busy = requestAnimationFrame(f); else if (done) done();
+      })(t0);
+    }
+    function reset() { cancelAnimationFrame(busy); out.textContent = ""; spy.textContent = ""; out.className = "sx-c-out"; pkt.className = "sx-c-pkt"; note.innerHTML = b.modes[mode].note; lightStep(-1); keys(); }
+    function go() {
+      reset();
+      var plain = inp.value || b.plain, cipher = scramble(plain, 3), bad = scramble(cipher, 8);
+      lightStep(0);
+      setTimeout(function () { lightStep(1); }, reduce ? 0 : 500);
+      morph(spy, plain, cipher, reduce ? 0 : 700, function () {
+        lightStep(2);
+        pkt.classList.add("go");
+        setTimeout(function () {
+          lightStep(3);
+          morph(out, cipher, wrong ? bad : plain, reduce ? 0 : 800, function () {
+            lightStep(wrong ? 3 : 4);
+            out.classList.add(wrong ? "sx-bad" : "ok");
+            note.innerHTML = wrong ? "<b>Still unreadable:</b> " + (mode === 0 ? "only the same shared key reverses it." : "only the private key decrypts.") : b.modes[mode].note;
+          });
+        }, reduce ? 0 : 900);
+      });
+    }
+    send.addEventListener("click", go);
+    wk.querySelector("input").addEventListener("change", function (e) { wrong = e.target.checked; reset(); });
+    add(w, tabs, row, ctl, note, steps, b.https ? h("p", "sx-c-https", svg("lock") + "<span>" + b.https + "</span>") : null);
+    reset();
+    return w;
+  };
+
+  /* ---- 6.2 common cyberattacks: choose an attack and watch it happen.
+     { items: [{ k: ddos|mitm|brute|stuffing|sqli|zeroday, name, what, ex }], labels?: {} } */
+  B.attacklab = function (b) {
+    var w = h("div", "sx sx-atk rv"), cur = 0, t = [], L = b.labels || {};
+    var stage = h("div", "sx-atk-stage"), info = h("div", "sx-mal-info"), again = button("btn sm", svg("play") + "Play again");
+    info.setAttribute("aria-live", "polite");
+    var tabs = sxTabs(b.items.map(function (it) { return it.name; }), 0, function (i) { cur = i; show(); });
+    tabs.classList.add("sx-scroll");
+    function later(fn, ms) { t.push(setTimeout(fn, reduce ? 0 : ms)); }
+    function node(cls, icon, label) { return "<span class='sx-node " + cls + "'>" + svg(icon) + "<b>" + label + "</b></span>"; }
+    function show() {
+      t.forEach(clearTimeout); t = [];
+      var it = b.items[cur], k = it.k, html = "";
+      info.innerHTML = "<h5>" + it.name + "</h5><p><b>What happens:</b> " + it.what + "</p><p><b>Example:</b> " + it.ex + "</p>";
+      if (k === "ddos") html = "<div class='sx-flood'><div class='sx-bots'>" + Array(8).join("<span class='sx-bot'>" + svg("monitor") + "</span>") + "</div><div class='sx-streams'>" + Array(13).join("<i></i>") + "</div>" + node("sx-srv", "monitor", L.server || "server") + "</div><div class='sx-loadbar'><i></i><b></b></div>";
+      else if (k === "mitm") html = "<div class='sx-mitm'>" + node("sx-u", "laptop", L.user || "user") + "<i class='sx-ln'></i>" + node("sx-mid", "wifi", L.wifi || "fake public Wi-Fi") + "<i class='sx-ln'></i>" + node("sx-web", "globe", L.site || "website") + "<span class='sx-env'>" + svg("doc") + "</span><span class='sx-read'>" + svg("eye") + "</span></div>";
+      else if (k === "brute") html = "<div class='sx-brute'><div class='sx-lock'>" + svg("lock") + "</div><div class='sx-pinpad'><span>0</span><span>0</span><span>0</span><span>0</span></div><p class='sx-tries'></p></div>";
+      else if (k === "stuffing") html = "<div class='sx-stuff'><div class='sx-leak'>" + svg("doc") + "<b>" + (L.leak || "leaked password") + "</b></div><div class='sx-sites'>" + [1, 2, 3, 4].map(function (n) { return "<span class='sx-site' data-n='" + n + "'>" + svg("globe") + "<b>" + (L.siteN || "site") + " " + n + "</b><i></i></span>"; }).join("") + "</div></div>";
+      else if (k === "sqli") html = "<div class='sx-sqli'><div class='sx-form'><b>" + (L.form || "a form") + "</b><span class='sx-field'><code></code></span></div><i class='sx-ln'></i><div class='sx-table'>" + Array(7).join("<span></span>") + "</div><b class='sx-cap'>" + (L.db || "database") + "</b></div>";
+      else if (k === "zeroday") html = "<div class='sx-zero'><i class='sx-track'></i>" +
+        "<span class='sx-z sx-z1'><b>" + (L.vuln || "vulnerability") + "</b></span><span class='sx-z sx-z2'><b>" + (L.attack || "attack") + "</b></span>" +
+        "<span class='sx-z sx-z3'><b>" + (L.vendor || "the vendor knows") + "</b></span><span class='sx-z sx-z4'><b>" + (L.patch || "patch") + "</b></span></div>";
+      stage.innerHTML = html; stage.dataset.k = k;
+      run(k);
+      var END = { ddos: 3000, mitm: 3000, brute: 3000, stuffing: 2700, sqli: 400 + (L.sql || "malicious SQL").length * 60 + 900, zeroday: 3000 };
+      if (auto && auto.on && END[k]) later(show, END[k] + SX_REST);
+    }
+    function run(k) {
+      var q = function (s) { return stage.querySelector(s); };
+      if (k === "ddos") {
+        later(function () { stage.classList.add("on"); }, 200);
+        [20, 45, 70, 92, 100].forEach(function (p, i) { later(function () { q(".sx-loadbar i").style.width = p + "%"; q(".sx-loadbar b").textContent = p < 100 ? p + "%" : (L.offline || "offline"); if (p === 100) q(".sx-srv").classList.add("down"); }, 500 + i * 550); });
+      } else if (k === "mitm") {
+        later(function () { q(".sx-env").classList.add("a"); }, 300);
+        later(function () { q(".sx-read").classList.add("on"); q(".sx-mid").classList.add("sx-bad"); }, 1300);
+        later(function () { q(".sx-env").classList.add("b"); }, 2100);
+      } else if (k === "brute") {
+        var target = 1000 + Math.floor(Math.random() * 8999), n = 0, d = stage.querySelectorAll(".sx-pinpad span"), tries = q(".sx-tries");
+        var step = Math.ceil(target / 60);
+        (function spin() {
+          n = Math.min(target, n + step);
+          String(n).padStart(4, "0").split("").forEach(function (c, i) { d[i].textContent = c; });
+          tries.textContent = n.toLocaleString("en-US") + " " + (L.tries || "tries");
+          if (n < target) later(spin, 40); else { q(".sx-lock").classList.add("open"); stage.classList.add("hit"); }
+        })();
+      } else if (k === "stuffing") {
+        var reused = b.reused || [2, 4];
+        [1, 2, 3, 4].forEach(function (s, i) { later(function () { var el = q(".sx-site[data-n='" + s + "']"); el.classList.add("try", reused.indexOf(s) !== -1 ? "in" : "no"); }, 500 + i * 600); });
+      } else if (k === "sqli") {
+        var code = q(".sx-field code"), txt = L.sql || "malicious SQL", i2 = 0;
+        (function type() { code.textContent = txt.slice(0, ++i2); if (i2 < txt.length) later(type, 60); else later(function () { stage.classList.add("leak"); }, 400); })();
+      } else if (k === "zeroday") {
+        ["sx-z1", "sx-z2", "sx-z3", "sx-z4"].forEach(function (c, i) { later(function () { q("." + c).classList.add("on"); }, 300 + i * 800); });
+      }
+    }
+    again.addEventListener("click", show);
+    var grid = h("div", "sx-mal-grid"); add(grid, stage, info);
+    add(w, tabs, grid, again);
+    var auto = null;
+    show();
+    auto = sxAutoplay(w, show, function () { t.forEach(clearTimeout); t = []; });
+    return w;
+  };
+
+  /* ---- 6.3 responding to an incident: a lab PC goes through the six steps (notice, contain, report, fix, recover,
+     learn); each step changes the scene and is said in the passive, as in the lecture.
+     { steps: [{ name, html }], note } */
+  B.incidentlab = function (b) {
+    var w = h("div", "sx sx-ir rv"), n = b.steps.length;
+    var stage = h("div", "sx-ir-stage");
+    stage.innerHTML =
+      "<div class='sx-ir-pc'><div class='sx-ir-screen'><span class='sx-ir-warn'>" + svg("warn") + "</span><span class='sx-ir-bug'>" + svg("bug") + "</span><span class='sx-ir-files'>" + Array(5).join("<i>" + svg("doc") + "</i>") + "</span><span class='sx-ir-acct'>" + svg("lock") + "</span></div><span class='sx-ir-stand'></span></div>" +
+      "<span class='sx-ir-cable'><i></i></span><span class='sx-ir-net'>" + svg("net") + "</span>" +
+      "<span class='sx-ir-mail'>" + svg("doc") + svg("clock") + "</span><span class='sx-ir-it'>" + svg("headset") + "<b>IT</b></span>" +
+      "<span class='sx-ir-key'>" + svg("repeat") + "</span><span class='sx-ir-patch'>" + svg("shield") + "</span>" +
+      "<span class='sx-ir-backup'>" + svg("drive") + "</span><span class='sx-ir-learn'>" + svg("search") + svg("list") + "</span>";
+    var cards = h("ol", "sx-ir-cards");
+    b.steps.forEach(function (s, i) { add(cards, h("li", null, "<i>" + (i + 1) + "</i><b>" + s.name + "</b><span>" + s.html + "</span>")); });
+    function show(k) {
+      for (var i = 0; i < n; i++) stage.classList.toggle("at" + i, i <= k);
+      stage.dataset.now = k;
+      each(cards.children, function (li, i) { li.classList.toggle("now", i === k); li.classList.toggle("done", i < k); });
+    }
+    var s = stepper(n, function (k) { show(k); }, 2600, function (k) { return b.steps[k].name + ". " + b.steps[k].html; });
+    add(w, stage, s.rail, cards, s.nav, b.note ? h("p", "sx-ir-note", b.note) : null);
+    s.go(0);
+    return w;
+  };
+
+  /* ---- 6.3 from incident to solution: tap an incident to see the immediate action and the prevention.
+     { items: [{ icon, incident, now, prevent }] } */
+  B.incidentdesk = function (b) {
+    var w = h("div", "sx sx-desk rv"), tiles = h("div", "sx-desk-tiles"), card = h("div", "sx-desk-card");
+    card.setAttribute("aria-live", "polite");
+    function list(s) { return "<ul>" + s.split(/;\s*/).map(function (x) { return "<li>" + svg("check") + "<span>" + x + "</span></li>"; }).join("") + "</ul>"; }
+    b.items.forEach(function (it, i) {
+      var t = button("sx-desk-tile", ico(it.icon) + "<b>" + it.incident + "</b>");
+      t.addEventListener("click", function () {
+        each(tiles.children, function (x) { x.classList.toggle("on", x === t); });
+        card.innerHTML = "<h5>" + ico(it.icon) + it.incident + "</h5><div class='sx-desk-cols'><div class='sx-now'><b>" + (b.nowLabel || "Immediate action") + "</b>" + list(it.now) +
+          "</div><div class='sx-prev'><b>" + (b.preventLabel || "Prevention") + "</b>" + list(it.prevent) + "</div></div>";
+        card.classList.remove("in"); void card.offsetWidth; card.classList.add("in");
+      });
+      add(tiles, t);
+    });
+    card.innerHTML = "<p class='sx-hint'>Tap an incident.</p>";
+    add(w, tiles, card);
+    return w;
+  };
+
+  /* ---- 6.3 writing: an 80–100-word incident description, with a live word count and the lecture's checklist ticked
+     as the language appears. The text stays in this browser only.
+     { choices: [..], checks: [{ k: when|cont|passive|perfect|recs, label }], min, max } */
+  B.writecheck = function (b) {
+    var w = h("div", "sx sx-write rv"), KEY = "forlab:" + PROGRESS + ":" + L.code + ":write";
+    var chips = h("div", "sx-chips"), ta = h("textarea", "sx-w-text"), meter = h("div", "sx-w-count"), list = h("ul", "sx-w-checks");
+    ta.rows = 7; ta.placeholder = b.placeholder || ""; ta.setAttribute("aria-label", "Your incident description");
+    (b.choices || []).forEach(function (c) {
+      var x = button("sx-chip", c);
+      x.addEventListener("click", function () { each(chips.children, function (y) { y.classList.toggle("on", y === x); }); });
+      add(chips, x);
+    });
+    var TESTS = {
+      when: function (s) { return /\b(on (monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d)|at (about |around )?\d|yesterday|last (night|week|month)|this (morning|afternoon|evening))/i.test(s); },
+      cont: function (s) { return /\b(was|were) \w+ing\b/i.test(s); },
+      passive: function (s) { return /\b(was|were|is|are|been|be) (\w+ed|stolen|taken|broken|lost|sent|written|seen|hit|done|made|given|known|found|left|caught|told|kept|shown|encrypted)\b/i.test(s); },
+      perfect: function (s) { return /\b(has|have)( not)? (been|\w+ed|\w+en)\b/i.test(s); },
+      recs: function (s) { return (s.match(/\b(should|must|recommends? \w+ing|advise \w+ to)\b/gi) || []).length >= 2; }
+    };
+    (b.checks || []).forEach(function (c) { add(list, h("li", null, svg("check") + "<span>" + c.label + "</span>")).lastChild.dataset.k = c.k; });
+    function draw() {
+      var s = ta.value, n = (s.match(/[A-Za-z0-9’'-]+/g) || []).length, inRange = n >= b.min && n <= b.max;
+      meter.innerHTML = "<span class='sx-w-bar'><i style='width:" + Math.min(100, n / b.max * 100) + "%'></i><em style='left:" + (b.min / b.max * 100) + "%'></em></span><b>" + n + "</b> words · " + b.min + "–" + b.max;
+      meter.classList.toggle("ok", inRange); meter.classList.toggle("over", n > b.max);
+      each(list.children, function (li) { var f = TESTS[li.dataset.k]; li.classList.toggle("ok", li.dataset.k === "words" ? inRange : !!(f && f(s))); });
+      try { localStorage.setItem(KEY, s); } catch (e) { /* not kept */ }
+    }
+    try { ta.value = localStorage.getItem(KEY) || ""; } catch (e) { /* none */ }
+    ta.addEventListener("input", draw);
+    var grid = h("div", "sx-write-grid"); add(grid, h("div", null), list);
+    add(grid.firstChild, ta, meter);
+    add(w, chips, grid);
+    draw();
+    return w;
+  };
+  /* ---- RAM fills up: open apps and watch memory spill over to the much slower drive (2.1) */
+  B.ramsim = function (b) {
+    var w = h("div", "ramsim rv"), ram = b.ram, on = {};
+    var apps = h("div", "rs-apps");
+    var meters = h("div", "rs-meters");
+    var status = h("p", "rs-status");
+    status.setAttribute("aria-live", "polite");
+    b.apps.forEach(function (a, i) {
+      var c = button("rs-app", "<b>" + a.name + "</b><small>" + a.gb + " GB</small>");
+      c.setAttribute("aria-pressed", "false");
+      c.addEventListener("click", function () { on[i] = !on[i]; c.setAttribute("aria-pressed", on[i] ? "true" : "false"); draw(); });
+      add(apps, c);
+    });
+    var up = button("btn sm ghost rs-up", "Upgrade to " + b.upgrade + " GB");
+    up.addEventListener("click", function () { ram = ram === b.ram ? b.upgrade : b.ram; up.textContent = ram === b.ram ? "Upgrade to " + b.upgrade + " GB" : "Back to " + b.ram + " GB"; draw(); });
+    meters.innerHTML = "<div class='rs-row'><span class='rs-lab'>RAM <i class='rs-cap'></i></span><div class='rs-bar ram'></div></div>" +
+      "<div class='rs-row'><span class='rs-lab'>Moved to the drive</span><div class='rs-bar swap'></div></div>";
+    function seg(name, gb, total, cls) { return "<span class='rs-seg " + (cls || "") + "' style='--w:" + (gb / total * 100) + "%' title='" + name + ": " + gb + " GB'>" + (gb / total > .09 ? name : "") + "</span>"; }
+    function draw() {
+      var list = [{ name: "System", gb: b.os, cls: "os" }].concat(b.apps.filter(function (_, i) { return on[i]; })), used = 0, inRam = [], out = [];
+      list.forEach(function (a) {
+        var free = Math.max(0, ram - used), fit = Math.min(a.gb, free);
+        if (fit > 0) inRam.push({ name: a.name, gb: fit, cls: a.cls });
+        if (a.gb > fit) out.push({ name: a.name, gb: +(a.gb - fit).toFixed(1) });
+        used += a.gb;
+      });
+      meters.querySelector(".rs-cap").textContent = Math.min(used, ram).toFixed(1).replace(/\.0$/, "") + " / " + ram + " GB";
+      meters.querySelector(".ram").innerHTML = inRam.map(function (a) { return seg(a.name, a.gb, ram, a.cls); }).join("");
+      meters.querySelector(".swap").innerHTML = out.map(function (a) { return seg(a.name, a.gb, ram, "out"); }).join("");
+      var over = used - ram;
+      w.classList.toggle("slow", over > 0);
+      status.innerHTML = over > 0
+        ? "<b>RAM is full.</b> " + over.toFixed(1).replace(/\.0$/, "") + " GB had to move to the storage drive, which is much slower than RAM, so the laptop freezes, even with a fast CPU."
+        : "<b>Smooth.</b> Everything fits in RAM, where the CPU can read it quickly. " + (ram - used).toFixed(1).replace(/\.0$/, "") + " GB free.";
+    }
+    add(w, h("p", "rs-hint", b.hint || "Open the programs one by one."), apps, meters, status, up);
+    draw();
+    return w;
+  };
+
+  /* ---- compare devices: bars that rearrange for each spec, with the sentence that says it (2.3) */
+  B.bars = function (b) {
+    var w = h("div", "bars rv"), tabs = h("div", "bc-tabs"), rows = h("div", "bc-rows"), say = h("p", "bc-say");
+    say.setAttribute("aria-live", "polite");
+    b.items.forEach(function (name) { add(rows, h("div", "bc-row", "<span class='bc-name'>" + name + "</span><span class='bc-track'><span class='bc-fill'></span></span><b class='bc-val'></b>")); });
+    function show(k) {
+      var m = b.metrics[k], max = Math.max.apply(null, m.values), best = m.better === "less" ? Math.min.apply(null, m.values) : max;
+      each(tabs.children, function (t, i) { t.setAttribute("aria-selected", i === k ? "true" : "false"); });
+      each(rows.children, function (r, i) {
+        var v = m.values[i];
+        r.querySelector(".bc-fill").style.width = (v / max * 100) + "%";
+        r.querySelector(".bc-val").textContent = (m.pre || "") + v + (m.unit ? " " + m.unit : "");
+        r.classList.toggle("best", v === best);
+      });
+      say.innerHTML = m.say + " <small>(" + (m.better === "less" ? "less is better" : "more is better") + ")</small>";
+    }
+    b.metrics.forEach(function (m, k) {
+      var t = button("bc-tab", m.name); t.setAttribute("role", "tab");
+      t.addEventListener("click", function () { show(k); });
+      add(tabs, t);
+    });
+    tabs.setAttribute("role", "tablist");
+    add(w, tabs, rows, say);
+    show(0);
+    return w;
+  };
+
+  /* ---- a decimal number becomes binary, then four bits at a time become hex (4.1) */
+  B.convert = function (b) {
+    var w = h("div", "conv rv");
+    var inp = h("input"); inp.type = "number"; inp.min = 0; inp.max = 255; inp.value = b.start || 200; inp.setAttribute("aria-label", "A decimal number from 0 to 255");
+    var top = h("label", "cv-in", "<span>Decimal</span>"); add(top, inp);
+    var bitsRow = h("div", "cv-bits"), nib = h("div", "cv-nib"), sum = h("p", "cv-sum");
+    sum.setAttribute("aria-live", "polite");
+    for (var i = 0; i < 8; i++) add(bitsRow, h("span", "cv-bit", "<small>" + Math.pow(2, 7 - i) + "</small><b>0</b>"));
+    function draw() {
+      var v = Math.max(0, Math.min(255, Math.floor(+inp.value || 0)));
+      var bin = ("00000000" + v.toString(2)).slice(-8), parts = [];
+      each(bitsRow.children, function (c, i) {
+        var bit = bin[i], was = c.querySelector("b").textContent;
+        c.querySelector("b").textContent = bit;
+        c.classList.toggle("on", bit === "1");
+        if (was !== bit && !reduce) { c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); }
+        if (bit === "1") parts.push(Math.pow(2, 7 - i));
+      });
+      var hi = bin.slice(0, 4), lo = bin.slice(4), hx = function (q) { return parseInt(q, 2).toString(16).toUpperCase(); };
+      nib.innerHTML = "<span class='cv-q'><code>" + hi + "</code><i>→</i><b>" + hx(hi) + "</b><small>" + parseInt(hi, 2) + "</small></span>" +
+        "<span class='cv-q'><code>" + lo + "</code><i>→</i><b>" + hx(lo) + "</b><small>" + parseInt(lo, 2) + "</small></span>" +
+        "<span class='cv-res'>hex <b>0x" + hx(hi) + hx(lo) + "</b> · octal <b>" + v.toString(8) + "<sub>8</sub></b></span>";
+      sum.innerHTML = v ? v + " = " + parts.join(" + ") + " → binary <b>" + bin + "</b>" : "0 is 00000000 in binary.";
+    }
+    inp.addEventListener("input", draw);
+    add(w, top, bitsRow, h("p", "cv-note", "Each group of four bits is one hex digit:"), nib, sum);
+    draw();
+    return w;
+  };
+
+  /* ---- one sentence becomes another; the words that change light up (1.1 audience, 3.3 passive) */
+  B.morph = function (b) {
+    var w = h("div", "morph rv" + (b.skin === "screens" ? " mo-screens" : "")), k = 0, side = 0;
+    /* skin "screens": the text sits on the screen each audience sees (b.frames: a title for each side) */
+    var frame = b.skin === "screens" ? h("div", "mo-frame") : null, fbar = frame ? h("div", "mo-fbar") : null, fbtn = frame ? h("div", "mo-fbtn") : null;
+    var head = h("div", "mo-head"), text = h("p", "mo-text"), note = h("p", "mo-note");
+    text.setAttribute("aria-live", "polite");
+    var sw = button("mo-switch", "");
+    var next = b.pairs.length > 1 ? button("btn sm ghost", "Next example →") : null;
+    function words(s) { return s.split(/(\s+)/); }
+    /* the words of `to` that are not in `from`, by a longest-common-subsequence on words */
+    function changed(from, to) {
+      var A = from.split(/\s+/), Bw = to.split(/\s+/), n = A.length, m = Bw.length, L = [];
+      for (var i = 0; i <= n; i++) { L[i] = []; for (var j = 0; j <= m; j++) L[i][j] = 0; }
+      for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = A[i] === Bw[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+      var keep = {}; i = 0; j = 0;
+      while (i < n && j < m) { if (A[i] === Bw[j]) { keep[j] = true; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+      return keep;
+    }
+    function draw(animate) {
+      var pr = b.pairs[k], from = pr.texts[1 - side], to = pr.texts[side], keep = animate ? changed(from, to) : null, n = 0;
+      /* before the first switch nothing has changed yet: no highlights */
+      if (!keep) { keep = {}; to.split(/\s+/).forEach(function (_, j) { keep[j] = true; }); }
+      text.innerHTML = to.split(/\s+/).map(function (wd, j) { return keep[j] ? esc(wd) : "<mark class='mo-chg' style='--d:" + (n++ * 40) + "ms'>" + esc(wd) + "</mark>"; }).join(" ");
+      if (animate && !reduce) { text.classList.remove("in"); void text.offsetWidth; text.classList.add("in"); }
+      note.innerHTML = pr.notes ? pr.notes[side] : "";
+      head.innerHTML = "<span class='" + (side === 0 ? "on" : "") + "'>" + b.labels[0] + "</span><span class='" + (side === 1 ? "on" : "") + "'>" + b.labels[1] + "</span>";
+      sw.textContent = "Switch to “" + b.labels[1 - side] + "”";
+      if (frame) {
+        frame.className = "mo-frame side-" + side;
+        fbar.innerHTML = "<i></i><i></i><i></i><span>" + ((b.frames || [])[side] || b.labels[side]) + "</span>";
+        fbtn.innerHTML = side === 1 ? "<span class='in-btn yes'>Try again</span>" : "";
+        if (animate && !reduce) { frame.classList.remove("swap"); void frame.offsetWidth; frame.classList.add("swap"); }
+      }
+    }
+    sw.addEventListener("click", function () { side = 1 - side; draw(true); });
+    if (next) next.addEventListener("click", function () { k = (k + 1) % b.pairs.length; side = 0; draw(true); });
+    var row = h("div", "mo-row"); add(row, sw); if (next) add(row, next);
+    if (frame) { add(frame, fbar, text, fbtn); add(w, head, frame, note, row); }
+    else add(w, head, text, note, row);
+    draw(false);
+    return w;
+  };
+
+  B.glossary = function (b) {
+    var wrap = h("div", "rv");
+    var tools = h("div", "gloss-tools");
+    var q = h("input", "field"); q.type = "search"; q.placeholder = "Search " + b.items.length + " terms"; q.setAttribute("aria-label", "Search the glossary");
+    var test = button("btn sm ghost", "Test yourself"); test.setAttribute("aria-pressed", "false");
+    var ar = button("btn sm ghost", "Hide Arabic"); ar.setAttribute("aria-pressed", "true");
+    add(tools, q, test, ar);
+    var list = h("div", "gloss");
+    var empty = h("p", "gloss-empty", "No term matches your search."); empty.hidden = true;
+    b.items.forEach(function (it) {
+      var c = button("gcard", notes(
+        "<span class='gt'><b>" + it.term + "</b><small>" + it.cls + "</small></span>" +
+        "<span class='gd'>" + it.def + (it.ex ? "<i>" + it.ex + "</i>" : "") + "</span>" +
+        "<span class='ga' lang='ar' dir='rtl'>" + (it.ar || "") + "</span>"));
+      c.dataset.s = (it.term + " " + it.def + " " + (it.ar || "")).toLowerCase().replace(/<[^>]+>/g, "");
+      c.addEventListener("click", function (e) { if (e.target.closest(".mn")) return; if (list.classList.contains("test")) c.classList.toggle("open"); });
+      add(list, c);
+    });
+    q.addEventListener("input", function () {
+      var v = q.value.trim().toLowerCase(), shown = 0;
+      each(list.children, function (c) { var ok = c.dataset.s.indexOf(v) !== -1; c.hidden = !ok; if (ok) shown++; });
+      empty.hidden = shown > 0;
+    });
+    test.addEventListener("click", function () {
+      var on = list.classList.toggle("test");
+      each(list.children, function (c) { c.classList.remove("open"); });
+      test.setAttribute("aria-pressed", on ? "true" : "false");
+      test.textContent = on ? "Show all definitions" : "Test yourself";
+    });
+    ar.addEventListener("click", function () {
+      var off = list.classList.toggle("no-ar");
+      ar.setAttribute("aria-pressed", off ? "false" : "true");
+      ar.textContent = off ? "Show Arabic" : "Hide Arabic";
+    });
+    add(wrap, tools, list, empty);
+    if (b.note) add(wrap, h("p", "hint", b.note));
+    return wrap;
+  };
+
+  /* ------------------------------------------------------------------ a lecture video (4.1)
+     { t: "video", src: "https://….mp4", title?: "…", caption?: "…", poster?: "https://….jpg", cover?: { … } }
+     cover: a thumbnail drawn on the page in the site's theme colours (so it follows the reader's theme and accent),
+     shown until the video first plays: { title: "Why do computers <em>use binary?</em>", tag: "…",
+     chip: ["ON", "1", "OFF", "0"], vs: [{ name, big, small }, { name, big, small }] }
+     A 16:9 player with its own controls: a large play button, a seek bar (buffered and played, with a time preview),
+     time, back / forward 10 seconds, volume, speed and full screen, and keyboard keys (Space or K, the arrow keys, M, F).
+     The controls hide while the video plays and come back on any movement.
+     Protection, as far as a web page can go: no download button and no picture-in-picture (controlsList, the
+     disablePictureInPicture attribute), no right-click menu on the player, and the video pauses behind a solid black
+     cover whenever the tab is hidden or the window loses focus, lifted when the reader comes back. A faint watermark
+     (forlab.me, and the reader's email or username when signed in) drifts to a new place every few seconds, so a
+     recording cannot simply crop it out. */
+  var VP_ICON = {
+    play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
+    pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/>',
+    replay: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.6h4.6"/>',
+    back: '<path d="M11 6 5 12l6 6M19 6l-6 6 6 6"/>',
+    fwd: '<path d="m13 6 6 6-6 6M5 6l6 6-6 6"/>',
+    vol: '<path d="M4.5 9.5v5h3.2l4.3 3.6V5.9L7.7 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    mute: '<path d="M4.5 9.5v5h3.2l4.3 3.6V5.9L7.7 9.5zM16 9.5l5 5M21 9.5l-5 5"/>',
+    full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    exit: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'
+  };
+  function vpIcon(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + VP_ICON[n] + "</svg>"; }
+  function vpTime(s) {
+    if (!isFinite(s) || s < 0) s = 0;
+    var m = Math.floor(s / 60), r = Math.floor(s % 60);
+    return m + ":" + (r < 10 ? "0" : "") + r;
+  }
+  /* who is watching, for the watermark: the account's email when it has one, else its username */
+  function vpViewer() {
+    var a = window.ForlabAccount, who = null;
+    try {
+      if (a && a.email) who = a.email();
+      if (!who && a && a.user) who = a.user();
+    } catch (e) { who = null; }
+    return who ? "forlab.me · " + who : "forlab.me";
+  }
+
+  B.video = function (b) {
+    var fig = h("figure", "vp rv");
+    var box = h("div", "vp-box");
+    box.tabIndex = 0;
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", "Video player" + (b.title ? ": " + b.title : "") + ". Space plays or pauses; the arrow keys skip.");
+
+    var v = document.createElement("video");
+    v.className = "vp-v";
+    v.preload = "metadata";
+    v.playsInline = true;
+    v.setAttribute("playsinline", "");
+    v.setAttribute("controlsList", "nodownload noremoteplayback noplaybackrate");
+    v.setAttribute("disablePictureInPicture", "");
+    v.disablePictureInPicture = true;
+    v.setAttribute("disableRemotePlayback", "");
+    if (b.poster) v.poster = b.poster;
+    /* with no poster, a moment into the video is shown instead of a black frame (a media fragment) */
+    v.src = b.poster || /#t=/.test(b.src) ? b.src : b.src + "#t=0.1";
+    v.textContent = "Your browser cannot play this video.";
+
+    var cover = null;
+    if (b.cover) {
+      var c = b.cover, ch = c.chip || [];
+      var pins = "";
+      for (var pi = 0; pi < 4; pi++) {
+        var x = 34 + pi * 14, y = 34 + pi * 14;
+        pins += "<path d='M" + x + " 14 V28 M" + x + " 92 V106 M14 " + y + " H28 M92 " + y + " H106'/>";
+      }
+      /* a half of the chip: a small label and a big value, made smaller when they are longer, so they always fit */
+      function half(lb, val) {
+        lb = String(lb || ""); val = String(val || "");
+        return "<b style='font-size:" + n2c(Math.min(1.8, 8.4 / Math.max(1, lb.length))) + "cqw'>" + lb + "</b>" +
+          "<i style='font-size:" + n2c(Math.min(5, 9 / Math.max(1, val.length))) + "cqw'>" + val + "</i>";
+      }
+      function n2c(x) { return Math.round(x * 100) / 100; }
+      cover = h("div", "vp-cover");
+      cover.setAttribute("aria-hidden", "true");
+      cover.innerHTML =
+        "<svg class='vp-cv-bg' viewBox='0 0 160 90' preserveAspectRatio='none'><g class='vp-cv-tr'>" +
+          "<path d='M0 8 H22 L30 16 V26'/><path d='M0 70 H12 L20 62 H34'/><path d='M160 74 H140 L132 82 V90'/><path d='M118 90 V84 L126 76 H160'/><path d='M60 0 V6 L66 12 H86'/></g>" +
+          "<g class='vp-cv-dots'><circle cx='30' cy='27' r='1.4'/><circle cx='34' cy='62' r='1.4'/><circle cx='132' cy='90' r='1.4'/><circle cx='86' cy='12' r='1.4'/></g></svg>" +
+        "<div class='vp-cv-bits'><span>1001 0101</span><span>0110 1011</span><span>1100 1000</span></div>" +
+        "<div class='vp-cv-chip'><svg viewBox='0 0 120 120'><g class='vp-cv-pins'>" + pins + "</g><rect class='vp-cv-die' x='26' y='26' width='68' height='68' rx='10'/></svg>" +
+          "<div class='vp-cv-sw'><span class='on'>" + half(ch[0], ch[1]) + "</span><span class='off'>" + half(ch[2], ch[3]) + "</span></div></div>" +
+        "<div class='vp-cv-text'><p class='vp-cv-title'>" + (c.title || b.title || "") + "</p>" +
+          (c.vs && c.vs.length === 2 ? "<div class='vp-cv-vs'>" + c.vs.map(function (x, k) {
+            return (k ? "<span class='vp-cv-or'>vs</span>" : "") + "<div class='vp-cv-side s" + k + "'><b>" + x.name + "</b><span>" + x.big + "</span><small>" + (x.small || "") + "</small></div>";
+          }).join("") + "</div>" : "") + "</div>" +
+        (c.tag ? "<span class='vp-cv-tag'>" + c.tag + "</span>" : "");
+    }
+    var wm = h("div", "vp-wm", esc(vpViewer()));
+    wm.setAttribute("aria-hidden", "true");
+    var big = button("vp-big", vpIcon("play"));
+    big.setAttribute("aria-label", "Play the video");
+    var spin = h("div", "vp-spin");
+    spin.setAttribute("aria-hidden", "true");
+    var veil = h("div", "vp-veil", "<span>" + vpIcon("pause") + "Paused while you are away</span>");
+    veil.hidden = true;
+    var oops = h("div", "vp-oops");
+    oops.hidden = true;
+
+    /* the control bar */
+    var bar = h("div", "vp-bar");
+    var track = h("div", "vp-track", "<span class='vp-buf'></span><span class='vp-fill'></span><span class='vp-thumb'></span><span class='vp-tip'>0:00</span>");
+    track.tabIndex = 0;
+    track.setAttribute("role", "slider");
+    track.setAttribute("aria-label", "Seek");
+    track.setAttribute("aria-valuemin", "0");
+    var row = h("div", "vp-row");
+    var playB = button("vp-btn vp-play", vpIcon("play")); playB.setAttribute("aria-label", "Play");
+    var backB = button("vp-btn", vpIcon("back")); backB.setAttribute("aria-label", "Back 10 seconds"); backB.dataset.key = "←";
+    var fwdB = button("vp-btn", vpIcon("fwd")); fwdB.setAttribute("aria-label", "Forward 10 seconds"); fwdB.dataset.key = "→";
+    var muteB = button("vp-btn vp-mute", vpIcon("vol")); muteB.setAttribute("aria-label", "Mute"); muteB.dataset.key = "M";
+    var vol = document.createElement("input");
+    vol.type = "range"; vol.min = "0"; vol.max = "1"; vol.step = "0.05"; vol.value = "1";
+    vol.className = "vp-vol"; vol.setAttribute("aria-label", "Volume");
+    var time = h("span", "vp-time", "0:00 <i>/</i> 0:00");
+    var gap = h("span", "vp-gap");
+    var speedB = button("vp-btn vp-speed", "1×"); speedB.setAttribute("aria-label", "Playback speed: 1×");
+    var fullB = button("vp-btn vp-full", vpIcon("full")); fullB.setAttribute("aria-label", "Full screen"); fullB.dataset.key = "F";
+    add(row, playB, backB, fwdB, h("span", "vp-volgrp"), time, gap, speedB, fullB);
+    add(row.querySelector(".vp-volgrp"), muteB, vol);
+    add(bar, track, row);
+
+    add(box, v, cover, wm, spin, big, oops, veil, bar);
+    /* the drawn thumbnail goes once the video has started, and does not come back */
+    if (cover) v.addEventListener("play", function () { box.classList.add("started"); });
+    add(fig, box);
+    if (b.title || b.caption) add(fig, h("figcaption", null, (b.title ? "<b>" + b.title + "</b>" : "") + (b.caption ? "<span>" + b.caption + "</span>" : "")));
+
+    /* ---- playing */
+    var SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+    function toggle() {
+      if (!veil.hidden) return;
+      if (v.paused || v.ended) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause();
+    }
+    function skip(s) { if (isFinite(v.duration)) v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + s)); wake(); }
+    function state() {
+      var playing = !v.paused && !v.ended;
+      box.classList.toggle("playing", playing);
+      box.classList.toggle("ended", v.ended);
+      playB.innerHTML = vpIcon(v.ended ? "replay" : playing ? "pause" : "play");
+      playB.setAttribute("aria-label", playing ? "Pause" : v.ended ? "Play again" : "Play");
+      big.innerHTML = vpIcon(v.ended ? "replay" : "play");
+      big.setAttribute("aria-label", v.ended ? "Play the video again" : "Play the video");
+    }
+    function paint() {
+      var d = isFinite(v.duration) ? v.duration : 0, t = v.currentTime || 0, f = d ? t / d : 0;
+      track.style.setProperty("--p", (f * 100).toFixed(3) + "%");
+      track.setAttribute("aria-valuemax", String(Math.round(d)));
+      track.setAttribute("aria-valuenow", String(Math.round(t)));
+      track.setAttribute("aria-valuetext", vpTime(t) + " of " + vpTime(d));
+      time.innerHTML = vpTime(t) + " <i>/</i> " + vpTime(d);
+      var buf = 0;
+      try { for (var i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= t + 0.5) buf = Math.max(buf, v.buffered.end(i)); } catch (e) { buf = 0; }
+      track.style.setProperty("--b", (d ? buf / d * 100 : 0).toFixed(3) + "%");
+    }
+    function sound() {
+      var m = v.muted || v.volume === 0;
+      muteB.innerHTML = vpIcon(m ? "mute" : "vol");
+      muteB.setAttribute("aria-label", m ? "Unmute" : "Mute");
+      vol.value = String(m ? 0 : v.volume);
+      vol.style.setProperty("--v", (m ? 0 : v.volume * 100) + "%");
+    }
+    ["play", "pause", "ended", "loadedmetadata"].forEach(function (e) { v.addEventListener(e, function () { state(); paint(); }); });
+    v.addEventListener("timeupdate", paint);
+    v.addEventListener("progress", paint);
+    v.addEventListener("durationchange", paint);
+    v.addEventListener("volumechange", sound);
+    v.addEventListener("waiting", function () { box.classList.add("busy"); });
+    ["playing", "canplay", "pause", "seeked"].forEach(function (e) { v.addEventListener(e, function () { box.classList.remove("busy"); }); });
+    v.addEventListener("error", function () {
+      box.classList.remove("busy");
+      box.classList.add("broken");
+      oops.hidden = false;
+      oops.innerHTML = "<p>The video could not be loaded. Check your connection and try again.</p>";
+      var again = button("btn sm", "Try again");
+      again.addEventListener("click", function (e) { e.stopPropagation(); box.classList.remove("broken"); oops.hidden = true; v.load(); });
+      add(oops, again);
+    });
+
+    v.addEventListener("click", toggle);
+    v.addEventListener("dblclick", function () { full(); });
+    big.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
+    playB.addEventListener("click", toggle);
+    backB.addEventListener("click", function () { skip(-10); });
+    fwdB.addEventListener("click", function () { skip(10); });
+    muteB.addEventListener("click", function () { if (v.muted || v.volume === 0) { v.muted = false; if (!v.volume) v.volume = 0.6; } else v.muted = true; });
+    vol.addEventListener("input", function () { v.volume = +vol.value; v.muted = +vol.value === 0; });
+    speedB.addEventListener("click", function () {
+      var s = SPEEDS[(SPEEDS.indexOf(v.playbackRate) + 1) % SPEEDS.length] || 1;
+      v.playbackRate = s;
+      speedB.textContent = s + "×";
+      speedB.setAttribute("aria-label", "Playback speed: " + s + "×");
+    });
+
+    /* ---- seeking: press, drag, or the arrow keys on the bar */
+    var dragging = false;
+    function at(e) {
+      var r = track.getBoundingClientRect();
+      return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    }
+    function seekTo(f) { if (isFinite(v.duration)) { v.currentTime = f * v.duration; paint(); } }
+    function tip(f) {
+      track.style.setProperty("--h", (f * 100).toFixed(3) + "%");
+      track.querySelector(".vp-tip").textContent = vpTime(f * (isFinite(v.duration) ? v.duration : 0));
+    }
+    track.addEventListener("pointerdown", function (e) {
+      dragging = true;
+      track.classList.add("drag");
+      try { track.setPointerCapture(e.pointerId); } catch (err) { /* not captured */ }
+      var f = at(e); tip(f); seekTo(f);
+    });
+    track.addEventListener("pointermove", function (e) { var f = at(e); tip(f); if (dragging) seekTo(f); });
+    function release() { dragging = false; track.classList.remove("drag"); }
+    track.addEventListener("pointerup", release);
+    track.addEventListener("pointercancel", release);
+    track.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); e.stopPropagation(); skip(-5); }
+      else if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); skip(5); }
+      else if (e.key === "Home") { e.preventDefault(); seekTo(0); }
+      else if (e.key === "End") { e.preventDefault(); seekTo(1); }
+    });
+
+    /* ---- full screen: the whole player, so the watermark and the controls go with it */
+    function isFull() { return (document.fullscreenElement || document.webkitFullscreenElement) === box; }
+    function full() {
+      if (isFull()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      if (box.requestFullscreen) box.requestFullscreen().catch(function () {});
+      else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); /* iPhone: only the video itself can go full screen */
+    }
+    fullB.addEventListener("click", full);
+    function fullState() {
+      var on = isFull();
+      box.classList.toggle("is-full", on);
+      fullB.innerHTML = vpIcon(on ? "exit" : "full");
+      fullB.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
+    }
+    document.addEventListener("fullscreenchange", fullState);
+    document.addEventListener("webkitfullscreenchange", fullState);
+
+    /* ---- the controls hide while the video plays and nothing moves */
+    var idle = 0;
+    /* the controls' names, shown in the site's own small card above the control (never the browser's tooltip);
+       they read the control's current name, so Play / Pause and Mute / Unmute stay right */
+    playB.dataset.key = "Space";
+    var vtip = h("div", "vp-ctip"), vtipFor = null;
+    vtip.setAttribute("aria-hidden", "true");
+    add(box, vtip);
+    function vpShowTip(el) {
+      vtipFor = el;
+      var k = el.dataset.key;
+      vtip.innerHTML = esc(el.getAttribute("aria-label") || "") + (k ? "<kbd>" + esc(k) + "</kbd>" : "");
+      vtip.classList.add("on");
+      var br = el.getBoundingClientRect(), bx = box.getBoundingClientRect(), w = vtip.offsetWidth;
+      vtip.style.left = Math.round(Math.max(6, Math.min(bx.width - w - 6, br.left - bx.left + br.width / 2 - w / 2))) + "px";
+      vtip.style.top = Math.round(br.top - bx.top - vtip.offsetHeight - 10) + "px";
+    }
+    function vpHideTip() { vtipFor = null; vtip.classList.remove("on"); }
+    function vpTipTarget(t) { var el = t && t.closest ? t.closest(".vp-btn, .vp-vol") : null; return el && box.contains(el) ? el : null; }
+    box.addEventListener("pointerover", function (e) { if (e.pointerType !== "mouse") return; var el = vpTipTarget(e.target); if (el) vpShowTip(el); });
+    box.addEventListener("pointerout", function (e) { var el = vpTipTarget(e.target); if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) vpHideTip(); });
+    box.addEventListener("pointerleave", vpHideTip);
+    box.addEventListener("focusin", function (e) { var el = vpTipTarget(e.target); if (el && el.matches(":focus-visible")) vpShowTip(el); });
+    box.addEventListener("focusout", vpHideTip);
+    box.addEventListener("click", function () { var el = vtipFor; if (el) setTimeout(function () { if (vtipFor === el) vpShowTip(el); }, 0); });
+
+    function wake() {
+      box.classList.add("awake");
+      clearTimeout(idle);
+      idle = setTimeout(function () { if (!v.paused && !dragging && !bar.contains(document.activeElement)) box.classList.remove("awake"); }, 2600);
+    }
+    ["pointermove", "pointerdown", "focusin"].forEach(function (e) { box.addEventListener(e, wake); });
+    box.addEventListener("pointerleave", function () { if (!v.paused) { clearTimeout(idle); idle = setTimeout(function () { box.classList.remove("awake"); }, 600); } });
+    v.addEventListener("pause", wake);
+
+    /* ---- keys, while the player has focus */
+    box.addEventListener("keydown", function (e) {
+      if (e.target === vol || e.ctrlKey || e.metaKey || e.altKey) return;
+      var k = e.key;
+      if (k === " " || k === "k" || k === "K") { if (e.target.tagName === "BUTTON" && k === " ") return; e.preventDefault(); toggle(); }
+      else if (k === "ArrowLeft") { e.preventDefault(); skip(-5); }
+      else if (k === "ArrowRight") { e.preventDefault(); skip(5); }
+      else if (k === "j" || k === "J") skip(-10);
+      else if (k === "l" || k === "L") skip(10);
+      else if (k === "m" || k === "M") muteB.click();
+      else if (k === "f" || k === "F") full();
+      else return;
+      wake();
+    });
+
+    /* ---- protection: no right-click menu, no dragging the video out */
+    box.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    box.addEventListener("dragstart", function (e) { e.preventDefault(); });
+
+    /* ---- away from the page: pause, and cover the picture until the reader is back */
+    function away() {
+      if (!box.isConnected) return;
+      if (!v.paused) v.pause();
+      veil.hidden = false;
+      box.classList.add("veiled");
+    }
+    function back() {
+      if (document.visibilityState === "hidden") return;
+      veil.hidden = true;
+      box.classList.remove("veiled");
+    }
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") away(); else if (document.hasFocus()) back(); });
+    window.addEventListener("blur", away);
+    window.addEventListener("focus", back);
+    window.addEventListener("pagehide", away);
+
+    /* ---- the watermark drifts to a new place every few seconds (it is inside the player, so full screen keeps it) */
+    var spots = [[8, 10], [62, 14], [30, 42], [70, 58], [12, 72], [46, 22], [56, 80], [22, 26], [64, 36], [36, 66]], spot = 0;
+    function drift() {
+      spot = (spot + 3 + Math.floor(Math.random() * 4)) % spots.length;
+      var s = spots[spot];
+      wm.style.left = s[0] + "%";
+      wm.style.top = s[1] + "%";
+      wm.textContent = vpViewer(); /* the reader may sign in after the page was built */
+    }
+    drift();
+    setInterval(function () { if (box.isConnected) drift(); }, 6000);
+
+    state(); paint(); sound();
+    box.classList.add("awake");
+    return fig;
+  };
+  /* =========================================================================
+     INTERACTIVE VISUAL ANIMATION LABS (reusable across all current & future lectures)
+     1. B.conceptsim  — Live SVG signal-flow & architecture animator (Play / Step /
+                        Scenario switch / clickable nodes with animated travelling packets).
+     2. B.comparelab  — Live animated side-by-side comparator ("tradeoff" animated bars
+                        & "transform" sliding syntax / grammar / morpheme visualizer).
+     ========================================================================= */
+
+  B.conceptsim = function (b) {
+    var root = h("div", "vlab conceptsim rv");
+    var scenarios = Array.isArray(b.scenarios) && b.scenarios.length ? b.scenarios : [{ label: b.title || "Trace", steps: b.steps || [] }];
+    var nodes = Array.isArray(b.nodes) ? b.nodes : [];
+    var scIdx = 0, stepIdx = 0, curAt = null, playing = false, timer = null, animId = null;
+
+    var head = h("div", "vl-head");
+    var titleBox = h("div", "vl-titles");
+    if (b.kicker) add(titleBox, h("span", "vl-kicker", b.kicker));
+    if (b.title) add(titleBox, h("h4", "vl-title", b.title));
+    add(head, titleBox);
+
+    var ctrl = h("div", "vl-ctrl");
+    var prevBtn = button("vl-btn", "← Prev");
+    var playBtn = button("vl-btn primary", "▶ Play");
+    var stepBtn = button("vl-btn", "Next →");
+    var resetBtn = button("vl-btn", "↺");
+    resetBtn.setAttribute("aria-label", "Reset animation");
+    add(ctrl, prevBtn, playBtn, stepBtn, resetBtn);
+    add(head, ctrl);
+    add(root, head);
+
+    var tabs = null;
+    if (scenarios.length > 1) {
+      tabs = h("div", "vl-tabs");
+      scenarios.forEach(function (sc, i) {
+        var tb = button("vl-tab" + (i === 0 ? " on" : ""), sc.label);
+        tb.addEventListener("click", function () {
+          stopPlay();
+          scIdx = i;
+          stepIdx = 0;
+          curAt = null;
+          each(tabs.children, function (x, xi) { x.classList.toggle("on", xi === i); });
+          render(false);
+        });
+        add(tabs, tb);
+      });
+      add(root, tabs);
+    }
+
+    var stage = h("div", "vl-stage");
+    var nCount = Math.max(2, nodes.length);
+    var boxW = nCount <= 3 ? 176 : nCount === 4 ? 152 : nCount === 5 ? 130 : 124;
+    var halfW = boxW / 2;
+    var W = nCount <= 4 ? 760 : nCount === 5 ? 800 : Math.max(800, nCount * 160);
+    var padX = Math.max(halfW + 14, nCount <= 4 ? 88 : 78);
+    var xs = nodes.map(function (_, i) {
+      return nCount === 1 ? W / 2 : padX + (i * (W - padX * 2)) / (nCount - 1);
+    });
+    var stepX = nCount > 1 ? (W - padX * 2) / (nCount - 1) : W;
+    var maxLabPx = boxW - 30;
+    var hardBoxPx = boxW - 16;
+    var cy = 55;
+    var H = 148;
+    var pktX = xs[0] || padX;
+
+    function estTextW(str, charPx) {
+      var w = 0;
+      for (var ci = 0; ci < str.length; ci++) {
+        var ch = str.charAt(ci);
+        if (ch === " ") w += 0.42;
+        else if ("iltfrjI1.,:;'|/!()[]".indexOf(ch) !== -1) w += 0.56;
+        else if ("MWmw@&%#".indexOf(ch) !== -1) w += 1.28;
+        else if (ch >= "A" && ch <= "Z") w += 1.1;
+        else w += 0.94;
+      }
+      return w * charPx;
+    }
+
+    function wrapBalanced(text, maxPx, measureFn, maxLines) {
+      var raw = String(text || "").trim().replace(/\s+/g, " ");
+      if (!raw) return [""];
+      if (measureFn(raw) <= maxPx) return [raw];
+      var words = raw.split(" ");
+      if (words.length === 1) return [raw];
+
+      var best2 = null, bestMax = Infinity;
+      for (var wi = 1; wi < words.length; wi++) {
+        var a = words.slice(0, wi).join(" ");
+        var b = words.slice(wi).join(" ");
+        var m = Math.max(measureFn(a), measureFn(b));
+        if (m < bestMax) { bestMax = m; best2 = [a, b]; }
+      }
+      if (best2 && (bestMax <= maxPx || (maxLines || 3) <= 2)) return best2;
+
+      var lines = [], cur = words[0];
+      for (var k = 1; k < words.length; k++) {
+        var next = cur + " " + words[k];
+        if (measureFn(next) <= maxPx) cur = next;
+        else { lines.push(cur); cur = words[k]; }
+      }
+      lines.push(cur);
+      return lines;
+    }
+
+    function maxSubPxFor(i) {
+      var edgeMax = (i === 0 || i === nCount - 1) ? (padX * 2 - 12) : stepX - 12;
+      return Math.max(88, Math.min(stepX - 12, edgeMax));
+    }
+
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svgEl = document.createElementNS(svgNS, "svg");
+    svgEl.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svgEl.setAttribute("class", "vl-svg");
+    svgEl.setAttribute("role", "img");
+    svgEl.setAttribute("aria-label", b.title || "Interactive system flow");
+
+    var wireGroup = document.createElementNS(svgNS, "g");
+    var bgWires = [];
+    var wires = [];
+    for (var wi = 0; wi < nCount - 1; wi++) {
+      var bgLine = document.createElementNS(svgNS, "line");
+      bgLine.setAttribute("x1", (xs[wi] + halfW).toFixed(1));
+      bgLine.setAttribute("y1", cy);
+      bgLine.setAttribute("x2", (xs[wi + 1] - halfW).toFixed(1));
+      bgLine.setAttribute("y2", cy);
+      bgLine.setAttribute("class", "vl-wire-bg");
+      wireGroup.appendChild(bgLine);
+      bgWires.push(bgLine);
+
+      var fgLine = document.createElementNS(svgNS, "line");
+      fgLine.setAttribute("x1", (xs[wi] + halfW).toFixed(1));
+      fgLine.setAttribute("y1", cy);
+      fgLine.setAttribute("x2", (xs[wi + 1] - halfW).toFixed(1));
+      fgLine.setAttribute("y2", cy);
+      fgLine.setAttribute("class", "vl-wire-fg");
+      wireGroup.appendChild(fgLine);
+      wires.push(fgLine);
+    }
+    svgEl.appendChild(wireGroup);
+
+    var packet = document.createElementNS(svgNS, "g");
+    packet.setAttribute("class", "vl-packet");
+    var pktGlow = document.createElementNS(svgNS, "circle");
+    pktGlow.setAttribute("r", "14");
+    pktGlow.setAttribute("class", "vl-pkt-glow");
+    var pktDot = document.createElementNS(svgNS, "circle");
+    pktDot.setAttribute("r", "6");
+    pktDot.setAttribute("class", "vl-pkt-dot");
+    packet.appendChild(pktGlow);
+    packet.appendChild(pktDot);
+    svgEl.appendChild(packet);
+
+    var nodeEls = [];
+    var nodeParts = [];
+    nodes.forEach(function (nd, i) {
+      var g = document.createElementNS(svgNS, "g");
+      g.setAttribute("class", "vl-node");
+      g.setAttribute("transform", "translate(" + xs[i].toFixed(1) + "," + cy + ")");
+      g.style.cursor = "pointer";
+
+      var rect = document.createElementNS(svgNS, "rect");
+      rect.setAttribute("x", String(-halfW));
+      rect.setAttribute("y", "-37");
+      rect.setAttribute("width", String(boxW));
+      rect.setAttribute("height", "74");
+      rect.setAttribute("rx", "14");
+      rect.setAttribute("class", "vl-nbox");
+
+      var tag = document.createElementNS(svgNS, "text");
+      tag.setAttribute("y", "-11");
+      tag.setAttribute("text-anchor", "middle");
+      tag.setAttribute("class", "vl-ntag");
+      tag.textContent = nd.tag || ("0" + (i + 1));
+
+      var lab = document.createElementNS(svgNS, "text");
+      lab.setAttribute("text-anchor", "middle");
+      lab.setAttribute("class", "vl-nlab");
+
+      var sub = document.createElementNS(svgNS, "text");
+      sub.setAttribute("text-anchor", "middle");
+      sub.setAttribute("class", "vl-nsub");
+
+      g.appendChild(rect);
+      g.appendChild(tag);
+      g.appendChild(lab);
+      g.appendChild(sub);
+      g.addEventListener("click", function () {
+        stopPlay();
+        var steps = scenarios[scIdx].steps || [];
+        var found = -1;
+        for (var si = 0; si < steps.length; si++) {
+          if (steps[si].at === i) { found = si; break; }
+        }
+        if (found !== -1) { stepIdx = found; render(true); }
+      });
+      svgEl.appendChild(g);
+      nodeEls.push(g);
+      nodeParts.push({ g: g, rect: rect, tag: tag, lab: lab, sub: sub, nd: nd });
+    });
+
+    function setLines(textEl, lines, ys) {
+      textEl.textContent = "";
+      textEl.style.fontSize = "";
+      textEl.removeAttribute("textLength");
+      textEl.removeAttribute("lengthAdjust");
+      if (lines.length === 1) {
+        textEl.setAttribute("y", String(ys[0]));
+        textEl.textContent = lines[0];
+        return;
+      }
+      textEl.removeAttribute("y");
+      lines.forEach(function (ln, li) {
+        var ts = document.createElementNS(svgNS, "tspan");
+        ts.setAttribute("x", "0");
+        ts.setAttribute("y", String(ys[li]));
+        ts.textContent = ln;
+        textEl.appendChild(ts);
+      });
+    }
+
+    function applyLayout(labLinesArr, subLinesArr) {
+      var maxLabLines = 1, maxSubLines = 1;
+      labLinesArr.forEach(function (ls) { if (ls.length > maxLabLines) maxLabLines = ls.length; });
+      subLinesArr.forEach(function (ls) { if (ls.length > maxSubLines) maxSubLines = ls.length; });
+
+      var boxH = maxLabLines === 1 ? 74 : 88 + (maxLabLines - 2) * 16;
+      var halfH = boxH / 2;
+      cy = Math.round(halfH) + 18;
+      var subY = Math.round(halfH) + 20;
+      H = cy + subY + 14 + (maxSubLines - 1) * 14;
+      svgEl.setAttribute("viewBox", "0 0 " + W + " " + H);
+
+      bgWires.forEach(function (ln) { ln.setAttribute("y1", cy); ln.setAttribute("y2", cy); });
+      wires.forEach(function (ln) { ln.setAttribute("y1", cy); ln.setAttribute("y2", cy); });
+      packet.setAttribute("transform", "translate(" + pktX.toFixed(1) + "," + cy + ")");
+
+      var tagY = maxLabLines === 1 ? -11 : Math.round(-halfH + 23);
+      var lineH = 16;
+      var zoneCenter = 12;
+
+      nodeParts.forEach(function (p, i) {
+        p.g.setAttribute("transform", "translate(" + xs[i].toFixed(1) + "," + cy + ")");
+        p.rect.setAttribute("x", String(-halfW));
+        p.rect.setAttribute("y", String(-halfH));
+        p.rect.setAttribute("width", String(boxW));
+        p.rect.setAttribute("height", String(boxH));
+        p.tag.setAttribute("y", String(tagY));
+
+        var lLines = labLinesArr[i];
+        var lYs = [];
+        if (maxLabLines === 1) {
+          lYs.push(14);
+        } else {
+          var startY = zoneCenter - ((lLines.length - 1) * lineH) / 2 + 4;
+          for (var li = 0; li < lLines.length; li++) lYs.push(Math.round(startY + li * lineH));
+        }
+        setLines(p.lab, lLines, lYs);
+
+        var sLines = subLinesArr[i];
+        var sYs = [];
+        for (var si = 0; si < sLines.length; si++) sYs.push(subY + si * 14);
+        setLines(p.sub, sLines, sYs);
+      });
+    }
+
+    var curLabLines = nodes.map(function (nd) {
+      return wrapBalanced(nd.label || "", maxLabPx, function (s) { return estTextW(s, 8.1); }, 3);
+    });
+    var curSubLines = nodes.map(function (nd, i) {
+      return wrapBalanced(nd.sub || "", maxSubPxFor(i), function (s) { return estTextW(s, 6.4); }, 2);
+    });
+    applyLayout(curLabLines, curSubLines);
+
+    function shrinkToFit(el, maxW, baseSize, minSize) {
+      if (!el || !el.textContent) return;
+      el.style.fontSize = "";
+      el.removeAttribute("textLength");
+      el.removeAttribute("lengthAdjust");
+      var w = 0;
+      try { w = el.getComputedTextLength(); } catch (_) { return; }
+      if (!w || w <= maxW) return;
+      var nextSize = Math.max(minSize, Math.floor((baseSize * (maxW / w)) * 10) / 10);
+      el.style.fontSize = nextSize + "px";
+      try {
+        if (el.getComputedTextLength() > maxW) {
+          el.setAttribute("textLength", String(Math.floor(maxW)));
+          el.setAttribute("lengthAdjust", "spacingAndGlyphs");
+        }
+      } catch (_) {}
+    }
+
+    function fitSvgNodes() {
+      if (!svgEl.isConnected) return;
+      var r = svgEl.getBoundingClientRect();
+      if (!r || r.width < 10) return;
+      try {
+        var probe = document.createElementNS(svgNS, "text");
+        probe.setAttribute("visibility", "hidden");
+        probe.setAttribute("aria-hidden", "true");
+        svgEl.appendChild(probe);
+
+        function measureCls(cls, text) {
+          probe.setAttribute("class", cls);
+          probe.textContent = text;
+          return probe.getComputedTextLength();
+        }
+
+        var nextLab = curLabLines.slice();
+        var nextSub = curSubLines.slice();
+        var changed = false;
+
+        nodeParts.forEach(function (p, i) {
+          var rawLab = p.nd.label || "";
+          var wrappedLab = wrapBalanced(rawLab, maxLabPx, function (s) { return measureCls("vl-nlab", s); }, 3);
+          if (wrappedLab.join("\n") !== curLabLines[i].join("\n")) {
+            nextLab[i] = wrappedLab;
+            changed = true;
+          }
+          var rawSub = p.nd.sub || "";
+          var wrappedSub = wrapBalanced(rawSub, maxSubPxFor(i), function (s) { return measureCls("vl-nsub", s); }, 2);
+          if (wrappedSub.join("\n") !== curSubLines[i].join("\n")) {
+            nextSub[i] = wrappedSub;
+            changed = true;
+          }
+        });
+
+        svgEl.removeChild(probe);
+
+        if (changed) {
+          curLabLines = nextLab;
+          curSubLines = nextSub;
+          applyLayout(curLabLines, curSubLines);
+        }
+
+        nodeParts.forEach(function (p, i) {
+          shrinkToFit(p.tag, hardBoxPx, 10.5, 8);
+
+          var labSpans = p.lab.querySelectorAll("tspan");
+          if (labSpans.length) {
+            each(labSpans, function (ts) { shrinkToFit(ts, hardBoxPx, 13.5, 10); });
+          } else {
+            shrinkToFit(p.lab, hardBoxPx, 13.5, 10);
+          }
+
+          var subMax = maxSubPxFor(i);
+          var subSpans = p.sub.querySelectorAll("tspan");
+          if (subSpans.length) {
+            each(subSpans, function (ts) { shrinkToFit(ts, subMax, 11, 8.5); });
+          } else {
+            shrinkToFit(p.sub, subMax, 11, 8.5);
+          }
+        });
+      } catch (_) {}
+    }
+
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(fitSvgNodes);
+    }
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(fitSvgNodes);
+    }
+
+    stage.appendChild(svgEl);
+    add(root, stage);
+
+    var read = h("div", "vl-read");
+    read.setAttribute("aria-live", "polite");
+    var readHead = h("div", "vl-read-head");
+    var badge = h("span", "vl-step-pill", "Step 1");
+    var stateTag = h("span", "vl-state", "");
+    add(readHead, badge, stateTag);
+    var desc = h("p", "vl-desc", "");
+    add(read, readHead, desc);
+    add(root, read);
+
+    var dots = h("div", "vl-dots");
+    add(root, dots);
+
+    function setPacketX(x) {
+      pktX = x;
+      packet.setAttribute("transform", "translate(" + x.toFixed(1) + "," + cy + ")");
+    }
+
+    function animatePacketTo(targetX, shouldAnimate) {
+      if (animId) { cancelAnimationFrame(animId); animId = null; }
+      if (!shouldAnimate || reduce || Math.abs(targetX - pktX) < 0.5) {
+        setPacketX(targetX);
+        return;
+      }
+      var startX = pktX;
+      var delta = targetX - startX;
+      var dur = 480;
+      var t0 = performance.now();
+      function tick(now) {
+        var p = Math.min(1, (now - t0) / dur);
+        var ease = 1 - Math.pow(1 - p, 3);
+        setPacketX(startX + delta * ease);
+        if (p < 1) {
+          animId = requestAnimationFrame(tick);
+        } else {
+          animId = null;
+          setPacketX(targetX);
+        }
+      }
+      animId = requestAnimationFrame(tick);
+    }
+
+    function stopPlay() {
+      playing = false;
+      if (timer) { clearTimeout(timer); timer = null; }
+      playBtn.textContent = "▶ Play";
+    }
+
+    function render(animate) {
+      var sc = scenarios[scIdx];
+      var steps = sc.steps || [];
+      if (!steps.length) return;
+      if (stepIdx >= steps.length) stepIdx = 0;
+      if (stepIdx < 0) stepIdx = 0;
+      var st = steps[stepIdx];
+      var at = Math.max(0, Math.min(nCount - 1, Number(st.at) || 0));
+      var from = (curAt !== null) ? curAt : at;
+      var tone = st.tone || "ok";
+
+      var isErr = tone === "bad";
+      nodeEls.forEach(function (g, i) {
+        g.classList.toggle("active", i === at);
+        g.classList.toggle("done", i < at && !isErr);
+        g.classList.toggle("err", i === at && isErr);
+      });
+      wires.forEach(function (line, i) {
+        var activeWire = i < at && !(isErr && i === at - 1);
+        line.classList.toggle("lit", activeWire);
+        line.classList.toggle("err", isErr && i === Math.max(0, at - 1));
+      });
+
+      packet.classList.toggle("err", isErr);
+      if (!animate || curAt === null) {
+        if (animId) { cancelAnimationFrame(animId); animId = null; }
+        setPacketX(xs[at]);
+      } else {
+        animatePacketTo(xs[at], from !== at);
+      }
+      curAt = at;
+
+      prevBtn.disabled = stepIdx === 0;
+      badge.textContent = "Step " + (stepIdx + 1) + " of " + steps.length;
+      stateTag.textContent = st.badge || "";
+      stateTag.className = "vl-state " + (isErr ? "err" : tone);
+      desc.innerHTML = st.say || "";
+
+      dots.innerHTML = "";
+      steps.forEach(function (_, di) {
+        var d = button("vl-dot" + (di === stepIdx ? " on" : di < stepIdx ? " past" : ""), "");
+        d.setAttribute("aria-label", "Go to step " + (di + 1));
+        d.addEventListener("click", function () { stopPlay(); stepIdx = di; render(true); });
+        add(dots, d);
+      });
+    }
+
+    function advance() {
+      var steps = scenarios[scIdx].steps || [];
+      if (!steps.length) return;
+      stepIdx = (stepIdx + 1) % steps.length;
+      if (stepIdx === 0) curAt = null;
+      render(stepIdx !== 0);
+      if (playing) {
+        if (stepIdx === steps.length - 1) {
+          timer = setTimeout(function () { stopPlay(); }, 1800);
+        } else {
+          timer = setTimeout(advance, 1950);
+        }
+      }
+    }
+
+    prevBtn.addEventListener("click", function () {
+      stopPlay();
+      if (stepIdx > 0) {
+        stepIdx--;
+        render(true);
+      }
+    });
+    playBtn.addEventListener("click", function () {
+      if (playing) { stopPlay(); return; }
+      var steps = scenarios[scIdx].steps || [];
+      if (stepIdx >= steps.length - 1) { stepIdx = 0; curAt = null; render(false); }
+      playing = true;
+      playBtn.textContent = "❚❚ Pause";
+      timer = setTimeout(advance, 1250);
+    });
+    stepBtn.addEventListener("click", function () {
+      stopPlay();
+      var steps = scenarios[scIdx].steps || [];
+      var nextIdx = (stepIdx + 1) % Math.max(1, steps.length);
+      stepIdx = nextIdx;
+      if (nextIdx === 0) { curAt = null; render(false); }
+      else render(true);
+    });
+    resetBtn.addEventListener("click", function () {
+      stopPlay();
+      stepIdx = 0;
+      curAt = null;
+      render(false);
+    });
+
+    render(false);
+    return root;
+  };
+
+  /* ---- Interactive Animated Comparator / Syntax Transformer (B.comparelab) ---- */
+  B.comparelab = function (b) {
+    var root = h("div", "vlab comparelab rv");
+    var head = h("div", "vl-head");
+    var titleBox = h("div", "vl-titles");
+    if (b.kicker) add(titleBox, h("span", "vl-kicker", b.kicker));
+    if (b.title) add(titleBox, h("h4", "vl-title", b.title));
+    add(head, titleBox);
+    add(root, head);
+
+    if (b.mode === "transform") {
+      var cases = Array.isArray(b.cases) ? b.cases : [];
+      var cIdx = 0, flipped = false;
+      var tabs = h("div", "vl-tabs");
+      cases.forEach(function (cs, i) {
+        var tb = button("vl-tab" + (i === 0 ? " on" : ""), cs.label);
+        tb.addEventListener("click", function () {
+          cIdx = i; flipped = false;
+          each(tabs.children, function (x, xi) { x.classList.toggle("on", xi === i); });
+          drawTransform();
+        });
+        add(tabs, tb);
+      });
+      if (cases.length > 1) add(root, tabs);
+
+      var stage = h("div", "cl-tstage");
+      var modePill = h("span", "cl-mode-pill", "");
+      var tokRow = h("div", "cl-tokens");
+      var rule = h("p", "vl-desc cl-rule", "");
+      var toggleBtn = button("vl-btn primary cl-flip", b.toggleLabel || "Transform ⇄");
+      toggleBtn.addEventListener("click", function () { flipped = !flipped; drawTransform(); });
+      add(stage, modePill, tokRow, rule, toggleBtn);
+      add(root, stage);
+
+      function renderTokens(container, tokens, defaultJoin, delayBase) {
+        var joined = false;
+        (tokens || []).forEach(function (tk, ti) {
+          if (ti > 0) {
+            var joiner = tk.sep != null ? tk.sep : defaultJoin;
+            if (joiner) {
+              joined = true;
+              var j = h("span", "cl-join" + (joiner === "→" ? " is-arrow" : ""), joiner);
+              j.setAttribute("aria-hidden", "true");
+              add(container, j);
+            }
+          }
+          var el = h("span", "cl-tok " + (tk.role || "plain"),
+            "<b>" + tk.text + "</b>" + (tk.note ? "<small>" + tk.note + "</small>" : ""));
+          el.style.animationDelay = ((delayBase || 0) + ti * 55) + "ms";
+          add(container, el);
+        });
+        if (joined) container.classList.add("has-join");
+      }
+
+      function drawTransform() {
+        var cs = cases[cIdx];
+        if (!cs) return;
+        var state = flipped ? cs.after : cs.before;
+        modePill.textContent = state.tag || (flipped ? "Transformed" : "Original");
+        modePill.className = "cl-mode-pill " + (flipped ? "after" : "before");
+        tokRow.innerHTML = "";
+        if (Array.isArray(state.lanes) && state.lanes.length) {
+          tokRow.className = "cl-lanes";
+          state.lanes.forEach(function (lane, li) {
+            var box = h("div", "cl-lane" + (lane.tone ? " t-" + lane.tone : ""));
+            if (lane.label) add(box, h("span", "cl-lane-lbl", lane.label));
+            var row = h("div", "cl-tokens");
+            renderTokens(row, lane.tokens, lane.join || "", li * 80);
+            add(box, row);
+            add(tokRow, box);
+          });
+        } else {
+          tokRow.className = "cl-tokens";
+          renderTokens(tokRow, state.tokens, state.join || "", 0);
+        }
+        rule.innerHTML = state.why || cs.why || "";
+        toggleBtn.textContent = flipped ? (cs.backLabel || "← Show original") : (cs.goLabel || b.toggleLabel || "Transform ⇄");
+      }
+      drawTransform();
+      return root;
+    }
+
+    /* Default mode: "tradeoff" animated metric comparison across selectable profiles/scenarios */
+    var profiles = Array.isArray(b.profiles) ? b.profiles : [];
+    var pIdx = 0;
+    var tabs = h("div", "vl-tabs");
+    profiles.forEach(function (pr, i) {
+      var tb = button("vl-tab" + (i === 0 ? " on" : ""), pr.label);
+      tb.addEventListener("click", function () {
+        pIdx = i;
+        each(tabs.children, function (x, xi) { x.classList.toggle("on", xi === i); });
+        drawTradeoff();
+      });
+      add(tabs, tb);
+    });
+    if (profiles.length > 1) add(root, tabs);
+
+    var brief = h("p", "cl-brief", "");
+    var barsHost = h("div", "cl-bars");
+    var verdict = h("div", "cl-verdict");
+    add(root, brief, barsHost, verdict);
+
+    function drawTradeoff() {
+      var pr = profiles[pIdx];
+      if (!pr) return;
+      brief.innerHTML = pr.brief || "";
+      barsHost.innerHTML = "";
+      (pr.items || []).forEach(function (it, idx) {
+        var row = h("div", "cl-row" + (it.win ? " win" : ""));
+        var top = h("div", "cl-row-top",
+          "<b>" + it.name + (it.win ? " <span class='cl-win-tag'>" + (pr.winLabel || b.winLabel || "Best fit") + "</span>" : "") + "</b><span>" + (it.val || "") + "</span>");
+        var track = h("div", "cl-track");
+        var fill = h("i", "cl-fill");
+        fill.style.width = "0%";
+        track.appendChild(fill);
+        add(row, top, track);
+        if (it.note) add(row, h("div", "cl-note", it.note));
+        add(barsHost, row);
+        setTimeout(function () { fill.style.width = Math.max(6, Math.min(100, Number(it.pct) || 50)) + "%"; }, 30 + idx * 70);
+      });
+      verdict.innerHTML = pr.verdict || "";
+    }
+    drawTradeoff();
+    return root;
+  };
+  /* ------------------------------------------------------------------ page */
+  var visible = function () { return L.scenes.map(function (s, i) { return i; }).filter(function (i) { return !(document.body.classList.contains("no-instr") && L.scenes[i].extra); }); };
+
+  /* marks content that is not in the lecture slides (it comes from the study guide) */
+  function plusTag() { return "<span class='plus-tag'>" + svg("plus") + "Extra · not in the slides</span>"; }
+
+  /* ------------------------------------------------------------------ the owner's trace tool
+     Click, on this page, each gap that looks wider in the leaked screenshot; the accounts whose marks match
+     every click are listed. "Show marks" puts one account's marks on the page and highlights them. */
+  function tracer() {
+    var users = traceData.users, picks = [], targets = markTargets();
+    var hl = window.CSS && CSS.highlights && window.Highlight ? CSS.highlights : null;
+    var panel = h("aside", "trace");
+    panel.setAttribute("aria-label", "Trace a screenshot");
+    panel.innerHTML = "<div class='trace-head'><b>Trace a screenshot</b><button type='button' class='trace-x' data-t='min' aria-label='Minimise'>–</button></div>" +
+      "<div class='trace-body'><p>In the screenshot, find a gap between two words that is a little wider than the gaps around it; most paragraphs have one. Click the same gap on this page. Each gap you add narrows the list.</p>" +
+      "<ol class='trace-picks'></ol><p class='trace-count' aria-live='polite'></p><ul class='trace-list'></ul>" +
+      "<label class='trace-show'>Show one account's marks<select><option value=''>None</option>" +
+      users.map(function (u) { return "<option value='" + esc(u.mark) + "'>" + esc(u.username) + "</option>"; }).join("") + "</select></label>" +
+      "<div class='trace-row'><button type='button' class='btn sm ghost' data-t='clear'>Clear clicks</button><button type='button' class='btn sm ghost' data-t='out'>Close the tool</button></div></div>";
+    document.body.appendChild(panel);
+    function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;").replace(/"/g, "&quot;"); }
+    function rangeAt(g, pos) { var t = nodeAt(g, pos); if (!t) return null; var r = document.createRange(); r.setStart(t.n, t.o); r.setEnd(t.n, t.o + 1); return r; }
+    function paintPicks() {
+      if (!hl) return;
+      var rs = [];
+      picks.forEach(function (p) { var g = gapsOf(targets[p.idx]); var r = rangeAt(g, g.list[p.gap]); if (r) rs.push(r); });
+      hl.set("trace-pick", new Highlight(...rs));
+    }
+    function draw() {
+      panel.querySelector(".trace-picks").innerHTML = picks.map(function (p, i) {
+        return "<li><span>§" + p.sec + " · …" + esc(p.label) + "…</span><button type='button' data-rm='" + i + "' aria-label='Remove'>×</button></li>";
+      }).join("");
+      var match = users.filter(function (u) { return picks.every(function (p) { return gapIndex(u.mark, p.idx, p.count) === p.gap; }); });
+      panel.querySelector(".trace-count").textContent = !picks.length ? users.length + " accounts. Click a wide gap to start." :
+        match.length === 1 ? "One account matches." : match.length + " of " + users.length + " accounts match.";
+      panel.querySelector(".trace-list").innerHTML = picks.length && match.length <= 25 ? match.map(function (u) { return "<li>" + esc(u.username) + "</li>"; }).join("") : "";
+      paintPicks();
+    }
+    var caret = function (x, y) {
+      if (document.caretRangeFromPoint) { var r = document.caretRangeFromPoint(x, y); return r ? { n: r.startContainer, o: r.startOffset } : null; }
+      if (document.caretPositionFromPoint) { var c = document.caretPositionFromPoint(x, y); return c ? { n: c.offsetNode, o: c.offset } : null; }
+      return null;
+    };
+    app.addEventListener("click", function (ev) {
+      var at = caret(ev.clientX, ev.clientY);
+      if (!at || at.n.nodeType !== 3) return;
+      var idx = -1;
+      for (var i = 0; i < targets.length; i++) if (targets[i].contains(at.n)) idx = i;
+      if (idx === -1) return;
+      var g = gapsOf(targets[idx]);
+      if (g.list.length < MIN_GAPS) return;
+      var base = -1;
+      g.nodes.forEach(function (x) { if (x.n === at.n) base = x.at; });
+      if (base === -1) return;
+      var pos = base + at.o, best = 0;
+      g.list.forEach(function (q, k) { if (Math.abs(q - pos) < Math.abs(g.list[best] - pos)) best = k; });
+      if (Math.abs(g.list[best] - pos) > 2) return; /* not near a gap */
+      ev.preventDefault();
+      ev.stopPropagation();
+      var q = g.list[best], from = g.full.lastIndexOf(" ", q - 1), to = g.full.indexOf(" ", q + 1);
+      var label = g.full.slice(from + 1, to === -1 ? undefined : to).replace(/\s/, " ⟷ ");
+      var scene = targets[idx].closest(".scene");
+      picks = picks.filter(function (p) { return p.idx !== idx; });
+      picks.push({ idx: idx, gap: best, count: g.list.length, label: label, sec: scene ? +scene.dataset.i + 1 : "?" });
+      draw();
+    }, true);
+    panel.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button");
+      if (!b) return;
+      if (b.dataset.rm) { picks.splice(+b.dataset.rm, 1); draw(); }
+      else if (b.dataset.t === "clear") { picks = []; draw(); }
+      else if (b.dataset.t === "out") { sessionStorage.removeItem(TRACE_KEY); location.href = location.pathname; }
+      else if (b.dataset.t === "min") { panel.classList.toggle("is-min"); }
+    });
+    panel.querySelector("select").addEventListener("change", function () {
+      var on = setMarks(this.value || null);
+      if (hl) {
+        var rs = [];
+        on.forEach(function (m) { var r = rangeAt(m.g, m.pos); if (r) rs.push(r); });
+        hl.set("trace-mark", new Highlight(...rs));
+      }
+      paintPicks();
+    });
+    draw();
+  }
+
+  function build() {
+    document.title = UNIT + ": " + L.short + " — Forlab";
+    /* replace the "Opening the lecture…" card, keeping the buttons the site placed in its top bar */
+    var keep = document.getElementById("forlab-account"), keepAdmin = document.getElementById("forlab-admin-link");
+    app.innerHTML = "";
+
+    var bar = h("header", "bar");
+    bar.innerHTML = "<div class='bar-in'><a class='logo' href='/'>For<i>Lab</i>.</a>" +
+      "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + esc(SUBJECT_NAME) + "</a><span class='sep hide-s'>/</span><b>" + UNIT + "</b></nav>" +
+      "<button class='bar-btn' id='recallBtn' type='button' aria-label='Active recall mode' aria-pressed='false' title='Active recall: blur key terms and tap to reveal'>" + svg("eye") + "<span class='hide-s'>Recall</span></button>" +
+      "<button class='bar-btn' id='findBtn' type='button' aria-label='Find' aria-expanded='false' aria-controls='findBox' title='Find in this lecture ( / )'>" + svg("search") + "<span class='hide-s'>Find</span></button>" +
+      "<button class='bar-btn' id='menuBtn' type='button' aria-expanded='false' aria-controls='side'>" + svg("menu") + "Contents</button>" +
+      "<a class='bar-btn hide-s' href='../'>" + ALL_UNITS + "</a></div><div class='bar-progress'><span id='prog'></span></div>";
+    add(app, bar);
+    if (keepAdmin) bar.querySelector(".bar-in").appendChild(keepAdmin); /* the Admin button, for admin accounts */
+    if (keep) bar.querySelector(".bar-in").appendChild(keep);
+
+    var shell = h("div", "shell");
+    var side = h("aside", "side"); side.id = "side"; side.setAttribute("aria-label", "Lecture contents");
+    var back = h("a", "side-back", "← " + ALL_UNITS); back.href = "../";
+    add(side, back);
+    if (PART_MODE) {
+      var chapter = h("nav", "part-nav");
+      chapter.setAttribute("aria-label", "Chapter parts");
+      add(chapter, h("h2", null, "Chapter " + META.chapter + " · " + esc(META.chapterTitle)));
+      (META.chapterParts || []).forEach(function (part) {
+        var link = h("a", null, "<b>Part " + part.part + "</b> " + esc(part.short));
+        link.href = "../lecture-" + part.code.replace(".", "-") + "/";
+        if (part.code === L.code) link.setAttribute("aria-current", "page");
+        add(chapter, link);
+      });
+      add(side, chapter);
+    }
+    add(side, h("h2", null, PART_MODE ? "In this part" : "In this lecture"));
+    var study = window.ForlabCourseStudy;
+    if (study) Object.assign(B, study.blocks);
+    function sectionMark(s, i) { return study ? esc(s.section || "◆") : pad(i + 1); }
+    var toc = h("ol", "toc");
+    L.scenes.forEach(function (s, i) {
+      if (study && s.section && s.section !== L.scenes[i-1]?.section) {
+        add(toc, h("li", "dm-section-heading", esc(s.section + " " + (META.sections?.[s.section] || s.kicker))));
+      }
+      var li = h("li", s.extra ? "is-extra" : null);
+      var a = h("a", null, "<span class='tn'><span>" + sectionMark(s, i) + "</span></span><span>" + (s.nav || s.title) + "</span>");
+      a.href = "#s" + (i + 1); a.dataset.i = i;
+      add(li, a); add(toc, li);
+    });
+    var tq = h("li", "tq"); var tqa = h("a", null, "<span class='tn'><span>★</span></span><span>Final quiz</span>"); tqa.href = "#quiz"; tqa.dataset.i = "quiz";
+    add(tq, tqa); add(toc, tq);
+    /* a lecture with its own summary page (L.summaryPage, e.g. "summary/") lists it last */
+    if (L.summaryPage) {
+      var tsp = h("li", "tsp"); var tspa = h("a", null, "<span class='tn'><span>◆</span></span><span>Summary page</span>"); tspa.href = L.summaryPage;
+      add(tsp, tspa); add(toc, tsp);
+    }
+    add(side, toc);
+
+    var tools = h("div", "side-tools");
+    var sw = h("label", "switch", "<input type='checkbox' id='instrSw' checked><span class='tr'></span><span><b>Show lecture instructions</b>" + (PART_MODE ? "Show activities and worked instructions." : "Class activities and the “What to do” steps from the slides.") + " Turn off to keep only the material to revise.</span>");
+    add(tools, sw);
+    var sw2 = h("label", "switch", "<input type='checkbox' id='notesSw' checked><span class='tr'></span><span><b>Study notes</b>Highlight words that carry a note.</span>");
+    add(tools, sw2);
+    var sw3 = h("label", "switch", "<input type='checkbox' id='recallSw'><span class='tr'></span><span><b>Active recall mode</b>Blur key terms across the lecture; tap any blurred pill to test your memory.</span>");
+    add(tools, sw3);
+    add(side, tools);
+    var xpPanel = h("div", "xp-panel",
+      "<div class='xp-p-top'><span class='xp-p-lv' id='xpLv'>LVL 1</span><b id='xpRk'>Curious Spark</b><span class='xp-p-sk' id='xpSk' hidden></span></div>" +
+      "<div class='pbar' aria-hidden='true'><span id='xpBar'></span></div>" +
+      "<div class='xp-p-sub'><span id='xpTot'>0 XP</span><span id='xpNext'>0 / 100</span></div>");
+    xpPanel.id = "xpPanel";
+    add(side, xpPanel);
+    var panel = h("div", "prog-panel",
+      "<h2>Your progress</h2><div class='pbar' aria-hidden='true'><span id='pBar'></span></div>" +
+      "<dl><dt>" + (study ? "Topics" : "Sections") + "</dt><dd id='pSec'></dd><dt>Practice</dt><dd id='pPrac'></dd><dt>Quiz</dt><dd id='pQuiz'></dd></dl>" +
+      "<p id='pStatus' class='pstatus'></p><button type='button' id='resetBtn'>Reset this " + (PART_MODE ? "part" : "lecture") + "</button>");
+    add(side, panel);
+
+    var main = h("main");
+    main.id = "main";
+    var hero = h("section", "hero");
+    var mins = Math.max(10, Math.round(L.scenes.length * 2.2 / 5) * 5);
+    add(hero, h("div", "eyebrow", SUBJECT_NAME + " · " + (PART_MODE ? UNIT : "Week " + L.week + " · " + UNIT)),
+      h("h1", null, L.title), h("p", "intro", L.intro));
+    var sectionCount = study ? new Set(L.scenes.map(s => s.section).filter(Boolean)).size : L.scenes.length;
+    var facts = h("ul", "facts",
+      "<li>" + svg("list") + sectionCount + (sectionCount === 1 ? " section" : " sections") + "</li><li>" + svg("clock") + "about " + mins + " minutes</li><li>" + svg("check") + QUIZ_SIZE + "-question quiz</li><li class='ref-li' title='Your reader reference'><span class='ref-code'></span></li>");
+    add(hero, facts);
+    var cta = h("div", "cta");
+    var start = h("a", "btn", PART_MODE ? "Start this part" : "Start the lecture"); start.href = "#s1"; start.id = "startBtn";
+    var deckBtn = button("btn ghost", svg("deck") + "Flashcards"); deckBtn.id = "deckBtn";
+    var toQuiz = h("a", "btn ghost", "Go to the quiz"); toQuiz.href = "#quiz";
+    add(cta, start, deckBtn, toQuiz);
+    add(hero, cta);
+
+    if (Array.isArray(L.outcomes) && L.outcomes.length) {
+      var out = h("div", "outcomes");
+      add(out, h("h2", null, "By the end, you will be able to"));
+      var ol = h("ol");
+      L.outcomes.forEach(function (o) { add(ol, h("li", null, "<span>" + o + "</span>")); });
+      add(out, ol);
+      add(hero, out);
+    }
+    if (L.guide) add(hero, h("div", "legend-note", svg("pencil") + "<span>Words marked <span class='mn' tabindex='0' role='button' data-note='Like this. Notes come from the Quiz 1 study guide: extra explanations, Arabic meanings and memory tricks.'>like this</span> carry a note from the study guide. Hover over them, tap them, or focus them with the keyboard.</span>"));
+    if (L.guide) add(hero, h("div", "legend-plus", plusTag() + "<span>marks material that the study guide adds to the lecture slides.</span>"));
+    if (study) { if (L.cover) hero.prepend(study.illustration(L.cover)); }
+    else opening(hero); /* the lecture's title sequence, on a stage above its title (09-opening.js) */
+    add(main, hero);
+
+    L.scenes.forEach(function (s, i) {
+      var sec = h("section", "scene" + (s.extra ? " is-extra" : ""));
+      sec.id = "s" + (i + 1); sec.dataset.i = i;
+      var top = h("div", "scene-top rv", "<span class='scene-num'>" + sectionMark(s, i) + "</span>" + (s.kicker ? "<span class='scene-kicker'>" + s.kicker + "</span>" : "") +
+        (s.extra ? "<span class='tag-extra'>Optional</span>" : ""));
+      add(sec, top, h("h2", "rv", s.title));
+      if (study && s.visual) add(sec, study.illustration(s.visual));
+      s.blocks.forEach(function (b, j) {
+        /* a kind of block this version of the engine does not know (newer content, an older cached engine) is left out */
+        if (!B[b.t]) { if (window.console) console.warn("Unknown block type: " + b.t); return; }
+        var wrap = h("div", "block" + (b.plus ? " is-plus" : "") + (b.t === "callout" && b.tone === "todo" ? " is-instr" : ""));
+        if (b.plus) wrap.insertAdjacentHTML("beforeend", plusTag());
+        CTX = i + "." + j;
+        add(wrap, B[b.t](b));
+        add(sec, wrap);
+      });
+      var end = h("div", "sec-end");
+      var mark = button("mark", ""); mark.dataset.i = i;
+      var nextI = i + 1 < L.scenes.length ? "#s" + (i + 2) : "#quiz";
+      var cont = h("a", "next", (i + 1 < L.scenes.length ? (study ? "Next topic" : "Next section") : "Final quiz") + svg("arrow")); cont.href = nextI; cont.dataset.next = i;
+      add(end, mark, h("span", "ref-code"), cont);
+      add(sec, end);
+      add(main, sec);
+    });
+
+    add(main, quiz());
+
+    /* the extra quiz: a game for this lecture, on its own page */
+    /* only the Play button opens the game; the card itself is not a link */
+    var game = h("section", "xq-entry", "<div><p class='k'>Game mode · Extra quiz</p><h2>Think you have mastered it?</h2>" +
+      "<p>" + (PART_MODE ? "Work through more exercises from this part. Your score and explanations appear when you hand in." : "Five rounds from easy to extreme: quick questions, spot the error, a crossword, a sorting game and a final round of precise questions. Your mark appears when you hand in.") + "</p>" +
+      "<div class='dots' aria-hidden='true'><i></i><i></i><i></i><i></i><i></i></div></div><a class='play' href='extra-quiz/'>Play ▸</a>");
+    game.setAttribute("aria-label", "Extra quiz");
+    add(main, game);
+
+    /* the summary page: the whole lecture on one animated page */
+    if (L.summaryPage) {
+      var sp = h("section", "sp-entry", "<div><p class='k'>Summary page<i class='dot' aria-hidden='true'></i></p><h2>The whole " + (study ? "part" : "lecture") + " on one page</h2>" +
+        "<p>Everything to remember from " + UNIT + ", in one short, animated page to revise from.</p></div><a class='sp-go' href='" + L.summaryPage + "'>Open the summary ▸</a>");
+      sp.setAttribute("aria-label", "Summary page");
+      add(main, sp);
+    }
+
+    if (L.refs) {
+      var refs = h("details", "refs");
+      var ul = h("ul");
+      L.refs.forEach(function (r) { add(ul, h("li", null, r)); });
+      add(refs, h("summary", null, "References used in this lecture"), ul);
+      if (L.refsNote) add(refs, h("p", null, "<i>" + L.refsNote + "</i>"));
+      add(main, refs);
+    }
+
+    var pager = h("nav", "pager");
+    pager.setAttribute("aria-label", "Other lectures");
+    var p = h("a", "btn ghost", L.prev ? "← " + L.prev.label : "← " + ALL_UNITS); p.href = L.prev ? L.prev.href : "../";
+    var n = h("a", "btn ghost", L.next ? L.next.label + " →" : ALL_UNITS + " →"); n.href = L.next ? L.next.href : "../";
+    add(pager, p, n);
+    /* the copyright line under every lecture */
+    var rights = h("p", "rights", "© " + new Date().getFullYear() + " Forlab. All rights reserved. The lecture texts, questions, notes and design may not be copied, republished or shared without permission.");
+    add(main, pager, rights);
+
+    add(shell, side, main);
+    add(app, shell, h("div", "scrim"));
+  }
+
+  /* ------------------------------------------------------------------ the opening
+     Every lecture opens with a short title sequence of its own (about three seconds) on a stage above its title, in
+     its week's colours (as on its summary page): a point of light in the dark, an iris that opens from it while the
+     camera pulls back, the scene building itself out of the lecture's own words (L.words), and the lecture's number
+     arriving last. The title rises in word by word with it, then the introduction, the facts and the buttons.
+     - The scene for each lecture is named in OPENINGS (by code). A lecture without one gets its week's scene
+       (WEEK_OPENING); a scene gives a word a special look or place only when the word fits a pattern, so any words work.
+     - It plays once the fonts are in, the site's loading screen has gone and the stage is on screen; the button on the
+       stage plays it again. It pauses while scrolled away. With less motion (prefers-reduced-motion) the finished
+       scene is simply there, still.
+     - The stage is a picture: hidden from screen readers (the title below says the same), left out of Find and the
+       voice. Only the lecture's own words are written on it: L.words, its code and "Lecture".
+     - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
+       taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
+     - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace", "6.1": "shield", "6.2": "phish", "6.3": "respond" };
+  var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
+  var WEEK_COLOURS = 6; /* weeks with colours of their own: raise it when a new week gets its colours */
+  var SC = {};
+
+  /* ---- drawing helpers */
+  function n2(v) { return Math.round(v * 100) / 100; }
+  function tx(w) { return esc(String(w)); }
+  /* a point on the canvas, as the stage's percentages */
+  function at(x, y) { return "left:" + n2(x / 8) + "%;top:" + n2(y / 3.2) + "%"; }
+  /* a place for one word (or the number): k its look, (x, y) its anchor, d when it arrives (s), o more style */
+  function slot(k, x, y, d, inner, o) {
+    return "<span class='op-slot " + k + "' style='" + at(x, y) + ";--d:" + n2(d) + "s" + (o || "") + "'>" + inner + "</span>";
+  }
+  /* where a word flies in from, as an offset from its place (1em = 10 units) */
+  function from(x, y, x0, y0) { return ";--ox:" + n2((x0 - x) / 10) + "em;--oy:" + n2((y0 - y) / 10) + "em"; }
+  /* a long word is set a little smaller */
+  function lk(w) { return String(w).length > 12 ? " op-long" : ""; }
+  /* the lecture's words, handed out: take() the first that fits a pattern, rest() all the others, in order */
+  function cast(list) {
+    var left = (Array.isArray(list) ? list : []).filter(function (w) { return typeof w === "string" && w.trim(); }).slice(0, 8);
+    return {
+      take: function (re) { for (var i = 0; i < left.length; i++) if (re.test(left[i])) return left.splice(i, 1)[0]; return null; },
+      rest: function () { return left.splice(0, left.length); }
+    };
+  }
+  /* the lecture's number with "Lecture" over it; each character its own span (--k: its turn) */
+  function num(code) {
+    return "<small>Lecture</small><b>" + String(code).split("").map(function (c, i) { return "<span style='--k:" + i + "'>" + tx(c) + "</span>"; }).join("") + "</b>";
+  }
+  function ring(x, y) { return "<span class='op-ring' style='" + at(x, y) + "'></span>"; }
+  /* a line from a word to the part it names, drawn out, with a dot on the part */
+  function lead(x1, y1, x2, y2, d) {
+    return "<path class='op-lead' pathLength='1' style='--d:" + n2(d) + "s' d='M" + x1 + " " + y1 + " L" + x2 + " " + y2 + "'/>" +
+      "<circle class='op-lead-dot' style='--d:" + n2(d + .3) + "s' cx='" + x2 + "' cy='" + y2 + "' r='3.2'/>";
+  }
+  /* shapes as paths, so that they can be drawn out line by line in every browser */
+  function rp(x, y, w, h, r) {
+    return "M" + (x + r) + " " + y + " H" + (x + w - r) + " Q" + (x + w) + " " + y + " " + (x + w) + " " + (y + r) + " V" + (y + h - r) + " Q" + (x + w) + " " + (y + h) + " " + (x + w - r) + " " + (y + h) +
+      " H" + (x + r) + " Q" + x + " " + (y + h) + " " + x + " " + (y + h - r) + " V" + (y + r) + " Q" + x + " " + y + " " + (x + r) + " " + y + " Z";
+  }
+  function cp(cx, cy, r) { return "M" + (cx - r) + " " + cy + " A" + r + " " + r + " 0 1 0 " + (cx + r) + " " + cy + " A" + r + " " + r + " 0 1 0 " + (cx - r) + " " + cy + " Z"; }
+  /* the same pseudo-random letters on every visit (the rolling flaps and bits) */
+  function seeded(seed) { var s = seed >>> 0 || 1; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+  /* the stage's own icons (24 x 24, drawn like the engine's); the engine's (P) are used too */
+  var OI = {
+    down: '<path d="M12 4.5v10M7.5 10.5l4.5 4.5 4.5-4.5M5 19.5h14"/>',
+    share: '<circle cx="6.5" cy="12" r="2.2"/><circle cx="17" cy="6.5" r="2.2"/><circle cx="17" cy="17.5" r="2.2"/><path d="M8.5 11l6.4-3.4M8.5 13l6.4 3.4"/>',
+    bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10 20.5h4"/>',
+    person: '<circle cx="12" cy="9" r="3.6"/><path d="M5 20.5c.9-3.9 3.6-5.6 7-5.6s6.1 1.7 7 5.6"/>'
+  };
+  function oi(name) { return "<svg class='op-i' viewBox='0 0 24 24' aria-hidden='true'>" + (OI[name] || P[name] || "") + "</svg>"; }
+
+  /* ---- what drifts on the wall behind a week's scenes (as on the summary pages) */
+  function glyphs(kind, list) {
+    return "<div class='op-glyphs " + kind + "'>" + list.map(function (g, i) {
+      return "<span style='left:" + g[1] + "%;top:" + g[2] + "%;font-size:" + g[3] + "em;--k:" + i + "'>" + tx(g[0]) + "</span>";
+    }).join("") + "</div>";
+  }
+  var TRACES = ["M0 70 H64 L92 98 V150", "M0 250 H58 L88 220 H126", "M800 64 H736 L706 94 V150", "M800 246 H744 L714 276 H668", "M28 320 V292 L56 264", "M772 0 V26 L744 54", "M300 0 V14 L326 40", "M500 320 V306 L476 282"];
+  function endOf(d) {
+    var x = 0, y = 0;
+    (d.match(/[MHVL][^MHVL]*/g) || []).forEach(function (s) {
+      var v = s.slice(1).trim().split(/[ ,]+/).map(Number);
+      if (s.charAt(0) === "M" || s.charAt(0) === "L") { x = v[0]; y = v[1]; } else if (s.charAt(0) === "H") x = v[0]; else y = v[0];
+    });
+    return [x, y];
+  }
+  function decor(week) {
+    if (week === 1) return glyphs("serif", [["A", 5, 18, 5.6], ["e", 15, 72, 3.4], ["?", 28, 10, 3], ["&", 72, 14, 4], ["b", 90, 22, 5], ["Z", 94, 74, 3], ["r", 9, 86, 2.6], ["“", 63, 88, 3]]);
+    if (week === 2) {
+      return "<svg class='op-decor' viewBox='0 0 800 320' preserveAspectRatio='none' aria-hidden='true'><g class='op-trc'>" + TRACES.map(function (d) { return "<path d='" + d + "'/>"; }).join("") + "</g>" +
+        "<g class='op-pads'>" + TRACES.map(function (d) { var e = endOf(d); return "<circle cx='" + e[0] + "' cy='" + e[1] + "' r='4.5'/>"; }).join("") + "</g>" +
+        "<g class='op-pulse'>" + TRACES.map(function (d, i) { return "<path pathLength='100' style='--k:" + i + "' d='" + d + "'/>"; }).join("") + "</g></svg>";
+    }
+    if (week === 6) {
+      /* week 6: shields and padlocks on the wall, and a radar that sweeps */
+      return "<svg class='op-decor op-vault' viewBox='0 0 800 320' preserveAspectRatio='none' aria-hidden='true'>" +
+        "<path d='M70 40 L104 52 V88 Q104 116 70 130 Q36 116 36 88 V52 Z'/><path d='M712 196 L740 206 V234 Q740 256 712 268 Q684 256 684 234 V206 Z'/>" +
+        "<path d='M60 250 V236 Q60 220 76 220 Q92 220 92 236 V250 M50 250 H102 V290 H50 Z'/><path d='M716 70 V58 Q716 44 730 44 Q744 44 744 58 V70 M706 70 H754 V104 H706 Z'/>" +
+        "<g transform='translate(752 150)'><circle r='30'/><circle r='17'/><path class='op-vsweep' d='M0 0 L30 0 A30 30 0 0 0 21.2 -21.2 Z'/></g></svg>";
+    }
+    if (week === 3) {
+      var wins = [[24, 34, 104, 66, 0], [672, 26, 100, 62, 1], [34, 222, 88, 56, 2], [680, 222, 92, 58, 3]];
+      var sparks = [[160, 28, 1], [636, 150, .8], [118, 158, .7], [704, 300, .9], [258, 298, .6]];
+      return "<svg class='op-decor' viewBox='0 0 800 320' preserveAspectRatio='none' aria-hidden='true'>" + wins.map(function (w) {
+        return "<g class='op-fw' style='--k:" + w[4] + "'><rect x='" + w[0] + "' y='" + w[1] + "' width='" + w[2] + "' height='" + w[3] + "' rx='10'/><path d='M" + w[0] + " " + (w[1] + 18) + " H" + (w[0] + w[2]) + "'/>" +
+          "<circle cx='" + (w[0] + 11) + "' cy='" + (w[1] + 9) + "' r='3'/><circle cx='" + (w[0] + 21) + "' cy='" + (w[1] + 9) + "' r='3'/><circle cx='" + (w[0] + 31) + "' cy='" + (w[1] + 9) + "' r='3'/></g>";
+      }).join("") + sparks.map(function (s, k) {
+        return "<g transform='translate(" + s[0] + " " + s[1] + ") scale(" + s[2] + ")'><path class='op-twinkle' style='--k:" + k + "' d='M0 -14 L3 -3 L14 0 L3 3 L0 14 L-3 3 L-14 0 L-3 -3 Z'/></g>";
+      }).join("") + "</svg>";
+    }
+    return glyphs("mono", [["1", 5, 20, 4.4], ["0", 15, 70, 3], ["1", 28, 12, 2.6], ["0", 72, 16, 3.4], ["1", 89, 24, 4.2], ["0", 94, 72, 2.8], ["0", 10, 86, 2.4], ["1", 64, 88, 2.6]]);
+  }
+  /* the ones and zeros that rain behind 4.1 */
+  function rain(code) {
+    var rnd = seeded(77 + String(code).charCodeAt(2)), cols = "";
+    for (var c = 0; c < 15; c++) {
+      var s = "";
+      for (var k = 0; k < 24; k++) s += (rnd() < .5 ? "0" : "1") + "<br>";
+      cols += "<span style='left:" + n2(2 + c * 6.75) + "%;--t:" + n2(6 + rnd() * 6) + "s;--o:" + n2(.07 + rnd() * .12) + ";--k:" + c + "'>" + s + s + "</span>";
+    }
+    return "<div class='op-rain'>" + cols + "</div>";
+  }
+
+  /* ================================================================ the scenes
+     Each takes the words (cast) and the lecture's code and gives back its drawing (art: SVG on the 800 x 320 canvas),
+     the words and the number in their places (html), the point it starts from (focus), how close the camera starts
+     (zoom), when the number arrives (tc, seconds) and, if it has one, its own wall (bg). */
+
+  /* ---- 1.1 English on the screen: a laptop's cursor is the first light; the interface bursts out of the screen,
+     each word as what it would be on a screen (a button, a menu, a download, a line of code, a notice, Wi-Fi, Share,
+     a file), and the lecture's number is typed on the screen last */
+  var UI_KINDS = [
+    ["btn", /^(log ?in|log ?out|sign (in|up|out)|ok|save|submit|send|next|start|continue)$/i],
+    ["menu", /setting|option|preference/i],
+    ["dl", /download|upload/i],
+    ["code", /\b(if|else|for|while|return|print|true|false|null)\b|[{};=]/],
+    ["toast", /update|upgrade|restart|warning|error/i],
+    ["wifi", /wi-?fi|bluetooth|network/i],
+    ["share", /\bshare\b/i],
+    ["file", /readme|\.[a-z]{2,4}$|\bfile\b/i]
+  ];
+  function uiKind(w) { for (var i = 0; i < UI_KINDS.length; i++) if (UI_KINDS[i][1].test(w)) return UI_KINDS[i][0]; return "chip"; }
+  function uiWord(k, w) {
+    var t = tx(w);
+    if (k === "menu") return oi("gear") + "<b>" + t + "</b><i class='op-chev'></i>";
+    if (k === "dl") return oi("down") + "<b>" + t + "</b><i class='op-bar'><i></i></i>";
+    if (k === "code") return "<b>" + t.replace(/\b(if|else|for|while|return|print|true|false|null)\b/g, "<em>$1</em>") + "</b><i class='op-caret'></i>";
+    if (k === "toast") return "<i class='op-bell'>" + oi("bell") + "</i><b>" + t + "</b>";
+    if (k === "wifi") return "<svg class='op-i op-wf' viewBox='0 0 24 24' aria-hidden='true'><path d='M3.5 9.5a12 12 0 0 1 17 0'/><path d='M6.8 13a7.5 7.5 0 0 1 10.4 0'/><path d='M10 16.4a3 3 0 0 1 4 0'/><circle cx='12' cy='19.3' r='.9'/></svg><b>" + t + "</b>";
+    if (k === "share") return oi("share") + "<b>" + t + "</b>";
+    if (k === "file") return oi("doc") + "<b>" + t + "</b>";
+    return "<b>" + t + "</b>";
+  }
+  SC.screen = function (W, code) {
+    var C = [400, 122];
+    var spots = [[206, 88], [596, 80], [190, 170], [616, 166], [400, 30], [602, 254], [200, 252], [400, 294]];
+    var art = "<defs><linearGradient id='opg-glass' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#17352d'/><stop offset='1' stop-color='#0a1914'/></linearGradient>" +
+      "<radialGradient id='opg-spill'><stop offset='0' stop-color='#8cf5a8' stop-opacity='.28'/><stop offset='1' stop-color='#8cf5a8' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='122' rx='250' ry='140' fill='url(#opg-spill)'/>" +
+      "<ellipse cx='400' cy='238' rx='170' ry='9' fill='rgba(0,0,0,.3)'/>" +
+      "<rect x='298' y='48' width='204' height='146' rx='12' fill='#1f232a'/>" +
+      "<rect x='307' y='57' width='186' height='126' rx='5' fill='url(#opg-glass)'/>" +
+      "<circle cx='400' cy='52.5' r='1.8' fill='#4b515b'/>" +
+      "<g class='op-scr'><circle cx='318' cy='66' r='2.8' fill='#ff6a4d'/><circle cx='327.5' cy='66' r='2.8' fill='#ffd977'/><circle cx='337' cy='66' r='2.8' fill='#7cc96b'/>" +
+      "<rect x='307' y='73' width='186' height='1' fill='rgba(255,255,255,.08)'/>" +
+      "<rect x='322' y='160' width='72' height='4' rx='2' fill='rgba(140,245,168,.22)'/><rect x='322' y='169' width='46' height='4' rx='2' fill='rgba(140,245,168,.13)'/></g>" +
+      "<rect x='292' y='194' width='216' height='5' rx='2.5' fill='#9aa1ab'/>" +
+      "<path d='M268 199 H532 L554 222 Q558 228 550 228 H250 Q242 228 246 222 Z' fill='#dfe3e8'/>" +
+      "<path d='M268 199 H532 L535.5 202.5 H264.5 Z' fill='#f6f8fa'/>" +
+      "<rect x='372' y='223' width='56' height='3.5' rx='1.75' fill='#b9bfc8'/>";
+    var html = "";
+    W.rest().forEach(function (w, i) {
+      var k = uiKind(w), p = spots[i], top = p[1] < 50;
+      html += slot("op-ui op-ui-" + k + (top ? " op-drop" : " op-burst") + " op-bob", p[0], p[1], .95 + i * .09, "<span class='op-w'>" + uiWord(k, w) + "</span>", top ? "" : from(p[0], p[1], C[0], C[1]));
+    });
+    /* the cursor is on the screen from the start: it is the light the scene opens from */
+    html += slot("op-code op-c-screen", 322, 122, 1.75, "<span class='op-w'>" + num(code) + "<i class='op-cur'></i></span>");
+    return { art: art, html: html, focus: [329, 128], zoom: 2.7, tc: 1.75, spark: false };
+  };
+
+  /* ---- 1.2 words are built: keycaps rain onto a keyboard; an abbreviation gets a key of its own, and a prefix and its
+     root land apart, slide together and become one word; the lecture's number is the big key, pressed last */
+  function deck() {
+    var s = "<path d='M118 262 H682 L722 336 H78 Z' fill='#e8d8b8'/><path d='M118 262 H682 L686 267 H114 Z' fill='#f7eedb'/>";
+    for (var r = 0; r < 3; r++) {
+      var n = 15 + r, kw = 27 + r * 1.5, gap = 6, y = 271 + r * 17, x0 = 400 - (n * kw + (n - 1) * gap) / 2;
+      for (var i = 0; i < n; i++) {
+        var mid = r === 0 && i === 7;
+        s += "<rect" + (mid ? " class='op-k0'" : "") + " x='" + n2(x0 + i * (kw + gap)) + "' y='" + y + "' width='" + n2(kw) + "' height='12' rx='3' fill='" + (mid ? "#ff6a4d" : "#fffaf0") + "' stroke='" + (mid ? "#d9502f" : "#cdb98f") + "'/>";
+      }
+    }
+    return s;
+  }
+  SC.keys = function (W, code) {
+    var joins = [[232, 70], [568, 70]], abbr = [[194, 160], [606, 160]], free = [[268, 234], [532, 234], [400, 26], [400, 236], [160, 98], [640, 98], [150, 234], [650, 234]];
+    var html = "";
+    W.rest().forEach(function (w, i) {
+      var m = /^([a-z]+)\s*\+\s*([a-z]+)$/i.exec(w), ab = /^[A-Z0-9]{2,5}$/.test(w), p, inner, k = "op-key";
+      if (m && joins.length) {
+        p = joins.shift(); k += " op-join";
+        inner = "<span class='op-w op-cap op-j1'>" + tx(m[1]) + "</span><span class='op-w op-cap op-j2'>" + tx(m[2]) + "</span><span class='op-w op-cap op-jm'><em>" + tx(m[1]) + "</em>" + tx(m[2]) + "</span><i class='op-zap'></i>";
+      } else {
+        p = ab && abbr.length ? abbr.shift() : free.shift();
+        if (ab) k += " op-abbr";
+        inner = "<span class='op-w op-cap'>" + tx(w) + "</span>";
+      }
+      html += slot(k, p[0], p[1], .72 + i * .11, inner);
+    });
+    /* the big key drops (d), then is pressed as its number arrives (tc) */
+    html += slot("op-key op-code op-c-key", 400, 142, 1.4, "<span class='op-w op-cap'>" + num(code) + "</span>") + ring(400, 142);
+    return { art: deck(), html: html, focus: [400, 277], zoom: 2.5, tc: 2.3 };
+  };
+
+  /* ---- 1.3 careers day: name badges swing in on their lanyards (a job on each), two people talk in speech bubbles
+     (typing first), skills are stuck on like stickers; the lecture's number is on the visitor's pass in the middle */
+  SC.badges = function (W, code) {
+    /* x, the top of the badge (canvas units), the swing it starts with; badges are set at 1.5em, so the cord is y / 15 em */
+    var roles = [[244, 70, 22], [556, 62, -20], [672, 30, 16]], says = [[236, 254, "l"], [566, 254, "r"]];
+    var stick = [[178, 194, -7], [400, 292, 4], [630, 206, 7], [150, 290, -4], [652, 292, 5], [400, 24, -3], [134, 96, 5], [668, 120, -5]];
+    var html = "";
+    W.rest().forEach(function (w, i) {
+      var d = .85 + i * .13, p;
+      if (/(developer|tester|analyst|engineer|designer|manager|administrator|architect|programmer|technician|specialist|scientist)$/i.test(w) && roles.length) {
+        p = roles.shift();
+        html += slot("op-badge", p[0], 0, d, "<span class='op-w'><i class='op-hole'></i><i class='op-av'>" + oi("person") + "</i><b>" + tx(w) + "</b></span>", ";--cord:" + n2(p[1] / 15) + "em;--sw:" + p[2] + "deg");
+      } else if (/[?…]$|^(i'?m|i am|what|how|can|could|would|do|does)\b/i.test(w) && says.length) {
+        p = says.shift();
+        html += slot("op-say op-say-" + p[2] + lk(w), p[0], p[1], d + .25, "<span class='op-w'><i class='op-dots'><i></i><i></i><i></i></i><b>" + tx(w) + "</b></span>");
+      } else {
+        p = stick.shift();
+        html += slot("op-sticker op-st" + (i % 3), p[0], p[1], d + .1, "<span class='op-w' style='--r:" + p[2] + "deg'><b>" + tx(w) + "</b></span>");
+      }
+    });
+    html += slot("op-badge op-pass", 400, 0, .45, "<span class='op-w'><i class='op-hole'></i>" + num(code) + "<i class='op-stripes'></i></span>", ";--cord:" + n2(84 / 15) + "em;--sw:-14deg") + ring(400, 150);
+    return { art: "", html: html, focus: [400, 112], zoom: 2.2, tc: 2.15 };
+  };
+
+  /* ---- 2.1 inside the system unit: a motherboard in the dark; its power light comes on, power runs along the
+     traces, the parts drop into their sockets with their names on them, and the debug display shows the number */
+  var SEG = { "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcfgd" };
+  function seg7(code, x0, y0, z) {
+    var s = "", x = x0, k = 0;
+    String(code).split("").forEach(function (c) {
+      if (c === ".") { s += "<rect class='op-sg on' style='--k:" + (k++) + "' x='" + n2(x - z) + "' y='" + n2(y0 + 27 * z) + "' width='" + n2(4 * z) + "' height='" + n2(4 * z) + "' rx='" + n2(z) + "'/>"; x += 7 * z; return; }
+      var R = { a: [3, 0, 12, 3.4], g: [3, 13.3, 12, 3.4], d: [3, 26.6, 12, 3.4], f: [0, 2, 3.4, 12], b: [14.6, 2, 3.4, 12], e: [0, 16, 3.4, 12], c: [14.6, 16, 3.4, 12] };
+      "abcdefg".split("").forEach(function (sg) {
+        var r = R[sg], on = (SEG[c] || "").indexOf(sg) !== -1;
+        s += "<rect class='op-sg" + (on ? " on" : "") + "' style='--k:" + k + "' x='" + n2(x + r[0] * z) + "' y='" + n2(y0 + r[1] * z) + "' width='" + n2(r[2] * z) + "' height='" + n2(r[3] * z) + "' rx='" + n2(1.4 * z) + "'/>";
+      });
+      k++; x += 24 * z;
+    });
+    return s;
+  }
+  /* the width of seg7()'s digits, to centre them */
+  function seg7w(code, z) { var w = 0; String(code).split("").forEach(function (c) { w += c === "." ? 7 * z : 24 * z; }); return w - 6 * z; }
+  /* a fan: its blades turn about its centre (the group's transform-origin is that point, in the drawing's units) */
+  function fan(cx, cy, r) {
+    var b = "";
+    for (var i = 0; i < 7; i++) b += "<path transform='rotate(" + n2(i * 360 / 7) + ")' d='M-2 " + n2(-r * .25) + " Q" + n2(r * .45) + " " + n2(-r * .55) + " " + n2(r * .3) + " " + n2(-r * .95) + " Q" + n2(-r * .1) + " " + n2(-r * .8) + " " + n2(-r * .3) + " " + n2(-r * .3) + " Z'/>";
+    return "<circle cx='" + cx + "' cy='" + cy + "' r='" + r + "' fill='#12161c' stroke='#3c4757' stroke-width='2'/><g class='op-fan' style='transform-origin:" + cx + "px " + cy + "px'><g transform='translate(" + cx + " " + cy + ")' fill='#8d99aa'>" + b + "</g></g><circle cx='" + cx + "' cy='" + cy + "' r='" + n2(r * .24) + "' fill='#c9d0d8'/>";
+  }
+  SC.board = function (W, code) {
+    var wCPU = W.take(/\bcpu\b|processor/i), wRAM = W.take(/\bram\b|memory/i), wSSD = W.take(/ssd|nvme|hdd/i), wTB = W.take(/^\d+(\.\d+)?\s?(tb|gb)$/i),
+      wGPU = W.take(/\bgpu\b|graphics/i), wCache = W.take(/cache/i), wUSB = W.take(/usb|hdmi|\bport/i), wMB = W.take(/motherboard/i);
+    var t = function (w, x, y, cls) { return w ? "<text class='op-pt " + (cls || "") + "' x='" + x + "' y='" + y + "'>" + tx(w) + "</text>" : ""; };
+    var holes = [[166, 38], [634, 38], [166, 282], [634, 282]].map(function (h) { return "<circle cx='" + h[0] + "' cy='" + h[1] + "' r='6' fill='#0a1c22' stroke='#c9a64e' stroke-width='2'/>"; }).join("");
+    var paths = ["M614 232 H560 V180 H548", "M614 232 H556 V214 H476 V196", "M614 232 V250 H568", "M614 232 V206", "M330 172 V186 H262 V196", "M280 120 H246 V108 H178", "M494 173 H478 V152 H380", "M384 222 V230 H300 V236", "M404 100 H380"];
+    var pins = "";
+    for (var i = 0; i < 7; i++) for (var j = 0; j < 7; j++) pins += "<circle cx='" + (294 + i * 12) + "' cy='" + (84 + j * 12) + "' r='1.5'/>";
+    var art = "<rect x='150' y='22' width='500' height='276' rx='14' fill='#10303a' stroke='#245866' stroke-width='2'/>" + holes +
+      "<g class='op-trc2'>" + paths.map(function (d) { return "<path d='" + d + "'/>"; }).join("") + "</g>" +
+      "<g class='op-surge'>" + paths.map(function (d, i) { return "<path pathLength='100' style='--k:" + i + "' d='" + d + "'/>"; }).join("") + "</g>" +
+      /* the rear ports */
+      "<rect x='150' y='40' width='28' height='164' fill='#97a2b0'/><g fill='#0b1015'><rect x='155' y='50' width='18' height='9' rx='1.5'/><rect x='155' y='64' width='18' height='9' rx='1.5'/>" +
+      "<rect x='155' y='138' width='18' height='16' rx='2'/><circle cx='164' cy='172' r='4.5'/><circle cx='164' cy='188' r='4.5'/></g>" +
+      "<rect class='op-usbc' x='156' y='104' width='16' height='8' rx='4' fill='#0b1015' stroke='#7ff7d0' stroke-width='1.5'/>" +
+      /* the CPU socket and the CPU */
+      "<rect x='280' y='70' width='100' height='100' rx='7' fill='#0a1f26' stroke='#3f7280' stroke-width='2'/><g fill='#c9a64e' opacity='.55'>" + pins + "</g>" +
+      "<g class='op-part op-cpu'><rect x='288' y='78' width='84' height='84' rx='7' fill='#aeb7c2'/><rect x='294' y='84' width='72' height='72' rx='5' fill='#dce2e9'/>" +
+      "<rect x='294' y='84' width='72' height='9' rx='4' fill='#eef2f6'/>" + t(wCPU, 330, 128, "big") + "</g>" +
+      /* the memory slots and two sticks */
+      "<g fill='#081419' stroke='#2c5c68'><rect x='404' y='42' width='12' height='154' rx='2'/><rect x='422' y='42' width='12' height='154' rx='2'/><rect x='440' y='42' width='12' height='154' rx='2'/><rect x='458' y='42' width='12' height='154' rx='2'/></g>" +
+      "<g class='op-part op-ram'>" + [402, 438].map(function (x) {
+        return "<g><rect x='" + x + "' y='40' width='16' height='158' rx='2' fill='#1d6b4b'/><rect x='" + x + "' y='190' width='16' height='8' fill='#c9a64e'/><g fill='#11161c'>" +
+          [50, 84, 118, 152].map(function (y) { return "<rect x='" + (x + 3) + "' y='" + y + "' width='10' height='26' rx='1'/>"; }).join("") + "</g></g>";
+      }).join("") + "</g>" +
+      /* the chipset */
+      "<rect x='494' y='146' width='54' height='54' rx='6' fill='#1b2530'/><path d='M502 156 H540 M502 166 H540 M502 176 H540 M502 186 H540' stroke='#3a4a5a' stroke-width='3'/>" +
+      /* the M.2 drive */
+      "<rect x='200' y='194' width='12' height='30' rx='2' fill='#081419' stroke='#3f7280'/>" +
+      "<g class='op-part op-m2'><rect x='208' y='194' width='176' height='30' rx='4' fill='#1b242e'/><rect x='216' y='199' width='102' height='20' rx='2.5' fill='#e8edf2'/>" +
+      t(wSSD, 267, 213, "on-light") + (wTB ? "<rect x='323' y='199' width='44' height='20' rx='2.5' fill='#7ff7d0'/>" + t(wTB, 345, 213, "on-light") : "") +
+      "<g class='op-screw'><circle cx='392' cy='209' r='5.5' fill='#c9a64e'/><path d='M389 209 H395 M392 206 V212' stroke='#7a5d1c' stroke-width='1.4'/></g></g>" +
+      /* the graphics card */
+      "<rect x='196' y='256' width='372' height='8' rx='2' fill='#081419' stroke='#2c5c68'/>" +
+      "<g class='op-part op-gpu'><rect x='196' y='234' width='372' height='54' rx='11' fill='#252b35' stroke='#3c4757' stroke-width='2'/><rect x='206' y='234' width='352' height='5' rx='2.5' fill='#34e39b' opacity='.85'/>" +
+      fan(298, 262, 21) + fan(466, 262, 21) + t(wGPU, 382, 268, "big") + "</g>" +
+      /* the debug display (the lecture's number) and the power light */
+      "<rect x='566' y='142' width='80' height='64' rx='7' fill='#05090c' stroke='#2c5c68' stroke-width='1.5'/>" + seg7(code, n2(606 - seg7w(code, 1.4) / 2), 153, 1.4) +
+      "<text class='op-pt op-silk op-lbl' x='606' y='136'>Lecture</text>" +
+      "<circle class='op-halo' cx='614' cy='232' r='9' fill='rgba(52,227,155,.35)'/><circle cx='614' cy='232' r='5' fill='#34e39b'/>" +
+      (wMB ? "<text class='op-pt op-silk op-mb' x='596' y='114'>" + tx(wMB) + "</text>" : "") +
+      (wRAM ? lead(560, 78, 454, 70, 1.25) : "") + (wCache ? lead(214, 52, 292, 82, 1.15) : "") + (wUSB ? lead(232, 140, 172, 108, 1.35) : "");
+    var html = (wRAM ? slot("op-tag", 560, 78, 1.5, "<span class='op-w'>" + tx(wRAM) + "</span>") : "") +
+      (wCache ? slot("op-tag", 214, 52, 1.4, "<span class='op-w'>" + tx(wCache) + "</span>") : "") +
+      (wUSB ? slot("op-tag", 232, 140, 1.6, "<span class='op-w'>" + tx(wUSB) + "</span>") : "");
+    var free = [[400, 12], [400, 308], [126, 100], [674, 100], [126, 220], [674, 220], [126, 160], [674, 160]];
+    W.rest().forEach(function (w, i) { var p = free[i]; html += slot("op-tag" + lk(w), p[0], p[1], 1.6 + i * .1, "<span class='op-w'>" + tx(w) + "</span>"); });
+    return { art: art, html: html, focus: [614, 232], zoom: 2.4, tc: 1.9 };
+  };
+
+  /* ---- 2.2 describing parts: a blueprint draws itself line by line, lines run out from its parts to what each
+     one does (processes, stores, supplies...), and the drawing is stamped with the lecture's number */
+  SC.blueprint = function (W, code) {
+    var D = [rp(330, 40, 140, 250, 8), rp(344, 56, 100, 136, 3), rp(362, 74, 40, 40, 3), cp(382, 94, 15), rp(410, 70, 6, 52, 1), rp(420, 70, 6, 52, 1),
+      rp(350, 148, 90, 15, 2), rp(344, 234, 78, 44, 3), cp(383, 256, 13), rp(432, 226, 30, 52, 2), "M436 244 H458 M436 260 H458", "M352 234 C 336 214, 336 202, 356 192",
+      "M492 40 V290 M486 40 H498 M486 290 H498 M488.5 48 L492 40 L495.5 48 M488.5 282 L492 290 L495.5 282", "M330 304 H470 M330 298 V310 M470 298 V310"];
+    var art = "<g class='op-bp'>" + D.map(function (d, i) { return "<path class='op-ln' pathLength='1' style='--k:" + i + "' d='" + d + "'/>"; }).join("") +
+      "<g class='op-fanbp' style='transform-origin:382px 94px'><path d='M382 82 V106 M370 94 H394'/></g></g>";
+    var spots = [[/process/i, 590, 70, 384, 92], [/connected to|plugged/i, 590, 140, 440, 155], [/\bstores?\b|saves/i, 590, 250, 462, 250], [/mounted on|inserted/i, 210, 124, 362, 110], [/suppl/i, 210, 256, 344, 256]];
+    var html = "", n = 0;
+    spots.forEach(function (s) {
+      var w = W.take(s[0]);
+      if (!w) return;
+      art += lead(s[1], s[2], s[3], s[4], 1.25 + n * .14);
+      html += slot("op-note" + lk(w), s[1], s[2], 1.45 + n * .14, "<span class='op-w'><b>" + tx(w) + "</b></span>");
+      n++;
+    });
+    var free = [[210, 190], [590, 196], [400, 18], [210, 300], [590, 302], [126, 160], [674, 160], [400, 312]];
+    W.rest().forEach(function (w, i) { var p = free[i]; html += slot("op-note op-free" + lk(w), p[0], p[1], 1.6 + i * .14, "<span class='op-w'><b>" + tx(w) + "</b></span>"); });
+    html += slot("op-code op-c-stamp", 214, 52, 2.25, "<span class='op-w'>" + num(code) + "</span>") + ring(214, 52);
+    return { art: art, html: html, focus: [382, 94], zoom: 2.6, tc: 2.25, spark: "cross", bg: "none" };
+  };
+
+  /* ---- 2.3 reading specifications: a split-flap board flips through letters until each line reads one of the
+     lecture's words; the number rolls in at the top, beside three laptops being compared */
+  function flaps(text, rnd) {
+    var LET = "ABCDEFGHJKLMNPRSTUVWXYZ", DIG = "0123456789", cells = "";
+    String(text).split("").forEach(function (c, i) {
+      if (c === " ") { cells += "<i class='op-fc sp'></i>"; return; }
+      var pool = /\d/.test(c) ? DIG : LET, strip = "<span></span>";
+      for (var k = 0; k < 3; k++) strip += "<span>" + pool.charAt(Math.floor(rnd() * pool.length)) + "</span>";
+      cells += "<i class='op-fc'><i style='--c:" + i + "'>" + strip + "<span>" + tx(c) + "</span></i></i>";
+    });
+    return cells;
+  }
+  SC.flaps = function (W, code) {
+    var rnd = seeded(String(code).charCodeAt(0) * 977 + String(code).charCodeAt(2) * 131), html = "";
+    var art = "<rect x='136' y='22' width='528' height='284' rx='14' fill='#0b0f14' stroke='#2d3846' stroke-width='2'/>" +
+      "<rect x='146' y='32' width='508' height='44' rx='8' fill='#121922'/>" +
+      [[486, .8], [540, 1], [600, 1.2]].map(function (l, i) {
+        return "<g transform='translate(" + l[0] + " 58) scale(" + l[1] + ")'><rect x='-16' y='-14' width='32' height='21' rx='2.5' fill='none' stroke='#9cf2cf' stroke-width='2'/><path d='M-21 10 H21' stroke='#9cf2cf' stroke-width='2.4' stroke-linecap='round'/>" +
+          "<rect class='op-meter' style='--k:" + i + "' x='-10' y='-8' width='20' height='4' rx='2' fill='#34e39b'/></g>";
+      }).join("");
+    W.rest().forEach(function (w, r) {
+      var y = 100 + r * 26.5, d = .7 + r * .1;
+      art += "<circle class='op-rowled' style='--d:" + n2(d + .45) + "s' cx='160' cy='" + y + "' r='3.5'/>";
+      /* a line longer than the board holds (20 flaps) is set smaller, so that it still fits */
+      var fz = w.length > 20 ? Math.max(.5, 20 / w.length) : 1;
+      html += slot("op-flaprow", 174, y, d, "<span class='op-w' style='--r0:" + n2(d) + "s" + (fz < 1 ? ";font-size:" + n2(fz) + "em" : "") + "'>" + flaps(w, rnd) + "</span>");
+    });
+    html += slot("op-code op-c-flap", 158, 54, 1.95, "<span class='op-w' style='--r0:1.95s'><small>Lecture</small><span class='op-big'>" + flaps(code, rnd) + "</span></span>");
+    return { art: art, html: html, focus: [160, 100], zoom: 2.4, tc: 1.95 };
+  };
+
+  /* ---- 3.1 the layers of software: slabs drop and stack up from the hardware (firmware, drivers, the operating
+     system, the applications); a crack in one is mended with a patch, and it is up to date; the number lands on top */
+  function slab(cy, cols, i) {
+    var cx = 400, a = 120, b = 24, t = 22;
+    var top = (cx - a) + "," + cy + " " + cx + "," + (cy - b) + " " + (cx + a) + "," + cy + " " + cx + "," + (cy + b);
+    var left = (cx - a) + "," + cy + " " + cx + "," + (cy + b) + " " + cx + "," + (cy + b + t) + " " + (cx - a) + "," + (cy + t);
+    var right = cx + "," + (cy + b) + " " + (cx + a) + "," + cy + " " + (cx + a) + "," + (cy + t) + " " + cx + "," + (cy + b + t);
+    return "<g class='op-slab' style='--i:" + i + "'><polygon points='" + left + "' fill='" + cols[1] + "'/><polygon points='" + right + "' fill='" + cols[2] + "'/><polygon points='" + top + "' fill='" + cols[0] + "'/>";
+  }
+  SC.stack = function (W, code) {
+    var C = [["#3b4152", "#2a2f3c", "#20242e"], ["#ff9b7c", "#e8714f", "#c85a3b"], ["#ffe07a", "#e8bd2f", "#c49a17"], ["#73e3cb", "#2ec4a6", "#1d9f86"], ["#b8abff", "#8f7bff", "#735de6"]];
+    var Y = [240, 210, 180, 150, 120];
+    var wFirm = W.take(/firmware|bios/i), wDrv = W.take(/driver/i), wOS = W.take(/operating system|\bos\b/i), wPatch = W.take(/^patch(es)?$/i), wUp = W.take(/up to date|updated/i);
+    var art = "<ellipse cx='400' cy='292' rx='150' ry='12' fill='rgba(20,8,60,.35)'/>";
+    Y.forEach(function (cy, i) {
+      art += slab(cy, C[i], i);
+      /* the hardware: a chip and its tracks on the bottom slab */
+      if (i === 0) art += "<g fill='none' stroke='#6c7590' stroke-width='1.3' opacity='.9'><polygon points='370,240 400,234 430,240 400,246' fill='#1a1d26'/><path d='M340 234 L370 240 M430 240 L460 246 M400 246 L400 256 M400 234 L400 224'/></g>";
+      if (i === 3) art += "<path class='op-crack' pathLength='1' d='M430 140 L442 148 L436 154 L450 160 L445 166' fill='none' stroke='#0b4a3f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/>";
+      if (i === 4) art += "<g class='op-apps'>" + [[366, 112, "#ff7a59"], [389, 104, "#ffd23f"], [412, 112, "#2ec4a6"], [435, 104, "#ffffff"]].map(function (a, k) {
+        return "<rect style='--k:" + k + "' x='" + (a[0] - 9) + "' y='" + (a[1] - 18) + "' width='18' height='18' rx='5' fill='" + a[2] + "'/>";
+      }).join("") + "</g>";
+      art += "</g>";
+    });
+    var html = "";
+    [[wFirm, 1, "l"], [wDrv, 2, "r"], [wOS, 3, "l"]].forEach(function (g) {
+      if (!g[0]) return;
+      var y = Y[g[1]] + 12, left = g[2] === "l";
+      art += "<path class='op-lead' pathLength='1' style='--d:" + n2(1.0 + g[1] * .2) + "s' d='M" + (left ? 262 : 538) + " " + y + " H" + (left ? 280 : 520) + "'/>";
+      html += slot("op-tag op-t" + g[2] + lk(g[0]), left ? 262 : 538, y, 1.1 + g[1] * .2, "<span class='op-w'>" + tx(g[0]) + "</span>");
+    });
+    if (wPatch) html += slot("op-patch", 442, 153, 1.85, "<span class='op-w'><b>" + tx(wPatch) + "</b></span>");
+    if (wUp) html += slot("op-uptodate" + lk(wUp), 560, 116, 2.1, "<span class='op-w'>" + oi("check") + "<b>" + tx(wUp) + "</b></span>");
+    var free = [[262, 104, "l"], [538, 262, "r"], [262, 276, "l"], [538, 76, "r"], [262, 40, "l"], [538, 300, "r"], [262, 304, "l"], [538, 38, "r"]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i], inner = /^compil/i.test(w) ? "<b>" + tx(w) + "</b><i class='op-cmp'><i>{ }</i><i>01</i></i>" : "<b>" + tx(w) + "</b>";
+      html += slot("op-tag op-t" + p[2] + " op-free" + lk(w), p[0], p[1], 1.6 + i * .12, "<span class='op-w'>" + inner + "</span>");
+    });
+    html += slot("op-code op-c-top", 400, 44, 2.2, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 50);
+    return { art: art, html: html, focus: [400, 252], zoom: 2.4, tc: 2.2 };
+  };
+
+  /* ---- 3.2 the language on screen: a Settings window opens from the dock; the path is typed, a pointer ticks a
+     checkbox and turns on Dark mode, and the window goes dark in a circle from the switch; a dialog box asks to save */
+  SC.gui = function (W, code) {
+    var wPath = W.take(/settings\s*>|^go to\b/i), wDark = W.take(/dark mode/i), wCheck = W.take(/checkbox|check box/i), wDlg = W.take(/dialog/i),
+      wBtn = W.take(/^select\b|^(save|ok|open|cancel)$/i), wOS = W.take(/android|\bios\b|windows|macos|linux/i), wGUI = W.take(/\bgui\b/i), wRuns = wOS ? W.take(/^runs on$/i) : null;
+    function win(dark) {
+      var c = dark ? { bg: "#1c1633", bar: "#2a2150", side: "#231c42", line: "#3a3066", ink: "#f3efff", mut: "#a59cd2", box: "#3a3066" } : { bg: "#fffdf8", bar: "#efe9fd", side: "#f6f2fe", line: "#e3dcf7", ink: "#231a4d", mut: "#8f86b8", box: "#ffffff" };
+      var t = function (w, x, y, cls) { return w ? "<text class='op-wt " + (cls || "") + "' x='" + x + "' y='" + y + "' fill='" + c.ink + "'>" + tx(w) + "</text>" : ""; };
+      return "<rect x='236' y='30' width='328' height='240' rx='14' fill='" + c.bg + "'/>" +
+        "<path d='M236 44 Q236 30 250 30 H550 Q564 30 564 44 V56 H236 Z' fill='" + c.bar + "'/>" +
+        "<circle cx='253' cy='43' r='4.6' fill='#ff5f57'/><circle cx='268' cy='43' r='4.6' fill='#ffbd2e'/><circle cx='283' cy='43' r='4.6' fill='#28c840'/>" +
+        "<rect x='236' y='56' width='328' height='26' fill='" + c.side + "'/><rect x='236' y='82' width='328' height='1' fill='" + c.line + "'/>" +
+        "<g class='op-typed'>" + t(wPath, 248, 74, "mono") + "</g>" +
+        "<path d='M236 83 H316 V256 Q316 270 302 270 H250 Q236 270 236 256 Z' fill='" + c.side + "'/>" +
+        [104, 128, 152, 176].map(function (y, i) { return "<rect x='248' y='" + y + "' width='" + [52, 40, 46, 34][i] + "' height='8' rx='4' fill='" + (i === 1 ? "#7b61ff" : c.line) + "'/>"; }).join("") +
+        "<text class='op-wt op-wnum' x='332' y='118' fill='" + c.ink + "'><tspan class='op-wl' fill='" + c.mut + "'>Lecture </tspan>" + tx(code) + "</text>" +
+        "<rect x='332' y='138' width='15' height='15' rx='3.5' fill='" + c.box + "' stroke='" + (dark ? "#8f7bff" : "#b9aee6") + "' stroke-width='1.6'/>" +
+        "<rect class='op-tickbox' x='332' y='138' width='15' height='15' rx='3.5' fill='#7b61ff'/><path class='op-tick' pathLength='1' d='M335.5 145.5 L338.8 149 L344 142' fill='none' stroke='#fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/>" +
+        t(wCheck, 356, 151) +
+        "<rect x='332' y='172' width='30' height='16' rx='8' fill='" + (dark ? "#7b61ff" : c.line) + "'/><circle class='op-knob' cx='" + (dark ? 354 : 340) + "' cy='180' r='6' fill='#fff'/>" +
+        t(wDark, 372, 185) +
+        "<rect x='332' y='208' width='150' height='8' rx='4' fill='" + c.line + "'/><rect x='332' y='226' width='108' height='8' rx='4' fill='" + c.line + "'/>";
+    }
+    var art = "<rect x='330' y='292' width='140' height='26' rx='10' fill='rgba(255,255,255,.18)'/>" +
+      [[348, "#ff7a59"], [374, "#2ec4a6"], [400, "#ffd23f"], [426, "#4f8cff"], [452, "#ffffff"]].map(function (d) { return "<rect" + (d[0] === 400 ? " class='op-dockon'" : "") + " x='" + (d[0] - 8) + "' y='297' width='16' height='16' rx='4.5' fill='" + d[1] + "'/>"; }).join("") +
+      (wOS ? "<g class='op-phone'><rect x='590' y='110' width='72' height='146' rx='14' fill='#1d1533'/><rect x='596' y='118' width='60' height='130' rx='9' fill='#3ddc84'/>" +
+        "<rect x='614' y='122' width='24' height='5' rx='2.5' fill='#1d1533'/><text class='op-wt op-os' x='626' y='190'>" + tx(wOS) + "</text></g>" : "") +
+      "<g class='op-win'><rect x='244' y='40' width='328' height='240' rx='14' fill='rgba(20,8,60,.28)'/><g class='op-light'>" + win(false) + "</g><g class='op-dark'>" + win(true) + "</g>" +
+      "<g class='op-dlg'><rect x='384' y='196' width='176' height='70' rx='10' fill='#2a2150' stroke='#8f7bff' stroke-width='1.5'/>" +
+      (wDlg ? "<text class='op-wt op-dt' x='398' y='217' fill='#f3efff'>" + tx(wDlg) + "</text>" : "") +
+      "<rect x='398' y='228' width='90' height='6' rx='3' fill='#3a3066'/>" +
+      "<g class='op-okbtn'><rect x='" + (wBtn ? 452 : 494) + "' y='241' width='" + (wBtn ? 96 : 54) + "' height='18' rx='9' fill='#7b61ff'/>" + (wBtn ? "<text class='op-wt op-bt' x='500' y='254' fill='#fff'>" + tx(wBtn) + "</text>" : "") + "</g></g></g>" +
+      "<g class='op-ptr'><path d='M0 0 L0 22 L6 16.5 L10.5 26 L14.5 24.2 L10.2 15 L18 15 Z' fill='#fff' stroke='#1b1236' stroke-width='2' stroke-linejoin='round'/></g>";
+    var html = "";
+    if (wGUI) { art += lead(178, 58, 236, 58, 1.0); html += slot("op-tag", 178, 58, 1.15, "<span class='op-w'>" + tx(wGUI) + "</span>"); }
+    if (wRuns) html += slot("op-tag op-runs", 626, 88, 1.4, "<span class='op-w'>" + tx(wRuns) + "</span>");
+    var free = [[166, 140], [166, 204], [166, 266], [632, 292], [632, 40], [400, 12], [126, 100], [674, 180]];
+    W.rest().forEach(function (w, i) { var p = free[i]; html += slot("op-tag op-free" + lk(w), p[0], p[1], 1.3 + i * .12, "<span class='op-w'>" + tx(w) + "</span>"); });
+    return { art: art, html: html, focus: [400, 305], zoom: 2.3, tc: 2.05 };
+  };
+
+  /* ---- 3.3 installing software: a box opens, its files fly over to a laptop and are copied, the progress bar fills to
+     100%, the requirements are ticked, and the software is installed in a burst of confetti */
+  SC.install = function (W, code) {
+    var wSteps = W.take(/first.*finally|^first\b/i), wCopy = W.take(/copied|copy/i), wDone = W.take(/is installed|^installed$/i), wReq = W.take(/requirement/i), wFree = W.take(/freemium|price/i);
+    /* the files' flight: a parabola from the box to the screen */
+    var art = "<ellipse cx='256' cy='256' rx='92' ry='9' fill='rgba(20,8,60,.3)'/><ellipse cx='550' cy='218' rx='124' ry='8' fill='rgba(20,8,60,.3)'/>" +
+      /* the box */
+      "<polygon points='290,150 320,128 320,228 290,250' fill='#d9a91a'/><polygon points='190,150 290,150 290,250 190,250' fill='#ffd23f'/>" +
+      "<rect x='190' y='212' width='100' height='14' fill='#6b4ff0'/><polygon points='290,212 320,190 320,204 290,226' fill='#5638d6'/>" +
+      "<polygon points='190,150 220,128 320,128 290,150' fill='#3d2a8c'/>" +
+      "<g class='op-lid'><polygon points='190,150 220,128 320,128 290,150' fill='#ffe27a'/><polygon points='190,150 220,128 223,130 194,151.5' fill='#fff1b8'/></g>" +
+      /* the laptop */
+      "<rect x='456' y='60' width='188' height='132' rx='10' fill='#1d1533'/><rect x='464' y='68' width='172' height='116' rx='5' fill='#f8f6ff'/>" +
+      "<path d='M464 73 Q464 68 469 68 H631 Q636 68 636 73 V84 H464 Z' fill='#e6e0fb'/><circle cx='474' cy='76' r='2.6' fill='#ff5f57'/><circle cx='482' cy='76' r='2.6' fill='#ffbd2e'/><circle cx='490' cy='76' r='2.6' fill='#28c840'/>" +
+      "<path d='M440 192 H660 L676 210 Q678 214 672 214 H428 Q422 214 424 210 Z' fill='#d8d2ee'/><rect x='520' y='209' width='60' height='3' rx='1.5' fill='#b3aad6'/>" +
+      "<g class='op-bar2'><rect x='480' y='140' width='140' height='10' rx='5' fill='#e6e0fb'/><rect class='op-fill' x='480' y='140' width='140' height='10' rx='5' fill='#6b4ff0'/></g>" +
+      "<g class='op-done'><circle cx='550' cy='108' r='17' fill='#2ec4a6'/><path class='op-donetick' pathLength='1' d='M542 108 L548 114 L559 102' fill='none' stroke='#fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/>" +
+      (wDone ? "<text class='op-wt op-dn' x='550' y='170'>" + tx(wDone) + "</text>" : "") + "</g>" +
+      "<path class='op-arc' d='M254 126 Q 400 -14 550 104' fill='none' stroke='rgba(255,255,255,.4)' stroke-width='2.2' stroke-linecap='round' stroke-dasharray='1 9'/>" +
+      [0, 1, 2, 3, 4].map(function (k) {
+        return "<g transform='translate(254 126)'><g class='op-file' style='--k:" + k + "'><path d='M-7 -9 H3 L8 -4 V9 H-7 Z' fill='#fff' stroke='#6b4ff0' stroke-width='1.6'/><path d='M-3 -1 H4 M-3 3 H4' stroke='#6b4ff0' stroke-width='1.4'/></g></g>";
+      }).join("");
+    var html = slot("op-pct", 550, 112, .9, "<span class='op-w'></span>") + slot("op-code op-c-box", 240, 182, 1.9, "<span class='op-w'>" + num(code) + "</span>") + ring(240, 182);
+    if (wCopy) html += slot("op-tag op-cap2", 400, 92, 1.2, "<span class='op-w'>" + tx(wCopy) + "</span>");
+    if (wReq) html += slot("op-req", 396, 238, 1.05, "<span class='op-w'><b>" + tx(wReq) + "</b><i></i><i></i><i></i></span>");
+    if (wSteps) html += slot("op-tag op-steps" + lk(wSteps), 566, 248, 1.35, "<span class='op-w'>" + tx(wSteps) + "</span>");
+    if (wFree) html += slot("op-price", 236, 292, 1.5, "<span class='op-w'><i></i>" + tx(wFree) + "</span>");
+    var conf = "";
+    for (var i = 0; i < 20; i++) {
+      var a = (i / 20) * Math.PI * 2 + .3, r = 7 + (i % 3) * 3.4;
+      conf += "<i style='--tx:" + n2(Math.cos(a) * r) + "em;--ty:" + n2(Math.sin(a) * r * .7 - 2.5) + "em;--rot:" + (i * 47 % 360 + 180) + "deg;--c:" + ["#ffd23f", "#ff7a59", "#2ec4a6", "#ffffff", "#8f7bff"][i % 5] + "'></i>";
+    }
+    html += slot("op-confetti", 550, 108, 2.38, conf);
+    var free = [[168, 50], [612, 292], [640, 38], [400, 300], [168, 300], [400, 18], [126, 170], [674, 140]];
+    W.rest().forEach(function (w, i) { var p = free[i]; html += slot("op-tag op-feat" + lk(w), p[0], p[1], 1.45 + i * .12, "<span class='op-w'>" + tx(w) + "</span>"); });
+    return { art: art, html: html, focus: [255, 139], zoom: 2.4, tc: 1.9 };
+  };
+
+  /* ---- 4.1 number systems: ones and zeros rain down; in the middle, bits roll and lock into a binary number under
+     its place values, while a hexadecimal number, a colour code, a file permission and a power arrive around it; the
+     number lands last */
+  SC.binary = function (W, code) {
+    var rnd = seeded(4099 + String(code).charCodeAt(0));
+    var wBin = W.take(/^(0b)?[01]{2,8}₂?$/), wPV = wBin ? W.take(/place value/i) : null;
+    var art = "", html = "";
+    if (wBin) {
+      var digits = wBin.replace(/^0b/, "").replace(/₂$/, "").split(""), n = digits.length, tw = 46, gap = 10, x0 = 400 - (n * tw + (n - 1) * gap) / 2;
+      digits.forEach(function (dg, i) {
+        var x = x0 + i * (tw + gap) + tw / 2, strip = "";
+        for (var k = 0; k < 5; k++) strip += "<span>" + (rnd() < .5 ? "0" : "1") + "</span>";
+        html += slot("op-pv" + (dg === "1" ? " on" : ""), x, 84, 1.2 + i * .1, "<span class='op-w'>" + Math.pow(2, n - 1 - i) + "</span>");
+        html += slot("op-bit" + (dg === "1" ? " on" : ""), x, 134, .62 + i * .13, "<span class='op-w'><i>" + strip + "<span>" + dg + "</span></i></span>");
+      });
+      if (/₂$/.test(wBin)) html += slot("op-base2", x0 + n * (tw + gap) - 2, 158, 1.3, "<span class='op-w'>₂</span>");
+      if (wPV) {
+        art += "<path class='op-brace' pathLength='1' d='M" + n2(x0 + 2) + " 68 V61 H" + n2(x0 + n * tw + (n - 1) * gap - 2) + " V68'/>";
+        html += slot("op-pvl", 400, 44, 1.45, "<span class='op-w'>" + tx(wPV) + "</span>");
+      }
+    }
+    var free = [[178, 96], [622, 96], [168, 178], [632, 178], [198, 262], [602, 262], [400, 16], [400, 304]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i], inner, k = "op-num op-burst";
+      if (/^#[0-9a-f]{6}$/i.test(w)) { k += " op-swatch"; inner = "<i style='--sw:" + w + "'></i><b>" + tx(w) + "</b>"; }
+      else if (/^chmod\b/i.test(w)) { k += " op-term"; inner = "<i>$</i><b>" + w.split("").map(function (c, j) { return "<span style='--j:" + j + "'>" + tx(c) + "</span>"; }).join("") + "</b><i class='op-cur'></i>"; }
+      else if (/^0x[0-9a-f]+$/i.test(w)) inner = "<i>" + tx(w.slice(0, 2)) + "</i><b>" + tx(w.slice(2)) + "</b>";
+      else if (/^bits?$/i.test(w)) { k += " op-onebit"; inner = "<i class='op-bt'><i>0</i><i>1</i></i><b>" + tx(w) + "</b>"; }
+      else if (/^\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]+$/.test(w)) { k += " op-pow"; inner = "<b>" + tx(w) + "</b>"; }
+      else inner = "<b>" + tx(w) + "</b>";
+      html += slot(k + lk(w), p[0], p[1], .95 + i * .12, "<span class='op-w'>" + inner + "</span>", from(p[0], p[1], 400, 134));
+    });
+    var cy = wBin ? 246 : 160;
+    html += slot("op-code op-c-big", 400, cy, 1.95, "<span class='op-w'>" + num(code) + "</span>") + ring(400, cy + 6);
+    return { art: art, html: html, focus: [400, 134], zoom: 2.5, tc: 1.95, bg: "rain" };
+  };
+
+  /* ---- 4.2 bits and bytes: eight tiles roll into the bits of a byte (from the lecture's hex word, such as 0x41); one
+     tile is a bit, four are a nibble, eight are a byte; the byte becomes its decimal value and its ASCII character,
+     while the units, the speeds and the Unicode code point arrive around it; the number lands last */
+  SC.byte = function (W, code) {
+    var rnd = seeded(8191 + String(code).charCodeAt(2));
+    var wBit = W.take(/^bits?$/i), wNib = W.take(/^nibbles?$/i), wByte = W.take(/^bytes?$/i), wHex = W.take(/^0x[0-9a-f]{2}$/i);
+    var val = wHex ? parseInt(wHex.slice(2), 16) : 255, bits = ("00000000" + val.toString(2)).slice(-8);
+    var tw = 44, gap = 8, x0 = 400 - (8 * tw + 7 * gap) / 2, cx = function (i) { return x0 + i * (tw + gap) + tw / 2; };
+    var art = "", html = "";
+    bits.split("").forEach(function (dg, i) {
+      var strip = "";
+      for (var k = 0; k < 5; k++) strip += "<span>" + (rnd() < .5 ? "0" : "1") + "</span>";
+      html += slot("op-bit" + (dg === "1" ? " on" : ""), cx(i), 118, .55 + i * .07, "<span class='op-w'><i>" + strip + "<span>" + dg + "</span></i></span>");
+    });
+    /* one tile: a bit; the right four: a nibble; all eight: a byte */
+    if (wBit) { art += lead(cx(0), 78, cx(0), 86, 1.2); html += slot("op-pvl", cx(0), 64, 1.25, "<span class='op-w'>" + tx(wBit) + "</span>"); }
+    if (wNib) {
+      art += "<path class='op-lead' pathLength='1' style='--d:1.45s' d='M" + n2(cx(4) - 22) + " 86 V78 H" + n2(cx(7) + 22) + " V86'/>";
+      html += slot("op-pvl", n2((cx(4) + cx(7)) / 2), 64, 1.5, "<span class='op-w'>" + tx(wNib) + "</span>");
+    }
+    if (wByte) {
+      art += "<path class='op-lead' pathLength='1' style='--d:1.7s' d='M" + n2(cx(0) - 22) + " 152 V160 H" + n2(cx(7) + 22) + " V152'/>";
+      html += slot("op-pvl", 400, 174, 1.75, "<span class='op-w'>" + tx(wByte) + "</span>");
+    }
+    /* the byte as a number and, when it is a printable ASCII code, as a character */
+    if (wHex) {
+      var ch = val >= 33 && val <= 126 ? String.fromCharCode(val) : null;
+      html += slot("op-num op-burst", ch ? 300 : 360, 212, 1.85, "<span class='op-w'><i>" + tx(wHex.slice(0, 2)) + "</i><b>" + tx(wHex.slice(2).toUpperCase()) + "</b></span>", from(ch ? 300 : 360, 212, 400, 118)) +
+        slot("op-eqs", ch ? 352 : 412, 212, 1.95, "<span class='op-w'>=</span>") +
+        slot("op-num op-burst", ch ? 400 : 455, 212, 2.0, "<span class='op-w'><b>" + val + "</b></span>", from(ch ? 400 : 455, 212, 400, 118));
+      if (ch) html += slot("op-eqs", 448, 212, 2.1, "<span class='op-w'>=</span>") + slot("op-glyph", 500, 212, 2.15, "<span class='op-w'>" + tx(ch) + "</span>");
+    }
+    var free = [[262, 24], [538, 24], [206, 256], [592, 256], [400, 24], [168, 300], [632, 300], [120, 160]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i], inner = "<b>" + tx(w) + "</b>", k = "op-num op-burst", m = /^U\+([0-9A-F]{4,5})$/i.exec(w);
+      if (m) {
+        var cp = parseInt(m[1], 16);
+        if (cp > 31 && cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF)) { k += " op-cp"; inner = "<i dir='auto'>" + tx(String.fromCodePoint(cp)) + "</i><b>" + tx(w.toUpperCase()) + "</b>"; }
+      } else if (/[MGK]bps$/i.test(w)) { k += " op-speed"; inner = "<i class='op-gauge'></i><b>" + tx(w) + "</b>"; }
+      html += slot(k + lk(w), p[0], p[1], 1.0 + i * .12, "<span class='op-w'>" + inner + "</span>", from(p[0], p[1], 400, 118));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 284, 2.3, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 288);
+    return { art: art, html: html, focus: [cx(0), 118], zoom: 2.5, tc: 2.3, bg: "rain" };
+  };
+
+  /* ---- 4.3 algorithms and flowcharting: a glowing decision diamond opens the stage; a terminator, an input
+     parallelogram, a Yes process branch and a No iteration loop draw themselves out line by line around it,
+     populated with the lecture's own terms; the lecture number lands last */
+  SC.flowchart = function (W, code) {
+    var wAlg = W.take(/^algorithm$/i);
+    var wCond = W.take(/^condition$/i) || W.take(/decision|selection/i);
+    var wIter = W.take(/^iteration$/i) || W.take(/loop|repeat/i);
+    var wSeq = W.take(/^sequence$/i) || W.take(/process|step/i);
+    var wVar = W.take(/^variable$/i) || W.take(/←/);
+    var wPseudo = W.take(/^pseudocode$/i) || W.take(/if|repeat/i);
+    var art =
+      "<defs><radialGradient id='opg-fc'><stop offset='0' stop-color='#7dd3fc' stop-opacity='.34'/><stop offset='1' stop-color='#7dd3fc' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='154' rx='260' ry='126' fill='url(#opg-fc)'/>" +
+      /* Top terminator (Start) -> Input parallelogram -> Decision diamond */
+      "<path class='op-fc-sh' pathLength='1' style='--d:.45s' d='" + rp(334, 24, 132, 30, 15) + "'/>" +
+      "<path class='op-fc-ln' pathLength='1' style='--d:.68s' d='M400 54 V74'/>" +
+      "<path class='op-fc-sh' pathLength='1' style='--d:.78s' d='M338 74 H474 L462 104 H326 Z'/>" +
+      "<path class='op-fc-ln' pathLength='1' style='--d:.96s' d='M400 104 V120'/>" +
+      /* Center decision diamond */
+      "<path class='op-fc-sh op-fc-dia' pathLength='1' style='--d:.35s' d='M400 120 L468 156 L400 192 L332 156 Z'/>" +
+      /* Yes branch (left) -> Process rectangle */
+      "<path class='op-fc-ln op-fc-yes' pathLength='1' style='--d:1.12s' d='M332 156 H244 V186'/>" +
+      "<path class='op-fc-sh op-fc-yes' pathLength='1' style='--d:1.28s' d='" + rp(184, 186, 120, 34, 6) + "'/>" +
+      /* No branch (right) -> Loop arc back to Input parallelogram */
+      "<path class='op-fc-ln op-fc-loop' pathLength='1' style='--d:1.22s' d='M468 156 H556 V89 H472'/>" +
+      "<circle class='op-lead-dot' style='--d:1.52s' cx='472' cy='89' r='3.6'/>" +
+      /* Down connector into Lecture 4.3 terminator */
+      "<path class='op-fc-ln' pathLength='1' style='--d:1.68s' d='M400 192 V226'/>";
+
+    var html = "";
+    if (wAlg) html += slot("op-num op-fc-top op-burst", 400, 39, .54, "<span class='op-w'><b>" + tx(wAlg) + "</b></span>", from(400, 39, 400, 156));
+    if (wCond) html += slot("op-pvl op-fc-lbl", 400, 156, .62, "<span class='op-w'>" + tx(wCond) + "</span>");
+    if (wSeq) html += slot("op-num op-fc-chip op-fc-c-yes op-burst", 244, 203, 1.38, "<span class='op-w'><b>" + tx(wSeq) + "</b></span>", from(244, 203, 400, 156));
+    if (wIter) html += slot("op-num op-fc-chip op-fc-c-loop op-burst", 556, 124, 1.46, "<span class='op-w'><i>↻</i><b>" + tx(wIter) + "</b></span>", from(556, 124, 400, 156));
+    if (wVar) html += slot("op-num op-fc-top op-burst", 400, 89, .92, "<span class='op-w'><b>" + tx(wVar) + "</b></span>", from(400, 89, 400, 156));
+    if (wPseudo) html += slot("op-num op-term op-burst", 564, 203, 1.56, "<span class='op-w'><i>IF</i><b>" + tx(wPseudo) + "</b></span>", from(564, 203, 400, 156));
+
+    var free = [[218, 86], [582, 42], [218, 266], [582, 266], [234, 38], [160, 156], [640, 156]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i];
+      if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.05 + i * .12, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 156));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 268, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 272);
+    return { art: art, html: html, focus: [400, 156], zoom: 2.5, tc: 2.05, bg: "rain" };
+  };
+
+  /* ---- 5.1 conversions & base arithmetic: three glowing base pillars (2 · 8 · 16) linked by carry/borrow arcs
+     around a live columnar calculation grid; the lecture's own words settle around the grid and 5.1 arrives last */
+  SC.arith = function (W, code) {
+    var wCarry = W.take(/^carry$/i) || W.take(/add/i);
+    var wBorrow = W.take(/^borrow$/i) || W.take(/subtract/i);
+    var wOct = W.take(/^octal$/i) || W.take(/8/);
+    var wHex = W.take(/^hexadecimal$/i) || W.take(/^hex$/i);
+    var wBin = W.take(/^binary$/i);
+    var wCheck = W.take(/check|decimal/i);
+    var art =
+      "<defs><radialGradient id='opg-ar'><stop offset='0' stop-color='#fde68a' stop-opacity='.28'/><stop offset='1' stop-color='#fde68a' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='136' rx='260' ry='120' fill='url(#opg-ar)'/>" +
+      /* Center columnar arithmetic card */
+      "<path class='op-ar-card' pathLength='1' style='--d:.35s' d='" + rp(296, 56, 208, 134, 14) + "'/>" +
+      /* Carry / borrow jump arcs across the top of the card */
+      "<path class='op-ar-arc' pathLength='1' style='--d:.78s' d='M456 88 Q430 56 404 88'/>" +
+      "<path class='op-ar-arc' pathLength='1' style='--d:.95s' d='M404 88 Q378 56 352 88'/>" +
+      "<circle class='op-ar-dot' style='--d:.95s' cx='404' cy='88' r='3.5'/>" +
+      "<circle class='op-ar-dot' style='--d:1.12s' cx='352' cy='88' r='3.5'/>" +
+      /* Divider rule inside the calculation card */
+      "<path class='op-ar-bar' pathLength='1' style='--d:.62s' d='M324 148 H476'/>" +
+      /* Base bridge tracks left (base 8) and right (base 16) */
+      "<path class='op-ar-ln' pathLength='1' style='--d:.84s' d='M296 122 H218'/>" +
+      "<path class='op-ar-ln' pathLength='1' style='--d:.84s' d='M504 122 H582'/>" +
+      "<path class='op-ar-pill' pathLength='1' style='--d:1.0s' d='" + rp(142, 102, 76, 40, 10) + "'/>" +
+      "<path class='op-ar-pill' pathLength='1' style='--d:1.0s' d='" + rp(582, 102, 76, 40, 10) + "'/>" +
+      /* Calculation glyphs inside SVG */
+      "<g class='op-ar-txt'>" +
+        "<text x='352' y='114'>1</text><text x='384' y='114'>0</text><text x='416' y='114'>1</text><text x='448' y='114'>1</text>" +
+        "<text class='op-ar-op' x='326' y='138'>+</text><text x='352' y='138'>0</text><text x='384' y='138'>1</text><text x='416' y='138'>1</text><text x='448' y='138'>1</text>" +
+        "<text class='op-ar-res' x='336' y='174'>1</text><text class='op-ar-res' x='364' y='174'>0</text><text class='op-ar-res' x='392' y='174'>0</text><text class='op-ar-res' x='420' y='174'>1</text><text class='op-ar-res' x='448' y='174'>0</text>" +
+        "<text class='op-ar-base' x='180' y='127'>BASE 8</text><text class='op-ar-base' x='620' y='127'>BASE 16</text>" +
+      "</g>";
+
+    var html = "";
+    if (wBin) html += slot("op-num op-burst", 400, 32, .56, "<span class='op-w'><i>2</i><b>" + tx(wBin) + "</b></span>", from(400, 32, 400, 132));
+    if (wOct) html += slot("op-num op-burst", 180, 68, .92, "<span class='op-w'><i>3 bits</i><b>" + tx(wOct) + "</b></span>", from(180, 68, 400, 132));
+    if (wHex) html += slot("op-num op-burst", 620, 68, .98, "<span class='op-w'><i>4 bits</i><b>" + tx(wHex) + "</b></span>", from(620, 68, 400, 132));
+    if (wCarry) html += slot("op-num op-ar-carry op-burst", 224, 206, 1.18, "<span class='op-w'><i>+1</i><b>" + tx(wCarry) + "</b></span>", from(224, 206, 400, 132));
+    if (wBorrow) html += slot("op-num op-ar-borrow op-burst", 576, 206, 1.28, "<span class='op-w'><i>−base</i><b>" + tx(wBorrow) + "</b></span>", from(576, 206, 400, 132));
+    if (wCheck) html += slot("op-num op-burst", 400, 214, 1.44, "<span class='op-w'><i>✓</i><b>" + tx(wCheck) + "</b></span>", from(400, 214, 400, 132));
+
+    var free = [[206, 266], [594, 266], [238, 34], [562, 34]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i];
+      if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.32 + i * .12, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 132));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.0, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 132], zoom: 2.4, tc: 2.0, bg: "rain" };
+  };
+
+  /* ---- 5.2 worked flowcharts, pseudocode & trace tables: three synced cards — flowchart shapes on the left,
+     pseudocode lines in the center, and a glowing trace table on the right — linked by live arrows */
+  SC.trace = function (W, code) {
+    var wSeq = W.take(/^sequence$/i);
+    var wSel = W.take(/^selection$/i);
+    var wIter = W.take(/^iteration$/i) || W.take(/loop|while/i);
+    var wTrace = W.take(/^trace/i);
+    var wCount = W.take(/^counter$/i) || W.take(/total/i);
+    var wBound = W.take(/^boundary$/i) || W.take(/initial/i);
+    var art =
+      "<defs><radialGradient id='opg-tr'><stop offset='0' stop-color='#6ee7b7' stop-opacity='.28'/><stop offset='1' stop-color='#6ee7b7' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='136' rx='260' ry='124' fill='url(#opg-tr)'/>" +
+      /* Left: miniature flowchart */
+      "<path class='op-tr-box' pathLength='1' style='--d:.35s' d='" + rp(174, 62, 114, 136, 12) + "'/>" +
+      "<path class='op-tr-sh' pathLength='1' style='--d:.52s' d='" + rp(204, 74, 54, 18, 9) + "'/>" +
+      "<path class='op-tr-sh' pathLength='1' style='--d:.65s' d='M231 102 L262 122 L231 142 L200 122 Z'/>" +
+      "<path class='op-tr-sh' pathLength='1' style='--d:.78s' d='" + rp(198, 154, 66, 22, 4) + "'/>" +
+      "<path class='op-tr-ln' pathLength='1' style='--d:.85s' d='M231 92 V102 M231 142 V154'/>" +
+      /* Center: pseudocode panel */
+      "<path class='op-tr-box op-tr-mid' pathLength='1' style='--d:.42s' d='" + rp(326, 56, 148, 148, 12) + "'/>" +
+      /* Right: trace table panel */
+      "<path class='op-tr-box' pathLength='1' style='--d:.5s' d='" + rp(512, 62, 114, 136, 12) + "'/>" +
+      "<path class='op-tr-ln' pathLength='1' style='--d:.88s' d='M512 96 H626 M512 128 H626 M512 160 H626 M569 62 V198'/>" +
+      /* Connecting sync arrows */
+      "<path class='op-tr-sync' pathLength='1' style='--d:.95s' d='M288 130 H326 M474 130 H512'/>" +
+      "<g class='op-tr-txt'>" +
+        "<text class='op-tr-kw' x='344' y='88'>WHILE I &lt; n</text>" +
+        "<text x='352' y='114'>PRINT I</text>" +
+        "<text x='352' y='138'>S = S + I</text>" +
+        "<text x='352' y='162'>W = W + 1</text>" +
+        "<text class='op-tr-kw' x='344' y='186'>END WHILE</text>" +
+        "<text class='op-tr-th' x='540' y='85'>I</text><text class='op-tr-th' x='597' y='85'>S</text>" +
+        "<text class='op-tr-td' x='540' y='118'>1</text><text class='op-tr-td' x='597' y='118'>1</text>" +
+        "<text class='op-tr-td' x='540' y='150'>3</text><text class='op-tr-td' x='597' y='150'>4</text>" +
+        "<text class='op-tr-ok' x='540' y='184'>9</text><text class='op-tr-ok' x='597' y='184'>25</text>" +
+      "</g>";
+
+    var html = "";
+    if (wSeq) html += slot("op-num op-burst", 230, 32, .68, "<span class='op-w'><i>1–3</i><b>" + tx(wSeq) + "</b></span>", from(230, 32, 400, 132));
+    if (wSel) html += slot("op-num op-burst", 400, 30, .8, "<span class='op-w'><i>IF</i><b>" + tx(wSel) + "</b></span>", from(400, 30, 400, 132));
+    if (wIter) html += slot("op-num op-burst", 570, 32, .92, "<span class='op-w'><i>↻</i><b>" + tx(wIter) + "</b></span>", from(570, 32, 400, 132));
+    if (wTrace) html += slot("op-num op-burst", 224, 224, 1.15, "<span class='op-w'><i>✓</i><b>" + tx(wTrace) + "</b></span>", from(224, 224, 400, 132));
+    if (wCount) html += slot("op-num op-burst", 576, 224, 1.25, "<span class='op-w'><i>+1</i><b>" + tx(wCount) + "</b></span>", from(576, 224, 400, 132));
+    if (wBound) html += slot("op-num op-burst", 224, 274, 1.38, "<span class='op-w'><b>" + tx(wBound) + "</b></span>", from(224, 274, 400, 132));
+
+    var free = [[576, 274], [400, 220], [160, 130], [640, 130]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i];
+      if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.45 + i * .12, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 132));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.0, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 132], zoom: 2.35, tc: 2.0, bg: "rain" };
+  };
+
+  /* ---- 6.1 security terms: a shield with the CIA triangle inside guards the asset (a database); the threat's
+     packets fly at the shield and bounce off, a crack (the vulnerability) is patched, and 6.1 arrives last */
+  SC.shield = function (W, code) {
+    var wCia = W.take(/^cia$/i), wAsset = W.take(/^asset/i), wThreat = W.take(/^threat/i), wVuln = W.take(/vulnerab/i);
+    var wRisk = W.take(/^risk/i), wWall = W.take(/firewall/i), wBreach = W.take(/breach/i), wMfa = W.take(/^mfa$/i);
+    var art =
+      "<defs><radialGradient id='opg-sx'><stop offset='0' stop-color='#ffb703' stop-opacity='.26'/><stop offset='1' stop-color='#34e39b' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='140' rx='250' ry='120' fill='url(#opg-sx)'/>" +
+      "<path class='op-sx-shd' pathLength='1' style='--d:.3s' d='M400 52 L470 78 V140 Q470 196 400 228 Q330 196 330 140 V78 Z'/>" +
+      "<path class='op-sx-tri' pathLength='1' style='--d:.62s' d='M400 96 L440 168 H360 Z'/>" +
+      "<path class='op-sx-ln' pathLength='1' style='--d:.8s' d='M470 140 H532'/>" +
+      "<path class='op-sx-db' pathLength='1' style='--d:.9s' d='M534 120 V164 Q562 176 590 164 V120 M534 142 Q562 154 590 142'/>" +
+      "<ellipse class='op-sx-db op-sx-top' cx='562' cy='120' rx='28' ry='9' pathLength='1' style='--d:.9s'/>" +
+      "<path class='op-sx-crack' pathLength='1' style='--d:1s' d='M338 160 L348 170 L340 178 L350 188'/>" +
+      "<path class='op-sx-patch' pathLength='1' style='--d:1.7s' d='M334 158 L356 192'/>" +
+      "<g class='op-sx-hits'><circle cx='300' cy='112' r='5'/><circle cx='300' cy='140' r='5'/><circle cx='300' cy='168' r='5'/></g>";
+    var html = "";
+    if (wCia) html += slot("op-num op-sx-cia op-burst", 400, 150, .7, "<span class='op-w'><b>" + tx(wCia) + "</b></span>", from(400, 150, 400, 140));
+    if (wWall) html += slot("op-num op-burst", 400, 28, .9, "<span class='op-w'><i>▦</i><b>" + tx(wWall) + "</b></span>", from(400, 28, 400, 140));
+    if (wThreat) html += slot("op-num op-sx-bad op-burst", 206, 76, .98, "<span class='op-w'><i>!</i><b>" + tx(wThreat) + "</b></span>", from(206, 76, 400, 140));
+    if (wAsset) html += slot("op-num op-sx-good op-burst", 594, 76, 1.06, "<span class='op-w'><i>◆</i><b>" + tx(wAsset) + "</b></span>", from(594, 76, 400, 140));
+    if (wVuln) html += slot("op-num op-sx-bad op-burst" + lk(wVuln), 230, 214, 1.14, "<span class='op-w'><b>" + tx(wVuln) + "</b></span>", from(230, 214, 400, 140));
+    if (wRisk) html += slot("op-num op-burst", 590, 214, 1.22, "<span class='op-w'><i>▲</i><b>" + tx(wRisk) + "</b></span>", from(590, 214, 400, 140));
+    if (wBreach) html += slot("op-num op-sx-bad op-burst", 206, 142, 1.3, "<span class='op-w'><b>" + tx(wBreach) + "</b></span>", from(206, 142, 400, 140));
+    if (wMfa) html += slot("op-num op-sx-good op-burst", 594, 266, 1.38, "<span class='op-w'><i>✓✓</i><b>" + tx(wMfa) + "</b></span>", from(594, 266, 400, 140));
+    var free = [[206, 266], [636, 142], [164, 30], [636, 30]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i]; if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.46 + i * .1, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 140));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.0, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 140], zoom: 2.4, tc: 2.0 };
+  };
+
+  /* ---- 6.2 phishing and attacks: an email hangs on a hook with red flags on it; a padlock turns words into
+     ciphertext beside it, a bug crawls on the other side, and 6.2 arrives last */
+  SC.phish = function (W, code) {
+    var wPhish = W.take(/phish/i), wFlags = W.take(/flag/i), wMal = W.take(/malware/i), wEnc = W.take(/encrypt/i);
+    var wCipher = W.take(/cipher/i), wMfa = W.take(/^mfa$/i), wDdos = W.take(/dos/i), wZero = W.take(/zero/i);
+    var art =
+      "<defs><radialGradient id='opg-ph'><stop offset='0' stop-color='#ffb703' stop-opacity='.24'/><stop offset='1' stop-color='#34e39b' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='140' rx='250' ry='120' fill='url(#opg-ph)'/>" +
+      "<path class='op-sx-line' pathLength='1' style='--d:.25s' d='M400 0 V62'/>" +
+      "<path class='op-sx-hook' pathLength='1' style='--d:.5s' d='M400 62 V80 Q400 92 412 92 Q424 92 424 80'/>" +
+      "<g class='op-sx-mail'><path class='op-sx-env' pathLength='1' style='--d:.62s' d='" + rp(336, 100, 128, 86, 10) + "'/>" +
+        "<path class='op-sx-env' pathLength='1' style='--d:.82s' d='M340 106 L400 148 L460 106'/></g>" +
+      "<path class='op-sx-flag' pathLength='1' style='--d:1s' d='M346 98 V74 L366 81 L346 88'/>" +
+      "<path class='op-sx-flag' pathLength='1' style='--d:1.1s' d='M454 98 V74 L474 81 L454 88'/>" +
+      "<path class='op-sx-lock' pathLength='1' style='--d:.9s' d='" + rp(578, 128, 46, 38, 7) + " M588 128 V118 Q601 102 614 118 V128'/>" +
+      "<g class='op-sx-bug'><ellipse cx='202' cy='142' rx='18' ry='24'/><path d='M184 130 L170 122 M184 144 H166 M184 158 L170 166 M220 130 L234 122 M220 144 H238 M220 158 L234 166 M196 118 L190 106 M208 118 L214 106'/></g>" +
+      "<g class='op-sx-hits'><circle cx='640' cy='120' r='4'/><circle cx='652' cy='146' r='4'/><circle cx='640' cy='172' r='4'/></g>";
+    var html = "";
+    if (wPhish) html += slot("op-num op-sx-bad op-burst", 268, 44, .7, "<span class='op-w'><b>" + tx(wPhish) + "</b></span>", from(268, 44, 400, 140));
+    if (wFlags) html += slot("op-num op-sx-bad op-burst", 532, 44, .82, "<span class='op-w'><i>⚑</i><b>" + tx(wFlags) + "</b></span>", from(532, 44, 400, 140));
+    if (wMal) html += slot("op-num op-sx-bad op-burst", 202, 208, .96, "<span class='op-w'><b>" + tx(wMal) + "</b></span>", from(202, 208, 400, 140));
+    if (wCipher) html += slot("op-num op-burst", 601, 80, 1.06, "<span class='op-w'><b>" + tx(wCipher) + "</b></span>", from(601, 80, 400, 140));
+    if (wEnc) html += slot("op-num op-sx-good op-burst" + lk(wEnc), 601, 208, 1.16, "<span class='op-w'><b>" + tx(wEnc) + "</b></span>", from(601, 208, 400, 140));
+    if (wZero) html += slot("op-num op-burst", 400, 214, 1.26, "<span class='op-w'><i>0</i><b>" + tx(wZero) + "</b></span>", from(400, 214, 400, 140));
+    if (wMfa) html += slot("op-num op-sx-good op-burst", 214, 268, 1.36, "<span class='op-w'><i>✓✓</i><b>" + tx(wMfa) + "</b></span>", from(214, 268, 400, 140));
+    if (wDdos) html += slot("op-num op-sx-bad op-burst", 586, 268, 1.44, "<span class='op-w'><b>" + tx(wDdos) + "</b></span>", from(586, 268, 400, 140));
+    var free = [[176, 44], [624, 44], [150, 140], [650, 214]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i]; if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.5 + i * .1, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 140));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.0, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 140], zoom: 2.4, tc: 2.0 };
+  };
+
+  /* ---- 6.3 incident response: a warning in the middle of a ring of six steps; the ring fills step by step as the
+     steps arrive around it (clockwise from the top), and 6.3 arrives last */
+  SC.respond = function (W, code) {
+    var wInc = W.take(/incident/i), wNotice = W.take(/^notice/i), wContain = W.take(/^contain/i), wReport = W.take(/^report/i);
+    var wRecover = W.take(/^recover/i), wTime = W.take(/timeline/i), wMust = W.take(/^must$/i), wShould = W.take(/^should$/i);
+    var R = 84, cx = 400, cy = 136, dots = "";
+    for (var k = 0; k < 6; k++) {
+      var a = (-90 + k * 60) * Math.PI / 180;
+      dots += "<circle class='op-sx-step' style='--k:" + k + "' cx='" + n2(cx + R * Math.cos(a)) + "' cy='" + n2(cy + R * Math.sin(a)) + "' r='7'/>";
+    }
+    var art =
+      "<defs><radialGradient id='opg-rs'><stop offset='0' stop-color='#ffb703' stop-opacity='.24'/><stop offset='1' stop-color='#34e39b' stop-opacity='0'/></radialGradient></defs>" +
+      "<ellipse class='op-spill' cx='400' cy='136' rx='250' ry='120' fill='url(#opg-rs)'/>" +
+      "<path class='op-sx-ring' pathLength='1' style='--d:.3s' d='" + cp(cx, cy, R) + "'/>" +
+      "<path class='op-sx-prog' pathLength='1' style='--d:.9s' d='M" + cx + " " + (cy - R) + " A" + R + " " + R + " 0 1 1 " + n2(cx - .01) + " " + (cy - R) + "'/>" +
+      "<path class='op-sx-warn' pathLength='1' style='--d:.55s' d='M400 96 L428 146 H372 Z M400 112 V128 M400 136 V138'/>" +
+      "<g class='op-sx-steps'>" + dots + "</g>";
+    var html = "";
+    if (wInc) html += slot("op-num op-sx-bad op-burst", 400, 172, .7, "<span class='op-w'><b>" + tx(wInc) + "</b></span>", from(400, 172, 400, 136));
+    if (wNotice) html += slot("op-num op-burst", 400, 30, .95, "<span class='op-w'><i>1</i><b>" + tx(wNotice) + "</b></span>", from(400, 30, 400, 136));
+    if (wContain) html += slot("op-num op-burst", 566, 88, 1.08, "<span class='op-w'><i>2</i><b>" + tx(wContain) + "</b></span>", from(566, 88, 400, 136));
+    if (wReport) html += slot("op-num op-burst", 566, 186, 1.2, "<span class='op-w'><i>3</i><b>" + tx(wReport) + "</b></span>", from(566, 186, 400, 136));
+    if (wRecover) html += slot("op-num op-sx-good op-burst", 234, 186, 1.32, "<span class='op-w'><i>5</i><b>" + tx(wRecover) + "</b></span>", from(234, 186, 400, 136));
+    if (wTime) html += slot("op-num op-burst", 196, 30, 1.42, "<span class='op-w'><i>◷</i><b>" + tx(wTime) + "</b></span>", from(196, 30, 400, 136));
+    if (wMust) html += slot("op-num op-burst", 210, 266, 1.52, "<span class='op-w'><b>" + tx(wMust) + "</b></span>", from(210, 266, 400, 136));
+    if (wShould) html += slot("op-num op-burst", 590, 266, 1.6, "<span class='op-w'><b>" + tx(wShould) + "</b></span>", from(590, 266, 400, 136));
+    var free = [[604, 30], [234, 88], [150, 136], [650, 136]];
+    W.rest().forEach(function (w, i) {
+      var p = free[i]; if (!p) return;
+      html += slot("op-num op-burst" + lk(w), p[0], p[1], 1.66 + i * .1, "<span class='op-w'><b>" + tx(w) + "</b></span>", from(p[0], p[1], 400, 136));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 136], zoom: 2.4, tc: 2.05 };
+  };
+
+  /* ================================================================ the stage */
+  function opening(hero) {
+    /* a copy of lecture.css from before the openings (still in the browser's cache) cannot draw one: leave the page as it was */
+    if (getComputedStyle(document.documentElement).getPropertyValue("--op-css").trim() !== "1") return;
+    /* each week has its own colours on the stage (lecture.css, .op[data-week]); a new week without its own yet
+       borrows an earlier week's until they are added (WEEK_COLOURS) */
+    var wk = +L.week || 1, name = OPENINGS[L.code] || WEEK_OPENING[(wk - 1) % 4], week = (wk - 1) % WEEK_COLOURS + 1, sc;
+    try { sc = SC[name](cast(L.words), L.code); } catch (err) { if (window.console) console.warn("The opening could not be drawn: " + err.message); return; }
+    var box = h("div", "op-box"), stage = document.createElement("div");
+    stage.className = "op";
+    stage.setAttribute("aria-hidden", "true");
+    stage.dataset.week = week;
+    stage.dataset.scene = name;
+    stage.style.cssText = "--fx:" + n2(sc.focus[0] / 8) + "%;--fy:" + n2(sc.focus[1] / 3.2) + "%;--zoom:" + sc.zoom + ";--tc:" + sc.tc + "s";
+    stage.innerHTML = "<div class='op-cam'><div class='op-bg'>" + (sc.bg === "rain" ? rain(L.code) : sc.bg === "none" ? "" : decor(week)) + "</div>" +
+      "<div class='op-fg'><svg class='op-art' viewBox='0 0 800 320' aria-hidden='true' focusable='false'>" + sc.art + "</svg>" +
+      (sc.spark === false ? "" : "<span class='op-spark" + (sc.spark ? " op-" + sc.spark : "") + "' style='" + at(sc.focus[0], sc.focus[1]) + "'></span>") +
+      "<div class='op-words'>" + sc.html + "</div></div></div><div class='op-flash'></div>";
+    add(box, stage);
+    hero.insertBefore(box, hero.firstChild);
+    hero.classList.add("has-op");
+
+    /* the title, word by word: each word in a span that clips it, so that it can rise into view */
+    var h1 = hero.querySelector("h1"), k = 0, texts = [], node;
+    var walker = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT, null);
+    while ((node = walker.nextNode())) texts.push(node);
+    texts.forEach(function (t) {
+      var frag = document.createDocumentFragment();
+      t.nodeValue.split(/(\s+)/).forEach(function (part) {
+        if (!part) return;
+        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+        var outer = document.createElement("span"), inner = document.createElement("span");
+        outer.className = "op-wd"; inner.textContent = part; inner.style.setProperty("--k", k++);
+        outer.appendChild(inner); frag.appendChild(outer);
+      });
+      t.parentNode.replaceChild(frag, t);
+    });
+    each(hero.querySelectorAll(".facts li, .cta .btn, .outcomes li"), function (e) { e.style.setProperty("--k", Array.prototype.indexOf.call(e.parentNode.children, e)); });
+
+    if (reduce) return; /* less motion: the finished scene, still */
+    var timers = [], started = false, ended = false;
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    /* never leave the title hidden: if anything here fails, show everything as it is */
+    function bare() { stage.classList.remove("op-wait"); hero.classList.remove("op-wait", "op-in"); }
+    function play(first) {
+      try {
+        timers.forEach(clearTimeout); timers = [];
+        box.classList.remove("done"); ended = false;
+        stage.classList.remove("play", "op-wait");
+        void stage.offsetWidth; /* so that the animations start again from the beginning */
+        stage.classList.add("play");
+        if (first) {
+          hero.classList.remove("op-wait");
+          hero.classList.add("op-in");
+          later(function () { hero.classList.remove("op-in"); }, 1800);
+        }
+        later(function () { box.classList.add("done"); ended = true; }, (sc.tc + 1.4) * 1000);
+      } catch (err) { bare(); }
+    }
+    function start() { if (started) return; started = true; play(true); }
+    function inView() { var r = stage.getBoundingClientRect(); return r.bottom > 0 && r.top < (window.innerHeight || document.documentElement.clientHeight); }
+    try {
+      stage.classList.add("op-wait");
+      hero.classList.add("op-wait");
+      /* it starts once the fonts are in, the site's loading screen (theme.js) is fading away, and the stage is on
+         screen (not while the reader is further down the page) */
+      var fontsIn = !(document.fonts && document.fonts.ready) ? Promise.resolve() : Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 250); })]);
+      var loaderGone = new Promise(function (r) {
+        var t0 = Date.now();
+        (function check() {
+          var l = document.getElementById("forlab-loader");
+          if (!l || !l.parentNode || Date.now() - t0 > 3000) r();
+          else if (l.classList.contains("fl-out")) setTimeout(r, 80);
+          else setTimeout(check, 40);
+        })();
+      });
+      Promise.all([fontsIn, loaderGone]).then(function () {
+        if (inView() || !("IntersectionObserver" in window)) { start(); }
+        else {
+          /* reader already scrolled past the opening stage: show the hero immediately */
+          if (stage.getBoundingClientRect().bottom <= 0) { bare(); }
+          var seen = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { seen.disconnect(); start(); } }); }, { threshold: .1 });
+          seen.observe(stage);
+        }
+        if ("IntersectionObserver" in window) {
+          /* while it is scrolled away, its motion rests */
+          new IntersectionObserver(function (es) { stage.classList.toggle("away", !es[es.length - 1].isIntersecting); }).observe(stage);
+        }
+      }).catch(function () { start(); });
+      /* and if all of that never happens, never leave the title hidden */
+      setTimeout(function () { if (!started) bare(); }, 2500);
+    } catch (err) { bare(); return; }
+
+    /* once it has played, the scene follows the pointer a little: the wall moves less than what stands in front of it */
+    var raf = 0, px = 0, py = 0;
+    stage.addEventListener("pointermove", function (e) {
+      if (!ended || e.pointerType === "touch") return;
+      var r = stage.getBoundingClientRect();
+      px = (e.clientX - r.left) / r.width - .5; py = (e.clientY - r.top) / r.height - .5;
+      if (!raf) raf = requestAnimationFrame(function () { raf = 0; stage.style.setProperty("--px", n2(px)); stage.style.setProperty("--py", n2(py)); });
+    });
+    stage.addEventListener("pointerleave", function () { stage.style.setProperty("--px", 0); stage.style.setProperty("--py", 0); });
+  }
+  /* ------------------------------------------------------------------ final quiz */
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  function quiz() {
+    var sec = h("section", "quiz-sec");
+    sec.id = "quiz";
+    var box = h("div", "quiz rv");
+    add(sec, box);
+
+    var Q = [], idx, score, missed, answered;
+    var LAST_Q = "forlab:" + PROGRESS + ":" + L.code + ":lastquiz";
+
+    function drawQuiz() {
+      var before = store.get(LAST_Q, []) || [], count = {}, picked = [];
+      var left = shuffle(L.quiz.map(function (q, i) { return i; }));
+      function topic(i) { return L.quiz[i].topic || "general"; }
+      while (picked.length < QUIZ_SIZE && left.length) {
+        var best = 0;
+        for (var k = 1; k < left.length; k++) {
+          var a = left[k], c = left[best];
+          var ka = (before.indexOf(a) !== -1) * 1000 + (count[topic(a)] || 0), kc = (before.indexOf(c) !== -1) * 1000 + (count[topic(c)] || 0);
+          if (ka < kc) best = k;
+        }
+        var i = left.splice(best, 1)[0];
+        count[topic(i)] = (count[topic(i)] || 0) + 1;
+        picked.push(i);
+      }
+      store.set(LAST_Q, picked);
+      return shuffle(picked).map(function (i) { return L.quiz[i]; });
+    }
+
+    function start() {
+      Q = drawQuiz();
+      idx = 0; score = 0; missed = []; answered = false;
+      box.innerHTML = "";
+      add(box, h("div", "eyebrow", "Final quiz · Lecture " + L.code), h("h2", null, "Check what you learned"),
+        h("p", "qintro", Q.length + " questions on the content of this lecture, with the explanation after every answer. Keyboard: <kbd>A</kbd>–<kbd>D</kbd> to answer, <kbd>Enter</kbd> for the next question."));
+      var pips = h("div", "pips");
+      Q.forEach(function () { add(pips, h("span", "pip")); });
+      add(box, pips);
+      var slot = h("div"); slot.id = "qslot";
+      add(box, slot);
+      show();
+    }
+
+    function show() {
+      var q = Q[idx];
+      answered = false;
+      var slot = box.querySelector("#qslot");
+      var pips = box.querySelectorAll(".pip");
+      pips[idx].classList.add("now");
+      slot.innerHTML = "";
+      var card = h("div", "qcard");
+      add(card, h("div", "qcount", "Question " + (idx + 1) + " of " + Q.length), h("p", "qtext", q.q));
+      var opts = h("div", "qopts");
+      var order = shuffle(q.options.map(function (_, i) { return i; }));
+      order.forEach(function (oi, pos) {
+        var btn = button("qopt", "<span class='k'>" + "ABCD".charAt(pos) + "</span><span>" + q.options[oi] + "</span>");
+        btn.addEventListener("click", function () {
+          if (answered) return;
+          answered = true;
+          var ok = oi === q.answer;
+          each(opts.children, function (x, xi) {
+            x.disabled = true;
+            if (order[xi] === q.answer) x.classList.add("correct"); else if (x !== btn) x.classList.add("dim");
+          });
+          if (ok) score++; else { btn.classList.add("wrong"); missed.push({ q: q }); }
+          if (typeof hitStreak === "function") hitStreak(ok);
+          pips[idx].classList.remove("now");
+          pips[idx].classList.add(ok ? "ok" : "no");
+          var fb = h("div", "qfb" + (ok ? "" : " no"), "<b>" + (ok ? "Correct." : "Not quite.") + "</b> " + q.why);
+          fb.setAttribute("role", "status");
+          var nav = h("div", "qnav", "<span></span>");
+          var next = button("btn", idx === Q.length - 1 ? "See my result" : "Next question");
+          next.id = "qnext";
+          next.addEventListener("click", function () { idx++; if (idx < Q.length) show(); else finish(); });
+          add(nav, next);
+          add(card, fb, nav);
+          next.focus({ preventScroll: true });
+        });
+        add(opts, btn);
+      });
+      add(card, opts);
+      add(slot, card);
+    }
+
+    function finish() {
+      var slot = box.querySelector("#qslot");
+      slot.innerHTML = "";
+      var pct = score / Q.length;
+      var C = 2 * Math.PI * 56;
+      var msg = pct === 1 ? ["Full marks.", "Every answer was correct."]
+        : pct >= 0.8 ? ["Well done.", "You know this lecture well. Check the points below before you move on."]
+        : pct >= 0.5 ? ["A fair start.", "Go over the points below, reread those parts of the lecture, and try again."]
+        : ["Not there yet.", "Work through the lecture once more, then retry. The explanations below show what to look for."];
+      var res = h("div", "result");
+      res.innerHTML = "<svg class='ring' viewBox='0 0 132 132' aria-hidden='true'><circle class='tr' cx='66' cy='66' r='56'/><circle class='fg' cx='66' cy='66' r='56' stroke-dasharray='" + C + "' stroke-dashoffset='" + C + "'/><text x='66' y='66'>" + score + "/" + Q.length + "</text></svg>" +
+        "<div><h3>" + msg[0] + "</h3><p>You scored <b>" + score + " out of " + Q.length + "</b>. " + msg[1] + "</p></div>";
+      add(slot, res);
+      setTimeout(function () { res.querySelector(".fg").style.strokeDashoffset = C * (1 - pct); }, 80);
+      if (missed.length) {
+        var rev = h("div", "review");
+        add(rev, h("h4", null, "Points to review"));
+        missed.forEach(function (m) {
+          add(rev, h("div", "rev", "<div class='rq'>" + m.q.q + "</div><div class='ra'>✓ " + m.q.options[m.q.answer] + "</div><div class='rw'>" + m.q.why + "</div>"));
+        });
+        add(slot, rev);
+      }
+      var end = h("div", "qend");
+      var again = button("btn", "Try again");
+      again.addEventListener("click", function () { start(); sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
+      add(end, again);
+      var nx = h("a", "btn alt", L.next ? "Next: " + L.next.label : "Back to all lectures");
+      nx.href = L.next ? L.next.href : "../";
+      add(end, nx);
+      add(slot, end);
+      var prev = quizRecord() || { best: 0, attempts: 0 };
+      state.items.q = { v: { best: Math.max(prev.best, score), last: score, attempts: prev.attempts + 1, total: Q.length }, at: stamp() };
+      save();
+      if (window.ForlabXP && pct >= PASS) {
+        var gotPass = window.ForlabXP.earn("quiz-pass:" + XP_CODE, 80, "Final quiz passed!");
+        if (pct === 1) window.ForlabXP.earn("quiz-perfect:" + XP_CODE, 40, "Perfect 100% score!");
+        else if (!gotPass) window.ForlabXP.earn("quiz-replay:" + XP_CODE, 20, "Quiz mastery", { repeat: true });
+      }
+      if (score / Q.length < PASS) add(slot, h("p", "qhint", "To complete this lecture you need " + Math.ceil(Q.length * PASS) + " or more out of " + Q.length + "."));
+    }
+
+    document.addEventListener("keydown", function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      var t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      var r = box.getBoundingClientRect();
+      if (r.bottom < 80 || r.top > window.innerHeight - 80) return;
+      var k = e.key.toLowerCase();
+      var pos = "abcd".indexOf(k);
+      if (pos === -1 && /^[1-4]$/.test(k)) pos = +k - 1;
+      var optsEl = box.querySelectorAll(".qopt");
+      if (pos !== -1 && k.length === 1 && optsEl[pos] && !optsEl[pos].disabled) { e.preventDefault(); optsEl[pos].click(); }
+    });
+
+    start();
+    return sec;
+  }
+  /* ------------------------------------------------------------------ study-note popover */
+  function popovers() {
+    var pop = h("div", "pop"); pop.id = "pop"; pop.setAttribute("role", "tooltip");
+    document.body.appendChild(pop);
+    var cur = null, hideT = null;
+    function place(el) {
+      var r = el.getBoundingClientRect();
+      var pw = pop.offsetWidth, ph = pop.offsetHeight;
+      var x = Math.max(12, Math.min(r.left + r.width / 2 - pw / 2, document.documentElement.clientWidth - pw - 12));
+      var above = r.top - ph - 12 > 60;
+      pop.classList.toggle("below", !above);
+      pop.style.left = (x + window.scrollX) + "px";
+      pop.style.top = ((above ? r.top - ph - 10 : r.bottom + 10) + window.scrollY) + "px";
+      pop.style.setProperty("--ax", Math.max(14, Math.min(r.left + r.width / 2 - x - 5, pw - 24)) + "px");
+    }
+    function show(el) {
+      if (document.body.classList.contains("notes-off")) return;
+      clearTimeout(hideT);
+      if (cur && cur !== el) cur.classList.remove("open");
+      cur = el;
+      pop.innerHTML = el.dataset.note;
+      pop.dir = "auto";
+      el.classList.add("open");
+      el.setAttribute("aria-describedby", "pop");
+      place(el);
+      pop.classList.add("show");
+    }
+    var pinned = false;
+    function hide(now) {
+      clearTimeout(hideT);
+      hideT = setTimeout(function () {
+        pop.classList.remove("show");
+        pinned = false;
+        if (cur) { cur.classList.remove("open"); cur.removeAttribute("aria-describedby"); cur = null; }
+      }, now ? 0 : 140);
+    }
+    function mnOf(e) { return e.target.closest ? e.target.closest(".mn") : null; }
+    function inPop(e) { return e.target.closest ? e.target.closest(".pop") : null; }
+    /* hover and keyboard focus preview a note; a click or tap pins it until the next click elsewhere */
+    document.addEventListener("mouseover", function (e) { var m = mnOf(e); if (m && !(pinned && cur !== m)) show(m); else if (inPop(e)) clearTimeout(hideT); });
+    document.addEventListener("mouseout", function (e) { if (!pinned && (mnOf(e) || inPop(e))) hide(false); });
+    document.addEventListener("focusin", function (e) { var m = mnOf(e); if (m && !pinned) show(m); });
+    document.addEventListener("focusout", function (e) { if (!pinned && mnOf(e)) hide(false); });
+    document.addEventListener("click", function (e) {
+      var m = mnOf(e);
+      if (m) {
+        e.preventDefault();
+        if (pinned && cur === m) hide(true); else { show(m); pinned = true; }
+      } else if (!inPop(e)) hide(true);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") hide(true);
+      var m = mnOf(e);
+      if (m && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); if (pinned && cur === m) hide(true); else { show(m); pinned = true; } }
+    });
+    window.addEventListener("scroll", function () { if (cur) hide(true); }, { passive: true });
+    window.addEventListener("resize", function () { if (cur) place(cur); });
+  }
+
+  /* a themed in-page dialog (theme.js); falls back to the browser's own if that script is missing */
+  function ask(o) { return window.ForlabUI ? window.ForlabUI.confirm(o) : Promise.resolve(window.confirm(o.message)); }
+
+  /* ------------------------------------------------------------------ find
+     Searches the text of this lecture and steps through the matches. A term that is not here is looked up
+     in the other lectures, whose content files are fetched once and read without being rendered. */
+  var LECTURE_CODES = ["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "4.1", "4.2", "4.3", "5.1", "5.2", "6.1", "6.2", "6.3"];
+  LECTURE_CODES = META.lectureCodes || L.lectureCodes || LECTURE_CODES;
+  /* "Start the lecture", "Continue", "Next section" and the contents can point at a section that is hidden while
+     "Show lecture instructions" is off; they then go to the nearest section that is shown, after it if possible. */
+  function shownFrom(n, onward) {
+    var i, s;
+    for (i = n; i <= L.scenes.length; i++) { s = document.getElementById("s" + i); if (s && s.offsetParent !== null) return s; }
+    /* past the last shown section ("Next section" before a hidden Summary) the way on is the quiz */
+    if (onward) return document.getElementById("quiz");
+    for (i = n - 1; i >= 1; i--) { s = document.getElementById("s" + i); if (s && s.offsetParent !== null) return s; }
+    return null;
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("a[href^='#s']") : null;
+    var m = a && a.getAttribute("href").match(/^#s(\d+)$/);
+    if (!m) return;
+    var want = document.getElementById("s" + m[1]);
+    if (!want || want.offsetParent !== null) return;
+    var to = shownFrom(+m[1], true);
+    if (!to) return;
+    e.preventDefault();
+    if (location.hash === "#" + to.id) to.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    else location.hash = "#" + to.id;
+  }, true);
+
+  /* ------------------------------------------------------------------ one box around a run of text
+     Find's matches and the reader's highlights are drawn by wrapping the text in one element. When the run starts
+     or ends inside a bold or italic part ("nor|mal **bo|ld**"), that part is cut in two at the edge (both halves
+     keep data-cut), so a single element holds the whole run and the box is one piece. unwrap() puts the halves
+     back together. Runs never cross a paragraph, item or cell: blockOf() tells where one ends. */
+  var INLINE = { A: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, SMALL: 1, SUB: 1, SUP: 1, CODE: 1, KBD: 1, MARK: 1, ABBR: 1, Q: 1, BDI: 1, BDO: 1, TIME: 1, DFN: 1, VAR: 1, SAMP: 1 };
+  function inlineEl(el) { return !!el && el.nodeType === 1 && (INLINE[el.tagName] || (el.tagName === "SPAN" && !el.classList.contains("qt") && !el.classList.contains("ans"))); }
+  function blockOf(el) { while (el && el !== main && inlineEl(el)) el = el.parentNode; return el; }
+  var Wrap = window.ForlabWrap = {
+    blockOf: blockOf,
+    /* wrap the text from (n0, a) to (n1, b) in el; false when it cannot be done in one piece */
+    wrap: function (n0, a, n1, b, el) {
+      var r = document.createRange();
+      try { r.setStart(n0, a); r.setEnd(n1, b); } catch (err) { return false; }
+      if (r.collapsed) return false;
+      var common = r.commonAncestorContainer;
+      if (common.nodeType !== 1) common = common.parentNode;
+      var cut = [];
+      for (var side = 0; side < 2; side++) {
+        for (var e = (side ? n1 : n0).parentNode; e && e !== common; e = e.parentNode) {
+          if (!inlineEl(e)) return false; /* the run would leave its paragraph */
+          cut.push(e);
+        }
+      }
+      cut.forEach(function (e) { e.setAttribute("data-cut", ""); });
+      el.appendChild(r.extractContents());
+      r.insertNode(el);
+      /* a part cut exactly at its edge leaves an empty shell behind */
+      [el.previousSibling, el.nextSibling].forEach(function (x) { if (x && x.nodeType === 1 && x.hasAttribute("data-cut") && !x.textContent) x.parentNode.removeChild(x); });
+      Array.prototype.forEach.call(el.querySelectorAll("[data-cut]"), function (x) { if (!x.textContent) x.parentNode.removeChild(x); });
+      return true;
+    },
+    /* take the wrappers away and join every part that was cut back into one */
+    unwrap: function (list) {
+      var parents = [];
+      Array.prototype.forEach.call(list, function (w) {
+        var p = w.parentNode;
+        if (!p) return;
+        while (w.firstChild) p.insertBefore(w.firstChild, w);
+        p.removeChild(w);
+        if (parents.indexOf(p) === -1) parents.push(p);
+      });
+      var same = function (a, b) { return a && b && a.nodeType === 1 && b.nodeType === 1 && a.tagName === b.tagName && a.className === b.className && a.getAttribute("data-note") === b.getAttribute("data-note") && a.hasAttribute("data-cut") && b.hasAttribute("data-cut"); };
+      parents.forEach(function (p) {
+        var again = true;
+        while (again) {
+          again = false;
+          Array.prototype.forEach.call(p.querySelectorAll("[data-cut]"), function (x) {
+            var prev = x.previousSibling;
+            while (prev && prev.nodeType === 3 && prev.nodeValue === "") prev = prev.previousSibling;
+            if (x.parentNode && same(prev, x)) { while (x.firstChild) prev.appendChild(x.firstChild); x.parentNode.removeChild(x); prev.normalize(); again = true; }
+          });
+        }
+        /* a part that is whole again, and not inside another highlight, loses the marker: the page is as it was */
+        Array.prototype.forEach.call(p.querySelectorAll("[data-cut]"), function (x) {
+          var prev = x.previousSibling, next = x.nextSibling;
+          if (x.closest("span.un, mark.find-hit") || same(prev, x) || same(x, next)) return;
+          var twin = function (n) { return n && n.nodeType === 1 && n.matches && n.matches("span.un, mark.find-hit"); };
+          if (twin(prev) || twin(next)) return; /* its other half is still inside a neighbouring highlight */
+          x.removeAttribute("data-cut");
+        });
+        p.normalize();
+      });
+    }
+  };
+
+  function finder() {
+    var main = document.getElementById("main"), btn = document.getElementById("findBtn");
+    var box = h("div", "find");
+    box.id = "findBox"; box.hidden = true; box.setAttribute("role", "search");
+    box.innerHTML = "<div class='find-row'>" + svg("search") +
+      "<input type='search' placeholder='Find in this lecture' aria-label='Find in this lecture' autocomplete='off' spellcheck='false'>" +
+      "<span class='find-count' aria-live='polite'></span>" +
+      "<button type='button' data-f='prev' aria-label='Previous match'>" + svg("up") + "</button>" +
+      "<button type='button' data-f='next' aria-label='Next match'>" + svg("down") + "</button>" +
+      "<button type='button' data-f='close' aria-label='Close find'>" + svg("close") + "</button></div><div class='find-more' hidden></div>";
+    document.body.appendChild(box);
+    var input = box.querySelector("input"), count = box.querySelector(".find-count"), more = box.querySelector(".find-more");
+    var hits = [], cur = -1, term = "", timer = null, library = null, run = 0;
+
+    function plain(html) { var d = document.createElement("div"); d.innerHTML = html; return d.textContent; }
+    function unmark() {
+      /* put back exactly what was there: a mark can hold bold or italic parts as well as text */
+      Wrap.unwrap(main.querySelectorAll("mark.find-hit"));
+      each(main.querySelectorAll(".find-note, .find-now"), function (e) { e.classList.remove("find-note", "find-now"); });
+      hits = []; cur = -1;
+    }
+    /* text the reader cannot see, or should not be shown early, is left out */
+    function skip(el) {
+      /* the page's own drawings and their captions (the computer case, the word-processor window) are pictures,
+         not lecture text, and the search across lectures does not have them either */
+      if (el.closest("svg, script, style, .op, .quiz-sec, .sec-end, .pager, .refs, .tally, [hidden], .gui .win, p.cap, .bits, .cv-sum, .cards-deck-bar, .cards-deck-foot")) return true;
+      /* the animated blocks: only what they show before the reader does anything (the search across lectures has
+         the same), not their hints, their answers or the screens that change as they play */
+      if (el.closest(".sg-n, .sg-fix, .sg-gap, .sg-hint, .so-hint, .so-fb, .xp-mean, .xp-part small, .xp-part em, .xp-tip, .st-stage, .st-rail, .st-nav, .ro-back, .ro-front small, .ro-nav, .ds-out, .ds-key, .li-card, .li-ends, .dk-hint, .dk-win, .dk-say, .in-win, .in-say, .mo-fbar, .mo-fbtn")) return true;
+      var why = el.closest(".why");
+      if (why && !why.classList.contains("show")) return true;
+      return document.body.classList.contains("no-instr") && !!el.closest(".scene.is-extra, .block.is-instr");
+    }
+    /* a match can run across bold or italic parts of one line ("<b>FIRM</b>ware", "ap<b>PLI</b>cation") but never
+       from one paragraph, item or cell into the next (blockOf, above) */
+    function mark(q) {
+      unmark();
+      var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, null), node, runs = [], run = null;
+      while ((node = walker.nextNode())) {
+        if (!node.parentNode || !node.nodeValue || skip(node.parentNode)) { run = null; continue; }
+        var blk = blockOf(node.parentNode);
+        if (!run || run.blk !== blk) { run = { blk: blk, nodes: [], text: "" }; runs.push(run); }
+        run.nodes.push({ n: node, at: run.text.length });
+        run.text += node.nodeValue.replace(/\u2004/g, " ").toLowerCase();
+      }
+      /* every match, as the pieces of text it covers (one piece, or several across bold / italic parts) */
+      var slices = [];
+      runs.forEach(function (r) {
+        var i = r.text.indexOf(q);
+        while (i !== -1 && hits.length + slices.length < 2000) {
+          var end = i + q.length, group = { marks: [] };
+          r.nodes.forEach(function (t) {
+            var a = Math.max(i, t.at), b = Math.min(end, t.at + t.n.nodeValue.length);
+            if (a < b) slices.push({ n: t.n, s: a - t.at, e: b - t.at, group: group });
+          });
+          i = r.text.indexOf(q, end);
+        }
+      });
+      /* Wrap the matches from the last to the first, so the offsets of the earlier ones stay right. A match over
+         whole bold or italic parts ("licen<b>c</b>e") is wrapped in one mark; one that ends partway into such a
+         part cannot be, and is marked piece by piece, drawn as one box (fh-a / fh-m / fh-z). */
+      var groups = [];
+      slices.forEach(function (sl) { if (groups.indexOf(sl.group) === -1) { groups.push(sl.group); sl.group.slices = []; } sl.group.slices.push(sl); });
+      function wrapPiece(n, a, b) {
+        var piece = n.splitText(a);
+        piece.splitText(b - a);
+        var m = document.createElement("mark");
+        m.className = "find-hit";
+        piece.parentNode.replaceChild(m, piece);
+        m.appendChild(piece);
+        return m;
+      }
+      for (var gi = groups.length - 1; gi >= 0; gi--) {
+        var g = groups[gi], sl = g.slices;
+        if (sl.length === 1) { g.marks = [wrapPiece(sl[0].n, sl[0].s, sl[0].e)]; continue; }
+        var mk = document.createElement("mark");
+        mk.className = "find-hit";
+        if (Wrap.wrap(sl[0].n, sl[0].s, sl[sl.length - 1].n, sl[sl.length - 1].e, mk)) { g.marks = [mk]; continue; }
+        g.marks = [];
+        for (var si = sl.length - 1; si >= 0; si--) g.marks.unshift(wrapPiece(sl[si].n, sl[si].s, sl[si].e));
+      }
+      groups.forEach(function (g) {
+        if (!g.marks.length || hits.length > 400) return;
+        g.marks[0].findGroup = g.marks;
+        /* a match across bold or italic parts is drawn as one box: its ends close it, the middle pieces join */
+        if (g.marks.length > 1) g.marks.forEach(function (m, k) { m.classList.add(k === 0 ? "fh-a" : k === g.marks.length - 1 ? "fh-z" : "fh-m"); });
+        hits.push(g.marks[0]);
+      });
+      /* a study note can hold the term even when the marked word does not */
+      each(main.querySelectorAll(".mn[data-note]"), function (m) {
+        if (skip(m) || m.querySelector("mark.find-hit")) return;
+        if (plain(m.dataset.note).toLowerCase().indexOf(q) !== -1) { m.classList.add("find-note"); hits.push(m); }
+      });
+      hits.sort(function (a, b) { return a === b ? 0 : (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1); });
+    }
+    function show(i) {
+      if (!hits.length) return;
+      if (cur >= 0 && hits[cur]) (hits[cur].findGroup || [hits[cur]]).forEach(function (x) { x.classList.remove("find-now"); });
+      cur = (i + hits.length) % hits.length;
+      var hit = hits[cur];
+      if (!hit.isConnected) { search(); return; }
+      /* bring the match into view even when it sits in a closed answer, an unplayed dialogue or a hidden definition */
+      var answer = hit.closest(".reveal-a"), item = answer && answer.closest(".reveal-item");
+      if (item && !item.classList.contains("open")) item.click();
+      var chat = hit.closest(".chat");
+      if (chat) each(chat.children, function (b) { b.classList.add("show"); });
+      var card = hit.closest(".gcard");
+      if (card && card.parentNode.classList.contains("test")) card.classList.add("open");
+      var deckCard = hit.closest(".cards-deck .card");
+      if (deckCard && !deckCard.classList.contains("is-active")) {
+        var deck = deckCard.closest(".cards-deck");
+        if (deck && !deck.classList.contains("is-all") && deck._activate) deck._activate(+deckCard.dataset.idx);
+      }
+      (hit.findGroup || [hit]).forEach(function (x) { x.classList.add("find-now"); });
+      hit.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+      count.textContent = (cur + 1) + " of " + hits.length;
+    }
+
+    /* the other lectures, as plain text per section */
+    /* a study note [[shown::note]]: the shown words are part of the text; the note is kept apart, between
+       \u0003…\u0001 (shown) and \u0001…\u0002 (note), so it can be found without counting as text */
+    function strip(s) { return String(s).replace(/\[\[([\s\S]+?)::([\s\S]+?)\]\]/g, "\u0003$1\u0001$2\u0002"); }
+    function collect(v, key) {
+      if (typeof v === "string") return plain(strip(v)) + " ";
+      if (Array.isArray(v)) {
+        /* a dialogue: [speaker, words] pairs; a typing exercise: lines of [text, kind] tokens */
+        if (key === "lines") return v.map(function (line) {
+          if (!Array.isArray(line)) return collect(line, "");
+          if (line.every(function (x) { return typeof x === "string"; })) return line.join(" ");
+          return line.map(function (tok) { return Array.isArray(tok) ? tok[0] : String(tok); }).join("");
+        }).join(" ") + " ";
+        if (key === "parts") return v.map(function (p) { return p[0]; }).join(" ") + " ";
+        /* a table reads cell by cell, row by row, as on the page: "British English (UK) · licence · license" */
+        if (key === "head" && v.every(function (c) { return typeof c === "string"; })) return v.map(function (c) { return collect(c, "").trim(); }).filter(Boolean).join(" · ") + " — ";
+        if (key === "rows" && v.every(function (r) { return Array.isArray(r); })) return v.map(function (r) { return r.map(function (c) { return collect(c, "").trim(); }).filter(Boolean).join(" · "); }).filter(Boolean).join(" — ") + " ";
+        /* "Next example" blocks show one pair at a time, one side at a time: what is on the page at first */
+        if (key === "pairs") { var f = v[0] || {}; return f.texts ? collect(f.texts[0], "") + (f.notes ? collect(f.notes[0], "") : "") : collect(v.slice(0, 1), ""); }
+        return v.map(function (x) { return collect(x, key); }).join("");
+      }
+      if (v && typeof v === "object") {
+        /* the animated blocks: only what shows before the reader does anything (Find on the page skips the rest) */
+        if (v.word && v.parts) return collect(v.word, "");
+        if (v.role) return collect(v.role, "");
+        if (v.name && (v.say || v.cost || v.means)) return collect(v.name, "");
+        return Object.keys(v).map(function (k) {
+          if (k === "t") return "g" in v ? collect(v[k], k) : "";
+          if (k === "steps" && Array.isArray(v[k]) && v[k].some(function (x) { return x && typeof x === "object"; })) return "";
+          return /^(tone|icon|k|color|style|cta|answer|answers|cols|plus|key|why|wrong|fix|frames|skin|panes|menu|app|start|darkKey|hint|ui|checks|file|from|to|ms)$/.test(k) ? "" : collect(v[k], k);
+        }).join("");
+      }
+      return "";
+    }
+    /* a lecture as searchable sections; `raw` keeps the original case for the snippets */
+    function shape(code, dir, lec) {
+      return { code: code, label: PART_MODE ? "Chapter " + lec.chapter + " · Part " + lec.part : "Lecture " + code, dir: dir, short: lec.short, sections: lec.scenes.map(function (s, i) {
+        /* raw: the section as it reads on the page (title, then its blocks), for the lines shown in the window;
+           text: also the short name it has in the contents, so a word there finds the section too */
+        var title = plain(strip(s.title)).replace(/[\u0001-\u0003]/g, "");
+        var marked = (plain(strip(s.kicker || "")) + " " + title + " " + collect(s.blocks, "")).replace(/\s+/g, " ");
+        /* the text as it reads (notes taken out), and each note with the place of its shown words */
+        var raw = "", notes = [], re = /\u0003([^\u0001]*)\u0001([^\u0002]*)\u0002/g, last = 0, m;
+        while ((m = re.exec(marked))) {
+          raw += marked.slice(last, m.index).replace(/[\u0001-\u0003]/g, "");
+          notes.push({ at: raw.length, shown: m[1], note: m[2] });
+          raw += m[1];
+          last = m.index + m[0].length;
+        }
+        raw += marked.slice(last).replace(/[\u0001-\u0003]/g, "");
+        var noteText = notes.map(function (x) { return x.note; }).join(" ");
+        return { n: i + 1, mark: PART_MODE ? esc(s.section || "◆") : pad(i + 1), title: title, raw: raw, notes: notes, text: (raw + " " + noteText + " " + plain(strip(s.nav || "")).replace(/[\u0001-\u0003]/g, " ")).toLowerCase(), extra: !!s.extra };
+      }) };
+    }
+    function loadLibrary() {
+      if (library) return library;
+      library = Promise.all(LECTURE_CODES.filter(function (c) { return c !== L.code; }).map(function (code) {
+        var dir = "../lecture-" + code.replace(".", "-") + "/";
+        return fetchSource(code).then(function (src) {
+          var w = {};
+          new Function("window", src)(w);
+          return shape(code, dir, w.LECTURE);
+        }).catch(function () { return null; });
+      })).then(function (all) { return all.filter(Boolean); });
+      return library;
+    }
+    function elsewhere(q) {
+      var mine = ++run;
+      more.hidden = false;
+      more.innerHTML = "<p class='find-msg'>Looking in the other lectures…</p>";
+      loadLibrary().then(function (lib) {
+        if (mine !== run) return;
+        var out = "";
+        lib.forEach(function (lec) {
+          var secs = lec.sections.filter(function (s) { return s.text.indexOf(q) !== -1; });
+          if (!secs.length) return;
+          out += "<div class='find-lec'><b>" + esc(lec.label) + "</b><span>" + esc(lec.short) + "</span><em>" + plural(secs.length, "section", "sections") + "</em><ul>" +
+            secs.slice(0, 5).map(function (s) { return "<li><a href='" + lec.dir + "?find=" + encodeURIComponent(q).replace(/'/g, "%27") + "#s" + s.n + "'><i>" + s.mark + "</i>" + esc(s.title) + "</a></li>"; }).join("") +
+            (secs.length > 5 ? "<li><button type='button' class='find-all-btn' data-f='all'>and " + (secs.length - 5) + " more sections</button></li>" : "") + "</ul></div>";
+        });
+        more.innerHTML = out ? "<p class='find-msg'>" + (hits.length ? "Also in other lectures" : "Found in other lectures") + "</p>" + out +
+            "<button type='button' class='find-all-btn wide' data-f='all'>See every section with “" + esc(q) + "”</button>"
+          : "<p class='find-msg'>" + (hits.length ? "Not in any other lecture." : "Not found in any lecture.") + "</p>";
+      });
+    }
+
+    function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+    /* every section, in every lecture, that has the word: a window in the middle of the screen */
+    var allBox = null;
+    /* every place the word is in a section, as short lines of text; places close together share a line.
+       k: the number of the first place on the line, counted from the top of the section */
+    function snippets(raw, q, notes) {
+      var low = raw.toLowerCase(), at = [], i = low.indexOf(q), out = [];
+      while (i !== -1) { at.push(i); i = low.indexOf(q, i + q.length); }
+      var noted = (notes || []).filter(function (x) { return x.note.toLowerCase().indexOf(q) !== -1 && x.shown.toLowerCase().indexOf(q) === -1; });
+      at.forEach(function (a, k) {
+        var last = out[out.length - 1];
+        if (last && a < last.to) { last.hits.push(a); last.to = Math.max(last.to, Math.min(raw.length, a + q.length + 40)); return; }
+        var from = Math.max(0, raw.lastIndexOf(" ", Math.max(0, a - 24)) + 1);
+        if (last && from < last.to) from = last.to;
+        var to = raw.indexOf(" ", Math.min(raw.length, a + q.length + 80));
+        out.push({ k: k, from: from, to: to === -1 ? raw.length : to, hits: [a] });
+      });
+      var lines = out.map(function (sn) {
+        var html = sn.from > 0 ? "…" : "", pos = sn.from;
+        sn.hits.forEach(function (a) { html += esc(raw.slice(pos, a)) + "<mark>" + esc(raw.slice(a, a + q.length)) + "</mark>"; pos = a + q.length; });
+        html += esc(raw.slice(pos, sn.to)) + (sn.to < raw.length ? "…" : "");
+        /* the words just after the first place on the line: how the page finds that very place */
+        return { k: sn.k, n: sn.hits.length, html: html, at: sn.hits[0], ctx: raw.slice(Math.max(0, sn.hits[0] - 40), sn.hits[0]) + " | " + raw.slice(sn.hits[0] + q.length, sn.hits[0] + q.length + 50) };
+      });
+      /* a study note that has the word: its own line, in its place among the others */
+      noted.forEach(function (x) {
+        var nl = x.note.toLowerCase(), a = nl.indexOf(q), from = Math.max(0, x.note.lastIndexOf(" ", Math.max(0, a - 40)) + 1), to = x.note.indexOf(" ", Math.min(x.note.length, a + q.length + 50));
+        if (to === -1) to = x.note.length;
+        lines.push({ k: 0, n: 1, at: x.at, note: true,
+          html: "<i class='fa-note'>Study note on “" + esc(x.shown) + "”:</i> " + (from > 0 ? "…" : "") + esc(x.note.slice(from, a)) + "<mark>" + esc(x.note.slice(a, a + q.length)) + "</mark>" + esc(x.note.slice(a + q.length, to)) + (to < x.note.length ? "…" : ""),
+          ctx: raw.slice(Math.max(0, x.at - 40), x.at) + " | " + raw.slice(x.at + x.shown.length, x.at + x.shown.length + 50) });
+      });
+      lines.sort(function (p1, p2) { return p1.at - p2.at; });
+      var k = 0;
+      lines.forEach(function (l) { l.k = k; k += l.n; });
+      return lines;
+    }
+    /* Find's match in section n that sits among the words ctx ("words before | words after", as listed in the
+       window), else its k-th, or the first. The page shows a little more than the window reads (item numbers,
+       button labels) and a little less (hidden translations), so the place is the one whose neighbouring words
+       overlap most with the line's, before and after; numbers and short words do not count. */
+    function wordsIn(t) { return (String(t || "").replace(/\u2004/g, " ").toLowerCase().match(/[a-z\u0600-\u06ff][a-z\u0600-\u06ff'-]{2,}/g) || []); }
+    function around(m, back) {
+      var g = m.findGroup || [m], edge = back ? g[0] : g[g.length - 1];
+      var sec = edge.closest(".scene") || main, w = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, null), node, out = "", blk = blockOf(edge.parentNode);
+      var deep = edge; while (back ? deep.firstChild : deep.lastChild) deep = back ? deep.firstChild : deep.lastChild;
+      w.currentNode = deep;
+      while (out.length < 90 && (node = back ? w.previousNode() : w.nextNode())) {
+        if (!node.parentNode || skip(node.parentNode)) continue;
+        var b = blockOf(node.parentNode);
+        if (b !== blk) { out = back ? " " + out : out + " "; blk = b; }
+        out = back ? node.nodeValue + out : out + node.nodeValue;
+      }
+      return out;
+    }
+    function overlap(want, have) { var n = 0; want.forEach(function (x) { if (have.indexOf(x) !== -1) n++; }); return n; }
+    function hitInSection(n, k, ctx) {
+      var sec = document.getElementById("s" + n), list = [];
+      for (var i = 0; i < hits.length; i++) if (sec && sec.contains(hits[i])) list.push(i);
+      if (!list.length) return -1;
+      var parts = String(ctx || "").split(" | "), before = wordsIn(parts[0]).slice(-5), next = wordsIn(parts[1] || "").slice(0, 6);
+      var best = -1, bestScore = 0, want = Math.min(k || 0, list.length - 1);
+      if (before.length || next.length) list.forEach(function (h, j) {
+        var score = overlap(next, wordsIn(around(hits[h], false)).slice(0, 10)) * 2 + overlap(before, wordsIn(around(hits[h], true)).slice(-8));
+        /* equal scores: the one nearest the place's position in the window's list */
+        if (score > bestScore || (score === bestScore && score > 0 && Math.abs(j - want) < Math.abs(list.indexOf(best) - want))) { best = h; bestScore = score; }
+      });
+      return best !== -1 ? best : list[want];
+    }
+    function everywhere(q) {
+      if (!allBox) {
+        allBox = document.createElement("dialog");
+        allBox.className = "find-all";
+        allBox.setAttribute("aria-label", "Every section with the word");
+        allBox.innerHTML = "<div class='fa-head'>" + svg("search") + "<input type='text' enterkeyhint='search' aria-label='Search every lecture' placeholder='Search every lecture' autocomplete='off' spellcheck='false'>" +
+          "<button type='button' class='fa-x' aria-label='Close'>" + svg("close") + "</button></div><p class='fa-count' aria-live='polite'></p><div class='fa-list'></div>";
+        document.body.appendChild(allBox);
+        var fin = allBox.querySelector("input"), wait = null;
+        fin.addEventListener("input", function () { clearTimeout(wait); wait = setTimeout(function () { fill(fin.value); }, 180); });
+        allBox.querySelector(".fa-x").addEventListener("click", function () { allBox.close(); });
+        /* Escape closes this window first (other Escape handlers on the page would otherwise get it) */
+        allBox.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); allBox.close(); } });
+        allBox.addEventListener("click", function (e) {
+          if (e.target === allBox) { allBox.close(); return; }
+          var go = e.target.closest ? e.target.closest("a[data-here]") : null;
+          if (!go) return;
+          /* a section of this lecture: go there and light up the word, without reloading */
+          e.preventDefault();
+          allBox.close();
+          var n = +go.dataset.here, word = fin.value.trim();
+          if (box.hidden) open(word); else { input.value = word; search(); }
+          var sec = document.getElementById("s" + n), k = hitInSection(n, +go.dataset.k || 0, go.dataset.ctx || "");
+          if (k !== -1) show(k); else if (sec) sec.scrollIntoView({ block: "start" });
+        });
+      }
+      var fin2 = allBox.querySelector("input");
+      fin2.value = q || input.value.trim();
+      if (!allBox.open) allBox.showModal();
+      /* the reader's watermark, which the page's own does not reach over a window like this */
+      if (window.ForlabWatermark) window.ForlabWatermark.into(allBox);
+      fin2.focus(); fin2.select();
+      fill(fin2.value);
+    }
+    var fillRun = 0;
+    function fill(raw) {
+      var q = String(raw || "").trim().toLowerCase(), mine = ++fillRun;
+      var list = allBox.querySelector(".fa-list"), note = allBox.querySelector(".fa-count");
+      if (q.length < 2) { list.innerHTML = ""; note.textContent = "Type 2 letters or more."; return; }
+      note.textContent = "Searching…";
+      loadLibrary().then(function (lib) {
+        if (mine !== fillRun) return;
+        var here = shape(L.code, "", L), total = 0, lectures = 0, out = "";
+        [here].concat(lib).forEach(function (lec) {
+          var secs = lec.sections.filter(function (x) { return x.text.indexOf(q) !== -1; });
+          if (!secs.length) return;
+          total += secs.length; lectures++;
+          out += "<section class='fa-lec'><h3>" + esc(lec.label) + (lec === here ? " <span>this lecture</span>" : "") + "<small>" + esc(lec.short) + "</small>" +
+            "<em>" + plural(secs.length, "section", "sections") + "</em></h3><ul>" +
+            secs.map(function (x) {
+              var link = function (k, ctx) {
+                ctx = ctx || "";
+                /* the attributes are in single quotes: an apostrophe in the text ("lecturer's") must not end them */
+                var attr = function (t) { return esc(t).replace(/'/g, "&#39;"); }, url = function (t) { return encodeURIComponent(t).replace(/'/g, "%27"); };
+                return lec === here ? "href='#s" + x.n + "' data-here='" + x.n + "' data-k='" + k + "' data-ctx='" + attr(ctx) + "'"
+                  : "href='" + lec.dir + "?find=" + url(q) + "&at=" + k + "&ctx=" + url(ctx) + "#s" + x.n + "'";
+              };
+              /* every place in the section is its own line, each going to that place */
+              var lines = snippets(x.raw, q, x.notes), shown = lines.slice(0, 8), rest = lines.slice(8).reduce(function (sum, l) { return sum + l.n; }, 0);
+              return "<li><a class='fa-sec' " + link(0) + "><b><i>" + x.mark + "</i>" + esc(x.title) + "</b></a>" +
+                shown.map(function (l) { return "<a class='fa-snip' " + link(l.k, l.ctx) + "><span>" + l.html + "</span></a>"; }).join("") +
+                (rest ? "<a class='fa-snip more' " + link(lines[8].k, lines[8].ctx) + "><span>and " + rest + " more in this section</span></a>" : "") + "</li>";
+            }).join("") + "</ul></section>";
+        });
+        note.textContent = total ? plural(total, "section", "sections") + " in " + plural(lectures, "lecture", "lectures") : "Not found in any lecture.";
+        list.innerHTML = out;
+      });
+    }
+
+    function search() {
+      var q = input.value.trim().toLowerCase();
+      term = q; run++;
+      more.hidden = true; more.innerHTML = "";
+      if (q.length < 2) { unmark(); count.textContent = q ? "Type 2 letters or more" : ""; return; }
+      mark(q);
+      if (!hits.length) { count.textContent = "Not in this lecture"; elsewhere(q); return; }
+      /* start from the first match at or below the top of the screen */
+      var first = 0;
+      for (var i = 0; i < hits.length; i++) if (hits[i].getBoundingClientRect().bottom > 70) { first = i; break; }
+      show(first);
+      more.hidden = false;
+      more.innerHTML = "<button type='button' class='find-else' data-f='else'>Search the other lectures too</button>";
+    }
+    function open(q) {
+      box.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      if (q != null) input.value = q;
+      input.focus(); input.select();
+      if (input.value.trim()) search();
+    }
+    function close() {
+      box.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      clearTimeout(timer); run++;
+      unmark();
+      count.textContent = ""; more.hidden = true; more.innerHTML = "";
+    }
+
+    btn.addEventListener("click", function () { if (box.hidden) open(); else { close(); btn.focus(); } });
+    input.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(search, 180); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); if (input.value.trim().toLowerCase() !== term) search(); else show(cur + (e.shiftKey ? -1 : 1)); }
+    });
+    /* Escape closes the box from anywhere inside it, not only from the text field */
+    box.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); btn.focus(); } });
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-f]") : null;
+      if (!b) return;
+      if (b.dataset.f === "close") { close(); btn.focus(); }
+      else if (b.dataset.f === "else") elsewhere(term);
+      else if (b.dataset.f === "all") everywhere(term);
+      else show(cur + (b.dataset.f === "prev" ? -1 : 1));
+    });
+    document.addEventListener("keydown", function (e) {
+      var t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+      if ((e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) || ((e.ctrlKey || e.metaKey) && !e.altKey && /^[kf]$/i.test(e.key))) { e.preventDefault(); open(); }
+    });
+
+    /* arriving from another lecture's results: ../lecture-2-1/?find=term#s6 */
+    var asked = null;
+    try { asked = new URLSearchParams(location.search).get("find"); } catch (e) { asked = null; }
+    if (asked) setTimeout(function () {
+      open(asked);
+      /* ?at=k: the k-th place in the section of the address (#sN), as listed in the window */
+      var at = 0, ctx = "", m = location.hash.match(/^#s(\d+)$/);
+      try { var sp = new URLSearchParams(location.search); at = parseInt(sp.get("at"), 10) || 0; ctx = sp.get("ctx") || ""; } catch (e) { at = 0; }
+      if (m) { var k = hitInSection(+m[1], at, ctx); if (k !== -1) show(k); }
+    }, 450);
+  }
+
+  /* ------------------------------------------------------------------ viral study studio (all lectures)
+     Engine-wide interactive layer built 100% from each lecture's official content (zero invented facts):
+       1. Active Recall ("Blur & Tap") mode  blur bold key terms across the lecture; tap any pill to snap-reveal
+       2. Speed Flashcards 3D Flip Studio    spaced-repetition 3D deck extracted from this lecture's tables, reveals, cards & quiz
+       3. Live Practice Streak & Celebration combo badge on consecutive right answers + lightweight confetti burst */
+
+  var streakCount = 0;
+  function hitStreak(ok) {
+    if (!ok) { streakCount = 0; return; }
+    streakCount++;
+    if ((streakCount === 3 || streakCount === 5 || streakCount === 8) && window.ForlabXP) {
+      var d = new Date();
+      var dk = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+      window.ForlabXP.earn("streak:" + XP_CODE + ":" + dk + ":" + streakCount, 5 * Math.ceil(streakCount / 2), streakCount + "-answer streak");
+    }
+  }
+
+  function burstConfetti() { /* intentionally quiet: no distracting confetti burst */ }
+  window.ForlabCelebrate = burstConfetti;
+
+  /* ---- 1. Active Recall ("Blur & Tap") Mode */
+  function toggleRecall(on) {
+    document.body.classList.toggle("recall-mode", on);
+    var rb = document.getElementById("recallBtn");
+    if (rb) { rb.setAttribute("aria-pressed", String(on)); rb.classList.toggle("on", on); }
+    var sw = document.getElementById("recallSw");
+    if (sw) sw.checked = on;
+    if (!on) {
+      each(document.querySelectorAll(".rc-open"), function (x) { x.classList.remove("rc-open"); });
+    }
+  }
+  function wireRecall() {
+    var mainEl = document.getElementById("main");
+    if (!mainEl) return;
+    mainEl.addEventListener("click", function (e) {
+      if (!document.body.classList.contains("recall-mode")) return;
+      var term = e.target.closest && e.target.closest(".scene b, .scene .mono, .scene code");
+      if (!term || term.closest("button, a, .sec-end, .fc-sym, .fc-sim, .ps-lab, .tea-lab, .pick-item, .tt-term, .surgery, .sorter")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      term.classList.toggle("rc-open");
+    }, true);
+  }
+
+  /* ---- 2. Speed Flashcards 3D Flip Deck Studio (built strictly from official lecture content) */
+  function stripHtml(s) {
+    var d = document.createElement("div");
+    d.innerHTML = String(s || "");
+    return (d.textContent || "").replace(/\s+/g, " ").trim();
+  }
+  function buildDeckCards() {
+    var cards = [], seen = {};
+    function pushCard(front, back, tag) {
+      var fk = stripHtml(front).toLowerCase(), bk = stripHtml(back).toLowerCase();
+      if (!fk || !bk || fk.length > 180 || bk.length > 360 || seen[fk]) return;
+      seen[fk] = true;
+      cards.push({ front: front, back: back, tag: tag || "Concept" });
+    }
+    (L.scenes || []).forEach(function (sc) {
+      (sc.blocks || []).forEach(function (b) {
+        if (b.t === "glossary" && Array.isArray(b.items)) {
+          b.items.forEach(function (it) { if (it.term && it.def) pushCard(esc(it.term), it.def, "Term"); });
+        } else if (b.t === "symbols" && Array.isArray(b.items)) {
+          b.items.forEach(function (it) {
+            if (it.name && it.def) pushCard(esc(it.name) + (it.shape ? "<small>" + esc(it.shape) + "</small>" : ""), it.def + (it.ex ? "<br><small>" + it.ex + "</small>" : ""), "Symbol");
+          });
+        } else if (b.t === "table" && Array.isArray(b.rows) && b.head && b.head.length >= 2 && b.head.length <= 3) {
+          b.rows.forEach(function (r) {
+            if (r[0] && r[1] && stripHtml(r[0]).length <= 55) pushCard(r[0], r[1] + (r[2] ? "<br><small>" + r[2] + "</small>" : ""), sc.nav || "Table");
+          });
+        } else if (b.t === "lawCards" && Array.isArray(b.items)) {
+          b.items.forEach(function (rule) { pushCard(rule.name, rule.formula + "<br><small>" + rule.example + "</small>", sc.nav); });
+        } else if (b.t === "cards" && Array.isArray(b.items)) {
+          b.items.forEach(function (it) { if (it.title && it.html && stripHtml(it.html).length >= 16) pushCard(it.title, it.html, sc.nav || "Key idea"); });
+        } else if (b.t === "reveal" && Array.isArray(b.items)) {
+          b.items.forEach(function (it) { if (it.q && it.a) pushCard(it.q, it.a, "Check"); });
+        }
+      });
+    });
+    if (cards.length < 8 && Array.isArray(L.quiz)) {
+      L.quiz.forEach(function (q) {
+        if (q.q && Array.isArray(q.options) && q.options[q.answer]) {
+          pushCard(q.q, "<b>" + q.options[q.answer] + "</b>" + (q.why ? "<br><small>" + q.why + "</small>" : ""), "Quiz prep");
+        }
+      });
+    }
+    return cards.slice(0, 18);
+  }
+
+  function openFlashcards() {
+    var all = buildDeckCards();
+    if (!all.length) return;
+    var old = document.getElementById("flDeckPop");
+    if (old) old.remove();
+
+    var queue = shuffle(all.slice()), mastered = 0, flipped = false;
+    var pop = h("div", "fc-deck-pop");
+    pop.id = "flDeckPop";
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-modal", "true");
+    pop.setAttribute("aria-label", "Speed Flashcards for Lecture " + L.code);
+
+    var modal = h("div", "fc-deck-card");
+    modal.innerHTML =
+      "<div class='fc-dk-head'>" +
+        "<div><span class='fc-dk-k'>Speed Flashcards · Lecture " + esc(L.code) + "</span><h3>" + esc(L.short) + "</h3></div>" +
+        "<button type='button' class='fc-dk-x' aria-label='Close flashcards'>×</button>" +
+      "</div>" +
+      "<div class='fc-dk-prog'><div class='fc-dk-bar'><i id='dkBar'></i></div><span id='dkStat'>0 / " + all.length + " mastered</span></div>" +
+      "<div class='fc-dk-stage' id='dkStage'></div>" +
+      "<div class='fc-dk-foot' id='dkFoot'>" +
+        "<button type='button' class='btn sm ghost' id='dkAgain'>← Review again</button>" +
+        "<button type='button' class='btn sm ghost' id='dkFlip'>Flip card <kbd>Space</kbd></button>" +
+        "<button type='button' class='btn sm' id='dkGot'>Got it →</button>" +
+      "</div>";
+    add(pop, modal);
+    document.body.appendChild(pop);
+    requestAnimationFrame(function () { pop.classList.add("on"); });
+
+    var stage = modal.querySelector("#dkStage"), bar = modal.querySelector("#dkBar"), stat = modal.querySelector("#dkStat");
+    var bAgain = modal.querySelector("#dkAgain"), bFlip = modal.querySelector("#dkFlip"), bGot = modal.querySelector("#dkGot"), bClose = modal.querySelector(".fc-dk-x");
+
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      pop.classList.remove("on");
+      setTimeout(function () { if (pop.parentNode) pop.parentNode.removeChild(pop); }, reduce ? 0 : 180);
+    }
+
+    function renderCard() {
+      flipped = false;
+      var pct = Math.round((mastered / all.length) * 100);
+      bar.style.width = pct + "%";
+      stat.textContent = mastered + " / " + all.length + " mastered";
+      if (!queue.length) {
+        stage.innerHTML =
+          "<div class='fc-dk-done'>" +
+            "<span class='fc-dk-trophy'>★</span>" +
+            "<h4>All " + all.length + " cards mastered!</h4>" +
+            "<p>You locked in every key idea from Lecture " + esc(L.code) + ".</p>" +
+            "<button type='button' class='btn sm' id='dkRestart'>Practice again</button>" +
+          "</div>";
+        modal.querySelector("#dkFoot").hidden = true;
+        burstConfetti();
+        if (window.ForlabXP) {
+          var td = new Date();
+          var dstr = td.getFullYear() + "-" + (td.getMonth() + 1) + "-" + td.getDate();
+          window.ForlabXP.earn("deck:" + XP_CODE + ":" + dstr, 40, "Flashcards mastered");
+        }
+        var rs = stage.querySelector("#dkRestart");
+        if (rs) rs.addEventListener("click", function () {
+          queue = shuffle(all.slice()); mastered = 0;
+          modal.querySelector("#dkFoot").hidden = false;
+          renderCard();
+        });
+        return;
+      }
+      var c = queue[0];
+      stage.innerHTML =
+        "<button type='button' class='fc-3d' id='dk3d' aria-label='Flip flashcard'>" +
+          "<span class='fc-3d-in'>" +
+            "<span class='fc-3d-face fc-3d-front'><em class='fc-dk-tag'>" + esc(c.tag) + "</em><div class='fc-dk-txt'>" + notes(c.front) + "</div><span class='fc-dk-hint'>Tap or press Space to flip</span></span>" +
+            "<span class='fc-3d-face fc-3d-back'><em class='fc-dk-tag'>Answer</em><div class='fc-dk-txt'>" + notes(c.back) + "</div><span class='fc-dk-hint'>Did you remember it?</span></span>" +
+          "</span>" +
+        "</button>";
+      var cardBtn = stage.querySelector("#dk3d");
+      cardBtn.addEventListener("click", flipCard);
+      bAgain.disabled = false; bGot.disabled = false; bFlip.disabled = false;
+    }
+
+    function flipCard() {
+      var cardBtn = stage.querySelector("#dk3d");
+      if (!cardBtn) return;
+      flipped = !flipped;
+      cardBtn.classList.toggle("flipped", flipped);
+    }
+
+    function act(known) {
+      if (!queue.length) return;
+      var cur = queue.shift();
+      if (known) { mastered++; hitStreak(true); }
+      else { queue.splice(Math.min(2, queue.length), 0, cur); hitStreak(false); }
+      renderCard();
+    }
+
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+      else if (e.key === " " || e.key === "Enter") { if (queue.length && e.target !== bClose && e.target !== bAgain && e.target !== bGot) { e.preventDefault(); flipCard(); } }
+      else if (e.key === "ArrowRight") { e.preventDefault(); act(true); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); act(false); }
+    }
+
+    bClose.addEventListener("click", close);
+    pop.addEventListener("click", function (e) { if (e.target === pop) close(); });
+    bFlip.addEventListener("click", flipCard);
+    bAgain.addEventListener("click", function () { act(false); });
+    bGot.addEventListener("click", function () { act(true); });
+    document.addEventListener("keydown", onKey);
+    renderCard();
+    bClose.focus();
+  }
+  /* ------------------------------------------------------------------ progress, contents, motion */
+  function countUp(el) {
+    var to = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec, 10) || 0, suf = el.dataset.suffix || "";
+    if (reduce) { el.textContent = to.toFixed(dec) + suf; return; }
+    var t0 = null, dur = 1300;
+    function step(t) {
+      if (t0 === null) t0 = t;
+      var p = Math.min((t - t0) / dur, 1);
+      el.textContent = (to * (1 - Math.pow(1 - p, 3))).toFixed(dec) + suf;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function wire() {
+    var body = document.body;
+    var links = document.querySelectorAll(".toc a");
+    var marks = document.querySelectorAll(".sec-end .mark");
+    var el = function (id) { return document.getElementById(id); };
+    var offByHand = {};
+
+    function setSeen(i, on) {
+      if (isSeen(i) === on) return;
+      state.items[sectionKey(i)] = { v: on ? 1 : 0, at: stamp() };
+      save();
+      if (on && window.ForlabXP) window.ForlabXP.earn("sec:" + XP_CODE + ":" + i, 25, "Section read");
+    }
+    function paintXp() {
+      if (!window.ForlabXP) return;
+      var x = window.ForlabXP.get();
+      var lv = el("xpLv"), rk = el("xpRk"), sk = el("xpSk"), br = el("xpBar"), tot = el("xpTot"), nx = el("xpNext");
+      if (lv) lv.textContent = "LVL " + x.level;
+      if (rk) rk.textContent = x.rank;
+      if (sk) { sk.hidden = !x.streak; sk.textContent = "🔥 " + x.streak + "d"; }
+      if (br) br.style.transform = "scaleX(" + (x.need ? Math.min(1, x.current / x.need) : 0) + ")";
+      if (tot) tot.textContent = x.xp + " XP";
+      if (nx) nx.textContent = x.current + " / " + x.need + " to Lv." + (x.level + 1);
+    }
+    window.addEventListener("forlab:xp", paintXp);
+    paintXp();
+    function paint(st) {
+      each(links, function (a) { if (a.dataset.i !== "quiz") a.classList.toggle("seen", isSeen(+a.dataset.i)); else a.classList.toggle("seen", st.passed); });
+      each(marks, function (m) {
+        var on = isSeen(+m.dataset.i);
+        m.classList.toggle("on", on);
+        m.setAttribute("aria-pressed", on ? "true" : "false");
+        m.innerHTML = svg("check") + (on ? "Read" : "Mark as read");
+      });
+      var optional = L.scenes.length - st.req;
+      el("pBar").style.transform = "scaleX(" + (st.req ? st.reqSeen / st.req : 0) + ")";
+      el("pSec").textContent = st.reqSeen + " / " + st.req + (optional ? " (+" + optional + " optional)" : "");
+      el("pPrac").textContent = st.pTotal ? st.pOk + " / " + st.pTotal : "none in this lecture";
+      var q = quizRecord();
+      el("pQuiz").textContent = q ? "best " + q.best + " / " + q.total + " · " + q.attempts + (q.attempts === 1 ? " attempt" : " attempts") : "not taken yet";
+      var need = Math.ceil(QUIZ_SIZE * PASS);
+      el("pStatus").className = "pstatus" + (st.done ? " done" : "");
+      el("pBar").parentNode.classList.toggle("done", st.done);
+      el("pStatus").textContent = st.done ? (PART_MODE ? "Part completed." : "Lecture completed.") : (PART_MODE ? "Read every required topic and score " : "To complete: read every section and score ") + need + " or more in the quiz.";
+    }
+    onProgress = paint;
+    var paintSeen = function () { paint(stats()); };
+    each(marks, function (m) {
+      m.addEventListener("click", function () { var i = +m.dataset.i, on = !isSeen(i); if (!on) offByHand[i] = true; setSeen(i, on); });
+    });
+    each(document.querySelectorAll(".sec-end .next"), function (a) {
+      a.addEventListener("click", function () { var i = +a.dataset.next; if (!offByHand[i]) setSeen(i, true); });
+    });
+    function setNow(key) {
+      each(links, function (a) { var on = a.dataset.i === String(key); a.classList.toggle("now", on); if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+    }
+
+    /* reveal on scroll */
+    var targets = document.querySelectorAll(".rv, [data-inview], .big[data-to]");
+    function fire(el) {
+      el.classList.add("in");
+      if (el.dataset.to != null && !el.dataset.done) { el.dataset.done = "1"; countUp(el); }
+      if (el.dataset.inview === "play" && el._play && !el.dataset.done) { el.dataset.done = "1"; el._play(); }
+    }
+    if (!("IntersectionObserver" in window)) { each(targets, fire); }
+    else {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { fire(en.target); io.unobserve(en.target); } });
+      }, { rootMargin: "0px 0px -6% 0px", threshold: 0.05 });
+      each(targets, function (t) { io.observe(t); });
+
+      /* which section is being read */
+      var spy = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          var id = en.target.id;
+          /* a section address in the bar ("#s2" from a link) follows the reader, so a refresh or a copied
+             link opens the section being read now, not the one the link pointed at */
+          if (/^#(s\d+|quiz)$/.test(location.hash) && location.hash !== "#" + id && history.replaceState) {
+            try { history.replaceState(history.state, "", location.pathname + location.search + "#" + id); } catch (err) { /* not allowed here */ }
+          }
+          if (id === "quiz") { setNow("quiz"); return; }
+          var i = +en.target.dataset.i;
+          setNow(i);
+          current = i;
+          if (state.last !== i) { state.last = i; save(); }
+          tryMark(i);
+        });
+      }, { rootMargin: "-40% 0px -55% 0px" });
+      each(document.querySelectorAll(".scene, .quiz-sec"), function (s) { spy.observe(s); });
+
+      /* A section counts as read once its end has been on screen and the reader has spent a few seconds in it.
+         Scrolling straight past does not count; the button at the end of each section overrides either way. */
+      var endSeen = {}, dwell = {}, current = -1, DWELL = 5;
+      var tryMark = function (i) { if (endSeen[i] && (dwell[i] || 0) >= DWELL && !offByHand[i] && !isSeen(i)) setSeen(i, true); };
+      var ends = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { var i = +en.target.querySelector(".mark").dataset.i; endSeen[i] = true; tryMark(i); } });
+      });
+      each(document.querySelectorAll(".sec-end"), function (e) { ends.observe(e); });
+      setInterval(function () {
+        if (document.hidden || current < 0) return;
+        dwell[current] = (dwell[current] || 0) + 1;
+        tryMark(current);
+      }, 1000);
+    }
+
+    /* reading progress */
+    var prog = document.getElementById("prog"), ticking = false;
+    function upd() {
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      prog.style.transform = "scaleX(" + (max > 0 ? Math.min(window.scrollY / max, 1) : 0) + ")";
+      ticking = false;
+    }
+    window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+    upd();
+
+    /* contents drawer (small screens) */
+    var menuBtn = document.getElementById("menuBtn");
+    function menu(open) { body.classList.toggle("menu-open", open); menuBtn.setAttribute("aria-expanded", open ? "true" : "false"); }
+    menuBtn.addEventListener("click", function () { menu(!body.classList.contains("menu-open")); });
+    document.querySelector(".scrim").addEventListener("click", function () { menu(false); });
+    each(links, function (a) { a.addEventListener("click", function () { menu(false); }); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") menu(false); });
+
+    /* switches: preferences that follow a signed-in user (theme.js keeps and syncs them) */
+    function prefAll() {
+      var account = window.ForlabAccount;
+      var saved = (account && account.getPref("lecture", null)) || store.get("forlab:efc:prefs", null);
+      return saved || { instructions: !store.get("forlab:efc:focus", false), notes: store.get("forlab:efc:notes", true) !== false };
+    }
+    function prefSet(key, value) {
+      var all = prefAll();
+      all[key] = value;
+      store.set("forlab:efc:prefs", all);
+      if (window.ForlabAccount) window.ForlabAccount.setPref("lecture", all);
+    }
+    var instrSw = el("instrSw"), notesSw = el("notesSw");
+    function applyPrefs() {
+      var p = prefAll();
+      instrSw.checked = p.instructions !== false;
+      notesSw.checked = p.notes !== false;
+      body.classList.toggle("no-instr", !instrSw.checked);
+      body.classList.toggle("notes-off", !notesSw.checked);
+      paintSeen();
+    }
+    instrSw.addEventListener("change", function () { prefSet("instructions", instrSw.checked); applyPrefs(); });
+    notesSw.addEventListener("change", function () { prefSet("notes", notesSw.checked); applyPrefs(); });
+    var recallBtn = el("recallBtn"), recallSw = el("recallSw"), deckBtn = el("deckBtn");
+    if (recallBtn) recallBtn.addEventListener("click", function () { toggleRecall(!body.classList.contains("recall-mode")); });
+    if (recallSw) recallSw.addEventListener("change", function () { toggleRecall(recallSw.checked); });
+    if (deckBtn) deckBtn.addEventListener("click", openFlashcards);
+    wireRecall();
+    applyPrefs();
+    window.addEventListener("forlab:prefs", applyPrefs);
+    /* progress arrived from the account, or was cleared because the user changed */
+    window.addEventListener("forlab:progress", function () { state = load(); paintSeen(); });
+
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      ask({ title: "Reset Lecture " + L.code + "?", message: "Your reading, practice and quiz progress for this lecture will be cleared.", confirmLabel: "Reset lecture", danger: true }).then(function (yes) {
+        if (!yes) return;
+        /* a dated reset, so it also clears what the user's other devices hold */
+        state = { items: {}, resetAt: Date.now(), last: 0 };
+        save();
+      });
+    });
+
+    /* resume where the reader stopped */
+    var startBtn = document.getElementById("startBtn");
+    if (state.last > 0 && L.scenes[state.last] && !location.hash) {
+      startBtn.textContent = PART_MODE ? "Continue · " + L.scenes[state.last].nav : "Continue at section " + (state.last + 1);
+      startBtn.href = "#s" + (state.last + 1);
+    }
+    paintSeen();
+  }
+
+  build();
+  popovers();
+  wire();
+  finder();
+  if (TRACE) tracer();
+  else if (ACC && ACC.mark) {
+    if (ACC.mark()) setMarks(ACC.mark());
+    paintRef();
+    window.addEventListener("forlab:mark", function () { setMarks(ACC.mark()); paintRef(); });
+  }
+  /* the reader's short reference, shown quietly in the lecture facts and at the end of each section */
+  function paintRef() {
+    var ref = ACC.ref ? ACC.ref() : null;
+    Array.prototype.forEach.call(app.querySelectorAll(".ref-code"), function (e) { e.textContent = ref ? "Ref. " + ref : ""; });
+  }
+  /* the reader's tools (notes, voice) work on the finished page */
+  var tools = document.createElement("script");
+  tools.src = "/engine/tools.js";
+  document.body.appendChild(tools);
+  var loader = document.getElementById("loader");
+  if (loader) loader.classList.add("is-hidden");
+  /* Where to put the reader once the sections exist (they are built after the page has loaded, so the browser's
+     own jump to "#sN", or its own scroll restore on a refresh, finds an empty page):
+     - a refresh, or Back / Forward: exactly where they were, measured from the section they were reading
+     - otherwise a "#sN" address (the Continue link on the lecture list): that section, or the nearest shown one
+     - or "#quiz" (Take the final quiz, on the summary page): the final quiz */
+  var POS_KEY = "forlab:pos:" + location.pathname;
+  function readPos() { try { return JSON.parse(sessionStorage.getItem(POS_KEY) || "null"); } catch (err) { return null; } }
+  function sectionAtTop() {
+    var all = app.querySelectorAll(".scene, .quiz-sec"), line = 90, pick = null;
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].offsetParent === null) continue;
+      var r = all[i].getBoundingClientRect();
+      if (r.top <= line) pick = all[i]; else break;
+    }
+    return pick;
+  }
+  function savePos() {
+    var sec = sectionAtTop();
+    var rec = sec ? { id: sec.id, dy: Math.round(window.pageYOffset - (sec.getBoundingClientRect().top + window.pageYOffset)) } : { id: null, y: Math.round(window.pageYOffset) };
+    try { sessionStorage.setItem(POS_KEY, JSON.stringify(rec)); } catch (err) { /* storage blocked */ }
+  }
+  if (L.scenes && L.scenes.length && !window.__forlabPosWired) {
+    window.__forlabPosWired = true;
+    var posT = null;
+    window.addEventListener("scroll", function () { clearTimeout(posT); posT = setTimeout(savePos, 150); }, { passive: true });
+    window.addEventListener("pagehide", savePos);
+  }
+  var nav = (window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || null;
+  var again = nav ? (nav.type === "reload" || nav.type === "back_forward") : (window.performance && performance.navigation && (performance.navigation.type === 1 || performance.navigation.type === 2));
+  var was = again ? readPos() : null, wasEl = was && was.id ? document.getElementById(was.id) : null;
+  var arrived = location.hash.match(/^#s(\d+)$/), landing = null, extra = 0;
+  if (was && (!was.id || (wasEl && wasEl.offsetParent !== null))) { landing = wasEl; extra = was.id ? was.dy : was.y; }
+  else if (arrived) { landing = shownFrom(+arrived[1]); extra = -76; }
+  else if (location.hash === "#quiz") { landing = document.getElementById("quiz"); extra = -76; }
+  if ((landing || (was && !was.id)) && L.scenes && L.scenes.length) {
+    if (history.scrollRestoration) history.scrollRestoration = "manual";
+    var moved = false;
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (t) {
+      window.addEventListener(t, function () { moved = true; }, { once: true, passive: true });
+    });
+    var land = function () {
+      if (moved) return;
+      var top = (landing ? landing.getBoundingClientRect().top + window.pageYOffset : 0) + extra;
+      window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+    };
+    land();
+    requestAnimationFrame(land);
+    setTimeout(land, 250);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(land);
+  }
+  /* a "#sN" typed or followed on this page that points at a hidden section */
+  window.addEventListener("hashchange", function () {
+    var m = location.hash.match(/^#s(\d+)$/), want = m && document.getElementById("s" + m[1]);
+    if (!want || want.offsetParent !== null) return;
+    var to = shownFrom(+m[1]);
+    if (to) to.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  });
+})();

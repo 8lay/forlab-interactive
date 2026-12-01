@@ -28,7 +28,7 @@ import { buildEngine, fingerprint } from "./build-lecture.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const check = process.argv.includes("--check");
 const out = new Map(); /* path → wanted content */
-const SUBJECTS = fs.readdirSync(path.join(root, "subjects")).filter((d) => fs.existsSync(path.join(root, "subjects", d, "course.json"))).sort();
+const SUBJECTS = fs.readdirSync(path.join(root, "subjects")).filter((d) => d !== "discrete-math" && fs.existsSync(path.join(root, "subjects", d, "course.json"))).sort();
 const done = []; /* "1904102 (17 lectures)" */
 for (const id of SUBJECTS) buildSubject(id);
 
