@@ -1,0 +1,120 @@
+{
+  "subject": "discrete-math",
+  "name": "Discrete Mathematics",
+  "progressKey": "dm-parts",
+  "chapters": [
+    {
+      "number": 1,
+      "title": "Logic",
+      "parts": [
+        {
+          "number": 1,
+          "palette": "circuit",
+          "short": "Propositional Logic & Applications",
+          "title": "Propositional Logic & Applications",
+          "blurb": "Evaluate the six logical connectives. Build truth tables and apply precedence.",
+          "requiredSections": 10,
+          "summarySection": 11,
+          "quizQuestions": 10,
+          "summary": true,
+          "sections": [
+            "1.1",
+            "1.2"
+          ]
+        },
+        {
+          "number": 2,
+          "palette": "prism",
+          "short": "Logical Equivalence",
+          "title": "Logical Equivalence",
+          "blurb": "Classify propositions by their truth-table columns. Prove equivalence using truth tables and logical laws.",
+          "requiredSections": 3,
+          "summarySection": 4,
+          "quizQuestions": 10,
+          "summary": true,
+          "sections": [
+            "1.3"
+          ]
+        },
+        {
+          "number": 3,
+          "palette": "field",
+          "short": "Predicates & Nested Quantifiers",
+          "title": "Predicates & Nested Quantifiers",
+          "blurb": "Evaluate predicates over a domain. Identify free and bound variables.",
+          "requiredSections": 5,
+          "summarySection": 6,
+          "quizQuestions": 10,
+          "summary": true,
+          "sections": [
+            "1.4",
+            "1.5"
+          ]
+        },
+        {
+          "number": 4,
+          "palette": "atlas",
+          "short": "Translation into Logical Expressions",
+          "title": "Translation into Logical Expressions",
+          "blurb": "Translate statements with explicit domains. Express unique existence with predicates and quantifiers.",
+          "requiredSections": 5,
+          "summarySection": 6,
+          "quizQuestions": 10,
+          "summary": true,
+          "sections": [
+            "1.5"
+          ]
+        },
+        {
+          "number": 5,
+          "palette": "ember",
+          "short": "Rules of Inference & Proofs",
+          "title": "Rules of Inference & Proofs",
+          "blurb": "Apply inference rules and detect invalid arguments. Choose and carry out six types of proof.",
+          "requiredSections": 6,
+          "summarySection": 7,
+          "quizQuestions": 10,
+          "summary": true,
+          "sections": [
+            "1.6",
+            "1.7"
+          ]
+        }
+      ],
+      "sections": {
+        "1.1": "Propositional Logic",
+        "1.2": "Applications of Propositional Logic",
+        "1.3": "Logical Equivalence",
+        "1.4": "Predicates and Quantifiers",
+        "1.5": "Nested Quantifiers",
+        "1.6": "Rules of Inference",
+        "1.7": "Introduction to Proofs"
+      }
+    },
+    {
+      "number": 2,
+      "title": "Sets",
+      "parts": [
+        {
+          "number": 1,
+          "palette": "lagoon",
+          "short": "Sets & Set Operations",
+          "title": "Sets & Set Operations",
+          "blurb": "Describe sets, explore their operations, and verify identities with membership tests.",
+          "requiredSections": 11,
+          "summarySection": 12,
+          "quizQuestions": 10,
+          "summary": true,
+          "sections": [
+            "2.1",
+            "2.2"
+          ]
+        }
+      ],
+      "sections": {
+        "2.1": "Sets",
+        "2.2": "Set Operations"
+      }
+    }
+  ]
+}
