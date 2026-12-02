@@ -1,0 +1,16 @@
+{
+  "page": "http://127.0.0.1:8765/subjects/3400100/lecture-4-1/",
+  "api": "http://localhost:3999",
+  "closing": { "line1": "الأمن الوطني الأردني", "line2": "سلامة الدولة الأردنية، وصيانة كيانها", "brand": "ForLab" },
+  "stops": [
+    { "piece": "opstage" },
+    { "piece": "aims" },
+    { "piece": "stat" },
+    { "piece": "radar" },
+    { "piece": "quote" },
+    { "piece": "quizcard" }
+  ],
+  "readBase": 1.2, "readPerWord": 0.3, "readMin": 2.5, "readMax": 7,
+  "floatWidth": 1060, "floatHeight": 820,
+  "fps": 60, "shutter": 0.5, "maxSubframes": 8
+}
