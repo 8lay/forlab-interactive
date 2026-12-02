@@ -65,7 +65,10 @@
     /* the opening of the lecture */
     "Opening the lecture…": "جارٍ فتح المحاضرة…", "Start the lecture": "ابدأ المحاضرة", "Flashcards": "البطاقات",
     "Go to the quiz": "اذهب إلى الاختبار", "By the end, you will be able to": "في نهاية هذه المحاضرة ستكون قادرًا على:",
-    "Optional": "اختياري", "Mark as read": "علّم كمقروء", "Read": "مقروء", "Next section": "القسم التالي",
+    "Optional": "اختياري", "Mark as read": "علّم كمقروء", "Read": "مقروء",
+    /* the case board of a cinema unit (09-case-board.js) */
+    "Case file": "ملف الوحدة", "Overview": "نظرة عامة", "Auto tour": "جولة تلقائية", "Stop tour": "إيقاف الجولة", "Full screen": "ملء الشاشة",
+    "Exit full screen": "الخروج من ملء الشاشة", "Enter the unit": "ادخل إلى الوحدة", "Open this section": "افتح هذا القسم", "Previous": "السابق", "Next": "التالي", "Next section": "القسم التالي",
     "Other lectures": "محاضرات أخرى", "References used in this lecture": "المراجع المستخدمة في هذه المحاضرة",
     "© 2026 Forlab. All rights reserved. The lecture texts, questions, notes and design may not be copied, republished or shared without permission.": "© 2026 Forlab. جميع الحقوق محفوظة. لا يجوز نسخ نصوص المحاضرات أو أسئلتها أو ملاحظاتها أو تصميمها أو إعادة نشرها أو مشاركتها دون إذن.",
     /* the extra quiz and summary cards at the end of a lecture */
