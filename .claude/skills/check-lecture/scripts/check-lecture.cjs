@@ -50,6 +50,8 @@ const init = ([api, pref]) => {
     for (let y = 0; y < H; y += h * 0.7) { await p.evaluate((y) => window.scrollTo(0, y), y); await p.waitForTimeout(120); }
     await p.waitForTimeout(1200);
     const r = await p.evaluate(() => {
+      /* cinema units tilt parts in 3D as they scroll by; measure them flat (a tilt only ever draws them narrower) */
+      document.querySelectorAll('.fly').forEach((e) => { e.style.transform = ''; });
       const cw = document.documentElement.clientWidth, wide = [];
       document.querySelectorAll('main *').forEach((e) => {
         const q = e.getBoundingClientRect();

@@ -287,6 +287,54 @@
       window.addEventListener("resize", askPaint);
     }
 
+    /* cinema units: the page reads like a fly-over. Each big part lies tilted back like paper on a table while it is
+       low or high on the screen, and stands up to face the reader as it reaches the middle (the reading band). A part
+       taller than the band stays flat for as long as it covers the middle. A part being pressed stays flat. */
+    if (document.documentElement.hasAttribute("data-cinema") && !reduce && window.IntersectionObserver) {
+      var flyEls = [].slice.call(document.querySelectorAll("main .hero .op-box, main .hero .outcomes, main .scene > .block, main .scene > .sl-quote, #quiz .qcard"));
+      var flyLive = [], fTick = false;
+      var flyPaint = function () {
+        fTick = false;
+        var vh = window.innerHeight || 800, ang = window.innerWidth < 700 ? 30 : 38;
+        /* positions are read without the tilt (offsetTop ignores transforms), all reads first, then all writes */
+        var sy = window.scrollY, todo = flyLive.map(function (el) {
+          var y = 0, n = el; while (n) { y += n.offsetTop; n = n.offsetParent; }
+          return { el: el, top: y - sy, h: el.offsetHeight };
+        });
+        todo.forEach(function (o) {
+          var el = o.el;
+          if (el._hold) { if (el._flat !== 1) { el._flat = 1; el.style.transform = ""; el.style.opacity = ""; } return; }
+          var c = o.top + o.h / 2 - vh * 0.5;
+          var allow = Math.max(vh * 0.1, (o.h - vh * 0.55) / 2);
+          var e = Math.max(0, Math.abs(c) - allow), k = Math.min(1, e / (vh * 0.42)), s = k * k * (3 - 2 * k);
+          if (s < 0.004) { if (el._flat !== 1) { el._flat = 1; el.style.transform = ""; el.style.opacity = ""; } return; }
+          el._flat = 0;
+          el.style.transform = "perspective(1300px) translate3d(0," + (c > 0 ? 0 : (s * 24).toFixed(1)) + "px," + (-s * 110).toFixed(1) + "px) rotateX(" + (s * ang).toFixed(2) + "deg)";
+          el.style.opacity = (1 - s * 0.4).toFixed(3);
+        });
+      };
+      var flyAsk = function () { if (!fTick) { fTick = true; requestAnimationFrame(flyPaint); } };
+      var flyObs = new IntersectionObserver(function (es) {
+        es.forEach(function (en) {
+          var el = en.target, i = flyLive.indexOf(el);
+          if (en.isIntersecting && i < 0) { flyLive.push(el); el.classList.add("fly-on"); }
+          else if (!en.isIntersecting && i >= 0) { flyLive.splice(i, 1); el.classList.remove("fly-on"); }
+        });
+        flyAsk();
+      }, { rootMargin: "200px 0px" });
+      flyEls.forEach(function (el) {
+        el.classList.add("fly");
+        flyObs.observe(el);
+        el.addEventListener("pointerdown", function () { clearTimeout(el._holdT); el._hold = true; flyAsk(); });
+        var letGo = function () { clearTimeout(el._holdT); el._holdT = setTimeout(function () { el._hold = false; flyAsk(); }, 1500); };
+        el.addEventListener("pointerup", letGo); el.addEventListener("pointercancel", letGo);
+        el.addEventListener("focusin", function () { el._hold = true; flyAsk(); });
+        el.addEventListener("focusout", letGo);
+      });
+      window.addEventListener("scroll", function () { if (flyLive.length) flyAsk(); }, { passive: true });
+      window.addEventListener("resize", flyAsk);
+    }
+
     /* contents drawer (small screens) */
     var menuBtn = document.getElementById("menuBtn");
     function menu(open) { body.classList.toggle("menu-open", open); menuBtn.setAttribute("aria-expanded", open ? "true" : "false"); }
