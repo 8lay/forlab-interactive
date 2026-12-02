@@ -190,6 +190,9 @@
          A picture that fails to load leaves the title above the text, as without one. */
       if (s.art) {
         var cover = h("header", "scene-cover rv"), fig = h("figure", "scene-art"), img = new Image(), cap = h("div", "sc-cap");
+        /* in a cinema unit the cover is a fullscreen shot, held while the page scrolls, with a camera move of its own:
+           six moves in turn, so two sections in a row never move the same way (13-progress.js, lecture.css) */
+        if (L.cinema) { cover.classList.add("sc-cine"); cover.dataset.cine = ["dolly", "pan-r", "crane", "iris", "pan-l", "rack"][i % 6]; }
         img.alt = ""; img.loading = i < 2 ? "eager" : "lazy"; img.decoding = "async";
         img.onerror = function () { cover.classList.add("sc-noimg"); if (fig.parentNode) fig.remove(); };
         img.onload = function () { cover.classList.add("sc-ready"); };
@@ -288,6 +291,8 @@
     add(main, pager, rights);
 
     add(shell, side, main);
+    /* a cinema unit (L.cinema) opens on its case board, before the page, and reads full width (lecture.css) */
+    if (L.cinema) { document.documentElement.dataset.cinema = ""; add(app, caseBoard()); }
     add(app, shell, h("div", "scrim"));
     if (!TRACE) mountAds(side, main);
   }

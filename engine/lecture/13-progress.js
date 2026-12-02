@@ -48,6 +48,7 @@
         m.setAttribute("aria-pressed", on ? "true" : "false");
         m.innerHTML = svg("check") + (on ? "Read" : "Mark as read");
       });
+      if (boardPaint) boardPaint(); /* the case board's "read" stamps (09-case-board.js) */
       var optional = L.scenes.length - st.req;
       el("pBar").style.transform = "scaleX(" + (st.req ? st.reqSeen / st.req : 0) + ")";
       el("pSec").textContent = st.reqSeen + " / " + st.req + (optional ? " (+" + optional + " optional)" : "");
@@ -239,6 +240,9 @@
         var vh = window.innerHeight || 800;
         live.forEach(function (c) {
           var r = c.getBoundingClientRect();
+          /* a cinema cover (sc-cine) is a shot held on screen while the page scrolls past it: --cq runs from 0 as it
+             reaches the top to 1 as it lets go, and its camera move is drawn from that in lecture.css */
+          if (c._cine) { c.style.setProperty("--cq", Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh))).toFixed(4)); return; }
           /* p: -1 while the cover enters at the bottom, 0 in the middle, 1 as it leaves at the top */
           var p = Math.max(-1, Math.min(1, ((vh - r.top) / (vh + r.height)) * 2 - 1));
           var ty = (p * 5).toFixed(2), sc = 1.06 - Math.max(0, 1 - Math.abs(p + 0.35)) * 0.04;
@@ -260,10 +264,11 @@
       }, { rootMargin: "120px 0px" });
       covers.forEach(function (c) {
         c._img = c.querySelector(".scene-art img:not(.sc-front)"); c._front = c.querySelector(".scene-art .sc-front"); c._num = c.querySelector(".sc-bignum"); c._cap = c.querySelector(".sc-cap");
+        c._cine = c.classList.contains("sc-cine");
         c.classList.add("sc-px");
         near.observe(c);
         /* a mouse over a cover with a foreground tilts the layers a little (not on touch: a finger scrolls) */
-        if (c._front) {
+        if (c._front && !c._cine) {
           c.addEventListener("pointermove", function (e) {
             if (e.pointerType !== "mouse") return;
             var r = c.getBoundingClientRect();
