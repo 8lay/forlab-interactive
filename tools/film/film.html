@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Unit 4 fly-over</title>
+<style>
+  @font-face { font-family:"Plex Arabic"; font-weight:500; src:url("/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2") format("woff2"); }
+  @font-face { font-family:"Plex Arabic"; font-weight:300; src:url("/fonts/ibm-plex-sans-arabic-arabic-300-normal.woff2") format("woff2"); }
+  @font-face { font-family:"Plex Latin"; font-weight:600; src:url("/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+  html, body { margin:0; background:#f6f8f8; overflow:hidden; }
+  #stage { position:relative; width:1440px; height:1152px; overflow:hidden; }
+  canvas { position:absolute; inset:0; width:1440px; height:1152px; }
+  #ov { position:absolute; inset:0; pointer-events:none; }
+  .badge { position:absolute; left:50%; top:44px; display:flex; align-items:center; gap:10px; padding:8px 18px 8px 10px; border-radius:999px; background:#fff;
+    box-shadow:0 6px 24px rgba(26,33,51,.10), 0 1px 2px rgba(26,33,51,.08); font:600 21px/1 "Plex Latin", sans-serif; color:#14161c; direction:ltr; }
+  .badge img { width:30px; height:30px; display:block; }
+  .line { position:absolute; left:0; right:0; text-align:center; white-space:nowrap; direction:rtl; }
+  .l1 { top:84px; font:500 74px/1.05 "Plex Arabic", sans-serif; color:#14161c; }
+  .l2 { top:158px; font:300 82px/1.05 "Plex Arabic", sans-serif; color:#8b8b92; }
+  .line span { display:inline-block; }
+  .etile { position:absolute; width:100px; height:100px; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl" width="1440" height="1152"></canvas><div id="ov"></div></div>
+<script>
+"use strict";
+/* ------------------------------------------------------------------ the film's words, timings and look */
+const W = 1440, H = 1152, F = 1880;
+let LINE1 = "", LINE2 = "", BRAND = "ForLab", CFG; /* the words come from film.config.json */
+const HAZE = [244 / 255, 239 / 255, 232 / 255]; /* the studio floor's colour, where the page fades into it */
+const TILT = 56 * Math.PI / 180;
+const HERO_H = 900, START_Y = 225; let FOOT_Y = 5655; /* FOOT_Y: where the glide ends, 989px above the strip's end */
+let LAYOUT, PAGE_H;
+
+/* ------------------------------------------------------------------ small math */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const sstep = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+const ease = (k) => k * k * (3 - 2 * k);
+const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+const inOutQuad = (k) => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
+function lookAt(eye, at, up) {
+  const z = norm(sub(eye, at)), x = norm(cross(up, z)), y = cross(z, x);
+  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1];
+}
+function persp(near, far) {
+  const f = F / (H / 2), a = W / H, nf = 1 / (near - far);
+  return [f / a, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
+}
+function mul(a, b) { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
+function project(m, p) { const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(x / w + 1) / 2 * W, (1 - y / w) / 2 * H]; }
+
+/* ------------------------------------------------------------------ the camera: one speed curve, integrated */
+/* speed down the page, as a share of cruise */
+function speed(t) {
+  if (t < .6) return .5 * ease(t / .6);
+  if (t < 1.25) return .5;
+  if (t < 1.6) return lerp(.5, 1, ease((t - 1.25) / .35));
+  if (t < 7.3) return 1 + .035 * Math.sin((t - 1.6) * 2 * Math.PI / 2.4);
+  if (t < 8.3) return lerp(1, .12, ease((t - 7.3) / 1));
+  return .12 * (1 - sstep(8.3, 8.65, t));
+}
+const DT = 1 / 2400, TABLE = [];
+(function () { let a = 0; for (let i = 0; i <= 9.5 / DT; i++) { TABLE.push(a); a += speed(i * DT) * DT; } })();
+const integ = (t) => { const i = clamp(t / DT, 0, TABLE.length - 1), i0 = Math.floor(i); return lerp(TABLE[i0], TABLE[Math.min(i0 + 1, TABLE.length - 1)], i - i0); };
+let CRUISE = 770;
+const glideY = (t) => START_Y + CRUISE * integ(t);
+const flightD = (t) => 1360 + 340 * easeOut(clamp(t / 8.2, 0, 1));
+
+function eyeOf(L, d, tilt) { return [L[0], L[1] - d * Math.sin(tilt), d * Math.cos(tilt)]; }
+function viewProj(L, d, tilt) { const eye = eyeOf(L, d, tilt); return { eye, vp: mul(persp(20, 60000), lookAt(eye, L, [0, 1, 0])), L, d, tilt }; }
+/* the look-at point that holds the page's bottom edge at y = H - 42 */
+function pinnedBottomY(d, tilt) {
+  let lo = PAGE_H - 9000, hi = PAGE_H + 9000;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2, cam = viewProj([720, -mid, 0], d, tilt), y = project(cam.vp, [720, -PAGE_H, 0])[1];
+    if (y > H - 42) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+/* the rise's zoom: a trapezoid of speed, 7.75 to 9.25 */
+function riseU(t) {
+  const v = (x) => x < 7.75 ? 0 : x < 8.35 ? (x - 7.75) / .6 : x < 8.95 ? 1 : x < 9.25 ? 1 - (x - 8.95) / .3 : 0;
+  let s = 0; const n = 200; for (let i = 0; i < n; i++) { const x = 7.75 + (clamp(t, 7.75, 9.25) - 7.75) * (i + .5) / n; s += v(x); }
+  return s * (clamp(t, 7.75, 9.25) - 7.75) / n / 1.05;
+}
+const D_OVER = () => F * PAGE_H / (H - 84);
+const S_FINAL = 1018 / 1440;
+function camera(t) {
+  /* flight and rise */
+  if (t < 9.25) {
+    let d = flightD(Math.min(t, 7.75)), tilt = TILT, ly = glideY(t);
+    if (t > 7.75) d = Math.exp(lerp(Math.log(flightD(7.75)), Math.log(D_OVER()), riseU(t)));
+    tilt = TILT * (1 - sstep(8.15, 8.95, t));
+    if (t > 8.3) ly = lerp(ly, pinnedBottomY(d, tilt), sstep(8.3, 8.65, t));
+    return { L: [720, -ly, 0], d, tilt, focusLy: ly, mode: "fly" };
+  }
+  /* straight down from here: screen y = 576 + (pageY - ly) * F / d */
+  if (t < 9.47) {
+    const d = D_OVER() * (1 - .035 * ease((t - 9.25) / .22));
+    return { L: [720, -PAGE_H / 2, 0], d, tilt: 0, mode: "over" };
+  }
+  const s0 = F / (D_OVER() * (1 - .035));
+  if (t < 9.97) {
+    const k = (t - 9.47) / .5, s = Math.exp(lerp(Math.log(s0), Math.log(S_FINAL), inOutQuad(k)));
+    const startTop = 576 - (PAGE_H / 2) * s0;
+    const topY = lerp(startTop, 283, sstep(0, .2, k)) * 0 + (k < .62 ? lerp(startTop, 42, sstep(0, .25, k)) : lerp(42, 283, sstep(.62, 1, k)));
+    return { L: [720, -((576 - topY) / s), 0], d: F / s, tilt: 0, mode: "dive", k };
+  }
+  const k = ease(clamp((t - 9.97) / 4.53, 0, 1)), s = S_FINAL * (1 + .02 * k);
+  const cy = 283 + HERO_H * S_FINAL / 2; /* the card's centre stays put while it creeps closer */
+  return { L: [720 + 0, -(HERO_H / 2 - (cy - 576) / s), 0], d: F / s, tilt: 0, mode: "card", k: 1 };
+}
+
+/* ------------------------------------------------------------------ the pieces: when each lifts and stands */
+function crossT(pageY) { /* the time the glide's look-at crosses a page y */
+  for (let t = 0; t < 8.3; t += .005) if (glideY(t) >= pageY) return t;
+  return 8.3;
+}
+const settle = (t) => 1 - sstep(8.0, 9.0, t); /* everything lies back down for the overhead */
+function pieceState(p, t, i) {
+  const s = settle(t);
+  let z = 0, th = 0, dx = 0;
+  switch (p.kind) {
+    case "polaroid": { const k = sstep(.1 + (i % 7) * .07, .75 + (i % 7) * .09, t); z = lerp(0, 60 + (i * 37) % 21, k); th = 30 * k; break; }
+    case "herobtn": z = 22 * sstep(.2, 1, t); break;
+    case "opstage": { const k = sstep(1.35, 2.7, t); z = lerp(0, 118, k); th = 46 * k; break; }
+    case "chip": { const k = sstep(1.35, 2.5, t); z = 200 * k; th = 54 * k; dx = (p.x > 720 ? 1 : -1) * 520 * k * k; break; }
+    case "startbtn": z = 28 * sstep(1.4, 2.4, t); break;
+    case "aims": z = 30 * sstep(1.6, 2.8, t); break;
+    case "quote": { const tc = crossT(p.sy + p.h / 2), k = sstep(tc - .45, tc + .4, t); z = lerp(22, 112, k); th = 30 * k; break; }
+    default: { const tc = crossT(p.sy + p.h / 2), k = sstep(tc - 1.1, tc - .2, t); z = (p.kind === "radar" ? 46 : 20 + (i * 13) % 20) * k; th = p.kind === "radar" ? 18 * k : 0; }
+  }
+  return { z: z * s, th: th * s * Math.PI / 180, dx: dx * s };
+}
+/* the four logo tiles: beside the hero button, then lifting to the page's top corners, trailing, and gone */
+function tileState(j, t) {
+  const side = j < 2 ? -1 : 1, near = j % 2;
+  const x0 = 720 + side * (120 + near * 42), y0 = 714, z0 = 6, sz0 = 32;
+  const k1 = sstep(.1, 1.35, t);
+  const xc = 720 + side * (720 + 90 + near * 150), yc = -40 + near * 120, zc = 260 + near * 120, szc = 140 + near * 60;
+  let x = lerp(x0, xc, k1), y = lerp(y0, yc, k1), z = lerp(z0, zc, k1), sz = lerp(sz0, szc, k1);
+  y += 300 * sstep(1.2, 2.4, t);
+  let th = 62 * k1;
+  if (j === 1) { /* this one drifts past the left edge, close to the lens, at 5.4 */
+    const k = sstep(4.2, 6.2, t);
+    if (k > 0) { const ly = glideY(5.4); x = lerp(x, 120, k); y = lerp(y, ly + 900, k); z = lerp(z, 1050, sstep(4.2, 5.0, t)); th = 70; sz = lerp(sz, 190, k); }
+  }
+  return { x, y, z, sz, th: th * Math.PI / 180 };
+}
+
+/* ------------------------------------------------------------------ reading stops
+   The film has two clocks. Story time (t, 0 to 14.5) drives everything above. Film time (T) is what the viewer
+   sees: at each stop the story eases to a halt, the piece floats up to face the screen, stays long enough to read,
+   floats back, and the story eases on again. */
+const RAMP = 1.0, STORY_END = 14.5;
+let STOPS = [], FILM_END = STORY_END;
+function planStops() {
+  STOPS = [];
+  for (const s of CFG.stops) {
+    const members = PIECES.map((p, i) => i).filter(i => PIECES[i].kind === s.piece);
+    if (!members.length) { console.warn("no piece called " + s.piece); continue; }
+    const x0 = Math.min(...members.map(i => PIECES[i].x)), x1 = Math.max(...members.map(i => PIECES[i].x + PIECES[i].w));
+    const y0 = Math.min(...members.map(i => PIECES[i].sy)), y1 = Math.max(...members.map(i => PIECES[i].sy + PIECES[i].h));
+    const words = members.reduce((a, i) => a + (PIECES[i].words || 0), 0), back = PIECES[members[0]].backing ? sampleBack(x0, y0, x1, y1) : null;
+    const read = s.seconds || clamp(CFG.readBase + words * CFG.readPerWord, CFG.readMin, CFG.readMax);
+    STOPS.push({ piece: s.piece, members, back, gx: (x0 + x1) / 2, gy: (y0 + y1) / 2, gw: x1 - x0, gh: y1 - y0, words, read,
+      ts: Math.min(crossT((y0 + y1) / 2) + (s.shift || 0), 7.6) });
+  }
+  STOPS.sort((a, b) => a.ts - b.ts);
+  for (let i = 1; i < STOPS.length; i++) STOPS[i].ts = Math.max(STOPS[i].ts, STOPS[i - 1].ts + RAMP);
+  let T = 0, s = 0;
+  for (const st of STOPS) {
+    st.hold = st.read + 1.5;
+    st.s0 = st.ts - RAMP / 2; st.T0 = T + (st.s0 - s);           /* the ease-down starts */
+    st.T1 = st.T0 + RAMP; st.T2 = st.T1 + st.hold; st.T3 = st.T2 + RAMP; /* held from T1 to T2, moving again at T3 */
+    T = st.T3; s = st.ts + RAMP / 2;
+  }
+  FILM_END = T + (STORY_END - s);
+}
+/* the page's own colour behind a group (the pieces are hidden in the strip): the median of a grid of samples */
+function sampleBack(x0, y0, x1, y1) {
+  const seg = SEGS.find(s => y0 >= s.sy && y1 <= s.sy + s.h); if (!seg) return [243, 238, 226];
+  const k = seg.img.width / 1440, c = document.createElement("canvas"); c.width = Math.ceil((x1 - x0) * k); c.height = Math.ceil((y1 - y0) * k);
+  const g = c.getContext("2d"); g.drawImage(seg.img, x0 * k, (y0 - seg.sy) * k, c.width, c.height, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height).data, ch = [[], [], []];
+  for (let y = 4; y < c.height; y += 9) for (let x = 4; x < c.width; x += 9) { const i = (y * c.width + x) * 4; for (let j = 0; j < 3; j++) ch[j].push(d[i + j]); }
+  return ch.map(a => a.sort((p, q) => p - q)[a.length >> 1]);
+}
+function storyOf(T) {
+  let s = 0, Tp = 0;
+  for (const st of STOPS) {
+    if (T < st.T0) return s + (T - Tp);
+    if (T < st.T1) { const x = (T - st.T0) / RAMP; return st.s0 + RAMP * (x - x * x * x + x * x * x * x / 2); }
+    if (T < st.T2) return st.ts;
+    if (T < st.T3) { const x = (T - st.T2) / RAMP; return st.ts + RAMP * (x * x * x - x * x * x * x / 2); }
+    s = st.ts + RAMP / 2; Tp = st.T3;
+  }
+  return Math.min(s + (T - Tp), STORY_END + 1);
+}
+/* how far a stop's piece has floated up: 0 lying on the page, 1 facing the screen */
+const floatW = (st, T) => sstep(st.T1 - .3, st.T1 + .7, T) * (1 - sstep(st.T2 - .7, st.T2 + .3, T));
+/* where a stop's group faces the screen: centred on the view line, as large as reads comfortably */
+function floatPose(st, V) {
+  const fwd = norm(sub(V.L, V.eye)), dist = F * Math.max((st.gw + 40) / CFG.floatWidth, (st.gh + 40) / CFG.floatHeight);
+  return { C: [V.eye[0] + fwd[0] * dist, V.eye[1] + fwd[1] * dist, V.eye[2] + fwd[2] * dist], dist, th: V.tilt };
+}
+
+/* ------------------------------------------------------------------ WebGL */
+const cv = document.getElementById("gl");
+const gl = cv.getContext("webgl2", { antialias: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
+gl.getExtension("EXT_color_buffer_float");
+const ANISO = gl.getExtension("EXT_texture_filter_anisotropic");
+function shader(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, "#version 300 es\nprecision highp float;\n" + src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+/* a quad: 4 corners in world space + uv; drawn as a strip */
+const vbo = gl.createBuffer(), vao = gl.createVertexArray();
+gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+function quad(c) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(c), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+
+const VS = `layout(location=0) in vec3 pos; layout(location=1) in vec2 uv; uniform mat4 vp; uniform vec3 eye; out vec2 vUv; out float vDepth; out vec3 vW;
+void main(){ vUv = uv; vW = pos; vDepth = distance(pos, eye); gl_Position = vp * vec4(pos, 1.0); }`;
+/* the page: a segment of the strip, masked by the rounded rect (it morphs to the hero in the dive), fading below the hero */
+const PAGE = shader(VS, `in vec2 vUv; in float vDepth; in vec3 vW; uniform sampler2D tex; uniform vec4 rect; uniform float rad; uniform float fadeK; uniform vec3 haze;
+layout(location=0) out vec4 col; layout(location=1) out vec4 dep;
+float sdRound(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+void main(){ vec2 pp = vec2(vW.x, -vW.y); vec2 c = rect.xy + rect.zw * .5; float sd = sdRound(pp - c, rect.zw * .5, rad);
+  float a = clamp(.5 - sd / max(fwidth(sd), 1e-3), 0.0, 1.0); vec4 t = texture(tex, vUv);
+  float below = smoothstep(${HERO_H}.0 - 40.0, ${HERO_H}.0 + 260.0, pp.y) * fadeK;
+  t.rgb = mix(t.rgb, haze, clamp(below * 1.6, 0.0, 1.0)); a *= 1.0 - smoothstep(.55, 1.0, below);
+  col = vec4(t.rgb, t.a * a); dep = vec4(vDepth, 0, 0, col.a); }`);
+/* a soft shadow: a rounded rect with a wide falloff (the page) */
+const SOFT = shader(VS, `in vec2 vUv; in float vDepth; in vec3 vW; uniform vec4 rect; uniform float rad; uniform float soft; uniform float alpha;
+layout(location=0) out vec4 col; layout(location=1) out vec4 dep;
+float sdRound(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+void main(){ vec2 pp = vec2(vW.x, -vW.y); vec2 c = rect.xy + rect.zw * .5; float sd = sdRound(pp - c, rect.zw * .5, rad);
+  float a = (1.0 - smoothstep(-soft * .3, soft, sd)) * alpha; col = vec4(0.102, 0.129, 0.2, a); dep = vec4(vDepth, 0, 0, 0.0); }`);
+/* a piece (or its shadow): its picture, or the picture's alpha in flat #1a2133 blurred through the mip chain */
+const PIECE = shader(VS, `in vec2 vUv; in float vDepth; in vec3 vW; uniform sampler2D tex; uniform float shadow; uniform float lod; uniform float alpha; uniform vec3 solid; uniform float useSolid;
+layout(location=0) out vec4 col; layout(location=1) out vec4 dep;
+void main(){ vec4 t = textureLod(tex, vUv, lod); if (useSolid > .5) t = vec4(solid, 1.0);
+  if (shadow > .5) { col = vec4(0.102, 0.129, 0.2, t.a * alpha); dep = vec4(vDepth, 0, 0, 0.0); }
+  else { col = vec4(t.rgb, t.a * alpha); dep = vec4(vDepth, 0, 0, col.a); } }`);
+/* a floating group's backing panel: a rounded rectangle in the piece's own uv space */
+const BACK = shader(VS, `in vec2 vUv; in float vDepth; in vec3 vW; uniform vec2 size; uniform float rad; uniform vec3 colr; uniform float alpha;
+layout(location=0) out vec4 col; layout(location=1) out vec4 dep;
+void main(){ vec2 q = abs((vUv - .5) * size) - size * .5 + rad; float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rad;
+  float a = clamp(.5 - sd / max(fwidth(sd), 1e-3), 0.0, 1.0) * alpha; col = vec4(colr, a); dep = vec4(vDepth, 0, 0, a); }`);
+/* the studio floor: the cream paper picture, cover-fitted to the frame */
+const FLOOR = shader(`layout(location=0) in vec3 pos; layout(location=1) in vec2 uv; out vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(pos.xy, 0.0, 1.0); }`,
+`in vec2 vUv; uniform sampler2D tex; uniform vec2 fit; layout(location=0) out vec4 col; layout(location=1) out vec4 dep;
+void main(){ vec2 uv = (vUv - .5) * fit + .5; uv.y = 1.0 - uv.y; vec3 c = texture(tex, uv).rgb; vec2 p = (vUv - .5) * vec2(1.25, 1.0);
+  c = mix(c, c * .93, smoothstep(.3, .95, length(p))); col = vec4(c, 1.0); dep = vec4(1e6, 0, 0, 1.0); }`);
+/* depth of field: per pixel, 40 taps on a golden-angle disc, each from the mip level that matches the blur */
+const DOF = shader(`layout(location=0) in vec3 pos; layout(location=1) in vec2 uv; out vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(pos.xy, 0.0, 1.0); }`,
+`in vec2 vUv; uniform sampler2D colTex; uniform sampler2D depTex; uniform float focus; uniform float near; uniform float far; uniform float cap; uniform vec2 px; uniform float gain; out vec4 o;
+float coc(float d){ if (d > 1e5) return 0.0; return d < focus ? near * (focus - d) / d : far * (d - focus) / d; }
+void main(){ float d = texture(depTex, vUv).r; float r = min(coc(d), cap);
+  if (r < .6) { o = vec4(texture(colTex, vUv).rgb, 1.0) * gain; return; }
+  float lod = max(0.0, log2(r * .28 + 1e-4)); vec3 acc = vec3(0); float wsum = 0.0;
+  for (int i = 0; i < 40; i++) { float fi = float(i) + .5; float rr = sqrt(fi / 40.0) * r; float an = fi * 2.39996323;
+    vec2 off = vec2(cos(an), sin(an)) * rr * px; vec2 uv = vUv + off;
+    float dd = texture(depTex, uv).r; float rr2 = min(coc(dd), cap); float w = (dd < d) ? clamp(rr2 / max(rr, .5), 0.0, 1.0) : 1.0;
+    acc += textureLod(colTex, uv, lod).rgb * w; wsum += w; }
+  o = vec4(acc / max(wsum, 1e-3), 1.0) * gain; }`);
+/* the motion-blur sum to the screen */
+const COPY = shader(`layout(location=0) in vec3 pos; layout(location=1) in vec2 uv; out vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(pos.xy, 0.0, 1.0); }`,
+`in vec2 vUv; uniform sampler2D tex; out vec4 o; void main(){ o = vec4(texture(tex, vUv).rgb, 1.0); }`);
+
+/* the offscreen target: colour (mipmapped for the blur) and depth */
+const colTex = gl.createTexture(), depTex = gl.createTexture(), fbo = gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D, colTex); gl.texStorage2D(gl.TEXTURE_2D, 11, gl.RGBA8, W, H);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+gl.bindTexture(gl.TEXTURE_2D, depTex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, W, H);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colTex, 0);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, depTex, 0);
+gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+const accTex = gl.createTexture(), accFbo = gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D, accTex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, W, H);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.bindFramebuffer(gl.FRAMEBUFFER, accFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, accTex, 0);
+
+function texFrom(img) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (ANISO) gl.texParameterf(gl.TEXTURE_2D, ANISO.TEXTURE_MAX_ANISOTROPY_EXT, 16);
+  return t;
+}
+const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+function tileCanvas() {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  const r = 58; g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect(16, 16, 224, 224, r); g.fill();
+  g.strokeStyle = "rgba(20,22,28,.08)"; g.lineWidth = 3; g.stroke();
+  g.save(); g.translate(128, 128); g.rotate(-22 * Math.PI / 180); g.fillStyle = "#ff4f1f"; g.beginPath(); g.roundRect(-52, -31, 104, 62, 31); g.fill(); g.restore();
+  return c;
+}
+
+/* ------------------------------------------------------------------ the end card's words (DOM, positioned by seek) */
+const ov = document.getElementById("ov");
+const tileURL = tileCanvas().toDataURL();
+let badge, w1, w2, etiles;
+function buildOverlay() {
+ov.innerHTML = `<div class="badge"><img src="${tileURL}" alt=""><span>${BRAND}</span></div>` +
+  `<div class="line l1">${LINE1.split(" ").map(w => `<span>${w}</span>`).join(" ")}</div>` +
+  `<div class="line l2">${LINE2.split(" ").map(w => `<span>${w}</span>`).join(" ")}</div>` +
+  [0, 1, 2, 3, 4].map(i => `<img class="etile" data-i="${i}" src="${tileURL}" alt="">`).join("");
+badge = ov.querySelector(".badge"); w1 = [...ov.querySelectorAll(".l1 span")]; w2 = [...ov.querySelectorAll(".l2 span")]; etiles = [...ov.querySelectorAll(".etile")];
+}
+function wordAt(el, t, t0) { const k = clamp((t - t0) / .34, 0, 1), e = easeOut(k); el.style.opacity = e; el.style.transform = `translateY(${(1 - e) * 16}px)`; el.style.filter = `blur(${(1 - e) * 12}px)`; }
+function overlay(t) {
+  const on = t >= 9.97;
+  const bk = clamp((t - 10.02) / .3, 0, 1);
+  badge.style.opacity = bk; badge.style.transform = `translate(-50%, ${(1 - easeOut(bk)) * 10}px)`;
+  w1.forEach((el, i) => wordAt(el, t, 10.12 + i * .06));
+  w2.forEach((el, i) => wordAt(el, t, 10.36 + i * .05));
+  /* the tiles on the card: two on its top corners, one crisp at the right edge, two huge soft blurs at the bottom corners */
+  const cardL = 720 - 509, cardR = 720 + 509, cardT = 283, drift = (t - 9.97);
+  const spec = [
+    { x: cardL - 30, y: cardT - 30, s: 72, b: 0 }, { x: cardR - 46, y: cardT - 34, s: 80, b: 0 },
+    { x: 1352 + Math.sin(drift * .7) * 4, y: 560 + Math.cos(drift * .6) * 5, s: 120, b: 0 },
+    { x: -110 + drift * 6, y: 900 - drift * 5, s: 430, b: 34 }, { x: 1170 - drift * 6, y: 880 - drift * 4, s: 460, b: 38 }];
+  etiles.forEach((el, i) => { const s = spec[i], k = clamp((t - 9.9 - i * .04) / .35, 0, 1);
+    el.style.opacity = on ? easeOut(k) * (s.b ? .5 : 1) : 0; el.style.width = el.style.height = s.s + "px";
+    el.style.left = (s.x + Math.sin(drift * .8 + i) * 3) + "px"; el.style.top = (s.y + Math.cos(drift * .7 + i) * 3) + "px"; el.style.filter = s.b ? `blur(${s.b}px)` : "none"; });
+  [badge, ...w1, ...w2].forEach(e => { if (!on) e.style.opacity = 0; });
+}
+
+/* ------------------------------------------------------------------ one frame */
+let SEGS = [], PIECES = [], TILE, FLOORTEX, FLOOR_FIT = [1, 1];
+function drawScene(T, gain) {
+  const t = storyOf(T);
+  const cam = camera(t), V = viewProj(cam.L, cam.d, cam.tilt), vp = V.vp, eye = V.eye;
+  /* the floating pieces of any stop in progress */
+  const floating = new Map(); let wMax = 0, focusD = cam.d;
+  for (const st of STOPS) { const w = floatW(st, T); if (w <= 0) continue; const P = floatPose(st, V);
+    for (const i of st.members) floating.set(i, { w, P, st }); if (w > wMax) { wMax = w; focusD = lerp(cam.d, P.dist, w); } }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, W, H);
+  gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.clearBufferfv(gl.COLOR, 0, [HAZE[0], HAZE[1], HAZE[2], 1]); gl.clearBufferfv(gl.COLOR, 1, [1e6, 0, 0, 1]);
+  gl.bindVertexArray(vao);
+  /* floor */
+  gl.useProgram(FLOOR.p); gl.bindTexture(gl.TEXTURE_2D, FLOORTEX); gl.uniform2fv(FLOOR.u.fit, FLOOR_FIT); quad([-1, -1, 0, 0, 1, 1, -1, 0, 1, 1, -1, 1, 0, 0, 0, 1, 1, 0, 1, 0]);
+  /* the page's mask: the whole page, morphing into the hero during the dive */
+  const dk = cam.mode === "dive" ? cam.k : cam.mode === "card" ? 1 : 0, sNow = F / cam.d;
+  const mH = lerp(PAGE_H, HERO_H, ease(clamp(dk / .7, 0, 1))), rad = lerp(24, 38 / sNow, dk);
+  const rect = [0, 0, 1440, mH];
+  const setU = (P) => { gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.vp, false, vp); gl.uniform3fv(P.u.eye, eye); };
+  /* the page's soft wide shadow */
+  setU(SOFT); gl.uniform4fv(SOFT.u.rect, [rect[0], rect[1] + 10, rect[2], rect[3]]); gl.uniform1f(SOFT.u.rad, rad); gl.uniform1f(SOFT.u.soft, lerp(70, 34 / sNow, dk)); gl.uniform1f(SOFT.u.alpha, .16);
+  const M = 600; quad([-M, M, 0, 0, 0, 1440 + M, M, 0, 1, 0, -M, -(mH + M), 0, 0, 1, 1440 + M, -(mH + M), 0, 1, 1]);
+  /* the page */
+  setU(PAGE); gl.uniform4fv(PAGE.u.rect, rect); gl.uniform1f(PAGE.u.rad, rad); gl.uniform1f(PAGE.u.fadeK, ease(clamp(dk / .55, 0, 1))); gl.uniform3fv(PAGE.u.haze, HAZE);
+  for (const s of SEGS) { if (s.sy > mH + 300 && dk > .99) continue; gl.bindTexture(gl.TEXTURE_2D, s.tex);
+    quad([0, -s.sy, 0, 0, 0, 1440, -s.sy, 0, 1, 0, 0, -(s.sy + s.h), 0, 0, 1, 1440, -(s.sy + s.h), 0, 1, 1]); }
+  /* the pieces, lowest first, each with its shadow */
+  const pad = LAYOUT.pad;
+  const list = PIECES.map((p, i) => ({ p, i, st: pieceState(p, t, i), fl: floating.get(i) })).filter(o => !(dk > .3 && o.p.sy > HERO_H))
+    .sort((a, b) => (a.st.z + (a.fl ? 1e4 * a.fl.w : 0)) - (b.st.z + (b.fl ? 1e4 * b.fl.w : 0)));
+  const fadeBelow = (p) => 1 - ease(clamp(dk / .55, 0, 1)) * (p.sy > HERO_H ? 1 : 0);
+  setU(PIECE);
+  const panelDone = new Set();
+  for (const o of list) {
+    if (o.fl && o.fl.st.back && !panelDone.has(o.fl.st)) { /* the group's panel, just under its first piece */
+      panelDone.add(o.fl.st); const { w: k, P, st: S } = o.fl, zr = o.st.z, M = 26;
+      const Cp = [lerp(S.gx, P.C[0], k), lerp(-S.gy, P.C[1], k), lerp(zr, P.C[2], k) - 1], th = lerp(o.st.th, P.th, k), pw = S.gw + 2 * M, ph = S.gh + 2 * M;
+      const c = (u, v) => [Cp[0] + u, Cp[1] - v * Math.cos(th), Cp[2] - v * Math.sin(th)];
+      setU(BACK); gl.uniform2fv(BACK.u.size, [pw, ph]); gl.uniform1f(BACK.u.rad, 22); gl.uniform3fv(BACK.u.colr, S.back.map(v => v / 255)); gl.uniform1f(BACK.u.alpha, sstep(0, .35, k));
+      quad([...c(-pw / 2, -ph / 2), 0, 0, ...c(pw / 2, -ph / 2), 1, 0, ...c(-pw / 2, ph / 2), 0, 1, ...c(pw / 2, ph / 2), 1, 1]);
+      setU(PIECE);
+    }
+    const p = o.p, st = o.st, A = fadeBelow(p); if (A <= 0) continue;
+    const w = p.w + 2 * pad, h = p.h + 2 * pad, cx = p.x + p.w / 2 + st.dx, cy = p.sy + p.h / 2;
+    let C0 = [cx, -cy, 0], th = st.th, fw = 0;
+    if (o.fl) { /* rising off the page to face the screen, the group keeping its own layout */
+      const { w: k, P, st: S } = o.fl, ox = cx - S.gx, oy = cy - S.gy;
+      const Cf = [P.C[0] + ox, P.C[1] - oy * Math.cos(P.th), P.C[2] - oy * Math.sin(P.th)];
+      const Cr = [cx, -cy, st.z]; C0 = [lerp(Cr[0], Cf[0], k), lerp(Cr[1], Cf[1], k), lerp(Cr[2], Cf[2], k) - st.z];
+      th = lerp(st.th, P.th, k); fw = k;
+    }
+    const corner = (u, v, z, sx, sy) => [C0[0] + u + sx, C0[1] - v * Math.cos(th) - sy, C0[2] + z - v * Math.sin(th)];
+    const geo = (z, sx, sy, flat) => { const c = []; for (const [u, v, U, Vv] of [[-w / 2, -h / 2, 0, 0], [w / 2, -h / 2, 1, 0], [-w / 2, h / 2, 0, 1], [w / 2, h / 2, 1, 1]]) {
+      const q = corner(u, v, z, sx, sy); if (flat) q[2] = .5; c.push(q[0], q[1], q[2], U, Vv); } return c; };
+    gl.bindTexture(gl.TEXTURE_2D, p.tex);
+    if (st.z > .5 && fw < .98) { /* shadow, fading as the piece floats away */
+      const blurPx = 7 + .5 * st.z; gl.uniform1f(PIECE.u.shadow, 1); gl.uniform1f(PIECE.u.useSolid, 0);
+      gl.uniform1f(PIECE.u.lod, Math.log2(Math.max(1, blurPx * 2))); gl.uniform1f(PIECE.u.alpha, .26 * A * (1 - fw));
+      quad(geo(0, .10 * st.z, 4 + .36 * st.z, true));
+    }
+    /* the testimonial's white edge: its paper, 34px thick, seen as it stands */
+    if (p.kind === "quote" && th > .01 && fw < .5) {
+      gl.uniform1f(PIECE.u.shadow, 0); gl.uniform1f(PIECE.u.useSolid, 1); gl.uniform3fv(PIECE.u.solid, [1, 1, 1]); gl.uniform1f(PIECE.u.alpha, A);
+      const nrm = [0, -Math.sin(th), Math.cos(th)], e = 34, v = h / 2 - pad;
+      const b0 = corner(-w / 2 + pad, v, st.z, 0, 0), b1 = corner(w / 2 - pad, v, st.z, 0, 0);
+      quad([b0[0], b0[1], b0[2], 0, 0, b1[0], b1[1], b1[2], 1, 0, b0[0] - nrm[0] * e, b0[1] - nrm[1] * e, b0[2] - nrm[2] * e, 0, 1, b1[0] - nrm[0] * e, b1[1] - nrm[1] * e, b1[2] - nrm[2] * e, 1, 1]);
+    }
+    gl.uniform1f(PIECE.u.shadow, 0); gl.uniform1f(PIECE.u.useSolid, 0); gl.uniform1f(PIECE.u.lod, 0); gl.uniform1f(PIECE.u.alpha, A);
+    quad(geo(st.z, 0, 0, false));
+  }
+  /* the logo tiles, during the flight */
+  if (t < 9.47) {
+    gl.bindTexture(gl.TEXTURE_2D, TILE);
+    for (let j = 0; j < 4; j++) {
+      const s = tileState(j, t), hs = s.sz / 2, k = 1 - sstep(8.0, 9.2, t);
+      if (k <= 0) continue;
+      const c = (u, v) => [s.x + u, -(s.y + v * Math.cos(s.th)), s.z - v * Math.sin(s.th)];
+      gl.uniform1f(PIECE.u.shadow, 1); gl.uniform1f(PIECE.u.useSolid, 0); gl.uniform1f(PIECE.u.lod, 4); gl.uniform1f(PIECE.u.alpha, .22 * k * (s.z < 600 ? 1 : 0));
+      const sh = (u, v) => { const q = c(u, v); return [q[0] + .1 * s.z, q[1] - (4 + .36 * s.z), .5]; };
+      quad([...sh(-hs, -hs), 0, 0, ...sh(hs, -hs), 1, 0, ...sh(-hs, hs), 0, 1, ...sh(hs, hs), 1, 1]);
+      gl.uniform1f(PIECE.u.shadow, 0); gl.uniform1f(PIECE.u.lod, 0); gl.uniform1f(PIECE.u.alpha, k);
+      quad([...c(-hs, -hs), 0, 0, ...c(hs, -hs), 1, 0, ...c(-hs, hs), 0, 1, ...c(hs, hs), 1, 1]);
+    }
+  }
+  /* depth of field to the screen */
+  gl.bindTexture(gl.TEXTURE_2D, colTex); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, accFbo); gl.viewport(0, 0, W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  gl.useProgram(DOF.p); gl.uniform1f(DOF.u.gain, gain);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, colTex); gl.uniform1i(DOF.u.colTex, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, depTex); gl.uniform1i(DOF.u.depTex, 1);
+  gl.activeTexture(gl.TEXTURE0);
+  const flying = cam.mode === "fly" ? 1 - sstep(7.9, 8.9, t) : 0;
+  /* while a piece is up, the focus moves onto it and the page behind goes soft */
+  gl.uniform1f(DOF.u.focus, focusD); gl.uniform1f(DOF.u.near, lerp(75 * flying, 20, wMax)); gl.uniform1f(DOF.u.far, lerp(6 * flying, 48, wMax)); gl.uniform1f(DOF.u.cap, 120);
+  gl.uniform2fv(DOF.u.px, [1 / W, 1 / H]);
+  quad([-1, -1, 0, 0, 0, 1, -1, 0, 1, 0, -1, 1, 0, 0, 1, 1, 1, 0, 1, 1]);
+}
+/* how far anything moves on screen between two film times, in pixels */
+function screenPoints(T) {
+  const t = storyOf(T), cam = camera(t), V = viewProj(cam.L, cam.d, cam.tilt), pts = [];
+  for (const dx of [-500, 0, 500]) for (const dy of [-350, 0, 350]) pts.push(project(V.vp, [cam.L[0] + dx, cam.L[1] + dy, 0]));
+  for (const st of STOPS) { const w = floatW(st, T); const P = floatPose(st, V);
+    const g = [lerp(st.gx, P.C[0], w), lerp(-st.gy, P.C[1], w), lerp(0, P.C[2], w)]; pts.push(project(V.vp, g)); }
+  return pts;
+}
+function motionPx(Ta, Tb) { const a = screenPoints(Ta), b = screenPoints(Tb); let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1])); return m; }
+/* one frame at film time T: n sub-frames across the shutter, averaged (motion blur), then the DOM words */
+window.seek = (T, opt = {}) => {
+  const fps = opt.fps || CFG.fps, shutter = (opt.shutter ?? CFG.shutter) / fps, maxN = opt.maxSub ?? CFG.maxSubframes;
+  const n = maxN <= 1 ? 1 : clamp(Math.ceil(motionPx(T - shutter / 2, T + shutter / 2) / 2.5), 1, maxN);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, accFbo); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+  for (let k = 0; k < n; k++) drawScene(n === 1 ? T : T + shutter * ((k + .5) / n - .5), 1 / n);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.BLEND); gl.useProgram(COPY.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, accTex);
+  quad([-1, -1, 0, 0, 0, 1, -1, 0, 1, 0, -1, 1, 0, 0, 1, 1, 1, 0, 1, 1]);
+  overlay(storyOf(T)); gl.finish(); return n;
+};
+window.ready = (async () => {
+  CFG = await (await fetch("film.config.json", { cache: "no-store" })).json();
+  LINE1 = CFG.closing.line1; LINE2 = CFG.closing.line2; BRAND = CFG.closing.brand || "ForLab"; buildOverlay();
+  LAYOUT = await (await fetch("out/layout.json", { cache: "no-store" })).json(); PAGE_H = LAYOUT.height;
+  FOOT_Y = PAGE_H - 989; CRUISE = (FOOT_Y - START_Y) / integ(8.0);
+  const fl = await load("floor.webp"); FLOORTEX = texFrom(fl);
+  { const ia = fl.width / fl.height, sa = W / H; FLOOR_FIT = ia > sa ? [sa / ia, 1] : [1, ia / sa]; }
+  await document.fonts.load('500 74px "Plex Arabic"'); await document.fonts.load('300 82px "Plex Arabic"'); await document.fonts.load('600 21px "Plex Latin"');
+  for (const s of LAYOUT.segs) { const img = await load("out/" + s.file); SEGS.push({ sy: s.sy, h: s.y1 - s.y0, tex: texFrom(img), img }); }
+  for (const p of LAYOUT.pieces) { const img = await load("out/" + p.file); PIECES.push({ ...p, tex: texFrom(img) }); }
+  TILE = texFrom(tileCanvas());
+  planStops();
+  return { cruise: CRUISE, pageH: PAGE_H, duration: FILM_END, stops: STOPS.map(s => ({ piece: s.piece, back: s.back, words: s.words, read: +s.read.toFixed(1), at: +s.T1.toFixed(2) })) };
+})();
+</script>
+</body>
+</html>
