@@ -5927,3 +5927,7 @@ html[data-subject="3400100"] .sc-slam[data-tone="obs"] { background:var(--sl-bg)
 html[data-subject="3400100"] .sc-slam[data-tone="olive"] { background:var(--sl-bg) url("/subjects/3400100/art/cinema/card-olive.webp") center / cover; }
 html[data-subject="3400100"] .sc-slam[data-tone="gold"] { background:var(--sl-bg) url("/subjects/3400100/art/cinema/card-gold.webp") center / cover; }
 html[data-subject="3400100"] .sc-slam::after { opacity:.05; }
+
+/* cinema units: the fly-over scroll (13-progress.js tilts each .fly part as it moves away from the middle) */
+html[data-cinema] .fly { transform-origin:50% 100%; } /* no will-change: a pinned stage inside a part must stay pinned */
+@media (prefers-reduced-motion: reduce) { html[data-cinema] .fly { transform:none !important; opacity:1 !important; } }
