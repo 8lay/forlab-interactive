@@ -12,5 +12,5 @@
   ],
   "readBase": 1.2, "readPerWord": 0.3, "readMin": 2.5, "readMax": 7,
   "floatWidth": 1060, "floatHeight": 820,
-  "fps": 60, "shutter": 0.5, "maxSubframes": 8
+  "fps": 60, "shutter": 0.5, "maxSubframes": 4
 }

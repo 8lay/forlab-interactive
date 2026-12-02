@@ -458,7 +458,7 @@ function motionPx(Ta, Tb) { const a = screenPoints(Ta), b = screenPoints(Tb); le
 /* one frame at film time T: n sub-frames across the shutter, averaged (motion blur), then the DOM words */
 window.seek = (T, opt = {}) => {
   const fps = opt.fps || CFG.fps, shutter = (opt.shutter ?? CFG.shutter) / fps, maxN = opt.maxSub ?? CFG.maxSubframes;
-  const n = maxN <= 1 ? 1 : clamp(Math.ceil(motionPx(T - shutter / 2, T + shutter / 2) / 2.5), 1, maxN);
+  const n = maxN <= 1 ? 1 : clamp(Math.ceil(motionPx(T - shutter / 2, T + shutter / 2) / 3), 1, maxN);
   gl.bindFramebuffer(gl.FRAMEBUFFER, accFbo); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
   for (let k = 0; k < n; k++) drawScene(n === 1 ? T : T + shutter * ((k + .5) / n - .5), 1 / n);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.BLEND); gl.useProgram(COPY.p);
