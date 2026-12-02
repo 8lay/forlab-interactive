@@ -242,7 +242,12 @@
           var r = c.getBoundingClientRect();
           /* a cinema cover (sc-cine) is a shot held on screen while the page scrolls past it: --cq runs from 0 as it
              reaches the top to 1 as it lets go, and its camera move is drawn from that in lecture.css */
-          if (c._cine) { c.style.setProperty("--cq", Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh))).toFixed(4)); return; }
+          if (c._cine) {
+            c.style.setProperty("--cq", Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh))).toFixed(4));
+            /* the chapter card plays once, as the shot reaches the top of the screen */
+            if (!c._slammed && r.top < vh * 0.12) { c._slammed = true; c.classList.add("sc-slam-go"); }
+            return;
+          }
           /* p: -1 while the cover enters at the bottom, 0 in the middle, 1 as it leaves at the top */
           var p = Math.max(-1, Math.min(1, ((vh - r.top) / (vh + r.height)) * 2 - 1));
           var ty = (p * 5).toFixed(2), sc = 1.06 - Math.max(0, 1 - Math.abs(p + 0.35)) * 0.04;

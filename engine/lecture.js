@@ -8697,6 +8697,21 @@
         }
         top.classList.remove("rv"); h2.classList.remove("rv");
         add(cap, top, h2); add(cover, fig, cap); add(sec, cover);
+        /* a cinema shot opens like a documentary's chapter card: a plate in one of the flag's colours, the section's
+           title slammed in word by word over its own outline repeated behind, then a flash and a whip cut to the
+           picture. Played once, when the shot first fills the screen (13-progress.js); decorative, as the title is
+           also the shot's heading. */
+        if (L.cinema) {
+          var tt = document.createElement("div"); tt.innerHTML = s.title; tt = (tt.textContent || "").replace(/\s+/g, " ").trim();
+          var slam = h("div", "sc-slam");
+          slam.setAttribute("aria-hidden", "true");
+          slam.dataset.tone = ["crim", "obs", "olive", "gold"][i % 4];
+          var echo = "";
+          for (var e = 0; e < 7; e++) echo += "<span>" + esc(tt) + "</span>";
+          slam.innerHTML = "<div class='sc-slam-echo'>" + echo + "</div><p class='sc-slam-n'>" + pad(i + 1) + " / " + pad(L.scenes.length) + "</p>" +
+            "<p class='sc-slam-t'>" + tt.split(" ").map(function (w, k) { return "<span style='--k:" + k + "'>" + esc(w) + "</span>"; }).join(" ") + "</p><i class='sc-slam-flash'></i>";
+          add(cover, slam);
+        }
       } else add(sec, top, h2);
       /* the section's map, under its cover: its sub-headings, numbered, each a link down to its part. Only where
          there are three or more, so a short section is not given a map it does not need. */
@@ -8777,7 +8792,7 @@
 
     add(shell, side, main);
     /* a cinema unit (L.cinema) opens on its case board, before the page, and reads full width (lecture.css) */
-    if (L.cinema) { document.documentElement.dataset.cinema = ""; add(app, caseBoard()); }
+    if (L.cinema) { document.documentElement.dataset.cinema = ""; add(app, caseBoard(), cinemaHud()); }
     add(app, shell, h("div", "scrim"));
     if (!TRACE) mountAds(side, main);
   }
@@ -9108,6 +9123,33 @@
     /* measured once the board is on the page and laid out */
     requestAnimationFrame(function () { layout(); measure(); place(false); cb.classList.add("cb-in"); });
     return cb;
+  }
+
+  /* ---- the timecode frame of a cinema unit: corner brackets over the page, and at the foot a recording light, a
+     running timecode (the page's scroll, as a film's running time) and the chapter on screen. Shown once the case
+     board has scrolled away; decorative (aria-hidden), only numbers and the unit's own section names. */
+  function cinemaHud() {
+    var hud = h("div", "cin-hud", "<i class='cin-c cin-tl'></i><i class='cin-c cin-tr'></i><i class='cin-c cin-bl'></i><i class='cin-c cin-br'></i>" +
+      "<p class='cin-tc'><i class='cin-rec'></i><span class='cin-time'>00:00:00:00</span><span class='cin-ch'></span></p>");
+    hud.setAttribute("aria-hidden", "true");
+    var time = hud.querySelector(".cin-time"), ch = hud.querySelector(".cin-ch"), scenesEl = null, last = "";
+    var two = function (v) { return (v < 10 ? "0" : "") + v; };
+    function update() {
+      var board = document.querySelector(".cb"), past = !board || board.getBoundingClientRect().bottom < 40;
+      hud.classList.toggle("on", past);
+      if (!past) return;
+      var sec = window.scrollY / 90, f = Math.floor((sec % 1) * 24), s = Math.floor(sec);
+      time.textContent = two(Math.floor(s / 3600)) + ":" + two(Math.floor(s / 60) % 60) + ":" + two(s % 60) + ":" + two(f);
+      if (!scenesEl) scenesEl = document.querySelectorAll("main .scene");
+      var cur = -1, mid = window.innerHeight * 0.45;
+      for (var i = 0; i < scenesEl.length; i++) if (scenesEl[i].getBoundingClientRect().top < mid) cur = i;
+      var label = cur < 0 ? "" : pad(cur + 1) + " / " + pad(L.scenes.length) + "|" + (L.scenes[cur].nav || "");
+      if (label !== last) { last = label; ch.innerHTML = label ? "<bdi dir='ltr'>" + label.split("|")[0] + "</bdi> · <bdi>" + esc(label.split("|")[1]) + "</bdi>" : ""; }
+    }
+    var tk = false;
+    window.addEventListener("scroll", function () { if (!tk) { tk = true; requestAnimationFrame(function () { tk = false; update(); }); } }, { passive: true });
+    requestAnimationFrame(update);
+    return hud;
   }
   /* ------------------------------------------------------------------ the opening
      Every lecture opens with a short title sequence of its own (about three seconds) on a stage above its title, in
@@ -11256,7 +11298,12 @@
           var r = c.getBoundingClientRect();
           /* a cinema cover (sc-cine) is a shot held on screen while the page scrolls past it: --cq runs from 0 as it
              reaches the top to 1 as it lets go, and its camera move is drawn from that in lecture.css */
-          if (c._cine) { c.style.setProperty("--cq", Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh))).toFixed(4)); return; }
+          if (c._cine) {
+            c.style.setProperty("--cq", Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh))).toFixed(4));
+            /* the chapter card plays once, as the shot reaches the top of the screen */
+            if (!c._slammed && r.top < vh * 0.12) { c._slammed = true; c.classList.add("sc-slam-go"); }
+            return;
+          }
           /* p: -1 while the cover enters at the bottom, 0 in the middle, 1 as it leaves at the top */
           var p = Math.max(-1, Math.min(1, ((vh - r.top) / (vh + r.height)) * 2 - 1));
           var ty = (p * 5).toFixed(2), sc = 1.06 - Math.max(0, 1 - Math.abs(p + 0.35)) * 0.04;
