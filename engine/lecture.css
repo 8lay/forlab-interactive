@@ -5835,3 +5835,87 @@ html[data-cinema] main .scene:has(> .sc-cine:not(.sc-noimg))::before { display:n
 .cb { -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 9vh), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - 9vh), transparent); }
 .cb-hud { bottom:calc(10px + 9vh); } .cb-acts { bottom:calc(78px + 9vh); }
 @media (max-width:820px) { .cb-hud { bottom:calc(66px + 9vh); } .cb-acts { bottom:calc(126px + 9vh); } .cb-plate { bottom:calc(188px + 9vh); } }
+
+/* ================================================================== cinema units: documentary editing
+   Played once each, never on a loop; nothing here hides the unit's text. With reduced motion none of it plays. */
+/* ---- the chapter card at the opening of each shot (09-build.js): a flag-colour plate, the title's outline echoed
+   behind it, the title slammed in word by word, then a white flash and a whip cut to the picture */
+html[data-cinema] .sc-slam { grid-area:1 / 1; position:sticky; top:0; z-index:3; align-self:start; height:100vh; height:100svh; overflow:hidden; pointer-events:none;
+  display:flex; flex-direction:column; justify-content:center; gap:14px; padding:0 max(22px, calc((100% - 900px) / 2));
+  --sl-bg:#b83232; --sl-ink:#fff6ea; --sl-echo:rgba(255, 246, 234, .12); background:var(--sl-bg); color:var(--sl-ink); }
+html[data-cinema] .sc-slam[data-tone="obs"] { --sl-bg:#0c0f14; --sl-ink:#f5f0e6; --sl-echo:rgba(212, 168, 67, .13); }
+html[data-cinema] .sc-slam[data-tone="olive"] { --sl-bg:#4f6a44; --sl-ink:#f8f4e8; --sl-echo:rgba(248, 244, 232, .12); }
+html[data-cinema] .sc-slam[data-tone="gold"] { --sl-bg:#d4a843; --sl-ink:#16130c; --sl-echo:rgba(22, 19, 12, .1); }
+html[data-cinema] .sc-slam::after { content:""; position:absolute; inset:-50%; background:var(--ar-grain); opacity:.12; mix-blend-mode:overlay; pointer-events:none; }
+html[data-cinema] .sc-slam-echo { position:absolute; inset:-10% -20%; display:flex; flex-direction:column; justify-content:center; gap:.05em; transform:rotate(-6deg);
+  font:900 clamp(3.6rem, 11vw, 9rem)/1 var(--sans); white-space:nowrap; color:transparent; -webkit-text-stroke:1.4px var(--sl-echo); }
+html[data-cinema] .sc-slam-echo span:nth-child(odd) { transform:translateX(-8%); } html[data-cinema] .sc-slam-echo span:nth-child(even) { transform:translateX(6%); }
+html[data-cinema] .sc-slam-n { position:relative; margin:0; font:700 .95rem/1 var(--mono); letter-spacing:.08em; opacity:.85; }
+html[data-cinema] .sc-slam-n::after { content:""; display:block; width:64px; height:2px; margin-top:10px; background:currentColor; opacity:.6; }
+html[data-cinema] .sc-slam-t { position:relative; margin:0; max-width:16ch; font:900 clamp(2.4rem, 7.4vw, 6rem)/1.12 var(--sans); }
+html[data-cinema] .sc-slam-t span { display:inline-block; opacity:0; }
+html[data-cinema] .sc-slam-flash { position:absolute; inset:0; background:#fff; opacity:0; z-index:2; }
+/* the play: words slam in (0.3s on, 70ms apart), the echo drifts, hold, a flash, then the plate is cut away */
+html[data-cinema] .sc-slam-go .sc-slam-t span { animation:cn-word .42s calc(.25s + var(--k) * 70ms) cubic-bezier(.2, 1.4, .35, 1) both; }
+html[data-cinema] .sc-slam-go .sc-slam-echo { animation:cn-echo 2.4s linear both; }
+html[data-cinema] .sc-slam-go .sc-slam-n { animation:cn-pop .4s .1s ease-out both; }
+html[data-cinema] .sc-slam-go .sc-slam-flash { animation:cn-flash .34s 1.82s ease-out both; }
+html[data-cinema] .sc-slam-go .sc-slam { animation:cn-cut .01s 1.9s linear both; }
+html[data-cinema] .sc-slam-go > .scene-art { animation:cn-whip .55s 1.9s cubic-bezier(.2, .8, .2, 1) both; }
+html[data-cinema] .sc-slam-go .sc-cap { animation:cn-cap .6s 2.05s ease-out both; }
+@keyframes cn-word { 0% { opacity:0; transform:translateY(-.35em) scale(1.9); filter:blur(10px); } 60% { opacity:1; transform:scale(.94); filter:blur(0); } 100% { opacity:1; transform:none; } }
+@keyframes cn-echo { from { translate:4% 0; } to { translate:-4% 0; } }
+@keyframes cn-pop { from { opacity:0; transform:translateX(30px); } }
+@keyframes cn-flash { 0% { opacity:0; } 30% { opacity:.9; } 100% { opacity:0; } }
+@keyframes cn-cut { to { visibility:hidden; } }
+@keyframes cn-whip { from { transform:translateX(9%) scaleX(1.08); filter:blur(14px) brightness(1.3); } to { transform:none; filter:none; } }
+@keyframes cn-cap { from { opacity:0; transform:translateY(20px); } }
+/* a shot already past the top when the page opens (a link to a section) shows no card */
+html[data-cinema] .sc-cine.sc-noimg .sc-slam { display:none; }
+
+/* ---- dates stamp down onto the page as their text comes into view */
+html[data-cinema] .in .lx-yr, html[data-cinema] .rv.in.lx-yr { display:inline-block; animation:cn-stamp .5s .25s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes cn-stamp { 0% { opacity:0; transform:scale(2.2) rotate(-10deg); } 55% { opacity:1; transform:scale(.92) rotate(2deg); } 100% { transform:none; } }
+/* ---- the unit's key numbers slam in, out of a blur, with a gold flash behind */
+html[data-cinema] .sg.in .sg-n, html[data-cinema] .sl-kn.in .sl-kn-n { display:inline-block; animation:cn-num .6s calc(var(--d, 0ms) + .1s) cubic-bezier(.2, 1.3, .35, 1) both; }
+@keyframes cn-num { 0% { opacity:0; transform:scale(2.4); filter:blur(8px); text-shadow:0 0 30px rgba(212, 168, 67, .9); } 70% { opacity:1; filter:blur(0); } 100% { transform:none; text-shadow:none; } }
+/* ---- quotes: the speaker's name comes in on a documentary caption bar */
+html[data-cinema] .sl-quote .sl-q-by { position:relative; display:inline-flex; padding:5px 14px 5px 12px; background:#b83232; color:#fff6ea; font-weight:700; border-radius:2px; }
+html[data-cinema] .sl-quote .sl-q-by::before { background:#fff6ea; opacity:.9; }
+html[data-cinema] .sl-quote.in .sl-q-by { animation:cn-bar .7s .45s cubic-bezier(.7, 0, .2, 1) both; }
+@keyframes cn-bar { from { clip-path:inset(0 0 0 100%); } to { clip-path:inset(0 0 0 0); } }
+html[dir="rtl"][data-cinema] .sl-quote.in .sl-q-by { animation-name:cn-bar-rtl; }
+@keyframes cn-bar-rtl { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0 0 0 0); } }
+
+@media (prefers-reduced-motion:reduce) {
+  html[data-cinema] .sc-slam { display:none; }
+  html[data-cinema] .in .lx-yr, html[data-cinema] .sg.in .sg-n, html[data-cinema] .sl-kn.in .sl-kn-n, html[data-cinema] .sl-quote.in .sl-q-by,
+  html[data-cinema] .sc-slam-go > .scene-art, html[data-cinema] .sc-slam-go .sc-cap { animation:none; }
+}
+/* ---- the timecode frame (cinemaHud, 09-case-board.js) */
+.cin-hud { position:fixed; inset:0; z-index:28; pointer-events:none; opacity:0; transition:opacity .5s ease; }
+.cin-hud.on { opacity:1; }
+.cin-c { position:absolute; width:22px; height:22px; border:0 solid color-mix(in srgb, var(--ink) 45%, transparent); }
+.cin-tl { top:70px; left:14px; border-top-width:2px; border-left-width:2px; } .cin-tr { top:70px; right:14px; border-top-width:2px; border-right-width:2px; }
+.cin-bl { bottom:14px; left:14px; border-bottom-width:2px; border-left-width:2px; } .cin-br { bottom:14px; right:14px; border-bottom-width:2px; border-right-width:2px; }
+body:has(.bar.bar-shy) .cin-tl, body:has(.bar.bar-shy) .cin-tr { top:14px; }
+.cin-tl, .cin-tr { transition:top .28s var(--ease); }
+.cin-tc { position:absolute; left:46px; bottom:16px; margin:0; display:flex; align-items:center; gap:10px; direction:ltr; font:700 .72rem/1 var(--mono); letter-spacing:.06em;
+  color:color-mix(in srgb, var(--ink) 70%, transparent); }
+.cin-ch { unicode-bidi:isolate; font-family:var(--sans); letter-spacing:0; }
+.cin-rec { width:7px; height:7px; border-radius:50%; background:#dc2626; box-shadow:0 0 8px #dc2626; animation:cb-rec 1.4s ease-in-out infinite; }
+@media (max-width:600px) { .cin-ch { display:none; } .cin-tl, .cin-tr { display:none; } }
+@media (prefers-reduced-motion:reduce) { .cin-rec { animation:none; } }
+@media print { .cin-hud { display:none; } }
+/* "02 / 14" reads left to right on an Arabic page too */
+.sc-slam-n, .cb-count { direction:ltr; unicode-bidi:isolate; }
+html[dir="rtl"] .sc-slam-n { text-align:right; }
+html[dir="rtl"] .sc-slam-n::after { margin-left:auto; }
+.cin-ch { direction:ltr; }
+/* the echo stays inside the screen: each line is cut at the edges and starts at its own offset */
+html[data-cinema] .sc-slam-echo { inset:0; transform:none; overflow:hidden; }
+html[data-cinema] .sc-slam-echo span { display:block; width:100%; overflow:hidden; transform:none !important; text-indent:calc(var(--o, 0) * 1%); }
+html[data-cinema] .sc-slam-echo span:nth-child(odd) { --o:-18; } html[data-cinema] .sc-slam-echo span:nth-child(even) { --o:-6; }
+html[data-cinema] .sc-slam-go .sc-slam-echo { animation:none; }
+html[data-cinema] .sc-slam-go .sc-slam-echo span { animation:cn-echo2 2.4s linear both; }
+@keyframes cn-echo2 { from { text-indent:calc(var(--o, 0) * 1% + 4%); } to { text-indent:calc(var(--o, 0) * 1% - 4%); } }

@@ -270,3 +270,30 @@
     requestAnimationFrame(function () { layout(); measure(); place(false); cb.classList.add("cb-in"); });
     return cb;
   }
+
+  /* ---- the timecode frame of a cinema unit: corner brackets over the page, and at the foot a recording light, a
+     running timecode (the page's scroll, as a film's running time) and the chapter on screen. Shown once the case
+     board has scrolled away; decorative (aria-hidden), only numbers and the unit's own section names. */
+  function cinemaHud() {
+    var hud = h("div", "cin-hud", "<i class='cin-c cin-tl'></i><i class='cin-c cin-tr'></i><i class='cin-c cin-bl'></i><i class='cin-c cin-br'></i>" +
+      "<p class='cin-tc'><i class='cin-rec'></i><span class='cin-time'>00:00:00:00</span><span class='cin-ch'></span></p>");
+    hud.setAttribute("aria-hidden", "true");
+    var time = hud.querySelector(".cin-time"), ch = hud.querySelector(".cin-ch"), scenesEl = null, last = "";
+    var two = function (v) { return (v < 10 ? "0" : "") + v; };
+    function update() {
+      var board = document.querySelector(".cb"), past = !board || board.getBoundingClientRect().bottom < 40;
+      hud.classList.toggle("on", past);
+      if (!past) return;
+      var sec = window.scrollY / 90, f = Math.floor((sec % 1) * 24), s = Math.floor(sec);
+      time.textContent = two(Math.floor(s / 3600)) + ":" + two(Math.floor(s / 60) % 60) + ":" + two(s % 60) + ":" + two(f);
+      if (!scenesEl) scenesEl = document.querySelectorAll("main .scene");
+      var cur = -1, mid = window.innerHeight * 0.45;
+      for (var i = 0; i < scenesEl.length; i++) if (scenesEl[i].getBoundingClientRect().top < mid) cur = i;
+      var label = cur < 0 ? "" : pad(cur + 1) + " / " + pad(L.scenes.length) + "|" + (L.scenes[cur].nav || "");
+      if (label !== last) { last = label; ch.innerHTML = label ? "<bdi dir='ltr'>" + label.split("|")[0] + "</bdi> · <bdi>" + esc(label.split("|")[1]) + "</bdi>" : ""; }
+    }
+    var tk = false;
+    window.addEventListener("scroll", function () { if (!tk) { tk = true; requestAnimationFrame(function () { tk = false; update(); }); } }, { passive: true });
+    requestAnimationFrame(update);
+    return hud;
+  }

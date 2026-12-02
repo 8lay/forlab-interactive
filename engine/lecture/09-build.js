@@ -212,6 +212,21 @@
         }
         top.classList.remove("rv"); h2.classList.remove("rv");
         add(cap, top, h2); add(cover, fig, cap); add(sec, cover);
+        /* a cinema shot opens like a documentary's chapter card: a plate in one of the flag's colours, the section's
+           title slammed in word by word over its own outline repeated behind, then a flash and a whip cut to the
+           picture. Played once, when the shot first fills the screen (13-progress.js); decorative, as the title is
+           also the shot's heading. */
+        if (L.cinema) {
+          var tt = document.createElement("div"); tt.innerHTML = s.title; tt = (tt.textContent || "").replace(/\s+/g, " ").trim();
+          var slam = h("div", "sc-slam");
+          slam.setAttribute("aria-hidden", "true");
+          slam.dataset.tone = ["crim", "obs", "olive", "gold"][i % 4];
+          var echo = "";
+          for (var e = 0; e < 7; e++) echo += "<span>" + esc(tt) + "</span>";
+          slam.innerHTML = "<div class='sc-slam-echo'>" + echo + "</div><p class='sc-slam-n'>" + pad(i + 1) + " / " + pad(L.scenes.length) + "</p>" +
+            "<p class='sc-slam-t'>" + tt.split(" ").map(function (w, k) { return "<span style='--k:" + k + "'>" + esc(w) + "</span>"; }).join(" ") + "</p><i class='sc-slam-flash'></i>";
+          add(cover, slam);
+        }
       } else add(sec, top, h2);
       /* the section's map, under its cover: its sub-headings, numbered, each a link down to its part. Only where
          there are three or more, so a short section is not given a map it does not need. */
@@ -292,7 +307,7 @@
 
     add(shell, side, main);
     /* a cinema unit (L.cinema) opens on its case board, before the page, and reads full width (lecture.css) */
-    if (L.cinema) { document.documentElement.dataset.cinema = ""; add(app, caseBoard()); }
+    if (L.cinema) { document.documentElement.dataset.cinema = ""; add(app, caseBoard(), cinemaHud()); }
     add(app, shell, h("div", "scrim"));
     if (!TRACE) mountAds(side, main);
   }
