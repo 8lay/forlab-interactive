@@ -4684,86 +4684,78 @@ html[data-themed=dark] .nw-c0, html[data-themed=midnight] .nw-c0 { color:#ff8a98
 
 
 /* ================================================================== narration (08-blocks-narration.js)
-   paperstory: sheets of paper on a stage that stays on screen while the reader scrolls. The paper is the theme's
-   surface warmed a little; creases are drawn with the theme's ink, so every theme works. */
+   paperstory: sheets of paper pegged on a line across a stage that stays on screen while the reader scrolls. The
+   script moves each sheet (--p runs 0 to 1 across the story, for the layers behind). The paper is the theme's surface
+   warmed a little; creases are drawn with the theme's ink, so every theme works. */
 .pp { --pp-paper:color-mix(in srgb, var(--surface) 90%, #d9c49a); --pp-crease:color-mix(in srgb, var(--ink) 8%, transparent);
   --pp-flat:polygon(0% 1.6%, 18% 0%, 37% 1.2%, 55% .2%, 74% 1.5%, 100% 0%, 99.2% 25%, 100% 50%, 99.4% 75%, 100% 100%, 82% 98.5%, 63% 100%, 45% 98.8%, 26% 99.8%, 8% 98.6%, 0% 100%, .8% 75%, 0% 50%, .6% 25%);
-  --pp-ball:polygon(32% 34%, 41% 24%, 52% 31%, 60% 21%, 69% 31%, 79% 27%, 72% 41%, 81% 52%, 70% 61%, 76% 75%, 62% 69%, 55% 79%, 46% 70%, 36% 77%, 31% 65%, 21% 71%, 28% 56%, 19% 46%, 29% 41%);
+  --pp-h:min(76vh, 600px); --pp-w:min(620px, 66%);
   margin:16px 0; -webkit-user-select:text; user-select:text; }
 .pp-label { margin:0 0 10px; font:650 .9rem/1.4 var(--sans); color:var(--ink); }
 .pp-track { display:grid; }
 .pp-stage, .pp-steps { grid-area:1 / 1; }
-.pp-steps { pointer-events:none; }
-.pp-step { height:68vh; }
-.pp-stage { position:sticky; top:66px; height:min(76vh, 580px); border-radius:var(--r); overflow:hidden;
+/* one stretch of scrolling per sheet after the first */
+.pp-steps { pointer-events:none; height:calc(var(--pp-h) + var(--pp-n, 0) * 72vh); }
+.pp-stage { position:sticky; top:66px; height:var(--pp-h); border-radius:var(--r); overflow:hidden; outline:none;
   background:radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent-soft) 70%, var(--sunk)), var(--sunk)); border:1px solid var(--line); }
+.pp-stage:focus-visible { box-shadow:0 0 0 2px var(--accent); }
 /* the layers behind: scraps of paper and the big date, each moving at its own speed */
 .pp-bg { position:absolute; inset:0; pointer-events:none; }
-.pp-scrap { position:absolute; left:var(--x); top:var(--y); width:min(120px, 20%); aspect-ratio:10 / 7; background:var(--pp-paper); opacity:.5;
+.pp-scrap { position:absolute; left:var(--x); top:var(--y); width:min(120px, 20%); aspect-ratio:10 / 7; background:var(--pp-paper); opacity:.4;
   clip-path:polygon(4% 10%, 30% 0%, 62% 8%, 100% 2%, 94% 46%, 100% 92%, 58% 100%, 22% 92%, 0% 100%, 6% 52%);
-  transform:translateY(calc(var(--p, 0) * var(--sp) * -1px)) rotate(var(--r)) scale(var(--s)); box-shadow:0 2px 6px rgba(0,0,0,.08); }
+  transform:translateY(calc(var(--p, 0) * var(--sp) * -1px)) rotate(var(--r)) scale(var(--s)); }
 .pp-big { position:absolute; inset-inline:0; bottom:8%; text-align:center; font:800 clamp(4rem, 14vw, 9rem)/1 var(--sans); color:color-mix(in srgb, var(--ink) 7%, transparent);
   transform:translateY(calc(var(--p, 0) * -70px)); white-space:nowrap; }
 .pp-big.in { animation:pp-big .8s var(--ease); }
 @keyframes pp-big { from { opacity:0; letter-spacing:.2em; } }
-/* the sheets */
-.pp-desk { list-style:none; margin:0; padding:0; position:absolute; inset:7% 9% 64px; }
+/* the line: one string, drawn through the pegs by the script */
+.pp-string { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; overflow:visible; }
+.pp-string path { fill:none; stroke:color-mix(in srgb, var(--ink) 45%, transparent); stroke-width:1.6; stroke-linecap:round; }
+/* the sheets: each hangs from its peg, and turns and shrinks around it */
+.pp-desk { list-style:none; margin:0; padding:0; position:absolute; inset:62px 0 64px; z-index:2; }
+.pp-hang { position:absolute; top:0; bottom:0; inset-inline-start:50%; width:var(--pp-w); margin-inline-start:calc(var(--pp-w) / -2); transform-origin:50% -8px; }
+.pp-hang.on { z-index:2; }
+.pp-peg { position:absolute; top:-20px; left:50%; z-index:3; width:12px; height:32px; margin-left:-6px; border-radius:3px;
+  background:linear-gradient(90deg, #c9a46c, #9d7643 50%, #c9a46c); box-shadow:0 3px 4px rgba(0,0,0,.3); }
+.pp-peg::after { content:""; position:absolute; left:-2px; right:-2px; top:10px; height:4px; border-radius:2px; background:#7b7b7b; }
 .pp-sheet { position:absolute; inset:0; display:flex; flex-direction:column; gap:8px; padding:clamp(16px, 3.4vw, 30px); overflow:auto;
-  background:var(--pp-paper); color:var(--ink); box-shadow:0 14px 30px rgba(0,0,0,.14), 0 2px 4px rgba(0,0,0,.06);
-  clip-path:var(--pp-ball); opacity:0; transform:translateY(50px) scale(.45) rotate(-24deg); --crease:1;
-  transition:clip-path .8s var(--ease), transform .8s var(--ease), opacity .45s; }
-.pp-sheet::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:var(--crease); transition:opacity .9s;
+  background:var(--pp-paper); color:var(--ink); clip-path:var(--pp-flat); }
+.pp-sheet::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.45;
   background:linear-gradient(115deg, transparent 38%, var(--pp-crease) 40%, transparent 43%), linear-gradient(62deg, transparent 55%, var(--pp-crease) 57%, transparent 60%),
     linear-gradient(170deg, transparent 18%, var(--pp-crease) 20%, transparent 24%), linear-gradient(20deg, transparent 70%, var(--pp-crease) 72%, transparent 75%); }
 /* the text above the creases (the crease layer is positioned, so it would otherwise paint over the text) */
 .pp-sheet > * { position:relative; z-index:1; }
-/* the sheet being read lies straight (turned text is drawn soft); the pile behind it keeps the tilt */
-.pp-sheet.on { clip-path:var(--pp-flat); opacity:1; transform:none; --crease:.45; z-index:5; }
-.pp-sheet.past { clip-path:var(--pp-flat); opacity:calc(1 - var(--k) * .22); --crease:.6; z-index:calc(5 - var(--k));
-  transform:translate(calc(var(--k) * 16px), calc(var(--k) * -9px)) rotate(calc(var(--k) * -2.4deg + var(--tilt))) scale(calc(1 - var(--k) * .04)); }
-.pp-sheet.past > * { visibility:hidden; }
-.pp-sheet.gone { opacity:0; }
 .pp-tag { align-self:flex-start; padding:2px 10px; border-radius:99px; background:var(--accent); color:var(--on-accent); font:700 .8rem/1.6 var(--sans); }
 .pp-h { margin:0; font:700 clamp(1.05rem, 2.4vw, 1.3rem)/1.4 var(--sans); color:var(--ink); }
 .pp-text { font-size:clamp(.92rem, 2vw, 1.02rem); line-height:1.8; color:var(--body); }
 .pp-text p { margin:0 0 6px; } .pp-text ul, .pp-text ol { margin:4px 0 0; padding-inline-start:20px; }
-.pp-sheet.on > * { animation:pp-ink .6s .35s var(--ease) both; }
+.pp-line .pp-hang.on .pp-sheet > * { animation:pp-ink .6s .1s var(--ease) both; }
 /* a short page sits in the middle of the sheet; a long one still starts at the top and scrolls */
 .pp-sheet > :first-child { margin-top:auto; } .pp-sheet > :last-child { margin-bottom:auto; }
 .pp-flat .pp-sheet > :first-child, .pp-flat .pp-sheet > :last-child { margin-top:0; margin-bottom:0; }
 @keyframes pp-ink { from { opacity:0; transform:translateY(6px); } }
-/* the dots: one per sheet, a date where there is one */
-.pp-rail { position:absolute; inset-inline:0; bottom:12px; display:flex; justify-content:center; flex-wrap:wrap; gap:6px; padding:0 12px; z-index:9; }
-.pp-dot { min-width:30px; height:30px; padding:0 9px; border:1px solid var(--line-strong); border-radius:99px; background:var(--surface); color:var(--muted); font:650 .76rem/1 var(--sans); cursor:pointer; transition:background .25s, color .25s, border-color .25s; }
+/* the dates: one per sheet, in one row that slides on a phone, with an arrow at each end */
+.pp-rail { position:absolute; inset-inline:0; bottom:12px; display:flex; justify-content:center; align-items:center; gap:6px; padding:0 12px; z-index:9; }
+.pp-dots { display:flex; gap:6px; min-width:0; overflow-x:auto; scrollbar-width:none; padding:2px; }
+.pp-dots::-webkit-scrollbar { display:none; }
+.pp-dot { flex:none; min-width:30px; height:30px; padding:0 9px; border:1px solid var(--line-strong); border-radius:99px; background:var(--surface); color:var(--muted); font:650 .76rem/1 var(--sans); cursor:pointer; transition:background .25s, color .25s, border-color .25s; }
 .pp-dot.seen { color:var(--ink); border-color:color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .pp-dot.on { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
 .pp-dot:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-/* the deck (08-blocks-narration.js): the stage stays in the page and the reader turns the sheets; the scraps and
-   the big date drift with each turn (--p runs 0 to 1 across the deck) */
-.pp-deck .pp-stage { position:relative; top:auto; touch-action:pan-y; outline:none; }
-.pp-deck .pp-stage:focus-visible { box-shadow:0 0 0 2px var(--accent); }
-.pp-deck .pp-desk { cursor:pointer; }
-.pp-dots { display:contents; }
-.pp-deck .pp-rail { flex-wrap:nowrap; align-items:center; }
-.pp-deck .pp-dots { display:flex; gap:6px; min-width:0; overflow-x:auto; scrollbar-width:none; padding:2px; }
-.pp-deck .pp-dots::-webkit-scrollbar { display:none; }
-.pp-deck .pp-dot, .pp-deck .pp-arrow { flex:none; }
-.pp-deck .pp-scrap, .pp-deck .pp-big { transition:transform .9s var(--ease); }
-.pp-arrow { width:30px; height:30px; display:grid; place-items:center; padding:0; border:1px solid var(--line-strong); border-radius:50%;
+.pp-arrow { flex:none; width:30px; height:30px; display:grid; place-items:center; padding:0; border:1px solid var(--line-strong); border-radius:50%;
   background:var(--surface); color:var(--ink); cursor:pointer; transition:background .2s, opacity .2s; }
 .pp-arrow svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; transform:rotate(90deg); }
 .pp-arrow.pp-next svg { transform:rotate(-90deg); }
 html[dir="rtl"] .pp-arrow svg { transform:rotate(-90deg); } html[dir="rtl"] .pp-arrow.pp-next svg { transform:rotate(90deg); }
 .pp-arrow:hover:not(:disabled) { background:var(--accent-soft); }
 .pp-arrow:disabled { opacity:.35; cursor:default; }
-.pp-arrow.pp-prev { margin-inline-end:6px; } .pp-arrow.pp-next { margin-inline-start:6px; }
 /* a column of flat pages: less motion, or no sticky stage */
-.pp-flat .pp-steps, .pp-flat .pp-bg, .pp-flat .pp-rail { display:none; }
+.pp-flat .pp-steps, .pp-flat .pp-bg, .pp-flat .pp-rail, .pp-flat .pp-string, .pp-flat .pp-peg { display:none; }
 .pp-flat .pp-stage { position:static; height:auto; background:none; border:0; overflow:visible; }
 .pp-flat .pp-desk { position:static; display:grid; gap:14px; }
-.pp-flat .pp-sheet { position:relative; inset:auto; opacity:1; transform:none; clip-path:var(--pp-flat); overflow:visible; transition:none; }
-.pp-flat .pp-sheet > * { animation:none; }
-@media (max-width:560px) { .pp-desk { inset:5% 5% 60px; } .pp-step { height:62vh; } .pp-stage { height:min(78vh, 560px); } }
+.pp-flat .pp-hang { position:relative; inset:auto; width:auto; margin:0; }
+.pp-flat .pp-sheet { position:relative; inset:auto; overflow:visible; }
+@media (max-width:560px) { .pp { --pp-h:min(80vh, 600px); --pp-w:84%; } .pp-desk { inset:54px 0 60px; } }
 @media (prefers-reduced-motion:reduce) { .pp-big.in { animation:none; } }
 
 /* rings: levels inside levels (B.rings) */
@@ -4794,8 +4786,6 @@ html[dir="rtl"] .pp-arrow svg { transform:rotate(-90deg); } html[dir="rtl"] .pp-
 .rg-card.in { animation:rg-card .45s var(--ease); }
 @keyframes rg-card { from { opacity:0; transform:translateY(6px); } }
 @media (prefers-reduced-motion:reduce) { .rg.in .rg-ring, .rg-card.in { animation:none; } }
-/* right to left: the pile leans the other way */
-html[dir="rtl"] .pp-sheet.past { transform:translate(calc(var(--k) * -16px), calc(var(--k) * -9px)) rotate(calc(var(--k) * 2.4deg)) scale(calc(1 - var(--k) * .04)); }
 
 /* ================================================================== Arabic subjects (html lang="ar" dir="rtl")
    The pages of an Arabic subject read right to left. Grid and flex layouts turn round by themselves; the rules
@@ -5235,6 +5225,17 @@ html[data-subject="3400100"] .fd-stages .fd-n { background:var(--line-strong, va
 html[data-subject="3400100"] .fd-stages .fd-item.open .fd-n { background:var(--nc-date); box-shadow:0 0 0 2px var(--nc-date); }
 @media (max-width:560px) { .fd-inner { padding-inline-start:18px; } .fd-btn { padding:10px 12px; } }
 @media (prefers-reduced-motion:reduce) { .fd-panel, .fd-chev { transition:none; } .sg.in .sg-item { animation:none; } }
+/* stages out of the dark (B.fold in a cinema unit): each stage rises out of a blur as it comes on screen, and the line
+   fills down behind them as the reader scrolls (--fd-p, 0 to 1) */
+.fd-scroll .fd-items::before { background:color-mix(in srgb, var(--line) 70%, transparent); }
+.fd-scroll .fd-items::after { content:""; position:absolute; inset-block:12px; inset-inline-start:9px; width:3px; border-radius:3px; transform-origin:top;
+  transform:scaleY(var(--fd-p, 0)); background:linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 60%, var(--line))); }
+html[data-subject="3400100"] .fd-scroll .fd-items::before { background:color-mix(in srgb, var(--line) 70%, transparent); }
+html[data-subject="3400100"] .fd-scroll .fd-items::after { background:linear-gradient(var(--nc-gold), var(--nc-date)); box-shadow:0 0 10px color-mix(in srgb, var(--nc-gold) 45%, transparent); }
+.fd-scroll .fd-item { transition:opacity .7s var(--ease), transform .9s var(--ease), filter .7s var(--ease), border-color .25s, box-shadow .25s; }
+.fd-scroll .fd-item.fd-void { opacity:0; transform:translateY(36px) scale(.94); filter:blur(8px); }
+.fd-scroll .fd-item.open .fd-n { animation:fd-lit .6s var(--ease); }
+@keyframes fd-lit { 40% { transform:scale(1.35); } }
 
 /* quote cards: a large quote mark, the words, a muted line for who said it */
 .sl-quote { position:relative; padding:20px 22px 18px; padding-inline-start:26px; }
@@ -5612,6 +5613,7 @@ html[data-subject="3400100"] .rg-card h5 { color:#f3d98f; }
 html[data-subject="3400100"] .pp { --pp-paper:#efe5cf; }
 html[data-subject="3400100"] .pp-stage { border-color:var(--ar-line); background:var(--ar-grain) 0 0 / 220px 220px, radial-gradient(70% 55% at 50% 12%, rgba(232, 200, 148, .2), rgba(160, 125, 80, .05) 50%, transparent 80%), linear-gradient(180deg, #1b1712, #0d0b09); background-blend-mode:overlay, normal, normal; }
 html[data-subject="3400100"] .pp-big { color:rgba(232, 198, 110, .1); }
+html[data-subject="3400100"] .pp-string path { stroke:rgba(232, 200, 148, .5); }
 html[data-subject="3400100"] .pp-sheet {
   --ink:#1a1d24; --body:#30333a; --muted:#5c5a52;
   --nc-date:#8c5308; --nc-date-soft:rgba(168, 122, 28, .16);
@@ -5935,6 +5937,32 @@ body:has(.bar.bar-shy) .cin-tl, body:has(.bar.bar-shy) .cin-tr { top:14px; }
 .cin-rec { width:7px; height:7px; border-radius:50%; background:#dc2626; box-shadow:0 0 8px #dc2626; animation:cb-rec 1.4s ease-in-out infinite; }
 @media (max-width:600px) { .cin-ch { display:none; } .cin-tl, .cin-tr { display:none; } }
 @media (prefers-reduced-motion:reduce) { .cin-rec { animation:none; } }
+/* the film strip (cinemaHud): a strip of film along the foot of the screen, one frame per section. It slides away with
+   the top bar while the reader scrolls down, and back with it. */
+.cin-strip { position:absolute; bottom:10px; left:50%; translate:-50% 0; max-width:min(560px, calc(100vw - 720px)); pointer-events:auto;
+  padding:7px 8px; border-radius:6px; background:color-mix(in srgb, #0d0b09 88%, transparent);
+  background-image:radial-gradient(circle, color-mix(in srgb, var(--paper, #fff) 55%, transparent) 1.4px, transparent 1.8px), radial-gradient(circle, color-mix(in srgb, var(--paper, #fff) 55%, transparent) 1.4px, transparent 1.8px);
+  background-size:9px 6px; background-position:0 0, 0 100%; background-repeat:repeat-x;
+  box-shadow:0 8px 24px rgba(0, 0, 0, .28); transition:transform .35s var(--ease), opacity .35s; }
+.cin-hud:not(.on) .cin-strip { visibility:hidden; }
+body:has(.bar.bar-shy) .cin-strip { transform:translateY(calc(100% + 16px)); opacity:0; pointer-events:none; }
+.cin-reel { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; padding:3px 2px; }
+.cin-reel::-webkit-scrollbar { display:none; }
+.cin-fr { flex:none; width:44px; height:30px; padding:0; border:0; border-radius:2px; overflow:hidden; cursor:pointer; background:#2a241c; color:#cbbf9f;
+  font:700 .62rem/30px var(--mono); opacity:.5; transition:opacity .25s, transform .25s var(--ease), box-shadow .25s; }
+.cin-fr img { width:100%; height:100%; object-fit:cover; display:block; }
+.cin-fr.seen { opacity:.75; }
+.cin-fr:hover, .cin-fr:focus-visible { opacity:1; transform:translateY(-2px); }
+.cin-fr.on { opacity:1; box-shadow:0 0 0 2px var(--accent); transform:scale(1.08); }
+html[data-subject="3400100"] .cin-fr.on { box-shadow:0 0 0 2px var(--nc-gold, #d4a531); }
+.cin-fr:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+/* below a wide screen the strip takes the foot of the screen (beside the settings button), and the timecode gives way to it */
+@media (max-width:1100px) {
+  .cin-strip { left:12px; right:84px; translate:none; max-width:none; }
+  body:not(:has(.bar.bar-shy)) .cin-hud.on .cin-tc { opacity:0; }
+  .cin-tc { transition:opacity .3s; }
+}
+@media (prefers-reduced-motion:reduce) { .cin-strip, .cin-fr { transition:none; } }
 @media print { .cin-hud { display:none; } }
 /* "02 / 14" reads left to right on an Arabic page too */
 .sc-slam-n, .cb-count { direction:ltr; unicode-bidi:isolate; }

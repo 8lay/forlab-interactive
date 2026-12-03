@@ -232,7 +232,7 @@
         panel.setAttribute("aria-hidden", on ? "false" : "true"); inner.inert = !on;
       };
       li._open(open.indexOf(i) >= 0);
-      btn.addEventListener("click", function () { li._open(!li.classList.contains("open")); paintAll(); });
+      btn.addEventListener("click", function () { li._touched = true; li._open(!li.classList.contains("open")); paintAll(); });
       rows.push(li);
     });
     function paintAll() {
@@ -243,11 +243,33 @@
     if (!rows.length) all.hidden = true;
     all.addEventListener("click", function () {
       var every = rows.every(function (r) { return r.classList.contains("open"); });
-      rows.forEach(function (r) { r._open(!every); });
+      rows.forEach(function (r) { r._touched = true; r._open(!every); });
       paintAll();
     });
-    paintAll();
     add(w, ol);
+    /* in a cinema unit (L.cinema) the stages come out of the dark as the reader scrolls to them, the line fills down
+       behind them, and each stage opens by itself when it reaches the middle of the screen. Nothing closes by itself,
+       and a stage the reader opened or closed is left as the reader left it. */
+    if (stages && L.cinema && !reduce && window.IntersectionObserver) {
+      w.classList.add("fd-scroll");
+      rows.forEach(function (r) { r._open(false); });
+      each(ol.children, function (li) { li.classList.add("fd-void"); });
+      var near = false, tk = false;
+      var frame = function () {
+        tk = false;
+        var H = window.innerHeight || 800, r = ol.getBoundingClientRect();
+        w.style.setProperty("--fd-p", r.height ? Math.max(0, Math.min(1, (H * 0.6 - r.top) / r.height)).toFixed(3) : 0);
+        each(ol.children, function (li) {
+          var top = li.getBoundingClientRect().top;
+          if (top < H * 0.9) li.classList.remove("fd-void");
+          if (top < H * 0.6 && li._open && !li._touched && !li._auto) { li._auto = true; li._open(true); paintAll(); }
+        });
+      };
+      var onScroll = function () { if (near && !tk) { tk = true; requestAnimationFrame(frame); } };
+      new IntersectionObserver(function (es) { near = es[0].isIntersecting; onScroll(); }, { rootMargin: "100px 0px" }).observe(w);
+      window.addEventListener("scroll", onScroll, { passive: true });
+    }
+    paintAll();
     return w;
   };
 

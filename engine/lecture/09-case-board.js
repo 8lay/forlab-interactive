@@ -291,8 +291,40 @@
   function cinemaHud() {
     var hud = h("div", "cin-hud", "<i class='cin-c cin-tl'></i><i class='cin-c cin-tr'></i><i class='cin-c cin-bl'></i><i class='cin-c cin-br'></i>" +
       "<p class='cin-tc'><i class='cin-rec'></i><span class='cin-time'>00:00:00:00</span><span class='cin-ch'></span></p>");
-    hud.setAttribute("aria-hidden", "true");
+    each(hud.children, function (c) { c.setAttribute("aria-hidden", "true"); });
     var time = hud.querySelector(".cin-time"), ch = hud.querySelector(".cin-ch"), scenesEl = null, last = "";
+    /* the film strip: one frame per section, its own small picture (art/thumb/, as on the case board), the section on
+       screen lit. A frame jumps to its section. It comes and goes with the top bar (away while the reader scrolls
+       down, back on the way up), so it never sits over the text being read. */
+    var strip = h("nav", "cin-strip"), reel = h("div", "cin-reel"), frames = [], stripCur = -2, loaded = false;
+    strip.setAttribute("aria-label", "Lecture contents");
+    L.scenes.forEach(function (s, i) {
+      var f = button("cin-fr", s.art ? "<img alt='' decoding='async' data-src='/subjects/" + S.id + "/art/thumb/" + s.art + "'>" : "<span>" + pad(i + 1) + "</span>");
+      f.setAttribute("aria-label", pad(i + 1) + " · " + plainOf(s.nav || s.title));
+      f.title = plainOf(s.nav || s.title);
+      f.addEventListener("click", function () {
+        var t = document.getElementById("s" + (i + 1));
+        if (t) t.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+      });
+      frames.push(f);
+      add(reel, f);
+    });
+    add(strip, reel);
+    add(hud, strip);
+    function stripTo(k) {
+      if (!loaded) { loaded = true; each(reel.querySelectorAll("img[data-src]"), function (im) { im.src = im.getAttribute("data-src"); }); }
+      if (k === stripCur) return;
+      stripCur = k;
+      frames.forEach(function (f, i) {
+        f.classList.toggle("on", i === k); f.classList.toggle("seen", i < k);
+        if (i === k) f.setAttribute("aria-current", "true"); else f.removeAttribute("aria-current");
+      });
+      var fr = frames[k];
+      if (fr && reel.scrollWidth > reel.clientWidth) {
+        var a = fr.getBoundingClientRect(), c = reel.getBoundingClientRect();
+        reel.scrollBy({ left: (a.left + a.width / 2) - (c.left + c.width / 2), behavior: reduce ? "auto" : "smooth" });
+      }
+    }
     var two = function (v) { return (v < 10 ? "0" : "") + v; };
     function update() {
       var board = document.querySelector(".cb"), past = !board || board.getBoundingClientRect().bottom < 40;
@@ -304,6 +336,7 @@
       var cur = -1, mid = window.innerHeight * 0.45;
       for (var i = 0; i < scenesEl.length; i++) if (scenesEl[i].getBoundingClientRect().top < mid) cur = i;
       var label = cur < 0 ? "" : pad(cur + 1) + " / " + pad(L.scenes.length) + "|" + (L.scenes[cur].nav || "");
+      stripTo(cur);
       if (label !== last) { last = label; ch.innerHTML = label ? "<bdi dir='ltr'>" + label.split("|")[0] + "</bdi> · <bdi>" + esc(label.split("|")[1]) + "</bdi>" : ""; }
     }
     var tk = false;
