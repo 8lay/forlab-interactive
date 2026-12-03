@@ -6048,6 +6048,9 @@ html[data-subject="3400100"] .sl-points .sl-m::before, html[data-subject="340010
 html[data-subject="3400100"] .sl-points .sl-m::after { content:none; }
 html[data-subject="3400100"] .sl-points .sl-point.sl-seen .sl-m, html[data-subject="3400100"] .sl-points .sl-point.sl-seen .sl-n { background:var(--ink); color:var(--surface); }
 html[data-subject="3400100"] .sl-points .sl-t { padding:14px 18px; }
+/* a sheet of one row is not a list: no number column */
+html[data-subject="3400100"] .sl-points .sl-point:only-child { grid-template-columns:minmax(0, 1fr); }
+html[data-subject="3400100"] .sl-points .sl-point:only-child > .sl-m, html[data-subject="3400100"] .sl-points .sl-point:only-child > .sl-n { display:none; }
 html[data-subject="3400100"] .sl-points:has(.sl-n) .sl-lead { display:inline; font-size:inherit; margin:0; }
 /* challenges (tone "warn"): the same sheet, ruled in red */
 html[data-subject="3400100"] .sl-points.sl-warn { border-color:var(--bad); box-shadow:-5px 5px 0 color-mix(in srgb, var(--bad) 80%, transparent); }
