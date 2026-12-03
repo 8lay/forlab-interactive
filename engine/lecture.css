@@ -5975,3 +5975,8 @@ html[data-cinema] .sc-cine:not(.sc-noimg) > .scene-art { background:#1d160e; }
 }
 /* phones and tablets have no "Full screen" button on the case board: the browser's own screen is used as it is */
 @media (max-width:820px), (pointer:coarse) { .cb-fs { display:none !important; } }
+/* the board's invisible 3D layers never take a tap or click: zoomed in on one photograph, the ones beside it lie
+   behind the camera frame's plane (.cb-tilt) and the frame took their clicks. Only the photographs take them; the
+   view under them still gets the swipe and the mouse tilt. */
+.cb-tilt, .cb-rig, .cb-wall, .cb-clip { pointer-events:none; }
+.cb-card { pointer-events:auto; }
