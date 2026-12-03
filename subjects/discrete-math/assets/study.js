@@ -8,7 +8,7 @@
     return node;
   }
   function button(label, action) {
-    const node = element("button", "dm-control", label);
+    const node = element("button", "btn ghost sm dm-control", label);
     node.type = "button";
     node.addEventListener("click", action);
     return node;
@@ -125,7 +125,7 @@
               entry.target.classList.toggle("dm-visible", entry.isIntersecting),
             );
           },
-          { threshold: 0.12 },
+          { threshold: 0.02 },
         )
       : null;
   function watch(node) {
@@ -182,9 +182,75 @@
     });
     renderObserver.observe(root, { childList: true, subtree: true });
   }
+  function useKeyTerms(lesson) {
+    const terms = lesson?.scenes.flatMap(scene => scene.blocks
+      .filter(block => block.t === "glossary").flatMap(block => block.items)) ?? [];
+    if (!terms.length) return;
+    const root = document.documentElement;
+    function applyTerms() {
+      const dictionary = window.FORLAB_AR_SUBJECTS?.[root.dataset.hintSubject || "discrete-math"];
+      if (!dictionary) return false;
+      let translationChanged = false;
+      for (const { term, ar, def, ex } of terms) {
+        const entry = dictionary[term.toLowerCase()];
+        if (!entry || !ar) continue;
+        translationChanged ||= entry[0] !== ar;
+        entry[0] = ar;
+        if (/\p{Script=Arabic}/u.test(def)) {
+          entry[1] = def;
+          entry[2] = ex;
+        }
+      }
+      if (translationChanged) window.ForlabARHints?.refresh();
+      return true;
+    }
+    if (applyTerms()) return;
+    // The platform loads its dictionary lazily when the reader turns hints on.
+    function dictionaryLoaded(event) {
+      if (event.target.tagName === "SCRIPT" && applyTerms()) {
+        document.removeEventListener("load", dictionaryLoaded, true);
+      }
+    }
+    document.addEventListener("load", dictionaryLoaded, true);
+  }
+  function loadReviewTerms(meta) {
+    const route = "/api/lectures/discrete-math/" + encodeURIComponent(meta.code);
+    window.ForlabAccount?.call("GET", route)
+      .then(response => { if (response.ok) useKeyTerms(response.json.content); })
+      .catch(() => {}); // The shared dictionary still works during an offline review.
+  }
+  function summaryMetrics() {
+    const jump = document.getElementById("jump");
+    const steps = jump.children.length;
+    const points = document.querySelectorAll("#content .points > li").length;
+    const cards = element("dl", "dm-summary-metrics");
+    for (const [label, value] of [["Review checkpoints", steps], ["Key takeaways", points]]) {
+      const card = element("div");
+      card.append(element("dt", "", label), element("dd", "", String(value).padStart(2, "0")));
+      cards.append(card);
+    }
+    jump.before(cards);
+    cards.querySelectorAll(":scope > div").forEach(watch);
+    const status = element("p", "dm-summary-status");
+    const code = window.SUMMARY_META.code;
+    function showBest() {
+      let state;
+      try { state = JSON.parse(localStorage.getItem("forlab:dm-parts:" + code + ":state")); }
+      catch { /* The review remains available when browser storage is disabled. */ }
+      const score = state?.items?.q?.v ?? state?.quiz;
+      status.hidden = !(score?.total > 0 && Number.isFinite(score.best));
+      if (!status.hidden) status.textContent = "Best quiz result · " + score.best + " / " + score.total;
+    }
+    cards.before(status);
+    showBest();
+    window.addEventListener("forlab:progress", showBest);
+  }
   if (window.LECTURE_META) {
-    decorateOnRender(document.getElementById("app"), ".scene .scene-top", (heading) => {
+    const app = document.getElementById("app");
+    decorateOnRender(app, ".sp-entry, .xq-entry", watch);
+    decorateOnRender(app, ".scene .scene-top", (heading) => {
       const scene = window.LECTURE?.scenes[Number(heading.closest(".scene").dataset.i)];
+      if (heading.closest(".scene").dataset.i === "0") useKeyTerms(window.LECTURE);
       const icon = scene?.nav === "Summary" ? "check" :
         scene?.extra ? "book" : artBadges[scene?.visual?.kind] ?? "formula";
       heading.prepend(badge(icon));
@@ -195,7 +261,15 @@
       const icon = section.classList.contains("sx-points") ? ["check", "mint"] :
         section.classList.contains("sx-steps") ? ["list", "sun"] : ["book", "blue"];
       heading.prepend(badge(...icon));
+      if (section.classList.contains("sx-points")) {
+        summaryMetrics();
+        loadReviewTerms(window.SUMMARY_META);
+      }
     });
+  } else if (window.EXTRA_META) {
+    decorateOnRender(document.getElementById("app"), "#xqStart", () => loadReviewTerms(window.EXTRA_META));
+  } else {
+    document.querySelectorAll(".rows > .item").forEach(watch);
   }
   let illustrationCount = 0;
   function sceneSvg(height) {
@@ -217,6 +291,13 @@
       d: `M6 20V6H20 M340 6H354V20 M6 ${height - 20}V${height - 6}H20 M340 ${height - 6}H354V${height - 20}`,
       class: "dm-instrument-frame",
     }));
+    const orbit = svgNode("g", { class: "dm-orbit" });
+    orbit.append(
+      svgNode("ellipse", { cx: 180, cy: height / 2, rx: 145, ry: height * .36, class: "dm-orbit-line" }),
+      svgNode("ellipse", { cx: 180, cy: height / 2, rx: 124, ry: height * .43, class: "dm-orbit-line" }),
+      svgNode("circle", { cx: 325, cy: height / 2, r: 2.8, class: "dm-orbit-dot" }),
+    );
+    svg.append(orbit);
     return svg;
   }
   function wire(parent, d, { delay = 0, low = false } = {}) {
@@ -622,13 +703,6 @@
     figure.append(art, caption);
     if (data === lesson?.cover) {
       figure.classList.add("dm-hero-visual");
-      if (document.documentElement.dataset.mathPalette) {
-        // The shared card reads --accent for its glow. Keep the default
-        // Original token here while the rest of the page follows preferences.
-        queueMicrotask(() =>
-          document.querySelector(".xq-entry")?.style.setProperty("--accent", "#1f5fd1"),
-        );
-      }
       art.addEventListener("pointermove", (event) => {
         if (event.pointerType === "touch" || motionPreference.matches) return;
         const bounds = art.getBoundingClientRect();
@@ -653,7 +727,7 @@
     const heading = element("h3", "dm-card-title", title);
     heading.prepend(badge(icon));
     box.append(heading);
-    return box;
+    return watch(box);
   }
   function truthLab(data) {
     const box = panel(data.title, "flow"),
@@ -860,7 +934,7 @@
       grid.append(card);
     }
     box.append(grid);
-    return watch(box);
+    return box;
   }
   function game(round, body, refresh) {
     const d = round.def;
@@ -942,5 +1016,5 @@
     return true;
   }
   const blocks = { truthLab, bitLab, proofPlayer, lawCards, guidedExample };
-  window.ForlabCourseStudy = { blocks, game, illustration, badge, captionBadge };
+  window.ForlabCourseStudy = { blocks, game, illustration, badge, captionBadge, watch };
 })();
