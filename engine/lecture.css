@@ -5980,3 +5980,43 @@ html[data-cinema] .sc-cine:not(.sc-noimg) > .scene-art { background:#1d160e; }
    view under them still gets the swipe and the mouse tilt. */
 .cb-tilt, .cb-rig, .cb-wall, .cb-clip { pointer-events:none; }
 .cb-card { pointer-events:auto; }
+/* ---- National Culture: every list is a record sheet, like a census form. One ink-ruled sheet; each item is a row
+   with its number in a column of its own (01, 02 …), the unit's words beside it, and its year, where the unit gives
+   one, in a column at the far side. A row's number is inked in once the reader has scrolled past it (.sl-seen,
+   13-progress.js). Nothing is added to the words: the numbers count the rows, as a register does. */
+html[data-subject="3400100"] .sl-points, html[data-subject="3400100"] .sl-points.sl-two {
+  counter-reset:nc-row; display:block; gap:0; border:1.5px solid var(--ink); border-radius:5px; background:var(--surface);
+  box-shadow:-5px 5px 0 color-mix(in srgb, var(--ink) 85%, transparent); overflow:hidden; }
+html[data-subject="3400100"] .sl-points .sl-point, html[data-subject="3400100"] .sl-points:has(.sl-n) .sl-point {
+  counter-increment:nc-row; position:relative; display:grid; grid-template-columns:58px minmax(0, 1fr); gap:0; align-items:stretch;
+  padding:0; border:0; border-block-end:1px dashed var(--line); border-radius:0; background:none; box-shadow:none; }
+html[data-subject="3400100"] .sl-points .sl-point:last-child { border-block-end:0; }
+html[data-subject="3400100"] .sl-points .sl-point:hover { transform:none; box-shadow:none; background:color-mix(in srgb, var(--nc-gold) 6%, transparent); }
+/* the number column: the row's own counter in place of the dot or badge */
+html[data-subject="3400100"] .sl-points .sl-m, html[data-subject="3400100"] .sl-points .sl-n {
+  width:auto; height:auto; margin:0; border-radius:0; transform:none; background:none; border-inline-end:1.5px solid var(--ink);
+  display:grid; place-items:center; font-size:0; color:var(--ar-crim, #a3242c); transition:background .5s var(--ease), color .5s var(--ease); }
+html[data-subject="3400100"] .sl-points .sl-m::before, html[data-subject="3400100"] .sl-points .sl-n::before {
+  content:counter(nc-row, decimal-leading-zero); font:700 1.22rem/1 var(--mono); }
+html[data-subject="3400100"] .sl-points .sl-m::after { content:none; }
+html[data-subject="3400100"] .sl-points .sl-point.sl-seen .sl-m, html[data-subject="3400100"] .sl-points .sl-point.sl-seen .sl-n { background:var(--ink); color:var(--surface); }
+html[data-subject="3400100"] .sl-points .sl-t { padding:14px 18px; }
+html[data-subject="3400100"] .sl-points:has(.sl-n) .sl-lead { display:inline; font-size:inherit; margin:0; }
+/* challenges (tone "warn"): the same sheet, ruled in red */
+html[data-subject="3400100"] .sl-points.sl-warn { border-color:var(--bad); box-shadow:-5px 5px 0 color-mix(in srgb, var(--bad) 80%, transparent); }
+html[data-subject="3400100"] .sl-warn .sl-point .sl-m, html[data-subject="3400100"] .sl-warn .sl-point .sl-n { border-inline-end-color:var(--bad); color:var(--bad); }
+html[data-subject="3400100"] .sl-warn .sl-point.sl-seen .sl-m, html[data-subject="3400100"] .sl-warn .sl-point.sl-seen .sl-n { background:var(--bad); color:#fff; }
+/* the year the unit gives a row stands in a column of its own at the far side */
+html[data-subject="3400100"] .sl-points .sl-point:has(.sl-tag) .sl-t { padding-inline-end:150px; }
+html[data-subject="3400100"] .sl-points .sl-tag { position:absolute; inset-block:0; inset-inline-end:0; width:132px; margin:0; display:grid; place-items:center;
+  border-radius:0; border-inline-start:1px dashed var(--line); background:none; font:700 1.02rem/1.4 var(--mono); color:var(--ink); text-align:center; padding:8px; }
+/* the counted line over a sheet sits on it like the form's heading */
+html[data-subject="3400100"] .sl-counted { gap:16px; }
+@media (max-width:640px) {
+  html[data-subject="3400100"] .sl-points .sl-point, html[data-subject="3400100"] .sl-points:has(.sl-n) .sl-point { grid-template-columns:44px minmax(0, 1fr); }
+  html[data-subject="3400100"] .sl-points .sl-m::before, html[data-subject="3400100"] .sl-points .sl-n::before { font-size:1rem; }
+  html[data-subject="3400100"] .sl-points .sl-t { padding:12px 14px; }
+  html[data-subject="3400100"] .sl-points .sl-point:has(.sl-tag) .sl-t { padding-inline-end:14px; }
+  html[data-subject="3400100"] .sl-points .sl-tag { position:static; display:block; width:auto; padding:0 0 2px; border:0; font-size:.92rem; color:var(--nc-date); text-align:start; place-items:normal; }
+}
+@media (prefers-reduced-motion:reduce) { html[data-subject="3400100"] .sl-points .sl-m, html[data-subject="3400100"] .sl-points .sl-n { transition:none; } }
