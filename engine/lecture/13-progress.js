@@ -303,7 +303,7 @@
         });
         todo.forEach(function (o) {
           var el = o.el;
-          if (el._hold) { if (el._flat !== 1) { el._flat = 1; el.style.transform = ""; el.style.opacity = ""; } return; }
+          if (el._hold || o.h > vh * 1.5) { if (el._flat !== 1) { el._flat = 1; el.style.transform = ""; el.style.opacity = ""; } return; }
           var c = o.top + o.h / 2 - vh * 0.5;
           var allow = Math.max(vh * 0.1, (o.h - vh * 0.55) / 2);
           var e = Math.max(0, Math.abs(c) - allow), k = Math.min(1, e / (vh * 0.42)), s = k * k * (3 - 2 * k);
