@@ -11377,6 +11377,17 @@
        taller than the band stays flat for as long as it covers the middle. A part being pressed stays flat.
        Only on a wide screen with a mouse: on phones and tablets every tilted part became its own graphics layer, the
        scroll stuttered and the phone drew black squares where its memory ran out. */
+    /* a list's rows (.sl-point) are marked read once the reader has scrolled past them (.sl-seen), for designs that
+       show it, such as National Culture's record sheets in lecture.css. Each row is watched once, then let go. */
+    if (window.IntersectionObserver) {
+      var seenObs = new IntersectionObserver(function (es) {
+        es.forEach(function (en) {
+          if (en.isIntersecting || en.boundingClientRect.top < 0) { en.target.classList.add("sl-seen"); seenObs.unobserve(en.target); }
+        });
+      }, { rootMargin: "0px 0px -45% 0px" });
+      each(document.querySelectorAll("main .sl-point"), function (li) { seenObs.observe(li); });
+    }
+
     var flyOk = window.matchMedia && window.matchMedia("(min-width:821px) and (pointer:fine)").matches;
     if (document.documentElement.hasAttribute("data-cinema") && !reduce && flyOk && window.IntersectionObserver) {
       var flyEls = [].slice.call(document.querySelectorAll("main .hero .op-box, main .hero .outcomes, main .scene > .block, main .scene > .sl-quote, #quiz .qcard"));
