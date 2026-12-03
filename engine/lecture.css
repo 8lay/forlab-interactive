@@ -329,8 +329,8 @@ html[data-themed="dark"] .callout .ico, html[data-themed="midnight"] .callout .i
 }
 
 /* ---------- margin notes (study-guide markups) ---------- */
-.mn { background:linear-gradient(transparent 55%, var(--hl) 55%); border-bottom:1.5px dotted var(--sun); cursor:help; padding:0 1px; border-radius:2px; transition:background .2s; }
-.mn:hover, .mn.open, .mn:focus-visible { background:var(--hl); outline:none; }
+.mn { color:var(--ink); background:linear-gradient(transparent 55%, color-mix(in srgb, var(--hl) 52%, transparent) 55%); border-bottom:1.5px dotted var(--sun); cursor:help; padding:0 1px; border-radius:2px; transition:background .2s; }
+.mn:hover, .mn.open, .mn:focus-visible { background:color-mix(in srgb, var(--hl) 62%, transparent); outline:none; }
 .mn::after { content:"✎"; font-size:.68em; vertical-align:super; margin-left:1px; color:var(--sun); font-style:normal; font-weight:400; }
 .pop { position:absolute; z-index:40; max-width:min(320px, calc(100vw - 24px)); padding:11px 13px 12px; border-radius:10px; background:var(--note); border:1px solid var(--note-line); box-shadow:0 10px 30px rgba(27,36,48,.18); font-size:.9rem; line-height:1.5; color:var(--ink); opacity:0; transform:translateY(4px); transition:opacity .16s, transform .16s var(--ease); pointer-events:none; }
 .pop.show { opacity:1; transform:none; pointer-events:auto; }
@@ -338,8 +338,8 @@ html[data-themed="dark"] .callout .ico, html[data-themed="midnight"] .callout .i
 .pop::after { content:""; position:absolute; left:var(--ax,24px); width:10px; height:10px; background:var(--note); border:1px solid var(--note-line); border-width:0 1px 1px 0; transform:rotate(45deg); bottom:-6px; }
 .pop.below::after { bottom:auto; top:-6px; border-width:1px 0 0 1px; }
 /* a highlight for all students, with no note: no pen mark and nothing to open */
-.mn.mn-live:not(.mn-hl) { background:linear-gradient(transparent 55%, color-mix(in srgb, #f59e0b 38%, var(--hl)) 55%); border-bottom-color:#b45309; }
-.mn.mn-live:not(.mn-hl):hover, .mn.mn-live:not(.mn-hl).open, .mn.mn-live:not(.mn-hl):focus-visible { background:color-mix(in srgb, #f59e0b 32%, var(--hl)); }
+.mn.mn-live:not(.mn-hl) { background:linear-gradient(transparent 55%, color-mix(in srgb, #f59e0b 30%, transparent) 55%); border-bottom-color:#b45309; }
+.mn.mn-live:not(.mn-hl):hover, .mn.mn-live:not(.mn-hl).open, .mn.mn-live:not(.mn-hl):focus-visible { background:color-mix(in srgb, #f59e0b 42%, transparent); }
 .mn.mn-live:not(.mn-hl)::after { color:#b45309; }
 .mn.mn-hl { cursor:inherit; border-bottom-style:solid; border-bottom-color:color-mix(in srgb, var(--sun) 55%, transparent); }
 .mn.mn-hl::after { content:none; }
@@ -347,7 +347,7 @@ html[data-themed="dark"] .callout .ico, html[data-themed="midnight"] .callout .i
 .pop .pop-hl { color:var(--muted); font-style:italic; }
 .ntool-opt { font-weight:400; color:var(--muted); }
 body.notes-off .mn { background:none; border-bottom:0; cursor:inherit; } body.notes-off .mn::after { content:none; }
-.t-dark .mn, .bubble.b .mn, .quiz .mn { color:var(--ink); }
+.bubble.b .mn, .quiz .mn { color:var(--ink); } .t-dark .mn { color:inherit; }
 .cut { text-decoration:line-through; text-decoration-color:var(--bad); color:var(--muted); }
 .mnemo { display:inline-flex; gap:3px; vertical-align:middle; }
 .mnemo b { display:inline-grid; place-items:center; min-width:1.5em; height:1.5em; border-radius:5px; background:var(--hl); font:700 .82em var(--mono); color:var(--ink); }
@@ -5943,3 +5943,4 @@ html[data-cinema] .fly { transform-origin:50% 100%; } /* no will-change: a pinne
   .cb-grain { display:none; }
   .cb-strings path { filter:none; }
 }
+/* a highlight is see-through, and its text takes the surface's own ink, so it reads on light pages and on dark panels */
