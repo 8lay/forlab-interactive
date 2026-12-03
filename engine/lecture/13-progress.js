@@ -240,6 +240,7 @@
         es.forEach(function (en) {
           if (!en.isIntersecting) return;
           preload.unobserve(en.target);
+          en.target.classList.add("sc-pre"); /* the chapter card's paper (lecture.css) loads from here on */
           [].forEach.call(en.target.querySelectorAll("img[loading='lazy']"), function (im) { im.loading = "eager"; });
         });
       }, { rootMargin: "250% 0px" });
