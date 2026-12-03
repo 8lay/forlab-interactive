@@ -76,20 +76,51 @@
     /* the photographs */
     var cards = null;
     cards = scenes.map(function (s, i) {
-      var pic = s.art ? "<img alt='' loading='" + (i < 5 ? "eager" : "lazy") + "' decoding='async' src='/subjects/" + S.id + "/art/" + s.art + "'>" : "<span class='cb-noart'>" + svg(s.icon && P[s.icon] ? s.icon : "doc") + "</span>";
+      /* a photograph shows the section's small picture (art/thumb/, tools/board-thumbs.py: 640 px, the old-photo
+         look baked in); only the photograph the camera flies to, or the mouse is over, loads the full picture over
+         it. Fourteen 1600 px pictures in a 3D scene took seconds to arrive and more graphics memory than a laptop
+         gives, and the photographs stayed black. A subject without small pictures falls back to the full ones. */
+      var pic = s.art ? "<img class='cb-th' alt='' decoding='async' src='/subjects/" + S.id + "/art/thumb/" + s.art + "'>" : "<span class='cb-noart'>" + svg(s.icon && P[s.icon] ? s.icon : "doc") + "</span>";
       var card = button("cb-card" + (i % 2 ? " cb-pinned" : " cb-taped"),
         "<span class='cb-photo'>" + pic + "<span class='cb-type' aria-hidden='true'><span class='cb-typed'></span><i class='cb-caret'></i></span>" +
         "<span class='cb-stamp' hidden>Read</span></span>" +
         "<span class='cb-foot'><span class='cb-n'>" + pad(i + 1) + "</span><span class='cb-nav'>" + esc(text(s.nav || s.title)) + "</span></span>");
       card.setAttribute("aria-label", pad(i + 1) + " " + text(s.title));
       card.style.setProperty("--d", (i * 70) + "ms");
+      var th = card.querySelector(".cb-th");
+      if (th) {
+        th.onerror = function () { th.onerror = null; th.classList.add("cb-raw"); th.src = "/subjects/" + S.id + "/art/" + s.art; };
+        card.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") fullPic(card, s); });
+      }
       add(rig, card);
       return card;
     });
+    function fullPic(card, s) {
+      var th = card.querySelector(".cb-th");
+      if (!th || card._full) return;
+      var im = new Image();
+      card._full = im;
+      im.alt = ""; im.className = "cb-full"; im.decoding = "async";
+      im.onload = function () { im.classList.add("ld"); };
+      im.onerror = function () { im.remove(); };
+      im.src = "/subjects/" + S.id + "/art/" + s.art;
+      th.parentNode.insertBefore(im, th.nextSibling);
+    }
     add(tilt, rig); add(view, tilt); add(cb, view);
 
     /* atmosphere: dust in the lamp light, film grain and a vignette */
-    var dust = document.createElement("canvas"); dust.className = "cb-dust"; dust.setAttribute("aria-hidden", "true");
+    /* the dust is 24 specks that drift up on the graphics card (CSS transforms, .cb-mote in lecture.css): a
+       full-screen canvas redrawn every frame made the whole 3D board redraw with it, and the board ran at 20 frames
+       a second. Each speck gets its own place, size, brightness, speed and sway. */
+    var dust = h("div", "cb-dust"); dust.setAttribute("aria-hidden", "true");
+    if (!reduce) for (var di = 0; di < 24; di++) {
+      var mote = document.createElement("i"), rr = function (k) { return rnd(di + 40, k); };
+      mote.className = "cb-mote";
+      mote.style.cssText = "left:" + (rr(1) * 100).toFixed(1) + "%;top:" + (rr(2) * 100).toFixed(1) + "%;--s:" + (2 + rr(3) * 3).toFixed(1) +
+        "px;--a:" + (0.12 + rr(4) * 0.3).toFixed(2) + ";--dx:" + ((rr(5) - 0.5) * 60).toFixed(0) + "px;animation-duration:" + (16 + rr(6) * 18).toFixed(1) +
+        "s;animation-delay:-" + (rr(7) * 30).toFixed(1) + "s";
+      add(dust, mote);
+    }
     add(cb, dust, h("div", "cb-vig"), h("div", "cb-grain"));
 
     /* the title card over the board, while the camera looks at all of it */
@@ -168,7 +199,7 @@
       ov.classList.toggle("on", !cur);
       count.textContent = cur ? pad(cur) + " / " + pad(n) : "";
       where.textContent = cur ? pad(cur) + " · " + text(scenes[cur - 1].nav || scenes[cur - 1].title) : "Overview";
-      if (cur) typeTitle(cards[cur - 1], scenes[cur - 1]); else clearInterval(typing);
+      if (cur) { fullPic(cards[cur - 1], scenes[cur - 1]); typeTitle(cards[cur - 1], scenes[cur - 1]); } else clearInterval(typing);
       place(true);
     }
     function openSection(i) {
@@ -237,32 +268,6 @@
       tilt.style.transform = "rotateX(" + (((e.clientY - r.top) / r.height - 0.5) * -5).toFixed(2) + "deg) rotateY(" + (((e.clientX - r.left) / r.width - 0.5) * 6).toFixed(2) + "deg)";
     });
 
-    /* ---- dust in the lamp light, only while the board is on screen */
-    var dctx = dust.getContext && dust.getContext("2d"), motes = [], dOn = false, dRaf = 0;
-    function sizeDust() {
-      var r = cb.getBoundingClientRect(), k = Math.min(window.devicePixelRatio || 1, 2);
-      dust.width = Math.round(r.width * k); dust.height = Math.round(r.height * k);
-      motes = [];
-      for (var i = 0, m = Math.min(60, Math.round(r.width / 22)); i < m; i++) motes.push({ x: Math.random() * dust.width, y: Math.random() * dust.height, r: (Math.random() * 1.7 + 0.5) * k, vx: (Math.random() - 0.5) * 0.25 * k, vy: -(Math.random() * 0.2 + 0.05) * k, a: Math.random() * 0.32 + 0.08 });
-    }
-    function drawDust() {
-      if (!dOn || !dctx) return;
-      dctx.clearRect(0, 0, dust.width, dust.height);
-      motes.forEach(function (m) {
-        m.x += m.vx; m.y += m.vy;
-        if (m.y < -4) m.y = dust.height + 4; if (m.x < -4) m.x = dust.width + 4; if (m.x > dust.width + 4) m.x = -4;
-        dctx.beginPath(); dctx.arc(m.x, m.y, m.r, 0, 6.2832); dctx.fillStyle = "rgba(235,212,175," + m.a + ")"; dctx.fill();
-      });
-      dRaf = requestAnimationFrame(drawDust);
-    }
-    if (!reduce && dctx && window.IntersectionObserver) {
-      new IntersectionObserver(function (es) {
-        var on = es[0].isIntersecting;
-        if (on && !dOn) { dOn = true; if (!motes.length) sizeDust(); drawDust(); }
-        else if (!on) { dOn = false; cancelAnimationFrame(dRaf); }
-      }).observe(cb);
-    }
-
     /* off screen, the board hides its 3D layers so a phone gets their graphics memory back for the rest of the page */
     if (window.IntersectionObserver) {
       new IntersectionObserver(function (es) { cb.classList.toggle("cb-away", !es[0].isIntersecting); }, { rootMargin: "150px 0px" }).observe(cb);
@@ -273,7 +278,7 @@
     boardPaint();
 
     var rT;
-    window.addEventListener("resize", function () { clearTimeout(rT); rT = setTimeout(function () { layout(); measure(); place(false); if (dOn) sizeDust(); }, 150); });
+    window.addEventListener("resize", function () { clearTimeout(rT); rT = setTimeout(function () { layout(); measure(); place(false); }, 150); });
     go(0);
     /* measured once the board is on the page and laid out */
     requestAnimationFrame(function () { layout(); measure(); place(false); cb.classList.add("cb-in"); });

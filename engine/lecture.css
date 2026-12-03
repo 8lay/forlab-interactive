@@ -5690,8 +5690,14 @@ html[data-cinema] body.menu-open .scrim { opacity:1; pointer-events:auto; }
 .cb-taped::before { content:""; position:absolute; top:-14px; left:50%; width:92px; height:26px; margin-left:-46px; transform:rotate(-2.5deg); background:rgba(226, 211, 181, .55); border-inline:2px dashed rgba(255, 255, 255, .2); box-shadow:0 3px 8px rgba(0, 0, 0, .35); z-index:2; }
 .cb-pinned::before { content:""; position:absolute; top:5px; left:50%; width:13px; height:13px; margin-left:-6px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #c42a2a, #5c0b0b); box-shadow:0 4px 6px rgba(0, 0, 0, .85); z-index:2; }
 .cb-photo { position:relative; display:block; aspect-ratio:16 / 9; overflow:hidden; background:#14110e; border:1px solid rgba(35, 25, 15, .55); box-shadow:inset 0 0 26px rgba(0, 0, 0, .7); }
-.cb-photo img { width:100%; height:100%; object-fit:cover; display:block; filter:sepia(.35) contrast(1.05) brightness(.82); transition:filter .8s ease; }
-.cb-card.on .cb-photo img, .cb-card:hover .cb-photo img { filter:none; }
+/* the small picture already carries the old-photo look (tools/board-thumbs.py); only a full picture used in its
+   place (a subject without small pictures, .cb-raw) gets it as a filter. The focused photograph's full picture
+   fades in over it, in full colour. */
+.cb-photo img { width:100%; height:100%; object-fit:cover; display:block; }
+.cb-photo img.cb-raw { filter:sepia(.35) contrast(1.05) brightness(.82); transition:filter .8s ease; }
+.cb-card.on .cb-photo img.cb-raw, .cb-card:hover .cb-photo img.cb-raw { filter:none; }
+.cb-photo img.cb-full { position:absolute; inset:0; opacity:0; transition:opacity .8s ease; }
+.cb-card.on .cb-photo img.cb-full.ld, .cb-card:hover .cb-photo img.cb-full.ld { opacity:1; }
 .cb-noart { display:grid; place-items:center; height:100%; color:#8a7a62; } .cb-noart svg { width:42px; height:42px; }
 /* the section's title, typed over the photograph when the camera arrives */
 .cb-type { position:absolute; inset:0; display:flex; align-items:flex-end; padding:12px 14px; background:linear-gradient(to top, rgba(12, 10, 8, .9), rgba(12, 10, 8, .35) 65%, transparent);
@@ -5710,7 +5716,11 @@ html[data-cinema] body.menu-open .scrim { opacity:1; pointer-events:auto; }
 @keyframes cb-drop { from { opacity:0; translate:0 -60px; } }
 /* atmosphere */
 .cb-dust, .cb-vig, .cb-grain { position:absolute; inset:0; pointer-events:none; }
-.cb-dust { width:100%; height:100%; z-index:1; }
+.cb-dust { width:100%; height:100%; z-index:1; overflow:hidden; }
+/* dust in the lamp light: each speck rises about a third of the screen and sways, fading in and out (09-case-board.js) */
+.cb-mote { position:absolute; width:var(--s); height:var(--s); border-radius:50%; background:rgb(235, 212, 175); opacity:0; animation:cb-mote linear infinite; }
+@keyframes cb-mote { 0% { opacity:0; transform:translate3d(0, 0, 0); } 20% { opacity:var(--a); } 80% { opacity:var(--a); } 100% { opacity:0; transform:translate3d(var(--dx), -34vh, 0); } }
+.cb-away .cb-mote { animation-play-state:paused; }
 .cb-vig { z-index:2; background:radial-gradient(ellipse at center, transparent 42%, rgba(6, 5, 4, .6) 78%, rgba(2, 2, 2, .94) 100%); }
 .cb-grain { z-index:3; inset:-50%; opacity:.06; background-image:var(--ar-grain, url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")); animation:cb-grain .45s steps(4) infinite; }
 @keyframes cb-grain { 25% { transform:translate(-2%, 2%); } 50% { transform:translate(2%, -1%); } 75% { transform:translate(-1%, -2%); } }
@@ -5920,12 +5930,14 @@ html[data-cinema] .sc-slam-go .sc-slam-echo { animation:none; }
 html[data-cinema] .sc-slam-go .sc-slam-echo span { animation:cn-echo2 2.4s linear both; }
 @keyframes cn-echo2 { from { text-indent:calc(var(--o, 0) * 1% + 4%); } to { text-indent:calc(var(--o, 0) * 1% - 4%); } }
 /* ---- National Culture's own pictures for its cinema pieces (subjects/3400100/art/cinema/): the cork board behind
-   the case board's photographs, and a handmade paper with an embossed seal under each chapter card's colour */
+   the case board's photographs, and a handmade paper with an embossed seal under each chapter card's colour. A
+   card's paper loads only once its shot is about two screens away (.sc-pre, 13-progress.js), so opening the unit
+   does not wait for all four; until then the card is its plain colour. */
 html[data-subject="3400100"] .cb-wall { background:#161310 url("/subjects/3400100/art/cinema/board-wall.webp") center / cover no-repeat; box-shadow:inset 0 0 220px rgba(0, 0, 0, .9); }
-html[data-subject="3400100"] .sc-slam[data-tone="crim"] { background:var(--sl-bg) url("/subjects/3400100/art/cinema/card-crim.webp") center / cover; }
-html[data-subject="3400100"] .sc-slam[data-tone="obs"] { background:var(--sl-bg) url("/subjects/3400100/art/cinema/card-obs.webp") center / cover; }
-html[data-subject="3400100"] .sc-slam[data-tone="olive"] { background:var(--sl-bg) url("/subjects/3400100/art/cinema/card-olive.webp") center / cover; }
-html[data-subject="3400100"] .sc-slam[data-tone="gold"] { background:var(--sl-bg) url("/subjects/3400100/art/cinema/card-gold.webp") center / cover; }
+html[data-subject="3400100"] .sc-pre .sc-slam[data-tone="crim"] { background:var(--sl-bg) url("/subjects/3400100/art/cinema/card-crim.webp") center / cover; }
+html[data-subject="3400100"] .sc-pre .sc-slam[data-tone="obs"] { background:var(--sl-bg) url("/subjects/3400100/art/cinema/card-obs.webp") center / cover; }
+html[data-subject="3400100"] .sc-pre .sc-slam[data-tone="olive"] { background:var(--sl-bg) url("/subjects/3400100/art/cinema/card-olive.webp") center / cover; }
+html[data-subject="3400100"] .sc-pre .sc-slam[data-tone="gold"] { background:var(--sl-bg) url("/subjects/3400100/art/cinema/card-gold.webp") center / cover; }
 html[data-subject="3400100"] .sc-slam::after { opacity:.05; }
 
 /* cinema units: the fly-over scroll (13-progress.js tilts each .fly part as it moves away from the middle) */

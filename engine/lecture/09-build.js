@@ -193,7 +193,9 @@
         /* in a cinema unit the cover is a fullscreen shot, held while the page scrolls, with a camera move of its own:
            six moves in turn, so two sections in a row never move the same way (13-progress.js, lecture.css) */
         if (L.cinema) { cover.classList.add("sc-cine"); cover.dataset.cine = ["dolly", "pan-r", "crane", "iris", "pan-l", "rack"][i % 6]; }
-        img.alt = ""; img.loading = i < 2 ? "eager" : "lazy"; img.decoding = "async";
+        /* the first two pictures load at once, except in a cinema unit, where the case board fills the first screen
+           and they load about two screens ahead like the rest (13-progress.js) */
+        img.alt = ""; img.loading = i < 2 && !L.cinema ? "eager" : "lazy"; img.decoding = "async";
         img.onerror = function () { cover.classList.add("sc-noimg"); if (fig.parentNode) fig.remove(); };
         img.onload = function () { cover.classList.add("sc-ready"); };
         img.src = "/subjects/" + S.id + "/art/" + s.art;
