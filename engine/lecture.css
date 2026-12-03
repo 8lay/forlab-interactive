@@ -5932,7 +5932,7 @@ html[data-subject="3400100"] .sc-slam::after { opacity:.05; }
 html[data-cinema] .fly { transform-origin:50% 100%; } /* no will-change: a pinned stage inside a part must stay pinned */
 @media (prefers-reduced-motion: reduce) { html[data-cinema] .fly { transform:none !important; opacity:1 !important; } }
 /* the case board off screen: its 3D layers are hidden, which frees their graphics memory (09-case-board.js sets .cb-away) */
-.cb-away .cb-view, .cb-away .cb-grain, .cb-away .cb-dust { visibility:hidden; }
+.cb-away .cb-view, .cb-away .cb-grain, .cb-away .cb-dust, .cb-away .cb-top, .cb-away .cb-hud, .cb-away .cb-acts, .cb-away .cb-plate { visibility:hidden; }
 .cb-away .cb-grain { animation:none; }
 /* phones and tablets: the wall is drawn flat behind the moving photographs. As a 3D layer it took about 200 MB of
    graphics memory and the phone left black squares in it; the grain and the string shadows go for the same reason */
@@ -5944,3 +5944,20 @@ html[data-cinema] .fly { transform-origin:50% 100%; } /* no will-change: a pinne
   .cb-strings path { filter:none; }
 }
 /* a highlight is see-through, and its text takes the surface's own ink, so it reads on light pages and on dark panels */
+/* cinema shots on phones and tablets: the same shots, drawn cheaply. The fade in and out is two gradients in the
+   page's colour instead of a mask over the whole 175vh shot; the pictures move with transforms only (no blur, no
+   filters, no glass behind the labels), so the phone keeps them in memory instead of drawing black boxes. While a
+   picture loads, its frame is the warm dark of the other covers, not black. */
+html[data-cinema] .sc-cine:not(.sc-noimg) > .scene-art { background:#1d160e; }
+@media (max-width:820px), (pointer:coarse) {
+  html[data-cinema] .scene-cover.sc-cine:not(.sc-noimg) { -webkit-mask-image:none; mask-image:none; }
+  html[data-cinema] .scene-cover.sc-cine:not(.sc-noimg)::before, html[data-cinema] .scene-cover.sc-cine:not(.sc-noimg)::after {
+    content:""; display:block; position:absolute; inset-inline:0; height:28vh; z-index:4; pointer-events:none; animation:none; transform:none; }
+  html[data-cinema] .scene-cover.sc-cine:not(.sc-noimg)::before { top:0; background:linear-gradient(to bottom, var(--paper), transparent); }
+  html[data-cinema] .scene-cover.sc-cine:not(.sc-noimg)::after { bottom:0; background:linear-gradient(to top, var(--paper), transparent); }
+  html[data-cinema] .sc-cine .scene-art img, html[data-cinema] .sc-cine .scene-art img.sc-front,
+  html[data-cinema] .sc-cine.sc-ready .scene-art img, html[data-cinema] .sc-cine.sc-ready .scene-art img.sc-front.on,
+  html[data-cinema] .sc-cine[data-cine] .scene-art img:not(.sc-front), html[data-cinema] .sc-cine[data-cine] .scene-art img.sc-front.on { filter:none; will-change:transform; transition:opacity .6s var(--ease); }
+  html[data-cinema] .sc-cine[data-cine="iris"] .scene-art img:not(.sc-front) { clip-path:none; }
+  html[data-cinema] .sc-cine .sc-cap * { -webkit-backdrop-filter:none; backdrop-filter:none; }
+}
