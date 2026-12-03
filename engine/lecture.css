@@ -5961,3 +5961,5 @@ html[data-cinema] .sc-cine:not(.sc-noimg) > .scene-art { background:#1d160e; }
   html[data-cinema] .sc-cine[data-cine="iris"] .scene-art img:not(.sc-front) { clip-path:none; }
   html[data-cinema] .sc-cine .sc-cap * { -webkit-backdrop-filter:none; backdrop-filter:none; }
 }
+/* phones and tablets have no "Full screen" button on the case board: the browser's own screen is used as it is */
+@media (max-width:820px), (pointer:coarse) { .cb-fs { display:none !important; } }
