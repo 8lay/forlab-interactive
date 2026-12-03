@@ -5934,9 +5934,9 @@ html[data-cinema] .fly { transform-origin:50% 100%; } /* no will-change: a pinne
 /* the case board off screen: its 3D layers are hidden, which frees their graphics memory (09-case-board.js sets .cb-away) */
 .cb-away .cb-view, .cb-away .cb-grain, .cb-away .cb-dust, .cb-away .cb-top, .cb-away .cb-hud, .cb-away .cb-acts, .cb-away .cb-plate { visibility:hidden; }
 .cb-away .cb-grain { animation:none; }
-/* phones and tablets: the wall is drawn flat behind the moving photographs. As a 3D layer it took about 200 MB of
+/* every screen: the wall is drawn flat behind the moving photographs. As a 3D layer it took about 200 MB of
    graphics memory and the phone left black squares in it; the grain and the string shadows go for the same reason */
-@media (max-width:820px), (pointer:coarse) {
+@media all {
   .cb-wall { display:none; }
   .cb-view { background:radial-gradient(ellipse 70% 52% at 50% 40%, rgba(232, 200, 148, .2) 0%, rgba(160, 125, 80, .06) 50%, rgba(10, 8, 7, .92) 100%), #161310; }
   html[data-subject="3400100"] .cb-view { background:radial-gradient(ellipse 72% 54% at 50% 42%, transparent 55%, rgba(5, 4, 4, .92) 100%), #161310 url("/subjects/3400100/art/cinema/board-wall.webp") center / cover no-repeat; }
@@ -5944,12 +5944,12 @@ html[data-cinema] .fly { transform-origin:50% 100%; } /* no will-change: a pinne
   .cb-strings path { filter:none; }
 }
 /* a highlight is see-through, and its text takes the surface's own ink, so it reads on light pages and on dark panels */
-/* cinema shots on phones and tablets: the same shots, drawn cheaply. The fade in and out is two gradients in the
+/* cinema shots on every screen: the same shots, drawn cheaply. The fade in and out is two gradients in the
    page's colour instead of a mask over the whole 175vh shot; the pictures move with transforms only (no blur, no
    filters, no glass behind the labels), so the phone keeps them in memory instead of drawing black boxes. While a
    picture loads, its frame is the warm dark of the other covers, not black. */
 html[data-cinema] .sc-cine:not(.sc-noimg) > .scene-art { background:#1d160e; }
-@media (max-width:820px), (pointer:coarse) {
+@media all {
   html[data-cinema] .scene-cover.sc-cine:not(.sc-noimg) { -webkit-mask-image:none; mask-image:none; }
   html[data-cinema] .scene-cover.sc-cine:not(.sc-noimg)::before, html[data-cinema] .scene-cover.sc-cine:not(.sc-noimg)::after {
     content:""; display:block; position:absolute; inset-inline:0; height:28vh; z-index:4; pointer-events:none; animation:none; transform:none; }
