@@ -17,7 +17,7 @@
     return node;
   }
   const choice = (label, action) => {
-    const key = make("button", "set-key", label);
+    const key = make("button", "btn ghost sm set-key", label);
     key.type = "button";
     key.addEventListener("click", action);
     return key;
@@ -43,7 +43,7 @@
     diagram: "layers", identity: "formula",
   };
   function panel(title, kind, data) {
-    const root = make("section", "set-panel set-" + kind);
+    const root = study.watch(make("section", "set-panel set-" + kind));
     const controls = make("div", "set-controls");
     const stage = make("div", "set-display");
     const result = make("output", "set-result");
@@ -57,7 +57,7 @@
 
     root.classList.add("set-live");
     const figure = make("figure", "set-live-stage");
-    const art = make("div", "set-live-art");
+    const art = study.watch(make("div", "set-live-art"));
     figure.append(art, make("figcaption", "", data.caption));
     root.append(workspace, figure);
     function showDiagram(next) {
@@ -533,7 +533,12 @@
       drawing.append(region);
       return region;
     });
-    circles.forEach((_, i) => drawing.append(circle(i, { class: "set-contour", "data-set": i })));
+    circles.forEach((_, i) => {
+      drawing.append(
+        circle(i, { class: "set-contour", "data-set": i }),
+        circle(i, { class: "set-venn-flow", "data-set": i, pathLength: 1 }),
+      );
+    });
     const labels = two ? [["U", 19, 24], ["A", 61, 99], ["B", 225, 99]] :
       [["U", 17, 24], ["A", 44, 75], ["B", 238, 75], ["C", 215, 149]];
     for (const [label, x, y] of labels) {
@@ -693,10 +698,9 @@
         figure.classList.add("dm-hero-visual");
         queueMicrotask(() => {
           figure.parentElement?.querySelector(".intro")?.after(figure);
-          document.querySelector(".xq-entry")?.style.setProperty("--accent", "#1f5fd1");
         });
       }
-      return figure;
+      return study.watch(figure);
     },
   };
 })();

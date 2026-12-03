@@ -42,7 +42,7 @@
   <script src="/theme.js"></script>
   <title>Discrete Mathematics (discrete-math) — ForLab</title>
   <link rel="stylesheet" href="/subjects/discrete-math/assets/lecture.css">
-  <link rel="stylesheet" href="/subjects/discrete-math/assets/study.css?v=bcbb7028f8">
+  <link rel="stylesheet" href="/subjects/discrete-math/assets/study.css?v=f2d7191a97">
   <style>
     .page { max-width:860px; margin:auto; padding:54px 20px 80px; }
     .page .hero h1 { max-width:18ch; }
@@ -90,6 +90,7 @@
     .item:first-child, .item.wk-first { border-top:0; }
     .item[hidden] { display:none; }
     .row { display:grid; grid-template-columns:3.2em 1fr auto; gap:4px 14px; align-items:start; padding:16px 18px 10px; transition:background .15s; }
+    .row [data-arh] { cursor:help; }
     .row:hover { background:var(--hover); }
     .row:hover .go { transform:translateX(3px); color:var(--accent); }
     .row .no { font:500 .9rem/1.7 var(--mono); color:var(--accent-ink); }
@@ -170,7 +171,7 @@
     <section class="hero">
       <div class="eyebrow">Discrete Mathematics · discrete-math</div>
       <h1>Choose a part</h1>
-      <p class="intro">Work through each chapter one part at a time, with worked examples and practice.</p>
+      <p class="intro">Work through each chapter one part at a time, with worked examples, bilingual hints and practice.</p>
     </section>
 
     <section class="overall" aria-label="Your progress">
@@ -189,15 +190,15 @@
 
     <!-- lectures: built from course.json by tools/build-course.mjs; edit course.json, not this list -->
     <details class="week" id="week-1" data-week="1" open><summary class="wk-head"><span class="wk-no">Chapter 1 · Logic</span><span class="wk-titles">Propositional Logic & Applications · Logical Equivalence · Predicates & Nested Quantifiers · Translation into Logical Expressions · Rules of Inference & Proofs</span><span class="wk-stat"></span><svg class="i wk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="rows">
-      <div class="item"><a class="row" href="lecture-1-1/" data-code="1.1" data-req="10" data-summary="11" data-quiz="10"><span class="no">Part 1</span><div><h3>Propositional Logic & Applications</h3><p>1.1 Propositional Logic · 1.2 Applications of Propositional Logic — Evaluate the six logical connectives. Build truth tables and apply precedence.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
-      <div class="item"><a class="row" href="lecture-1-2/" data-code="1.2" data-req="3" data-summary="4" data-quiz="10"><span class="no">Part 2</span><div><h3>Logical Equivalence</h3><p>1.3 Logical Equivalence — Classify propositions by their truth-table columns. Prove equivalence using truth tables and logical laws.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
-      <div class="item"><a class="row" href="lecture-1-3/" data-code="1.3" data-req="5" data-summary="6" data-quiz="10"><span class="no">Part 3</span><div><h3>Predicates & Nested Quantifiers</h3><p>1.4 Predicates and Quantifiers · 1.5 Nested Quantifiers — Evaluate predicates over a domain. Identify free and bound variables.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
-      <div class="item"><a class="row" href="lecture-1-4/" data-code="1.4" data-req="5" data-summary="6" data-quiz="10"><span class="no">Part 4</span><div><h3>Translation into Logical Expressions</h3><p>1.5 Nested Quantifiers — Translate statements with explicit domains. Express unique existence with predicates and quantifiers.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
-      <div class="item"><a class="row" href="lecture-1-5/" data-code="1.5" data-req="6" data-summary="7" data-quiz="10"><span class="no">Part 5</span><div><h3>Rules of Inference & Proofs</h3><p>1.6 Rules of Inference · 1.7 Introduction to Proofs — Apply inference rules and detect invalid arguments. Choose and carry out six types of proof.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" data-ar-hints href="lecture-1-1/" data-code="1.1" data-req="10" data-summary="11" data-quiz="10"><span class="no">Part 1</span><div><h3>Propositional Logic & Applications</h3><p>1.1 Propositional Logic · 1.2 Applications of Propositional Logic — Evaluate the six logical connectives. Build truth tables and apply precedence.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" data-ar-hints href="lecture-1-2/" data-code="1.2" data-req="3" data-summary="4" data-quiz="10"><span class="no">Part 2</span><div><h3>Logical Equivalence</h3><p>1.3 Logical Equivalence — Classify propositions by their truth-table columns. Prove equivalence using truth tables and logical laws.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" data-ar-hints href="lecture-1-3/" data-code="1.3" data-req="5" data-summary="6" data-quiz="10"><span class="no">Part 3</span><div><h3>Predicates & Nested Quantifiers</h3><p>1.4 Predicates and Quantifiers · 1.5 Nested Quantifiers — Evaluate predicates over a domain. Identify free and bound variables.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" data-ar-hints href="lecture-1-4/" data-code="1.4" data-req="5" data-summary="6" data-quiz="10"><span class="no">Part 4</span><div><h3>Translation into Logical Expressions</h3><p>1.5 Nested Quantifiers — Translate statements with explicit domains. Express unique existence with predicates and quantifiers.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" data-ar-hints href="lecture-1-5/" data-code="1.5" data-req="6" data-summary="7" data-quiz="10"><span class="no">Part 5</span><div><h3>Rules of Inference & Proofs</h3><p>1.6 Rules of Inference · 1.7 Introduction to Proofs — Apply inference rules and detect invalid arguments. Choose and carry out six types of proof.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
     </div></details>
 
     <details class="week" id="week-2" data-week="2" open><summary class="wk-head"><span class="wk-no">Chapter 2 · Sets</span><span class="wk-titles">Sets & Set Operations</span><span class="wk-stat"></span><svg class="i wk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="rows">
-      <div class="item"><a class="row" href="lecture-2-1/" data-code="2.1" data-req="11" data-summary="12" data-quiz="10"><span class="no">Part 1</span><div><h3>Sets & Set Operations</h3><p>2.1 Sets · 2.2 Set Operations — Describe sets, explore their operations, and verify identities with membership tests.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
+      <div class="item"><a class="row" data-ar-hints href="lecture-2-1/" data-code="2.1" data-req="11" data-summary="12" data-quiz="10"><span class="no">Part 1</span><div><h3>Sets & Set Operations</h3><p>2.1 Sets · 2.2 Set Operations — Describe sets, explore their operations, and verify identities with membership tests.</p></div><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="row-bar"></div></div>
     </div></details>
     <!-- /lectures -->
     <p class="foot" id="where">A part is completed when you have read every required topic and scored 80% or more in its quiz.</p>
@@ -531,5 +532,6 @@
       refreshAccess();
     })();
   </script>
+  <script src="/subjects/discrete-math/assets/study.js?v=2497afe39d"></script>
 </body>
 </html>
