@@ -8888,6 +8888,7 @@
     /* the board's layout for the screen's shape: five columns on a wide screen, three on a tall phone */
     function layout() {
       var r = cb.getBoundingClientRect(), want = (r.width || window.innerWidth) < (r.height || window.innerHeight) * 0.9 ? 3 : 5;
+      if (want === 3 && (r.height || window.innerHeight) < 760) want = 5; /* a short phone: wider and flatter, so the photographs fit and stay big enough */
       want = Math.min(want, n > 12 ? 5 : n > 8 ? 4 : n > 4 ? 3 : n);
       if (want === cols) return false;
       cols = want; rows = Math.ceil(n / cols);
@@ -8982,7 +8983,10 @@
     var band = { top: 110, bottom: 160 };
     function measure() {
       var r = view.getBoundingClientRect(), pr = plate.getBoundingClientRect(), ar = cb.querySelector(".cb-acts").getBoundingClientRect();
-      var hgt = r.height || window.innerHeight, lowPlate = pr.top - r.top > hgt / 2;
+      var hgt = r.height || window.innerHeight;
+      /* the photographs take whichever free band is taller: above the title card, or below it and above the buttons
+         (a short phone's card sits just under the middle, and its band below is almost nothing) */
+      var lowPlate = (pr.top - r.top - 110) > (ar.top - r.top) - (pr.bottom - r.top) - 12;
       band.top = lowPlate ? 110 : pr.bottom - r.top + 12;
       band.bottom = hgt - Math.min(lowPlate ? pr.top - r.top : hgt, ar.top - r.top) + 12;
     }
