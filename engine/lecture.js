@@ -5585,7 +5585,7 @@
   B.paperstory = function (b) {
     var items = b.items || [], n = items.length;
     var w = h("div", "pp rv"), track = h("div", "pp-track"), steps = h("div", "pp-steps");
-    var stage = h("div", "pp-stage"), desk = h("ol", "pp-desk"), rail = h("div", "pp-rail");
+    var stage = h("div", "pp-stage"), desk = h("ol", "pp-desk"), rail = h("div", "pp-rail"), dots = h("div", "pp-dots");
     w.setAttribute("role", "group");
     w.setAttribute("aria-label", b.label || "A story in pages");
     if (b.label) add(w, h("p", "pp-label", b.label));
@@ -5607,10 +5607,11 @@
       var dot = button("pp-dot", it.tag ? "<span>" + it.tag + "</span>" : "<span>" + (i + 1) + "</span>");
       dot.setAttribute("aria-label", plainOf(it.title));
       dot.addEventListener("click", function () { go(i); });
-      add(rail, dot);
+      add(dots, dot);
       add(steps, h("div", "pp-step"));
       return li;
     });
+    add(rail, dots);
     add(stage, bg, desk, rail);
     add(track, stage, steps);
     add(w, track);
@@ -5627,39 +5628,62 @@
         s.style.setProperty("--k", past > 0 ? past : 0);
         if (i === k) s.setAttribute("aria-current", "step"); else s.removeAttribute("aria-current");
       });
-      each(rail.children, function (d, i) { d.classList.toggle("on", i === k); d.classList.toggle("seen", i < k); });
+      each(dots.children, function (d, i) { d.classList.toggle("on", i === k); d.classList.toggle("seen", i < k); });
+      /* on a phone the dates scroll sideways in one row: bring the current one to the middle */
+      var dt = dots.children[k];
+      if (dt && dots.scrollWidth > dots.clientWidth) {
+        var a = dt.getBoundingClientRect(), c = dots.getBoundingClientRect();
+        dots.scrollBy({ left: (a.left + a.width / 2) - (c.left + c.width / 2), behavior: reduce ? "auto" : "smooth" });
+      }
       big.classList.remove("in"); void big.offsetWidth;
       big.textContent = items[k] && items[k].tag ? plainOf(items[k].tag) : "";
       big.classList.add("in");
     }
-    /* the stage stays on screen (sticky) while the steps behind it scroll past: one step per sheet */
-    function frame() {
-      ticking = false;
-      if (flat) return;
-      var r = track.getBoundingClientRect(), H = window.innerHeight || 800;
-      var stepH = r.height / Math.max(1, n), at = H * 0.45 - r.top;
-      show(Math.max(0, Math.min(n - 1, Math.floor(at / stepH))));
-      stage.style.setProperty("--p", Math.max(0, Math.min(1, at / r.height)).toFixed(3));
-    }
-    var ticking = false, near = false;
-    function onScroll() { if (near && !ticking) { ticking = true; requestAnimationFrame(frame); } }
-    /* a dot: scroll to its sheet (with less motion, to the page itself) */
+    /* a deck in the reader's hands: the page scrolls as usual, and the sheets turn only when the reader turns them
+       (tap the sheet, swipe it, the arrows beside the dots, or the arrow keys). Turned by scrolling, the sheets
+       flashed past while the reader was only moving down the page. The top sheet goes onto the pile behind, the
+       next one lands, and the scraps behind drift a little with each turn. */
     function go(i) {
+      i = Math.max(0, Math.min(n - 1, i));
       if (flat) { sheets[i].scrollIntoView({ block: "center" }); return; }
-      var r = track.getBoundingClientRect(), H = window.innerHeight || 800, stepH = r.height / Math.max(1, n);
-      window.scrollTo({ top: window.pageYOffset + r.top + stepH * i + stepH * 0.5 - H * 0.45, behavior: reduce ? "auto" : "smooth" });
+      show(i);
+      stage.style.setProperty("--p", (n > 1 ? i / (n - 1) : 0).toFixed(3));
+      prevB.disabled = i === 0; nextB.disabled = i === n - 1;
     }
-    /* flat: a column of pages; chosen once, when the page is built */
-    var flat = reduce || !window.IntersectionObserver || !(window.CSS && CSS.supports && CSS.supports("position", "sticky"));
+    var flat = reduce;
+    var prevB = button("pp-arrow pp-prev", svg("chevron")), nextB = button("pp-arrow pp-next", svg("chevron"));
+    prevB.setAttribute("aria-label", "Previous"); nextB.setAttribute("aria-label", "Next");
     if (flat) {
       w.classList.add("pp-flat");
       sheets.forEach(function (s) { s.classList.add("on"); });
       big.textContent = "";
     } else {
-      show(0);
-      new IntersectionObserver(function (es) { near = es[0].isIntersecting; if (near) onScroll(); }, { rootMargin: "200px 0px" }).observe(track);
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", onScroll);
+      w.classList.add("pp-deck");
+      steps.remove();
+      rail.insertBefore(prevB, rail.firstChild); add(rail, nextB);
+      prevB.addEventListener("click", function () { go(cur - 1); });
+      nextB.addEventListener("click", function () { go(cur + 1); });
+      /* a tap on the sheet turns it, unless the reader is selecting its words, scrolling a long sheet, or taps a link */
+      desk.addEventListener("click", function (e) {
+        var sel = window.getSelection && window.getSelection();
+        if ((sel && !sel.isCollapsed) || (e.target.closest && e.target.closest("a, button, input, .mn"))) return;
+        go(cur < n - 1 ? cur + 1 : 0);
+      });
+      var tx = null, ty = 0;
+      stage.addEventListener("touchstart", function (e) { tx = e.changedTouches[0].clientX; ty = e.changedTouches[0].clientY; }, { passive: true });
+      stage.addEventListener("touchend", function (e) {
+        if (tx === null) return;
+        var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+        if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        go(cur + ((dx > 0) === (S.lang === "ar") ? 1 : -1));
+      }, { passive: true });
+      stage.tabIndex = 0;
+      stage.setAttribute("aria-roledescription", "deck");
+      stage.addEventListener("keydown", function (e) {
+        var fwd = S.lang === "ar" ? "ArrowLeft" : "ArrowRight", back = S.lang === "ar" ? "ArrowRight" : "ArrowLeft";
+        if (e.key === fwd) { go(cur + 1); e.preventDefault(); } else if (e.key === back) { go(cur - 1); e.preventDefault(); }
+      });
+      cur = -1; go(0);
     }
     return w;
   };
