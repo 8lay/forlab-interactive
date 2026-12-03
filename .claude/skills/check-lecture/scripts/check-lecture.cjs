@@ -44,7 +44,8 @@ const init = ([api, pref]) => {
     await p.goto(BASE, { waitUntil: 'load' });
     await p.waitForSelector('main .scene', { timeout: 20000 });
     await p.evaluate(() => { const l = document.getElementById('forlab-loader'); if (l) l.style.display = 'none'; });
-    /* .scene-art clips its picture, which is drawn a little larger for the parallax */
+    /* .scene-art clips its picture, which is drawn a little larger for the parallax; the paper story's stage (.pp-stage) clips the sheets waiting
+       along its line, and the film strip (.cin-reel) and the paper story's dates (.pp-dots) scroll sideways */
     /* scroll through, so every block that starts when it comes into view has started */
     const H = await p.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < H; y += h * 0.7) { await p.evaluate((y) => window.scrollTo(0, y), y); await p.waitForTimeout(120); }
@@ -55,7 +56,7 @@ const init = ([api, pref]) => {
       const cw = document.documentElement.clientWidth, wide = [];
       document.querySelectorAll('main *').forEach((e) => {
         const q = e.getBoundingClientRect();
-        if (q.width && q.right > cw + 1 && getComputedStyle(e).position !== 'fixed' && !e.closest('.op, .tbl-wrap, .table-wrap, .scene-art, [style*="overflow"]')) wide.push((e.className || e.tagName) + ' → ' + Math.round(q.right) + 'px');
+        if (q.width && q.right > cw + 1 && getComputedStyle(e).position !== 'fixed' && !e.closest('.op, .tbl-wrap, .table-wrap, .scene-art, .pp-stage, .cin-reel, .pp-dots, [style*="overflow"]')) wide.push((e.className || e.tagName) + ' → ' + Math.round(q.right) + 'px');
       });
       const stages = [...document.querySelectorAll('.cl-stage, .st-stage')].filter((s) => !s.textContent.trim()).length;
       return { sideways: document.documentElement.scrollWidth - cw, wide: wide.slice(0, 6), emptyStages: stages, sections: document.querySelectorAll('main .scene').length };

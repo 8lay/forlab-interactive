@@ -204,6 +204,7 @@
       var answer = hit.closest(".reveal-a"), item = answer && answer.closest(".reveal-item");
       if (item && !item.classList.contains("open")) item.click();
       var fold = hit.closest(".fd-item");
+      if (fold) fold.classList.remove("fd-void");
       if (fold && !fold.classList.contains("open") && fold._open) fold._open(true);
       var chat = hit.closest(".chat");
       if (chat) each(chat.children, function (b) { b.classList.add("show"); });
