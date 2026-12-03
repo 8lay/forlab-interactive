@@ -259,6 +259,11 @@
       }).observe(cb);
     }
 
+    /* off screen, the board hides its 3D layers so a phone gets their graphics memory back for the rest of the page */
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function (es) { cb.classList.toggle("cb-away", !es[0].isIntersecting); }, { rootMargin: "150px 0px" }).observe(cb);
+    }
+
     /* ---- the "read" stamps follow the reader's progress */
     boardPaint = function () { cards.forEach(function (c, k) { c.querySelector(".cb-stamp").hidden = !isSeen(k); c.classList.toggle("cb-read", isSeen(k)); }); };
     boardPaint();

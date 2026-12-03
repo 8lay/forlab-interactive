@@ -5931,3 +5931,15 @@ html[data-subject="3400100"] .sc-slam::after { opacity:.05; }
 /* cinema units: the fly-over scroll (13-progress.js tilts each .fly part as it moves away from the middle) */
 html[data-cinema] .fly { transform-origin:50% 100%; } /* no will-change: a pinned stage inside a part must stay pinned */
 @media (prefers-reduced-motion: reduce) { html[data-cinema] .fly { transform:none !important; opacity:1 !important; } }
+/* the case board off screen: its 3D layers are hidden, which frees their graphics memory (09-case-board.js sets .cb-away) */
+.cb-away .cb-view, .cb-away .cb-grain, .cb-away .cb-dust { visibility:hidden; }
+.cb-away .cb-grain { animation:none; }
+/* phones and tablets: the wall is drawn flat behind the moving photographs. As a 3D layer it took about 200 MB of
+   graphics memory and the phone left black squares in it; the grain and the string shadows go for the same reason */
+@media (max-width:820px), (pointer:coarse) {
+  .cb-wall { display:none; }
+  .cb-view { background:radial-gradient(ellipse 70% 52% at 50% 40%, rgba(232, 200, 148, .2) 0%, rgba(160, 125, 80, .06) 50%, rgba(10, 8, 7, .92) 100%), #161310; }
+  html[data-subject="3400100"] .cb-view { background:radial-gradient(ellipse 72% 54% at 50% 42%, transparent 55%, rgba(5, 4, 4, .92) 100%), #161310 url("/subjects/3400100/art/cinema/board-wall.webp") center / cover no-repeat; }
+  .cb-grain { display:none; }
+  .cb-strings path { filter:none; }
+}
