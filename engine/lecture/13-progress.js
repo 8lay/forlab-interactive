@@ -233,6 +233,18 @@
     });
     var numT;
     window.addEventListener("resize", function () { clearTimeout(numT); numT = setTimeout(function () { covers.forEach(placeNum); }, 200); });
+    /* a cinema shot fills the screen, so its pictures start loading about two screens before it arrives: a picture
+       still on its way showed as a dark box while the reader scrolled into it */
+    if (window.IntersectionObserver) {
+      var preload = new IntersectionObserver(function (es) {
+        es.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          preload.unobserve(en.target);
+          [].forEach.call(en.target.querySelectorAll("img[loading='lazy']"), function (im) { im.loading = "eager"; });
+        });
+      }, { rootMargin: "250% 0px" });
+      covers.forEach(function (c) { if (c.classList.contains("sc-cine")) preload.observe(c); });
+    }
     if (covers.length && !reduce && window.IntersectionObserver) {
       var live = [], pTick = false;
       var paintCovers = function () {
@@ -289,8 +301,11 @@
 
     /* cinema units: the page reads like a fly-over. Each big part lies tilted back like paper on a table while it is
        low or high on the screen, and stands up to face the reader as it reaches the middle (the reading band). A part
-       taller than the band stays flat for as long as it covers the middle. A part being pressed stays flat. */
-    if (document.documentElement.hasAttribute("data-cinema") && !reduce && window.IntersectionObserver) {
+       taller than the band stays flat for as long as it covers the middle. A part being pressed stays flat.
+       Only on a wide screen with a mouse: on phones and tablets every tilted part became its own graphics layer, the
+       scroll stuttered and the phone drew black squares where its memory ran out. */
+    var flyOk = window.matchMedia && window.matchMedia("(min-width:821px) and (pointer:fine)").matches;
+    if (document.documentElement.hasAttribute("data-cinema") && !reduce && flyOk && window.IntersectionObserver) {
       var flyEls = [].slice.call(document.querySelectorAll("main .hero .op-box, main .hero .outcomes, main .scene > .block, main .scene > .sl-quote, #quiz .qcard"));
       var flyLive = [], fTick = false;
       var flyPaint = function () {
