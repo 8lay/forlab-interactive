@@ -339,7 +339,8 @@
     var count = tally(wrap, b.items.length);
     b.items.forEach(function (it, i) {
       var d = h("div", "pick-item");
-      add(d, h("p", "pq", "<span class='n'>" + (it.n != null ? ico(it.n) : i + 1) + "</span><span>" + it.q + "</span>"));
+      /* a single question is not a list: no number */
+      add(d, h("p", "pq", (b.items.length > 1 ? "<span class='n'>" + (it.n != null ? ico(it.n) : i + 1) + "</span>" : "") + "<span>" + it.q + "</span>"));
       var opts = h("div", "opts");
       var why = h("div", "why", "<div><p></p></div>");
       why.setAttribute("aria-live", "polite");
