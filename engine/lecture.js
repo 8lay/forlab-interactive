@@ -11275,6 +11275,18 @@
       each(links, function (a) { var on = a.dataset.i === String(key); a.classList.toggle("now", on); if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
     }
 
+    /* a cinema unit's small effects (dates stamping down, key numbers slamming in, a quote's caption bar) each wait
+       until that piece itself is well on screen, not just its block: on a phone the foot of a tall block is still
+       below the screen when its top comes in (lecture.css, .cn-wait / .cn-in) */
+    if (L.cinema && !reduce && "IntersectionObserver" in window) {
+      var cnIo = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("cn-in"); cnIo.unobserve(en.target); } });
+      }, { rootMargin: "0px 0px -12% 0px", threshold: 0.6 });
+      each(document.querySelectorAll("main .lx-yr, main .sg-n, main .sl-kn-n, main .sl-q-by"), function (el) {
+        el.classList.add("cn-wait"); cnIo.observe(el);
+      });
+    }
+
     /* reveal on scroll; stepper blocks wait to auto-play until their Play / voice controls are on screen */
     var targets = document.querySelectorAll(".rv, [data-inview], .big[data-to]");
     function startPlay(el) {
