@@ -1848,7 +1848,7 @@
     var BAN = "forlab_ban", LOCAL = "forlab_strikes", LIMIT = 3;
     var LADDER = [15, 60, 360, 1440, 10080]; /* minutes, for when the API cannot be reached */
     var exempt = false, allowScreenshots = false, lastStrike = 0, banUntil = 0, warnHost = null, banEl = null, tick = null;
-    var ACCT_BAN = "forlab_acct_ban", acctBan = false;
+    var ACCT_BAN = "forlab_acct_ban", acctBan = false, browserBan = false;
     var SURFACE = "var(--t-surface,var(--surface-strong,var(--surface,#fff)))", TEXT = "var(--t-text,var(--ink,var(--text,#122033)))";
     var MUTED = "var(--t-muted,var(--muted,#64748b))", LINE = "var(--t-line,var(--line,var(--border,rgba(18,32,51,.16))))";
     var ACC = "var(--t-accent,var(--accent,var(--blue,#2878f0)))", BG = "var(--t-bg,var(--paper,var(--bg,#f7f9fc)))", BAD = "var(--t-bad,var(--bad,var(--danger,#b93a48)))";
@@ -1884,10 +1884,13 @@
     /* info: { permanent, reason } where reason is "strikes" (shortcut attempts) or "admin" (blocked by the owner) */
     function showBan(until, info) {
       info = info || {};
-      var permanent = !!info.permanent, byOwner = permanent || info.reason === "admin", acct = !!info.account;
+      var permanent = !!info.permanent, byOwner = permanent || info.reason === "admin", acct = !!info.account, own = !acct && !byOwner && !!info.browser;
       banUntil = permanent ? Infinity : until;
-      /* a network block is kept for this device; an account block belongs to the account (signing in is refused) */
-      if (!acct) sharedSet(BAN, JSON.stringify({ u: permanent ? 0 : until, p: permanent, a: byOwner }));
+      /* a block from this browser's own strikes (a reader who is not signed in) is this browser's alone: the API
+         never blocks a network for it, so the API's "not blocked" answer does not lift it, only its timer does */
+      if (own) browserBan = true;
+      /* a block is kept for this device; an account block belongs to the account (signing in is refused) */
+      if (!acct) sharedSet(BAN, JSON.stringify({ u: permanent ? 0 : until, p: permanent, a: byOwner, b: own }));
       /* an account block stays on this tab through the reload that signing out causes; only its timer lifts it */
       else { acctBan = true; try { sessionStorage.setItem(ACCT_BAN, JSON.stringify({ u: until })); } catch (e) { /* storage blocked */ } }
       hideWarning();
@@ -1904,7 +1907,7 @@
           ? "<h1 id='fl-ban-t'>Your account is blocked</h1><p>That was strike " + LIMIT + " of " + LIMIT + " on your account, so you have been signed out. Your strikes start again at 0 when the block ends.</p>"
           : byOwner
           ? "<h1 id='fl-ban-t'>Access blocked</h1><p>Access to Forlab from your network has been blocked" + (permanent ? " permanently" : "") + " by the site owner.</p>"
-          : "<h1 id='fl-ban-t'>Access paused</h1><p>Developer tools, saving, printing and screenshots are not allowed on Forlab, and too many attempts came from your network.</p>") +
+          : "<h1 id='fl-ban-t'>Access paused</h1><p>Developer tools, saving, printing and screenshots are not allowed on Forlab, and too many attempts came from this browser.</p>") +
         (permanent ? "" : "<div class='t' aria-live='off'></div><p>" + (acct ? "You can sign in again when the timer ends." : "The page opens again when the timer ends.") + (byOwner ? "" : " Each further block lasts longer.") + "</p>") + "</div>";
       clearInterval(tick);
       if (permanent) return;
@@ -1920,6 +1923,7 @@
     function liftBan() {
       banUntil = 0;
       if (acctBan) { acctBan = false; try { sessionStorage.removeItem(ACCT_BAN); } catch (e) { /* storage blocked */ } }
+      browserBan = false;
       sharedSet(BAN, null);
       clearInterval(tick);
       root.classList.remove("fl-banned");
@@ -1949,7 +1953,7 @@
       setTimeout(function () { if (warnHost === me) hideWarning(); }, 6000);
     }
     /* scope "account": a signed-in reader's strikes (the count the admin page shows, admin strikes included);
-       otherwise the network's */
+       otherwise this browser's own */
     function warn(strikes, next, scope) {
       if (!document.body) return;
       hideWarning();
@@ -1966,7 +1970,7 @@
         "@media(prefers-reduced-motion:no-preference){.w{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}}</style>" +
         "<div class='w' role='alert'><button type='button' aria-label='Dismiss'>×</button><b>That isn't allowed here</b>" +
         "<p>Developer tools, saving, printing and screenshots are turned off. Warning " + strikes + " of " + LIMIT + ": " +
-        (left === 1 ? "one more and" : "after " + left + " more,") + " your " + (scope === "account" ? "account" : "network") + " is blocked for " + mins(next) + ".</p>" +
+        (left === 1 ? "one more and" : "after " + left + " more,") + " " + (scope === "account" ? "your account" : "this browser") + " is blocked for " + mins(next) + ".</p>" +
         "<div class='dots' aria-hidden='true'>" + [1, 2, 3].map(function (n) { return "<i" + (n <= strikes ? " class='on'" : "") + "></i>"; }).join("") + "</div></div>";
       var me = warnHost;
       sh.querySelector("button").addEventListener("click", hideWarning);
@@ -1983,7 +1987,7 @@
       if (changed) drawMark();
       if (j.available === false) return false;
       if (j.banned && (j.permanent || +j.until > now())) showBan(+j.until, j);
-      else if (banUntil && !acctBan) liftBan(); /* the network is fine; an account block keeps its own timer */
+      else if (banUntil && !acctBan && !browserBan) liftBan(); /* the network is fine; an account or browser block keeps its own timer */
       return true;
     }
     function localStrike(kind) {
@@ -2010,12 +2014,19 @@
           else warn(+r.json.strikes || 1, +r.json.next || 9e5, "account");
           return;
         }
+        /* not signed in: this browser counts its own strikes (the API never blocks the network for them) */
+        if (r.ok && r.json && r.json.scope === "browser") {
+          apply(r.json);
+          var b = localStrike(kind);
+          if (b.until) showBan(b.until, { browser: true }); else warn(b.strikes, b.next);
+          return;
+        }
         if (r.ok && apply(r.json)) { if (!r.json.banned && !(isShot ? r.json.allowScreenshots : r.json.exempt)) warn(+r.json.strikes || 1, +r.json.next || 9e5); return; }
         if (r.status === 403 && r.json && r.json.banned) { showBan(+r.json.until, r.json); return; }
         throw new Error("unavailable");
       }).catch(function () {
         var l = localStrike(kind);
-        if (l.until) showBan(l.until); else warn(l.strikes, l.next);
+        if (l.until) showBan(l.until, { browser: true }); else warn(l.strikes, l.next);
       });
     }
     function check() {
@@ -2437,7 +2448,7 @@
     var cached = null;
     try { cached = JSON.parse(sharedGet(BAN) || "null"); } catch (e) { cached = null; }
     if (typeof cached === "number") cached = { u: cached };
-    if (cached && (cached.p || +cached.u > now())) showBan(+cached.u, { permanent: !!cached.p, reason: cached.a ? "admin" : "strikes" });
+    if (cached && (cached.p || +cached.u > now())) showBan(+cached.u, { permanent: !!cached.p, reason: cached.a ? "admin" : "strikes", browser: !!cached.b });
     else if (cached) sharedSet(BAN, null);
     /* this tab's account block (its own third strike), through the reload that signed it out */
     if (!banUntil) {
