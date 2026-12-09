@@ -1848,7 +1848,7 @@
     var BAN = "forlab_ban", LOCAL = "forlab_strikes", LIMIT = 3;
     var LADDER = [15, 60, 360, 1440, 10080]; /* minutes, for when the API cannot be reached */
     var exempt = false, allowScreenshots = false, lastStrike = 0, banUntil = 0, warnHost = null, banEl = null, tick = null;
-    var ACCT_BAN = "forlab_acct_ban", acctBan = false, browserBan = false;
+    var ACCT_BAN = "forlab_acct_ban", acctBan = false, browserBan = false, acctTicket = null, acctAsked = 0;
     var SURFACE = "var(--t-surface,var(--surface-strong,var(--surface,#fff)))", TEXT = "var(--t-text,var(--ink,var(--text,#122033)))";
     var MUTED = "var(--t-muted,var(--muted,#64748b))", LINE = "var(--t-line,var(--line,var(--border,rgba(18,32,51,.16))))";
     var ACC = "var(--t-accent,var(--accent,var(--blue,#2878f0)))", BG = "var(--t-bg,var(--paper,var(--bg,#f7f9fc)))", BAD = "var(--t-bad,var(--bad,var(--danger,#b93a48)))";
@@ -1892,7 +1892,7 @@
       /* a block is kept for this device; an account block belongs to the account (signing in is refused) */
       if (!acct) sharedSet(BAN, JSON.stringify({ u: permanent ? 0 : until, p: permanent, a: byOwner, b: own }));
       /* an account block stays on this tab through the reload that signing out causes; only its timer lifts it */
-      else { acctBan = true; try { sessionStorage.setItem(ACCT_BAN, JSON.stringify({ u: until })); } catch (e) { /* storage blocked */ } }
+      else { acctBan = true; acctTicket = info.ticket || null; try { sessionStorage.setItem(ACCT_BAN, JSON.stringify({ u: until, t: acctTicket })); } catch (e) { /* storage blocked */ } }
       hideWarning();
       root.classList.add("fl-banned");
       if (!banEl) {
@@ -1916,12 +1916,24 @@
         var left = banUntil - now();
         if (left <= 0) { clearInterval(tick); liftBan(); check(); return; }
         t.textContent = clock(left);
+        if (acctBan && now() - acctAsked > 30000) askAcct();
       };
       step();
       tick = setInterval(step, 1000);
     }
+    /* an admin can lift an account block early: the ticket the strike gave lets this page ask whether it still stands */
+    function askAcct() {
+      acctAsked = now();
+      if (!acctTicket) return;
+      request("POST", "/api/account/block-status", { ticket: acctTicket }).then(function (r) {
+        if (!acctBan || !r.ok || !r.json) return;
+        if (r.json.blocked === false) { liftBan(); check(); }
+        else if (r.json.blocked && !r.json.permanent && +r.json.until > now() && +r.json.until !== banUntil) showBan(+r.json.until, { reason: "strikes", account: true, ticket: acctTicket });
+      }).catch(function () { /* asked again in 30 seconds */ });
+    }
     function liftBan() {
       banUntil = 0;
+      acctTicket = null;
       if (acctBan) { acctBan = false; try { sessionStorage.removeItem(ACCT_BAN); } catch (e) { /* storage blocked */ } }
       browserBan = false;
       sharedSet(BAN, null);
@@ -2010,7 +2022,7 @@
       lastStrike = t;
       request("POST", "/api/guard/strike", { kind: kind }).then(function (r) {
         if (r.ok && r.json && r.json.scope === "account") {
-          if (r.json.accountBlocked) { showBan(+r.json.until, { permanent: !!r.json.permanent, reason: "strikes", account: true }); accountBlockedOut(r.json); }
+          if (r.json.accountBlocked) { showBan(+r.json.until, { permanent: !!r.json.permanent, reason: "strikes", account: true, ticket: r.json.ticket }); accountBlockedOut(r.json); }
           else warn(+r.json.strikes || 1, +r.json.next || 9e5, "account");
           return;
         }
@@ -2454,7 +2466,8 @@
     if (!banUntil) {
       var acctCached = null;
       try { acctCached = JSON.parse(sessionStorage.getItem(ACCT_BAN) || "null"); } catch (e) { acctCached = null; }
-      if (acctCached && +acctCached.u > now()) showBan(+acctCached.u, { reason: "strikes", account: true });
+      /* without a ticket it cannot be checked, so it is dropped: signing in still refuses a blocked account */
+      if (acctCached && acctCached.t && +acctCached.u > now()) showBan(+acctCached.u, { reason: "strikes", account: true, ticket: acctCached.t });
       else { try { sessionStorage.removeItem(ACCT_BAN); } catch (e) { /* storage blocked */ } }
     }
     drawMark();
