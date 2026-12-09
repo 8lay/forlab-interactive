@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-subject="3400100" data-page="study">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://interactive.forlab.me/subjects/3400100/lecture-4-1/study/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<script src="/theme.js"></script>
+<title>ورقة الحفظ والتدريب · الوحدة 4: الأمن الوطني الأردني — ForLab</title>
+<style>
+html{
+  --paper:var(--t-bg,#f3eee2); --surface:var(--t-surface,#fbf8f0); --ink:var(--t-text,#1a1d24); --muted:var(--t-muted,#565a61); --rule:var(--t-line,#e1d8c4);
+  --obs:#0c0f14; --cream:#f5f0e6; --gold:#d4a843;
+  --green:color-mix(in srgb,#5e7a52 72%,var(--ink)); --green-soft:color-mix(in srgb,#5e7a52 14%,var(--surface));
+  --red:color-mix(in srgb,#b83232 78%,var(--ink)); --red-soft:color-mix(in srgb,#b83232 11%,var(--surface));
+  --sand:color-mix(in srgb,#b07a14 72%,var(--ink)); --sand-soft:color-mix(in srgb,#d4a843 24%,var(--surface)); --focus:#1F5FBF;
+  --kufi:"IBM Plex Sans",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.95 var(--body);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:var(--kufi);line-height:1.35;margin:0}
+
+/* top bar: the archive stage */
+.top{position:sticky;top:0;z-index:20;background:rgba(12,15,20,.94);backdrop-filter:blur(8px);color:var(--cream);border-bottom:1px solid rgba(212,168,67,.22)}
+.top-in{max-width:1180px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{font:700 21px/1 "IBM Plex Sans",sans-serif;color:var(--cream);text-decoration:none;direction:ltr}
+.logo i{font-style:normal;color:var(--gold)}
+.brand{font-family:var(--kufi);font-weight:700;font-size:16px;color:var(--cream)}
+.brand small{display:block;font:400 12.5px/1.4 var(--body);color:#b9b3a4}
+.brand a{color:inherit;text-decoration:none}
+.brand a:hover{color:var(--gold)}
+.tabs{display:flex;gap:4px;margin-inline-start:auto;background:rgba(255,252,240,.06);border:1px solid rgba(245,240,230,.14);border-radius:999px;padding:4px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:7px 15px;border-radius:999px;font-weight:600;font-size:15px;white-space:nowrap;color:#d8d1c1}
+.tabs button[aria-selected=true]{background:var(--gold);color:#16130c}
+.gate{max-width:560px;margin:80px auto;text-align:center;padding:30px 24px;background:var(--surface);border:1px solid var(--rule);border-radius:18px}
+.gate h1{font-size:24px;margin-bottom:8px}
+.gate p{color:var(--muted)}
+.gate a{display:inline-block;margin-top:14px;background:var(--obs);color:var(--cream);text-decoration:none;padding:10px 22px;border-radius:999px;font-weight:600}
+body.locked main{display:none}
+body:not(.locked) .gate{display:none}
+
+main{max-width:1180px;margin:auto;padding:0 20px 120px}
+.view[hidden]{display:none}
+
+/* hero: the whole unit on one screen */
+.hero{padding:44px 0 30px;display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:start}
+.hero h1{font-size:clamp(32px,4.6vw,52px);font-weight:700}
+.hero p.lede{font-size:18px;color:var(--muted);max-width:46ch;margin:14px 0 0}
+.hero .how{margin-top:22px;font-size:15px;color:var(--muted);max-width:52ch}
+.hero .how b{color:var(--ink);font-weight:600}
+.map{list-style:none;margin:0;padding:0;border-inline-start:3px solid var(--ink)}
+.map li{position:relative;padding:0 18px 14px}
+.map li::before{content:"";position:absolute;inset-inline-start:-8.5px;top:12px;width:14px;height:14px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}
+.map li.done::before{background:var(--green);border-color:var(--green)}
+.map a{color:inherit;text-decoration:none;display:block}
+.map a:hover .mt{text-decoration:underline;text-underline-offset:5px}
+.mt{display:block;font-family:var(--kufi);font-weight:600;font-size:19px}
+.ms{display:block;font-size:14px;color:var(--muted);line-height:1.6}
+.ms b{color:var(--ink);font-weight:600}
+
+/* layout of reading view */
+.read{display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px;align-items:start}
+.read>*{min-width:0}
+.toc{position:sticky;top:84px;font-size:14.5px;line-height:1.5}
+.toc h2{font-size:15px;color:var(--muted);font-weight:600;margin-bottom:10px}
+.toc ol{list-style:none;margin:0;padding:0;counter-reset:t}
+.toc li{counter-increment:t}
+.toc a{display:flex;gap:10px;padding:7px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+.toc a::before{content:counter(t);font-family:var(--kufi);color:var(--muted);min-width:1em}
+.toc a.on{background:var(--surface);box-shadow:inset -3px 0 0 var(--gold)}
+.toc a.done::after{content:"✓";margin-inline-start:auto;color:var(--green);font-weight:700}
+.toc .tools{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule);display:grid;gap:8px}
+.btn{border:1px solid var(--rule);background:var(--surface);color:var(--ink);padding:8px 16px;border-radius:999px;font-size:14.5px;font-weight:500;text-align:center}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--obs);color:var(--cream);border-color:var(--obs)}
+.btn[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+
+article{max-width:74ch}
+section.unit{padding:36px 0 30px;border-top:1px solid var(--rule)}
+section.unit:first-child{border-top:0;padding-top:4px}
+.sec-h{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.sec-h .k{font-family:var(--kufi);font-size:46px;font-weight:700;color:var(--rule);line-height:1}
+.sec-h h2{font-size:30px;font-weight:700}
+.gist{font-size:18.5px;font-weight:500;margin:12px 0 20px;padding:12px 16px;background:var(--surface);border-radius:4px 14px 14px 4px;border-inline-start:4px solid var(--green)}
+h3{font-size:21px;font-weight:600;margin:30px 0 8px}
+h4{font:600 17.5px/1.6 var(--body);margin:20px 0 4px}
+p{margin:8px 0}
+ol,ul{padding-inline-start:26px;margin:8px 0}
+li{margin:3px 0}
+li::marker{font-family:var(--kufi);color:var(--muted)}
+.lab{font-weight:600}
+.n{font-variant-numeric:tabular-nums;background:var(--sand-soft);color:var(--sand);font-weight:600;padding:0 6px;border-radius:5px;white-space:nowrap}
+.en{direction:ltr;unicode-bidi:isolate;font-size:.9em;color:var(--muted)}
+q{quotes:"«" "»"}
+
+/* hook and trap */
+.hook,.trap{margin:18px 0;padding:14px 18px 14px 16px;border-radius:12px;position:relative}
+.hook{background:var(--green-soft)}
+.trap{background:var(--red-soft)}
+.hook>b:first-child,.trap>b:first-child{display:block;font-family:var(--kufi);font-size:15px;margin-bottom:2px}
+.hook>b:first-child{color:var(--green)}
+.trap>b:first-child{color:var(--red)}
+.hook p,.trap p{margin:4px 0}
+
+/* two-column compare */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:12px;overflow:hidden;margin:14px 0;font-size:15.5px}
+.pair div{background:var(--surface);padding:8px 14px}
+.pair .h{font-family:var(--kufi);font-weight:600}
+.pair .bad{color:var(--red)} .pair .good{color:var(--green)}
+
+table.t{width:100%;border-collapse:collapse;font-size:15.5px;margin:12px 0;background:var(--surface);border-radius:12px;overflow:hidden}
+table.t th,table.t td{padding:8px 12px;text-align:start;border-bottom:1px solid var(--rule);vertical-align:top}
+table.t th{font-family:var(--kufi);font-weight:600;font-size:15px;background:color-mix(in srgb,var(--ink) 7%,var(--surface))}
+table.t tr:last-child td{border-bottom:0}
+
+/* timeline for sequences that are really sequences */
+.tl{list-style:none;padding:0;margin:14px 0;border-inline-start:2px solid var(--rule)}
+.tl>li{position:relative;padding:2px 20px 14px}
+.tl>li::before{content:"";position:absolute;inset-inline-start:-7px;top:13px;width:12px;height:12px;border-radius:50%;background:var(--sand)}
+.tl .yr{font-family:var(--kufi);font-weight:700;font-size:17px;color:var(--sand)}
+
+/* recall (cover and reveal) */
+.rc-wrap{position:relative}
+.rc-btn{color:var(--ink);display:block;margin:10px 0 -2px;margin-inline-start:auto;font-size:13px;padding:3px 10px;border-radius:8px;border:1px solid var(--rule);background:var(--surface)}
+.rc-btn[aria-pressed=true]{background:var(--obs);color:var(--cream);border-color:var(--obs)}
+.rc li{cursor:default}
+.rc.cover li{cursor:pointer}
+.rc.cover li .t{filter:blur(7px);user-select:none;transition:filter .25s}
+.rc.cover li.show .t{filter:none}
+.rc.cover li:not(.show)::after{content:" (" attr(data-h) "…)";font-size:13px;color:var(--muted)}
+.rc-note{font-size:13px;color:var(--muted);margin:-4px 0 6px}
+.known{margin-top:22px;display:flex;align-items:center;gap:10px;font-size:15px}
+.known input{width:20px;height:20px;accent-color:var(--green)}
+
+/* cheat sheet */
+.sheet{max-width:980px;padding-top:34px}
+.sheet h1{font-size:34px}
+.sheet .intro{color:var(--muted);max-width:60ch}
+.cols{columns:2 380px;column-gap:28px;margin-top:20px}
+.cols .card{break-inside:avoid;margin:0 0 18px;padding:14px 18px;background:var(--surface);border-radius:12px;border-top:4px solid var(--green)}
+.cols .card.trapc{border-top-color:var(--red)}
+.cols .card h3{font-size:16.5px;margin:0 0 4px;color:var(--muted);font-weight:600}
+.cols .card p{margin:4px 0;font-size:15.5px}
+.counts{width:100%}
+
+/* drill + quiz */
+.lab-wrap{max-width:760px;margin:auto;padding-top:34px}
+.lab-wrap h1{font-size:32px}
+.lab-wrap .intro{color:var(--muted);margin:8px 0 18px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden;margin:0 0 6px 8px}
+.seg button{border:0;background:var(--surface);color:var(--ink);padding:7px 14px;font-size:14.5px}
+.seg button[aria-pressed=true]{background:var(--obs);color:var(--cream)}
+.stage{margin-top:16px;background:var(--surface);border-radius:16px;padding:26px 26px 22px;border:1px solid var(--rule)}
+.meta{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:10px}
+.bar{height:6px;background:var(--rule);border-radius:3px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;background:var(--green);width:0;transition:width .3s}
+.prompt{font-family:var(--kufi);font-size:24px;font-weight:600;line-height:1.5}
+.prompt.big{font-size:40px;color:var(--sand);font-variant-numeric:tabular-nums}
+.sub{color:var(--muted);font-size:15px;margin-top:4px}
+.opts{display:grid;gap:10px;margin-top:20px}
+.opt{color:var(--ink);border:1.5px solid var(--rule);background:var(--paper);padding:12px 16px;border-radius:12px;text-align:start;font-size:16.5px;line-height:1.6;display:flex;gap:12px}
+.opt .ix{font-family:var(--kufi);color:var(--muted);min-width:1.2em}
+.opt:hover:not([disabled]){border-color:var(--ink)}
+.opt.ok{border-color:var(--green);background:var(--green-soft)}
+.opt.no{border-color:var(--red);background:var(--red-soft)}
+.opt[disabled]{cursor:default}
+.why{margin-top:16px;padding:12px 16px;border-radius:12px;background:var(--paper);font-size:15.5px;display:none}
+.why.on{display:block}
+.why b{font-family:var(--kufi)}
+.why a,.result a{color:var(--sand);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.row .sp{flex:1}
+.kbd{font-size:13px;color:var(--muted)}
+.result{text-align:center;padding:16px 0}
+.result .score{font-family:var(--kufi);font-size:64px;font-weight:700;color:var(--green);line-height:1.1}
+.result ul{text-align:start;font-size:15px}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;gap:26px;padding-top:28px}
+  .read{grid-template-columns:minmax(0,1fr);gap:0}
+  .toc{position:static;margin-bottom:10px}
+  .toc ol{display:flex;overflow-x:auto;gap:4px;padding-bottom:6px}
+  .toc a{white-space:nowrap;background:var(--surface)}
+  .toc .tools{grid-template-columns:1fr 1fr}
+  .pair{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  .top-in{padding:8px 14px}
+  .tabs{width:100%;margin:0}
+  main{padding:0 14px 100px}
+  .sec-h h2{font-size:25px}
+  .stage{padding:18px 16px}
+  .prompt{font-size:20px}
+  table.t{display:block;overflow-x:auto;font-size:14.5px}
+  .n{white-space:normal}
+  .sec-h .k{font-size:36px}
+}
+@media print{
+  .top,.toc,.rc-btn,.known,.gate,#v-read .hero .how{display:none}
+  .view[hidden]{display:block}
+  #v-drill,#v-quiz{display:none!important}
+  body{background:#fff;font-size:13px}
+}
+</style>
+</head>
+<body class="locked">
+
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="https://forlab.me">For<i>Lab</i></a>
+    <div class="brand"><a href="../">الوحدة 4: الأمن الوطني الأردني</a><small>ورقة الحفظ والتدريب</small></div>
+    <nav class="tabs" role="tablist" aria-label="أقسام صفحة الدراسة">
+      <button role="tab" aria-selected="true" aria-controls="v-read" data-v="read">الشرح</button>
+      <button role="tab" aria-selected="false" aria-controls="v-sheet" data-v="sheet">ورقة الحفظ</button>
+      <button role="tab" aria-selected="false" aria-controls="v-drill" data-v="drill">الأرقام والتواريخ</button>
+      <button role="tab" aria-selected="false" aria-controls="v-quiz" data-v="quiz">الاختبار</button>
+    </nav>
+  </div>
+</header>
+
+<section class="gate" id="gate" aria-live="polite">
+  <h1 id="gateTitle">جارٍ التحقق من وصولك…</h1>
+  <p id="gateText">صفحة الدراسة جزء من الوحدة الرابعة.</p>
+  <a href="../" id="gateLink" hidden>افتح الوحدة الرابعة</a>
+</section>
+
+<main>
+<!-- ============================== READ ============================== -->
+<div class="view" id="v-read" role="tabpanel">
+  <div class="hero">
+    <div>
+      <h1>الوحدة الرابعة: الأمن الوطني الأردني</h1>
+      <p class="lede">كل ما في ملف الوحدة (31 صفحة) مرتّب في سبعة أقسام، مع خطّاف حفظ لكل قائمة وتنبيه عند كل نقطة يسهل الخلط فيها.</p>
+      <p class="how"><b>طريقة المذاكرة:</b> اقرأ القسم، ثم اضغط <b>«غطِّ القائمة»</b> فوق أي قائمة وحاول تذكّر عناصرها قبل أن تكشفها. بعد الأقسام السبعة افتح <b>ورقة الحفظ</b> للمراجعة السريعة، ثم <b>الأرقام والتواريخ</b>، ثم <b>الاختبار</b>.</p>
+    </div>
+    <ol class="map" id="unitMap">
+      <li data-s="s0"><a href="#s0"><span class="mt">النشأة والتطور</span><span class="ms">3 ملامح قبل الاستقلال · <b>1988</b> الأزمة · <b>1989</b> العودة للديمقراطية</span></a></li>
+      <li data-s="s1"><a href="#s1"><span class="mt">المفهوم والمستويات</span><span class="ms"><b>3</b> محاور · <b>3</b> مستويات: وطني، إقليمي، دولي</span></a></li>
+      <li data-s="s2"><a href="#s2"><span class="mt">الأبعاد</span><span class="ms"><b>4</b> رئيسية + الديني والجغرافي · <b>3</b> قضايا عسكرية</span></a></li>
+      <li data-s="s3"><a href="#s3"><span class="mt">المرتكزات</span><span class="ms"><b>7</b> مجموعات · آخرها <b>3</b> مرتكزات استراتيجية خاصة بالأردن</span></a></li>
+      <li data-s="s4"><a href="#s4"><span class="mt">التحديات الداخلية</span><span class="ms"><b>6</b> تحديات: سياسي، أمني، اقتصادي، اجتماعي، لجوء، ثقافي</span></a></li>
+      <li data-s="s5"><a href="#s5"><span class="mt">التحديات الخارجية</span><span class="ms">آثار الإرهاب <b>3</b> · التهديد الإسرائيلي <b>3</b> أشكال</span></a></li>
+      <li data-s="s6"><a href="#s6"><span class="mt">المواجهة</span><span class="ms">الإصلاح السياسي <b>4</b> مراحل · أمني · <b>13</b> إجراءً اقتصاديًا · اجتماعي</span></a></li>
+    </ol>
+  </div>
+
+  <div class="read">
+    <aside class="toc" aria-label="فهرس الوحدة">
+      <h2>أقسام الوحدة</h2>
+      <ol id="toc">
+        <li><a href="#s0" data-s="s0">النشأة والتطور</a></li>
+        <li><a href="#s1" data-s="s1">المفهوم والمستويات</a></li>
+        <li><a href="#s2" data-s="s2">الأبعاد</a></li>
+        <li><a href="#s3" data-s="s3">المرتكزات</a></li>
+        <li><a href="#s4" data-s="s4">التحديات الداخلية</a></li>
+        <li><a href="#s5" data-s="s5">التحديات الخارجية</a></li>
+        <li><a href="#s6" data-s="s6">المواجهة</a></li>
+      </ol>
+      <div class="tools">
+        <button class="btn" id="coverAll" aria-pressed="false">غطِّ كل القوائم</button>
+        <button class="btn" onclick="window.print()">اطبع الشرح</button>
+      </div>
+    </aside>
+
+    <article>
+<!-- ============ S0 ============ -->
+<section class="unit" id="s0">
+  <div class="sec-h"><span class="k">1</span><h2>النشأة والتطور</h2></div>
+  <p class="gist">المفهوم ظهر في الأربعينيات قبل الاستقلال، وبقي كما هو حتى أواخر الثمانينيات، ثم تغيّر بعد أزمة 1988 والعودة إلى الديمقراطية عام 1989.</p>
+
+  <h3>ملامحه الأولى: بداية الأربعينيات، خلال الحرب العالمية الثانية وقبل الاستقلال</h3>
+  <ol class="rc">
+    <li>المطالبة برفع الانتداب البريطاني عن الأردن.</li>
+    <li>تشكيل حكومة جديدة عام <span class="n">1942</span> برئاسة توفيق أبو الهدى.</li>
+    <li>توقيع معاهدة صداقة وتحالف بين الحكومة الأردنية وبريطانيا.</li>
+  </ol>
+  <aside class="hook"><b>خطّاف</b><p>ثلاثة أفعال بالترتيب: <strong>ارفع</strong> الانتداب، <strong>شكّل</strong> الحكومة، <strong>وقّع</strong> المعاهدة. والحكومة وحدها لها سنة: 1942 مع أبو الهدى.</p></aside>
+
+  <h3>نقطة التحول: نهاية الثمانينيات وبداية التسعينيات</h3>
+  <p>استمر المفهوم قائمًا حتى نهاية ثمانينيات القرن العشرين. ثم جاءت <span class="lab">الأزمة الاقتصادية عام <span class="n">1988</span></span> التي أدت إلى انهيار الدينار الأردني، وتبعها الدخول في برامج التصحيح الاقتصادي بالشراكة مع المؤسسات الدولية، وعلى رأسها صندوق النقد الدولي والبنك الدولي.</p>
+  <p>أحسّت القيادة ببدء رياح التغيير العالمي، فقررت العودة إلى تبنّي الخيار الديمقراطي عام <span class="n">1989</span>، ووجّهت جهدها إلى الداخل بخطوات أهمها:</p>
+  <ol class="rc abj">
+    <li>الانتخابات النيابية عام <span class="n">1989</span>.</li>
+    <li>تجميد الأحكام العرفية.</li>
+    <li>صدور الميثاق الوطني وعدد من القوانين العصرية.</li>
+  </ol>
+  <table class="t">
+    <tr><th>القانون</th><th>رقمه وسنته</th></tr>
+    <tr><td>قانون الأحزاب السياسية</td><td><span class="n">32 لسنة 1992</span></td></tr>
+    <tr><td>قانون المطبوعات والنشر</td><td><span class="n">10 لسنة 1993</span></td></tr>
+    <tr><td>قانون الدفاع</td><td><span class="n">13 لسنة 1992</span></td></tr>
+  </table>
+  <p>مكّنت هذه الخطوات الأردن من الصمود وحيدًا أمام الضغوط السياسية والاقتصادية والاجتماعية، خاصة خلال حرب الخليج الثانية وتداعياتها. بعبارة الملف: <q>أُجبر الأردن على العودة إلى ذاته في الوقت المناسب</q> ليحصّنها أمام التحديات.</p>
+  <aside class="hook"><b>خطّاف</b><p>القوانين الثلاثة كلها سنة 1992 <strong>إلا المطبوعات</strong> (1993). وأرقامها من الأكبر: أحزاب 32، دفاع 13، مطبوعات 10.</p></aside>
+
+  <h3>أصل المصطلح عالميًا</h3>
+  <p>الأمن الوطني مصطلح سياسي حديث نسبيًا، ظهر بعد <span class="lab">معاهدة وستفاليا <span class="n">1648</span></span>، أي بعد ولادة الدولة القومية في أوروبا. أما استخدامه الرسمي فجاء نهاية الحرب العالمية الثانية عام <span class="n">1947</span> عندما أنشأ الأمريكيون <span class="lab">مجلس الأمن الوطني الأمريكي</span>، وأُسند إليه بحث كل ما يمس كيان الأمة الأمريكية ويهدد أمنها.</p>
+  <aside class="trap"><b>انتبه في الامتحان</b><p>ظهور المصطلح = وستفاليا 1648. الاستخدام الرسمي = أمريكا 1947. لا تخلط بين «ظهر» و«استُخدم رسميًا».</p></aside>
+  <label class="known"><input type="checkbox" data-k="s0"> أتقنت هذا القسم</label>
+</section>
+
+<!-- ============ S1 ============ -->
+<section class="unit" id="s1">
+  <div class="sec-h"><span class="k">2</span><h2>المفهوم والمستويات</h2></div>
+  <p class="gist">الأمن الوطني الأردني = سلامة الدولة وحماية كيانها من التهديد الداخلي والخارجي، ويُدرس على ثلاثة مستويات تتسع كالدوائر: وطني، إقليمي، دولي.</p>
+
+  <h3>التعريف</h3>
+  <p>يعني <span class="lab">سلامة الدولة الأردنية، وصيانة كيانها وشخصيتها الدولية، وحماية مقوماتها الوطنية من كافة أشكال التهديد الداخلي والخارجي</span>. ويهدف أيضًا إلى:</p>
+  <ul class="rc">
+    <li>الحرص على شرعية النظام واستمراره وديمومته، بزيادة المشاركة السياسية في اتخاذ القرار والتحول الديمقراطي.</li>
+    <li>المحافظة على الوحدة الوطنية.</li>
+    <li>مقاومة التهديدات الخارجية الخاصة بالمياه والحدود.</li>
+    <li>ضمان علاقات دولية تضمن تدفق المساعدات الخارجية ودعم دور الأردن الخارجي.</li>
+  </ul>
+  <p>ولا بد أن يتوافق الأمن الوطني الأردني مع الأمن الإقليمي والدولي حتى يتحقق الأمن والسلم الدوليان، لأن للأردن مصلحة مشتركة في المحافظة على السلم العالمي.</p>
+
+  <h3>المحاور الثلاثة التي يرتكز عليها المفهوم</h3>
+  <ol class="rc">
+    <li>تأمين كيان الدولة داخليًا وخارجيًا.</li>
+    <li>تحقيق الاستقرار السياسي والاجتماعي والاقتصادي.</li>
+    <li>تحقيق الرضا النسبي لأفراد المجتمع.</li>
+  </ol>
+  <aside class="hook"><b>خطّاف</b><p>من الأكبر إلى الأصغر: الدولة <strong>تبقى</strong> (كيان)، ثم <strong>تستقر</strong> (استقرار)، ثم <strong>تُرضي</strong> الناس (رضا نسبي). كلمة «نسبي» تأتي مع الرضا فقط.</p></aside>
+
+  <h3>المستويات الثلاثة</h3>
+  <table class="t">
+    <tr><th>المستوى</th><th>ما هو</th><th>متى ظهر ومثاله</th></tr>
+    <tr><td class="lab">الوطني</td><td>الإجراءات التي تتخذها الدولة في حدود طاقاتها للحفاظ على كيانها ومصالحها في الحاضر والمستقبل، مع مراعاة المتغيرات الإقليمية والدولية. يتمحور حول الأخطار الداخلية والخارجية التي تمس الكيان الداخلي للدولة.</td><td>—</td></tr>
+    <tr><td class="lab">الإقليمي</td><td>سياسة مجموعة دول تنتمي إلى إقليم واحد، تنسّق قدراتها تنسيقًا كاملًا لتحقيق أمنها واستقرارها، وتردع التدخلات الأجنبية من خارج الإقليم والدول المجاورة المهددة له.</td><td>ظهر بعد الحرب العالمية <strong>الأولى</strong>. مثاله: جامعة الدول العربية <span class="n">1945</span>، قامت على القومية العربية.</td></tr>
+    <tr><td class="lab">الدولي</td><td>التدابير التي تتخذها الدول والمنظمات الدولية لضمان الأمان والسلم المتبادل، وتشمل الأعمال العسكرية والاتفاقات الدبلوماسية كالمعاهدات. يُعد أكبر وأوسع وحدة تحليل في الدراسات الأمنية لأنه مرتبط بأمن كل دولة عضو في المجتمع الدولي.</td><td>ظهر بعد الحرب العالمية <strong>الثانية</strong>. أمثلة منظماته: الأمم المتحدة، الاتحاد الأوروبي، رابطة جنوب شرق آسيا.</td></tr>
+  </table>
+  <p><span class="lab">أهمية الأمن الإقليمي:</span> تداخله مع الأمن الوطني، لأن الدولة لا تستطيع تحقيق أمنها الداخلي دون التعاون مع دول الجوار الجغرافي.</p>
+  <aside class="hook"><b>خطّاف</b><p>دوائر تتسع: <strong>بيتي ← حيّي ← العالم</strong>. والحربان بالترتيب: الإقليمي بعد <strong>الأولى</strong>، الدولي بعد <strong>الثانية</strong>.</p></aside>
+  <aside class="trap"><b>انتبه في الامتحان</b><p>جامعة الدول العربية تأسست 1945 (بعد الحرب الثانية)، لكنها مثال على الأمن <strong>الإقليمي</strong> الذي ظهر مصطلحه بعد الحرب <strong>الأولى</strong>. والأمن الدولي هو «أكبر وأوسع وحدة تحليل».</p></aside>
+  <label class="known"><input type="checkbox" data-k="s1"> أتقنت هذا القسم</label>
+</section>
+
+<!-- ============ S2 ============ -->
+<section class="unit" id="s2">
+  <div class="sec-h"><span class="k">3</span><h2>أبعاد الأمن الوطني الأردني</h2></div>
+  <p class="gist">أربعة أبعاد رئيسية: العسكري والاقتصادي والسياسي والاجتماعي. وبعدان آخران: الديني والعقائدي، والعناصر الجغرافية (تأثيرها غير مباشر).</p>
+  <p>يعيش الأردن في قلب منطقة مليئة بالصراعات غربًا وشرقًا وشمالًا، فأصبح الجانب الأمني الشغل الشاغل للقيادة والحكومة.</p>
+  <ul class="rc">
+    <li><span class="lab">البعد الديني والعقائدي:</span> دافع لحماية الأبعاد الأخرى ووسيلة لمقاومة التهديدات، ومهم اليوم بعد أن تسترت خلفه حركات ومنظمات كثيرة.</li>
+    <li><span class="lab">العناصر الجغرافية:</span> قد تمنح القوة أو تسبب الضعف، فهي مصدر تأثير <strong>غير مباشر</strong>.</li>
+  </ul>
+  <aside class="hook"><b>خطّاف</b><p>الأبعاد الأربعة الرئيسية = <strong>جيش، مال، حكم، ناس</strong>. الجيش يحمي (عسكري)، المال يموّل (اقتصادي)، الحكم يدير (سياسي)، الناس يتماسكون (اجتماعي). هذه الأربعة ستتكرر معك في المرتكزات وفي التحديات الداخلية.</p></aside>
+
+  <h3>1. البعد العسكري</h3>
+  <p>يركز على القوات المسلحة ودورها في حماية الدولة من أي خطر أجنبي مسلح. هو <strong>أكثر الأبعاد فاعلية ووضوحًا</strong>، و<strong>لا يُسمح بضعفه أبدًا</strong> لأن ضعفه قد يؤدي إلى انهيار الدولة.</p>
+  <p>في الأردن: موقعه في بيئة إقليمية ملتهبة يتطلب قوات مسلحة محترفة عالية الجاهزية، وأجهزة أمنية مدرّبة. السياسة الأردنية تقوم على <span class="lab">الموازنة بين الحرية والأمن</span>. وللقوات المسلحة حضور مميز داخليًا وعالميًا بسبب:</p>
+  <ul class="rc">
+    <li>كفاءتها.</li>
+    <li>بعدها عن العمل السياسي والحزبي.</li>
+    <li>عدم ولائها لأي طائفة أو أيديولوجية.</li>
+    <li>مشاركتها في قوات حفظ السلام الدولية تحت مظلة الأمم المتحدة.</li>
+  </ul>
+
+  <h4>ثلاث قضايا عسكرية تقلق الأردن</h4>
+  <p><span class="lab">أولًا: الوضع على الحدود السورية.</span> الحرب الأهلية السورية، التي انتهت في ديسمبر <span class="n">2025</span>، أثرت بوضوح: انتشار الأيديولوجيات المتطرفة، تدفق الجهاديين، الإرهاب العابر للحدود، كثرة اللاعبين، مشكلة اللاجئين، واحتمال صدامات حدودية مع الحركات التكفيرية. طول الحدود الأردنية السورية <span class="n">375 كم</span>، ومصادر التهديد عليها:</p>
+  <ol class="rc">
+    <li>التسلل وتهريب الأسلحة من تنظيمات متطرفة للقيام بأعمال تخريبية داخل الأردن.</li>
+    <li>التسلل للتخريب داخل الأردن، أو اتخاذه قاعدة انطلاق ضد أهداف في دول مجاورة.</li>
+    <li>التسلل لتهريب المخدرات وترويجها في الأردن أو تهريبها إلى الدول المجاورة.</li>
+    <li>التواجد الإسرائيلي في جنوب سوريا وغربها، والتوغلات المستمرة، ومحاولة دعم الحركات الانفصالية في السويداء؛ ولها أثر على الأمن الوطني وعلى <strong>الأمن المائي</strong> خاصة.</li>
+  </ol>
+  <p><span class="lab">ثانيًا: الإرهاب والتطرف.</span> تعرّض الأردن لعمليات أشهرها:</p>
+  <ul class="rc">
+    <li>تفجيرات الفنادق الثلاثة في عمّان.</li>
+    <li>عملية الركبان على الحدود الأردنية السورية.</li>
+    <li>عملية مدينة إربد.</li>
+    <li>عملية قلعة الكرك.</li>
+  </ul>
+  <p>يضاف إليها تهديد أطراف وفصائل مرتبطة بإيران تحاول التسلل إلى الأراضي الأردنية للتخريب.</p>
+  <p><span class="lab">ثالثًا: القضية الفلسطينية</span> والطريق المسدود الذي وصلت إليه العملية السلمية؛ فهي تهديد حدودي وديموغرافي بسبب العدد الكبير من الفلسطينيين في الأردن. للأردن مصلحة في قيام الدولة الفلسطينية ليتخلص نهائيًا من مشكلة <span class="lab">الوطن البديل</span>. والصراعات العسكرية السابقة مع إسرائيل ما زالت ماثلة رغم اتفاقية السلام.</p>
+  <p><span class="lab">الوطن البديل</span> قاعدة استراتيجية في المشروع الصهيوني القائم على امتلاك الأرض أو إفراغها من شعبها بالترحيل الجماعي، فتبقى فلسطين التاريخية تحت الهيمنة الإسرائيلية ويصبح الأردن وطنًا بديلًا للفلسطينيين، أي تصفية القضية الفلسطينية على حساب الأردن والشعب الفلسطيني معًا.</p>
+  <aside class="hook"><b>خطّاف</b><p>القضايا العسكرية الثلاث = <strong>حدود، تفجير، وطن بديل</strong> (سوريا، الإرهاب، فلسطين).<br>العمليات الأربع على الخريطة: <strong>عمّان</strong> في الوسط، <strong>الركبان</strong> على الحدود، <strong>إربد</strong> في الشمال، <strong>الكرك</strong> في الجنوب.<br>تهديدات الحدود السورية الأربعة: <strong>سلاح، تخريب، مخدرات، إسرائيل</strong>.</p></aside>
+
+  <h3>2. البعد الاقتصادي</h3>
+  <p><strong>الركيزة الكبرى لبقية الأبعاد</strong>، وتزداد أهميته في الأزمات. يرتكز على موارد الدولة: الزراعة والصناعة والتجارة والتعدين والاستثمار في التكنولوجيا. والتكامل الاقتصادي مع دول أخرى ضمن تنظيم إقليمي أو دولي يعظّم هذا البعد ويحقق الأمن الجماعي.</p>
+  <ul class="rc">
+    <li>ضعف الاقتصاد يضعف بقية جوانب الأمن، والاقتصاد القوي يعطي الدولة وزنًا في النظام الدولي.</li>
+    <li>الاقتصاد الأردني محدود نسبيًا: موارد محدودة، طاقة مستوردة، وتأثر بالأوضاع الإقليمية والدولية.</li>
+    <li>بداية القرن الحالي: سياسات لجذب الاستثمار الأجنبي لمحاربة الفقر والحد من البطالة وتأمين الرعاية الصحية والتعليمية والتركيز على المناطق الأقل نموًا.</li>
+    <li>بفضل الاستقرار الأمني جذب الأردن استثمارات عربية وأجنبية ظهر أثرها في السوق المالي وأسعار العقار واحتياطي العملات الأجنبية.</li>
+    <li>مؤخرًا أدى الخلل الاقتصادي إلى ارتفاع الفقر والبطالة والأسعار، وما يرافقها من إحباط قد يصنع بيئة خصبة للعنف والتطرف.</li>
+  </ul>
+  <p>والبعد الاقتصادي ركيزة حيوية للقوة العسكرية (البعد العسكري).</p>
+
+  <h3>3. البعد السياسي</h3>
+  <p>الحفاظ على الكيان السياسي للدولة بتنمية قدراتها وزيادة قوتها الوطنية. يرتبط بمدى تحقيق <strong>الديمقراطية</strong>: النظم الديمقراطية تبني مؤسسات فعالة وتوسع المشاركة والمساواة، فيتعزز الأمن.</p>
+  <p>يعتمد على <span class="lab">التنشئة السياسية</span> التي ترافق الفرد من ولادته حتى وفاته، وتشمل نظرته للنظام السياسي وآراءه ومعتقداته وتوجهاته؛ وهي الضامن لاستقرار النظام وديمومته.</p>
+  <p>في الأردن: يتمتع النظام بدرجة كبيرة من <span class="lab">التكيف السياسي</span> أدت إلى استقرار نسبي. والإصلاح بدأ قبل الربيع العربي: منذ <span class="n">1989</span> جُمّدت الأحكام العرفية، وجرت انتخابات البرلمان <strong>الحادي عشر</strong>، وصدر <span class="lab">الميثاق الوطني في <span class="n">9 أبريل 1990</span></span>.</p>
+  <p><span class="lab">الميثاق الوطني:</span> وثيقة سياسية شاملة توضح المسيرة السياسية للدولة، وترسي قواعد العمل الوطني، وتضع ضوابط لممارسة التعددية والأسس الديمقراطية. <strong>أهم مخرجاته: بناء مجتمع مدني ديمقراطي.</strong> وهو إطار فكري وسياسي ينظم العلاقة بين مؤسسات الحكم والمجتمع.</p>
+
+  <h3>4. البعد الاجتماعي</h3>
+  <p>التماسك الاجتماعي داخل الدولة رغم الاختلاف في الدين أو العرق أو اللغة. قد يضم المجتمع طوائف وعرقيات لها علاقات خارجية تعمل ضد سياسة النظام. الأمن الاجتماعي من أهم ركائز المجتمعات الحديثة، وهو <strong>مسؤولية مشتركة وتكاملية بين الدولة وكافة مكونات المجتمع</strong>.</p>
+  <p>تعريف بعض علماء الاجتماع: <q>سلامة الأفراد والجماعات من الأخطار الداخلية والخارجية التي قد تتحداهم، كالأخطار العسكرية وما يتعرضون له من القتل والاختطاف والاعتداء على الممتلكات بالتخريب أو السرقة</q>.</p>
+  <p>ظهرت تغيرات سلوكية: عدوانية، تخريب، تهديد، مشاجرات جماعية، كثرة الاعتصامات، إغلاق الطرق. وأبرز تحديات هذا البعد:</p>
+  <table class="t">
+    <tr><th>التحدي</th><th>الأرقام والأسباب</th></tr>
+    <tr><td class="lab">البطالة</td><td>نحو <span class="n">25%</span> حتى النصف الأول من <span class="n">2021</span>، وأعلاها بين الشباب بسبب كثرة الخريجين. الانتقال من الدراسة إلى العمل يستغرق نحو <span class="n">عامين</span>، لعدم مواءمة مخرجات التعليم لسوق العمل وعدم ربط السياسات الاقتصادية بالتعليمية.</td></tr>
+    <tr><td class="lab">الفقر</td><td>ارتفع من <span class="n">14.4%</span> عام <span class="n">2010</span> إلى نحو <span class="n">15.7%</span> عام <span class="n">2020</span> (تقديرات البنك الدولي).</td></tr>
+    <tr><td class="lab">اللاجئون والنازحون</td><td>أربع موجات (في الجدول التالي).</td></tr>
+  </table>
+  <ol class="tl">
+    <li><span class="yr">بعد حرب 1948</span> — الهجرة الفلسطينية. حسب الأونروا عام <span class="n">1950</span>: نحو <span class="n">914 ألف</span> مهاجر فلسطيني، منهم <span class="n">506 آلاف</span> لجأوا إلى الأردن (بما فيه الضفة الغربية آنذاك).</li>
+    <li><span class="yr">بعد حرب 1967</span> — نزوح <span class="n">467 ألفًا</span> من الضفة الغربية وقطاع غزة إلى الضفة الشرقية.</li>
+    <li><span class="yr">بعد 2003</span> — الهجرة العراقية (يسميها الملف هنا حرب الخليج الثانية). بلغ عدد العراقيين حتى <span class="n">2011</span>: <span class="n">33,948</span>.</li>
+    <li><span class="yr">منذ 2011</span> — اللاجئون السوريون: نحو <span class="n">1.3 مليون</span> في المخيمات والمدن، نصفهم فقط مسجلون لدى المفوضية، أي نحو <span class="n">20%</span> من السكان.</li>
+  </ol>
+  <aside class="hook"><b>خطّاف</b><p>الموجات الأربع: <strong>48 و67 فلسطين، 2003 العراق، 2011 سوريا</strong>. والأرقام تتناقص ثم تقفز: 506 ألفًا ← 467 ألفًا ← 34 ألفًا تقريبًا ← 1.3 مليون.</p></aside>
+  <aside class="trap"><b>انتبه في الامتحان</b><p>للسوريين رقمان في الملف: <strong>1.3 مليون (20٪)</strong> هنا = العدد الكلي. و<strong>657,195 (10٪)</strong> في تحدي اللجوء = المسجلون لدى المفوضية. اقرأ السؤال: «مسجلون» أم «إجمالي».</p></aside>
+  <label class="known"><input type="checkbox" data-k="s2"> أتقنت هذا القسم</label>
+</section>
+
+<!-- ============ S3 ============ -->
+<section class="unit" id="s3">
+  <div class="sec-h"><span class="k">4</span><h2>مرتكزات الأمن الوطني الأردني</h2></div>
+  <p class="gist">سبع مجموعات من المرتكزات: الأبعاد الأربعة نفسها، ثم ثلاث إضافات: الموقع (جيوسياسي)، المؤسسات (والتكنولوجيا)، ومرتكزات استراتيجية خاصة بالأردن.</p>
+  <p>تشكّل المرتكزات الإطار العام لحماية الدولة وصون سيادتها واستقلالها واستقرارها، ولا تقتصر على القدرات العسكرية بل منظومة متكاملة تعزز قدرة الدولة على الصمود والتكيف.</p>
+  <aside class="hook"><b>خطّاف</b><p>المجموعات السبع = <strong>الأبعاد الأربعة</strong> (سياسي، عسكري، اقتصادي، اجتماعي) <strong>+ الموقع + المؤسسات + الخاص بالأردن</strong>. وعدد عناصرها بالترتيب: <strong>4، 5، 5، 6، 6، 5، 3</strong>.</p></aside>
+
+  <h3>أولًا: السياسية والاستراتيجية (4)</h3>
+  <ol class="rc">
+    <li><span class="lab">القيادة السياسية والشرعية الدستورية:</span> استقرار النظام والقيادة الهاشمية واستمرارية المؤسسات الدستورية.</li>
+    <li><span class="lab">استقلال القرار الوطني:</span> حماية المصالح في ظل التنافس الإقليمي والدولي.</li>
+    <li><span class="lab">السياسة الخارجية المتوازنة:</span> مصالح متبادلة، تنويع الشراكات، وتجنب صراعات لا تخدم المصالح الوطنية.</li>
+    <li><span class="lab">الدبلوماسية الفاعلة:</span> حماية المصالح وتعزيز مكانة الأردن.</li>
+  </ol>
+  <h3>ثانيًا: العسكرية والأمنية (5)</h3>
+  <ol class="rc">
+    <li><span class="lab">القوات المسلحة الأردنية – الجيش العربي:</span> حماية السيادة والحدود والمجال الجوي وردع التهديدات الخارجية.</li>
+    <li><span class="lab">الأجهزة الأمنية:</span> الأمن الداخلي ومكافحة الإرهاب والتطرف والجريمة المنظمة.</li>
+    <li><span class="lab">الأمن الحدودي:</span> منع التسلل وتهريب الأسلحة والمخدرات والتهديدات العابرة للحدود.</li>
+    <li><span class="lab">القدرات الاستخبارية:</span> المعلومات الاستراتيجية، الإنذار المبكر، تحليل التهديدات وتقدير المخاطر.</li>
+    <li><span class="lab">الأمن السيبراني:</span> حماية البنية التحتية الرقمية من الهجمات الإلكترونية.</li>
+  </ol>
+  <h3>ثالثًا: الاقتصادية (5)</h3>
+  <ol class="rc">
+    <li><span class="lab">الاستقرار الاقتصادي والمالي:</span> مواجهة الأزمات والصدمات الخارجية.</li>
+    <li><span class="lab">الأمن المائي:</span> قضية استراتيجية تمس استمرارية الدولة.</li>
+    <li><span class="lab">الأمن الغذائي:</span> استدامة سلاسل الإمداد والسلع الأساسية.</li>
+    <li><span class="lab">أمن الطاقة:</span> تنويع مصادرها وتقليل الاعتماد على مصادر خارجية محددة.</li>
+    <li><span class="lab">تنويع الشراكات الاقتصادية:</span> تقليل مخاطر الاعتماد على طرف واحد.</li>
+  </ol>
+  <aside class="hook"><b>خطّاف</b><p>الاقتصادية = <strong>مال، ماء، غذاء، طاقة، شركاء</strong>.</p></aside>
+  <h3>رابعًا: الاجتماعية والوطنية (6)</h3>
+  <ol class="rc">
+    <li><span class="lab">الوحدة الوطنية:</span> التماسك الاجتماعي والهوية الوطنية.</li>
+    <li><span class="lab">الشرعية والمواطنة:</span> سيادة القانون والمساواة والعدالة وتكافؤ الفرص.</li>
+    <li><span class="lab">الأمن المجتمعي:</span> حماية المجتمع من التطرف والعنف والانقسام والاستقطاب.</li>
+    <li><span class="lab">الوعي الوطني:</span> وعي المواطنين بالتحديات.</li>
+    <li><span class="lab">التعليم ورأس المال البشري:</span> الإنسان الأردني مورد استراتيجي.</li>
+    <li><span class="lab">الأمن الديموغرافي:</span> النمو السكاني واللجوء والهجرة والضغط على الخدمات.</li>
+  </ol>
+  <h3>خامسًا: الجيوسياسية والإقليمية (6)</h3>
+  <p>ذات أهمية خاصة للأردن بسبب موقعه وطبيعة البيئة المحيطة.</p>
+  <ol class="rc">
+    <li><span class="lab">الموقع الجيوسياسي:</span> توظيفه في تعزيز المكانة وبناء الشراكات.</li>
+    <li><span class="lab">القضية الفلسطينية:</span> رفض التهجير والتوطين والوطن البديل، والحفاظ على <strong>الوصاية الهاشمية على المقدسات الإسلامية والمسيحية في القدس</strong>.</li>
+    <li><span class="lab">أمن الحدود:</span> التهديدات الناشئة عن أزمات الدول المجاورة.</li>
+    <li><span class="lab">الأمن الإقليمي العربي:</span> التعاون وتنسيق المواقف.</li>
+    <li><span class="lab">أمن الممرات البحرية والتجارة:</span> البحر الأحمر، مضيق هرمز، باب المندب.</li>
+    <li><span class="lab">إدارة التوازنات الإقليمية:</span> استقلال القرار في ظل تنافس القوى.</li>
+  </ol>
+  <aside class="hook"><b>خطّاف</b><p>الممرات البحرية الثلاثة: <strong>بحر، مضيق، باب</strong> — البحر الأحمر، مضيق هرمز، باب المندب.</p></aside>
+  <h3>سادسًا: المؤسسية والتكنولوجية (5)</h3>
+  <ol class="rc">
+    <li>كفاءة مؤسسات الدولة وقدرتها على إدارة الأزمات.</li>
+    <li>التنسيق بين المؤسسات العسكرية والأمنية والمدنية.</li>
+    <li>تطوير منظومة إدارة المخاطر والأزمات والطوارئ.</li>
+    <li>تعزيز الأمن المعلوماتي ومواجهة التضليل والحرب الإعلامية.</li>
+    <li>تطوير التكنولوجيا والابتكار والقدرات الوطنية في الصناعات الدفاعية.</li>
+  </ol>
+  <h3>سابعًا: المرتكزات الاستراتيجية الخاصة بالحالة الأردنية (3)</h3>
+  <table class="t">
+    <tr><th>المرتكز</th><th>معناه</th></tr>
+    <tr><td class="lab">المرونة الاستراتيجية <span class="en">Strategic Resilience</span></td><td>امتصاص الصدمات الإقليمية والدولية والتكيف مع التحولات دون المساس بالمصالح الحيوية.</td></tr>
+    <tr><td class="lab">الاستقلال الاستراتيجي النسبي <span class="en">Strategic Autonomy</span></td><td>هامش من الاستقلالية في القرار، مع الاستفادة من التحالفات دون الاعتماد الكامل على قوة خارجية واحدة.</td></tr>
+    <tr><td class="lab">التكيف الاستراتيجي <span class="en">Strategic Adaptation</span></td><td>إعادة تقييم الأولويات والأدوات والتحالفات والاستراتيجيات استجابة لتغيّر البيئة الأمنية.</td></tr>
+  </table>
+  <aside class="hook"><b>خطّاف</b><p>تخيّل ضربة تصيب الأردن: <strong>يمتصّها</strong> (مرونة)، <strong>يحتفظ بقراره</strong> (استقلال نسبي)، <strong>يعدّل خطته</strong> (تكيف).</p></aside>
+  <aside class="trap"><b>انتبه في الامتحان</b><p>«المرونة» = امتصاص الصدمات. «التكيف» = إعادة تقييم الأولويات والأدوات. الكلمتان متقاربتان، والتعريفان هما الفرق.</p></aside>
+  <label class="known"><input type="checkbox" data-k="s3"> أتقنت هذا القسم</label>
+</section>
+
+<!-- ============ S4 ============ -->
+<section class="unit" id="s4">
+  <div class="sec-h"><span class="k">5</span><h2>التحديات الداخلية</h2></div>
+  <p class="gist">ستة تحديات: الأبعاد الأربعة (سياسي، أمني، اقتصادي، اجتماعي) + اللجوء + الثقافي والفكري. وهي لا تقل أهمية عن الخارجية، وإهمالها قد يؤدي إلى انهيار النظام السياسي.</p>
+  <p>فرضت الجغرافيا على الأردن أن يعيش بين صراعات دامية غربًا وشرقًا، فلم يعد الأمن عسكريًا فقط بل <span class="lab">أمنًا شاملًا</span>: اقتصادي، سياسي، اجتماعي، غذائي، ثقافي، مائي، زراعي.</p>
+
+  <h3>1. التحدي السياسي</h3>
+  <p>آمنت القيادة منذ التأسيس بمشاركة كل مكونات المجتمع في صنع القرار، لكن مراحل نشوء الدولة خلقت <span class="lab">حالة من التنافر بين غالبية المواطنين والعمل السياسي، وتحديدًا الحزبي</span>. والأردن <q>أنموذج للدولة الإقليمية الصغيرة المحاطة ببيئة غير مستقرة</q>، يتأثر قراره السياسي كثيرًا بالأحداث المحيطة. ومع ذلك فاستقراره يبدو فريدًا، وصمد لعقود من الأزمات العربية.</p>
+  <h4>أ) الأحزاب الأردنية</h4>
+  <ul>
+    <li>العمل الحزبي بدأ مع قيام إمارة شرق الأردن في <span class="n">أبريل 1921</span>.</li>
+    <li>سُمح للأحزاب رسميًا بعد قانون الأحزاب عام <span class="n">1992</span>.</li>
+    <li>أكبرها: حزب جبهة العمل الإسلامي. وبقيت الأحزاب محدودة التأثير في التنافس على السلطة.</li>
+    <li>عدد المرخّص منها: <span class="n">49 حزبًا</span>.</li>
+  </ul>
+  <table class="t">
+    <tr><th>الاتجاه</th><th>فكرته</th><th>أحزابه</th></tr>
+    <tr><td class="lab">القومي</td><td>القومية والوحدة العربية؛ الوطن العربي وحدة لا تتجزأ؛ يعلن العداء لإسرائيل.</td><td>البعث العربي الاشتراكي، البعث العربي التقدمي، جبهة العمل القومي، الرسالة.</td></tr>
+    <tr><td class="lab">الإسلامي</td><td>تطبيق الشريعة وجعلها المصدر الرئيس للتشريع؛ يعارض العلاقات مع إسرائيل.</td><td>جبهة العمل الإسلامي، الحركة العربية الإسلامية <strong>(دعاء)</strong>، الوسط الإسلامي.</td></tr>
+    <tr><td class="lab">اليساري</td><td>مبادئ ماركسية معدّلة لتلائم القانون والدستور؛ حقوق العمال والفقراء والقيم الاشتراكية.</td><td>الحزب الشيوعي الأردني، حزب الشعب الديمقراطي <strong>(حشد)</strong>، الوحدة الشعبية الديمقراطي، الحزب التقدمي.</td></tr>
+    <tr><td class="lab">المحافظ / الوسطي</td><td>يُسمى الليبرالي أو أحزاب الوسط؛ الأقرب إلى النظام؛ غير محكوم بعقيدة بل باعتبارات عملية: الديمقراطية، التعددية، الحريات، الوحدة الوطنية، حقوق الإنسان، التعليم والصحة، مبادئ الثورة العربية الكبرى والحكم الملكي الهاشمي.</td><td>الوطني الدستوري، المستقبل، النهضة، الوحدة، الوفاء.</td></tr>
+  </table>
+  <aside class="hook"><b>خطّاف</b><p>الاتجاهات الأربعة من الأبعد عن النظام إلى الأقرب: <strong>قومي، إسلامي، يساري، وسطي</strong>. اثنان يعاديان إسرائيل صراحة (القومي والإسلامي). والاسمان المختصران: <strong>«دعاء» للمسجد</strong> (إسلامي) و<strong>«حشد» للعمال</strong> (يساري).</p></aside>
+  <aside class="trap"><b>انتبه في الامتحان</b><p>قانون الأحزاب 1992 = السماح الرسمي. قانون الأحزاب 2007 = تعديل (500 مؤسس من 5 محافظات) في المرحلة الثالثة من الإصلاح.</p></aside>
+
+  <h4>ب) الفساد السياسي — طرقه السبع</h4>
+  <ol class="rc abj">
+    <li>استغلال المسؤولين مناصبهم ونفوذهم عبر الثغرات القانونية وكثرة القوانين المؤقتة، ومجموعات فاسدة تعمل معهم.</li>
+    <li>انعدام الشفافية: حجب المعلومات والوثائق، والتدخلات السياسية، وتغليب المصلحة الشخصية.</li>
+    <li>تراجع منظومة الأخلاق والقيم وضعف الوازع الديني.</li>
+    <li>الصلاحيات المطلقة للمسؤول وتعيين مسؤولين قليلي الكفاءة والأمانة.</li>
+    <li>ضعف صوت المناداة بالإصلاح بسبب ضعف المعارضة.</li>
+    <li>غياب الرقابة الحقيقية: برلمانات قوية، قضاء مستقل، هيئات مستقلة لمكافحة الفساد، وإعلام رقيب.</li>
+    <li>غياب الإصلاح السياسي الدوري، لأن السياسيين المنتقدين يملكون قرار الإصلاح فجعلوه هامشيًا.</li>
+  </ol>
+  <aside class="hook"><b>خطّاف</b><p>قسّمها حسب «من السبب»: <strong>المسؤول</strong> (منصب، صلاحيات، أخلاق) · <strong>النظام</strong> (شفافية، رقابة، إصلاح دوري) · <strong>المعارضة</strong> (ضعفها). 3 + 3 + 1 = 7.</p></aside>
+
+  <h3>2. التحدي والتهديد الأمني</h3>
+  <p>الهاجس الأكبر للدولة، وثابت من ثوابتها تعتمد عليه كل النشاطات التنموية والاقتصادية.</p>
+  <ul class="rc">
+    <li><span class="lab">التطرف والإرهاب:</span> يهدف إلى النيل من استقرار الأردن وإضعاف دوره، وعانى منه الأردن منذ نشأته بسبب <strong>سياساته المعتدلة</strong>.</li>
+    <li><span class="lab">انتشار الأسلحة بين المواطنين:</span> خاصة بين الشباب في المناسبات. عام <span class="n">2020</span>: <span class="n">2127</span> جريمة إطلاق عيارات نارية مسجلة، وضبط <span class="n">1881</span> قطعة سلاح.</li>
+    <li><span class="lab">الحدود مع الدول المجاورة:</span> تسلل وتهريب أسلحة من تنظيمات متطرفة <strong>منها القاعدة</strong>؛ التسلل للتخريب أو اتخاذ الأردن قاعدة ضد دول مجاورة <strong>كإسرائيل ومصر والسعودية</strong>؛ وتهريب المخدرات.</li>
+  </ul>
+  <aside class="hook"><b>خطّاف</b><p>عيارات نارية 2127، أسلحة مضبوطة 1881 — الجرائم أكثر من الأسلحة المضبوطة، وكلاهما عام 2020.</p></aside>
+
+  <h3>3. التحدي الاقتصادي</h3>
+  <p><strong>التحدي الرئيس للدولة.</strong> قال الملك عبدالله الثاني في خطاب العرش <span class="n">2015</span>: <q>وفيما يتعلق بالجانب الاقتصادي، وهو التحدي الوطني الرئيس والهاجس الأكبر</q>.</p>
+  <p>أبعاده: <span class="lab">عجز الموازنة المزمن، تنامي الدين العام، ارتفاع البطالة، ونسبة الفقر</span>؛ وتحتاج سياسات فعالة قبل أن تتحول من تحدٍّ إلى تهديد. والأردن قادر على مواجهة بقية التحديات.</p>
+  <aside class="hook"><b>خطّاف</b><p>اثنان يخصّان <strong>خزينة الدولة</strong> (عجز، دين) واثنان يخصّان <strong>جيب المواطن</strong> (بطالة، فقر).</p></aside>
+
+  <h3>4. التحديات الاجتماعية</h3>
+  <p>الانتماء والمواطنة الحقيقية جزء من منظومة القيم. والفقر والبطالة أسوأ التحديات، وتؤدي إلى: انهيار الطبقة الوسطى، تشوهات في تركيز الثروة وتوزيع مكتسبات التنمية، الاستياء العام، الميل للعنف، تزايد الجريمة، فقدان الأمن، التطرف الفكري والديني، والانحلال الاجتماعي والانحراف القيمي.</p>
+  <ol class="rc">
+    <li><span class="lab">الفقر والبطالة:</span> متلازمتان، وأخطر تهديد للمجتمع الآن. والتحدي الأكبر للاقتصاد: الحد من البطالة المتزايدة.</li>
+    <li><span class="lab">المحسوبية والواسطة:</span> تغتصب الحقوق وتقضي على العدالة. من أخطر أنواع الفساد لأنها <strong>غير مرئية وصعبة الإثبات</strong>. قال الملك عبدالله الثاني (<span class="n">2016</span>): <q>لا يمكننا الحديث عن سيادة القانون ونحن لا نقرّ بأن الواسطة والمحسوبية سلوكيات تفتك بالمسيرة التنموية</q>.</li>
+    <li><span class="lab">الزيادة المضطردة في السكان:</span> نحو <span class="n">10,953,026</span> نسمة حتى <span class="n">يوليو 2021</span>؛ تضاعف السكان نحو <span class="n">10 مرات</span> منذ منتصف القرن الماضي بسبب الهجرة الوافدة ومستويات الإنجاب، ما يبقي الأردن في «حالة طوارئ دائمة».</li>
+    <li><span class="lab">حوادث السير</span> عام <span class="n">2020</span>: <span class="n">122,972</span> حادثًا، منها <span class="n">8,451</span> حادث إصابات بشرية، و<span class="n">461</span> وفاة؛ والمركبات المسجلة نحو <span class="n">1,729,343</span>. انخفضت الحوادث بسبب قيود جائحة كورونا.</li>
+    <li><span class="lab">العنف المجتمعي:</span> منذ الربيع العربي: عشائري، جامعي، ضد المؤسسات والموظف العام، أسري، مشاجرات، عنف الملاعب. أسبابه اجتماعية واقتصادية وإدارية وقانونية وتكنولوجية وإعلامية وسياسية وشخصية.</li>
+    <li><span class="lab">المخدرات:</span> خطرها أن الأردن من <strong>دول الممر</strong> في طريق عصابات التهريب. برز الترويج والتعاطي في <strong>النصف الثاني من التسعينيات</strong>.</li>
+  </ol>
+  <aside class="hook"><b>خطّاف</b><p>قصة بالترتيب: شاب <strong>فقير بلا عمل</strong>، يبحث عن <strong>واسطة</strong>، في بلد <strong>مزدحم بالسكان</strong>، يتعرض <strong>لحادث سير</strong>، يدخل <strong>مشاجرة</strong>، ثم يُعرض عليه <strong>المخدرات</strong>.</p></aside>
+
+  <h3>5. تحدي اللجوء</h3>
+  <ul class="rc">
+    <li>يوجد في الأردن <span class="n">42%</span> من اللاجئين الفلسطينيين، أغلبهم في <span class="n">13 مخيمًا</span>؛ وهي أكبر نسبة مقارنة بالدول العربية المجاورة.</li>
+    <li>استقبل مئات الآلاف من العراقيين في حرب الخليج الثانية <span class="n">1990</span> وعام <span class="n">2003</span>.</li>
+    <li>منذ <span class="n">2011</span>: اللاجئون السوريون المسجلون لدى المفوضية نحو <span class="n">657,195</span>، أي نحو <span class="n">10%</span> من السكان، <span class="n">18%</span> منهم في المخيمات والباقي في المدن والأرياف.</li>
+    <li>عمّان وإربد والمفرق تستضيف <strong>أكثر من ثلاثة أرباع</strong> السوريين.</li>
+    <li>الكلفة التراكمية للجوء السوري: <span class="n">8.6 مليار دولار</span>.</li>
+  </ul>
+  <aside class="trap"><b>انتبه في الامتحان</b><p>حرب الخليج الثانية: الملف يربطها بعام 1990 هنا، وبعام 2003 في قسم الأبعاد. إذا ظهرت في سؤال فالمقصود موجة اللجوء العراقي.</p></aside>
+
+  <h3>6. التحديات الثقافية والفكرية</h3>
+  <p>ثقافات تتأصل في المجتمع، مقابل ثقافات غابت عنه (رُتبت هنا متقابلة حيث يتقابل المعنى):</p>
+  <div class="pair">
+    <div class="h bad">ثقافات تتأصل</div><div class="h good">ثقافات غابت</div>
+    <div>الاستبداد</div><div>المساءلة</div>
+    <div>الفساد</div><div>الشفافية في القول والفعل</div>
+    <div>التطرف</div><div>الاعتدال</div>
+    <div>العنف</div><div>التعايش والسلم الأهلي</div>
+    <div>الفرقة والقبول بالتجزئة</div><div>الوحدة</div>
+    <div>التبعية</div><div>التنافس الشريف</div>
+    <div>التفكير بالمؤامرة</div><div>المساواة</div>
+  </div>
+  <p>أهم التحديات الثقافية والفكرية (عشرة):</p>
+  <ol class="rc abj">
+    <li>ثورة التكنولوجيا وأثرها على الإعلام (الإنترنت والفضائيات) الذي يروّج للثقافة الغربية.</li>
+    <li>الدعوة لحرية التعبير المطلقة التي تخل بالوحدة الوطنية وتؤدي إلى «قتل الشخصية».</li>
+    <li>تهديد اللغة العربية بالتركيز على الإنجليزية في القطاع الخاص والجامعات والمعاهد والمدارس.</li>
+    <li>الاختراق الثقافي ومحاولة الإساءة لمعالم الدين الإسلامي ببث الشبهات.</li>
+    <li>ضعف المشاركة الأردنية في الحصيلة الثقافية العربية (علوم، أدب، فنون).</li>
+    <li>ضعف القيم الروحية والأخلاقية: تكريم الإنسان، العدل، رفض الظلم، احترام الأسرة، تقديس العمل النافع، حظر الاحتكار، تكريم العلم والابتكار، التكافل.</li>
+    <li>تزايد العنف الاجتماعي وتراجع هيبة الدولة، خاصة في فترة الربيع العربي.</li>
+    <li>ضعف دور العشيرة والأسرة في التنشئة الاجتماعية والسياسية.</li>
+    <li>تراجع مخرجات التعليم المدرسي والجامعي.</li>
+    <li>انتشار الجريمة: الأخلاقية والبدنية والإلكترونية، بسبب التقليد والإعلام الغربي.</li>
+  </ol>
+  <aside class="hook"><b>خطّاف</b><p>من الخارج إلى الداخل: <strong>شاشة، حرية، لغة، دين</strong> (تأتي من الخارج) ← <strong>إنتاج، قيم، عنف، أسرة، تعليم، جريمة</strong> (تظهر في الداخل).</p></aside>
+  <label class="known"><input type="checkbox" data-k="s4"> أتقنت هذا القسم</label>
+</section>
+
+<!-- ============ S5 ============ -->
+<section class="unit" id="s5">
+  <div class="sec-h"><span class="k">6</span><h2>التحديات والتهديدات الخارجية</h2></div>
+  <p class="gist">الأردن محور الجغرافيا السياسية في الشرق الأوسط. أبرز التهديدات الخارجية: الإرهاب (بآثار ثلاثة) وإسرائيل (بأشكال ثلاثة)، إضافة إلى تطورات العراق وسوريا.</p>
+  <p>تأثر الأردن دائمًا بمحيطه الجيوسياسي وعلاقاته الدولية ووضعه الجغرافي والديموغرافي والاقتصادي والمساعدات الخارجية. والمشاريع الصهيونية واستمرار الصراع الفلسطيني الإسرائيلي <strong>جوهر الصراع في المنطقة</strong>.</p>
+
+  <h3>أثر الإرهاب على الأمن الوطني</h3>
+  <table class="t">
+    <tr><th>الأثر</th><th>تفاصيله</th></tr>
+    <tr><td class="lab">أ. الاجتماعي</td><td>زعزعة الاستقرار وانعدام الشعور بالأمن، وانتشار الخوف الذي يضعف كفاءة العمل اليدوي والفكري، ويقلل الإنتاج، ويمنع التركيز، ويسبب اضطرابًا فسيولوجيًا وأمراضًا جسمية وانخفاض الروح المعنوية.</td></tr>
+    <tr><td class="lab">ب. الأمني</td><td>ترويج الأفكار والشائعات المتطرفة التي تؤثر على معنويات الشباب فتنشأ فوضى؛ استهداف الأفراد وأعراضهم وأموالهم؛ توفير مناخ لارتكاب الجرائم؛ زيادة العبء على الأجهزة الأمنية وتخصيص جزء من موازنتها لاستيراد التكنولوجيا المتقدمة.</td></tr>
+    <tr><td class="lab">ج. الاقتصادي</td><td>توتر المستثمرين، هروب رؤوس الأموال، تراجع السياحة؛ الإنفاق على مكافحة الإرهاب بدل الطرق والمدارس والمستشفيات؛ تشويه صورة الأردن وتأثر الملاحة الجوية وإدراجه «بلد مخاطر» وتحذير الدول رعاياها.</td></tr>
+  </table>
+  <aside class="hook"><b>خطّاف</b><p>الإرهاب يضرب ثلاثة أماكن: <strong>النفس</strong> (اجتماعي)، <strong>الشارع</strong> (أمني)، <strong>الجيب</strong> (اقتصادي).</p></aside>
+
+  <h3>التحدي والتهديد الإسرائيلي</h3>
+  <p>وُقّعت معاهدة السلام بين الأردن وإسرائيل في <span class="n">24 أكتوبر 1994</span>، ورسمت العلاقات وتناولت النزاعات الحدودية. كانت خيارًا استراتيجيًا بسبب ظروف الأردن الصعبة، <strong>لضمان عدم خسارة مزيد من أراضي المملكة</strong>. أهم بنودها:</p>
+  <ol class="rc abj">
+    <li>تبادل التمثيل الدبلوماسي على مستوى السفراء.</li>
+    <li>حرية الملاحة لسفن الدولتين.</li>
+    <li>حياد الأردن عن الصراع مع إسرائيل.</li>
+  </ol>
+  <aside class="hook"><b>خطّاف</b><p><strong>سفير، سفينة، حياد</strong> — والتاريخ 24 أكتوبر 1994.</p></aside>
+  <p>عقيدة إسرائيل العسكرية: امتلاك قوة متفوقة؛ استراتيجية <strong>ثابتة في جوهرها، عدوانية في وسائلها وغاياتها التوسعية</strong>؛ الحفاظ على التفوق مما أخلّ بالتوازن الاستراتيجي؛ توسيع الاستيطان في الضفة (تسميه «النمو الطبيعي») لتقويض قيام دولة فلسطينية متواصلة قابلة للحياة، وتهجير الفلسطينيين إلى الدول العربية وتحديدًا الأردن؛ ومحاولة السيطرة على مصادر المياه على الحدود. وإشاعة أفكار إبعاد الفلسطينيين لتحقيق «يهودية الدولة». ومقولة <strong>الوطن البديل من أخطر مصادر التهديد</strong>.</p>
+
+  <h4>أشكال التهديد الإسرائيلي الثلاثة</h4>
+  <p><span class="lab">أ. السياسي:</span></p>
+  <ul class="rc">
+    <li>عدم قدرة إسرائيل على التقيد بالمعاهدة خاصة <strong>المادة السادسة</strong> (المياه)، بسبب تغير المناخ والجفاف والتصحر؛ ومثاله عام <span class="n">1999</span> حين خفّضت المياه المنقولة إلى الأردن بنسبة <span class="n">60%</span>. (المياه المشتركة: نهر الأردن ونهر اليرموك.)</li>
+    <li>تهديدات من جمعيات ومؤسسات وأعضاء كنيست بحل القضية الفلسطينية على حساب الأردن.</li>
+    <li>الممارسات في القدس وطمس معالمها وخرق الاتفاق بشأن المقدسات.</li>
+    <li>الرفض المطلق لحق العودة، ما يسبب خللًا ديموغرافيًا وأعباء على الأردن.</li>
+  </ul>
+  <p><span class="lab">ب. الاقتصادي:</span></p>
+  <ul class="rc">
+    <li>تعثر السلام يعطل المشاريع المشتركة في البحر الميت ووادي عربة بين الأردن وإسرائيل والسلطة الفلسطينية.</li>
+    <li>دخول البضائع الإسرائيلية للسوق الأردني ومنافستها الصناعة الأردنية.</li>
+    <li>ضريبة إسرائيلية <span class="n">8%</span> على بعض البضائع الأردنية المصدّرة للسلطة؛ وبلغت الصادرات للسلطة عام <span class="n">2014</span> نحو <span class="n">80 مليون دينار</span> فقط.</li>
+  </ul>
+  <p><span class="lab">ج. العسكري والأمني:</span></p>
+  <ul class="rc">
+    <li>أكبر ترسانة عسكرية في الشرق الأوسط بتكنولوجيا مستوردة من أمريكا: طائرات <span class="en">F15</span> و<span class="en">F16</span> و<span class="en">F35</span> ومروحية الأباتشي الهجومية.</li>
+    <li>تفوق بامتلاك أسلحة الدمار الشامل، والقدرات الجوية والصاروخية، والاستخبارات المتطورة.</li>
+  </ul>
+  <aside class="hook"><b>خطّاف</b><p>السياسي = <strong>ماء، كلام، قدس، عودة</strong>. الاقتصادي = <strong>مشاريع، بضائع، ضريبة</strong>. الأرقام: مياه 1999 ↓60٪ · ضريبة 8٪ · صادرات 2014 = 80 مليون.</p></aside>
+  <label class="known"><input type="checkbox" data-k="s5"> أتقنت هذا القسم</label>
+</section>
+
+<!-- ============ S6 ============ -->
+<section class="unit" id="s6">
+  <div class="sec-h"><span class="k">7</span><h2>مواجهة التحديات والتهديدات</h2></div>
+  <p class="gist">لا يتحقق الأمن الوطني إلا بدمج متوازن لثلاث وسائل: قوة عسكرية تردع، وتلبية الحاجات الأساسية للمواطن، والرفاه الاجتماعي والتنمية الشاملة. ثم المواجهة في أربعة مجالات: سياسي، أمني، اقتصادي، اجتماعي وثقافي.</p>
+  <aside class="hook"><b>خطّاف</b><p>الوسائل الثلاث: <strong>يردع، يُشبع، يُنمّي</strong>.</p></aside>
+
+  <h3>مواجهة التحديات السياسية</h3>
+  <p>يستمد النظام شرعيته من <span class="lab">موروث تاريخي لأسرة حاكمة</span> كانت عاملًا موحّدًا للمجتمع، فحقق الاستمرارية. السلطة <strong>مركزية مرتبطة بالملك</strong>، والتنشئة السياسية تقوم على أسس قومية ودينية وتعميق الولاء، رغم أن التوظيف السياسي قائم على أسس عشائرية ومناطقية وجهوية.</p>
+
+  <h4>مراحل الإصلاح السياسي الأربع</h4>
+  <ol class="tl">
+    <li><span class="yr">المرحلة الأولى: مايو 1946 – سبتمبر 1952</span><br>من إعلان الاستقلال. الدستور الأول <span class="n">1947</span> (برلمان من مجلسين)؛ قانون الانتخاب لمجلس النواب <span class="n">رقم 9 لسنة 1947</span>؛ وقانون الانتخاب المؤقت <span class="n">رقم 55 لسنة 1947</span>.</li>
+    <li><span class="yr">المرحلة الثانية: سبتمبر 1952 – فبراير 1999</span><br>عهد الملك الحسين بن طلال. دستور <span class="n">1952</span>، قوانين انتخابية، المجلس الوطني الاستشاري. <em>(الملف يذكر أنها، كسابقتها، خارج مرحلة الدراسة ولن يُركّز عليها.)</em></li>
+    <li><span class="yr">المرحلة الثالثة: فبراير 1999 – أبريل 2011</span><br>تولي الملك عبدالله الثاني.
+      <ol class="rc">
+        <li>قانون الانتخاب المؤقت <span class="n">رقم 34 لسنة 2001</span>: <span class="n">45</span> دائرة، المقاعد من <span class="n">80</span> إلى <span class="n">110</span>، كوتا نسائية <span class="n">6</span> مقاعد.</li>
+        <li>إنشاء وزارة التنمية السياسية <span class="n">2003</span> لتوسيع المشاركة وترسيخ الديمقراطية.</li>
+        <li>قانون إشهار الذمة المالية <span class="n">رقم 54 لسنة 2006</span>: رئيسا مجلسي الأعيان والنواب وأعضاؤهما، رئيس الوزراء والوزراء، وكل من يُعيّن بإرادة ملكية يقدّمون إقرارًا بذمتهم وذمة الزوج والأولاد القصّر خلال <span class="n">3 أشهر</span> كحد أقصى.</li>
+        <li>هيئة مكافحة الفساد بموجب قانون <span class="n">رقم 62 لسنة 2006</span>.</li>
+        <li>قانون الأحزاب السياسية <span class="n">2007</span> (معدّل لقانون 1992): المؤسسون لا يقلون عن <span class="n">500</span>، ومقيمون في <span class="n">5</span> محافظات، ولا يُمس المواطن بسبب انتمائه الحزبي.</li>
+      </ol>
+    </li>
+    <li><span class="yr">المرحلة الرابعة: أبريل 2011 – الآن</span><br>فترة الربيع العربي (تونس، مصر، ليبيا، اليمن، البحرين، سوريا). مبادرة الملك في <span class="n">أبريل 2011</span>: لجنة ملكية برئاسة <strong>أحمد اللوزي</strong> لمراجعة الدستور.
+      <ol class="rc abj">
+        <li><span class="lab">تعديلات دستورية 2011:</span> تعديل <span class="n">45</span> مادة ووضع <span class="n">15</span> مادة جديدة؛ تعزيز السلطة التشريعية وتحصين مجلس النواب من الحل؛ هيئة مستقلة للانتخابات؛ الطعن في النيابة أمام القضاء العادي؛ إنشاء محكمة دستورية؛ إلغاء المجلس العالي لتفسير الدستور؛ محاكمة الوزراء أمام القضاء العادي؛ عودة كبيرة لدستور 1952.</li>
+        <li><span class="lab">الهيئة المستقلة للانتخاب:</span> قانون <span class="n">رقم 11 لسنة 2012</span>؛ شخصية اعتبارية واستقلال مالي وإداري؛ تشرف على الانتخابات النيابية وأي انتخابات يقررها مجلس الوزراء.</li>
+        <li><span class="lab">منظومة النزاهة الوطنية 2012</span> بأوامر ملكية، وتقوم على خمسة: إدارة المال العام ومنع الهدر؛ الشفافية والمساءلة في القطاع العام؛ تمكين أجهزة الرقابة؛ الحوكمة الرشيدة في القطاعين والمجتمع المدني؛ تطوير الشراكة بين القطاعين العام والخاص.</li>
+        <li><span class="lab">المحكمة الدستورية:</span> قانون <span class="n">رقم 15 لسنة 2012</span>؛ هيئة قضائية مستقلة تراقب دستورية القوانين والأنظمة النافذة وتفسّر الدستور.</li>
+        <li><span class="lab">تعديلات دستورية 2014:</span> تعديل <span class="n">المادة 127</span>: الملك يعيّن رئيس هيئة الأركان المشتركة ومدير المخابرات العامة دون تنسيب رئيس الوزراء.</li>
+        <li><span class="lab">قانون اللامركزية 2014–2015:</span> إشراك المواطنين في القرار التنموي في محافظاتهم، العدالة بين المحافظات، الحد من المحسوبيات، تخفيف الضغط عن الحكومة المركزية بنقل صلاحيات لمجالس المحافظات.</li>
+        <li><span class="lab">تعديلات دستورية 2016:</span> الملك يعيّن ولي العهد ونائب الملك والأعيان وأعضاء المحكمة الدستورية ومدير الدرك؛ إلغاء شرط عدم ازدواج الجنسية للوزراء والنواب والأعيان؛ مدة رئيس مجلس النواب من سنة إلى <span class="n">سنتين شمسيتين</span>.</li>
+      </ol>
+    </li>
+  </ol>
+  <p><span class="lab">هدف الإصلاحات:</span> ضمان الحريات الفردية، الفصل بين السلطات، حماية الحرية الشخصية بمواد دستورية، تعزيز الديمقراطية، تطوير الأداء البرلماني، تعزيز السلطة القضائية وحرية الأحزاب. والهيئة المستقلة تقلل الملابسات في الانتخابات، وتعيين رئيس المحكمة الدستورية وأعضائها <q>تصويب في محله لتعزيز استقلالية السلطة القضائية عن التنفيذية</q>.</p>
+  <aside class="hook"><b>خطّاف</b><p>المراحل الأربع = <strong>الاستقلال، الحسين، عبدالله، الربيع</strong>.<br>المرحلة الثالثة بالسنوات: <strong>2001 انتخاب · 2003 وزارة · 2006 ذمة + فساد · 2007 أحزاب</strong>.<br>المرحلة الرابعة: <strong>2011 دستور · 2012 هيئة ونزاهة ومحكمة · 2014 المادة 127 واللامركزية · 2016 تعيينات</strong>.<br>أرقام قوانين 2012: الهيئة <strong>11</strong>، المحكمة <strong>15</strong>.</p></aside>
+  <aside class="trap"><b>انتبه في الامتحان</b><p>أرقام تتكرر بمعانٍ مختلفة: <strong>45</strong> = دوائر قانون 2001 + مواد معدّلة في 2011. <strong>55</strong> = قانون الانتخاب المؤقت 1947 + قانون منع الإرهاب 2006. <strong>42</strong> = نسبة اللاجئين الفلسطينيين + تعميم البنك المركزي 2008.</p></aside>
+
+  <h3>مواجهة التحديات الأمنية</h3>
+  <p>يذكر الملف أن الأردن اتخذ إجراءات «على ثلاثة مستويات»، ويعرض تحت عنوانين:</p>
+  <h4>التشريعات الوطنية</h4>
+  <ol class="tl">
+    <li><span class="yr">2001</span> — قانون معدّل لقانون العقوبات: عقوبات مشددة على الأعمال الإرهابية وتجريم تشكيل العصابات لقصد إجرامي أو إرهابي.</li>
+    <li><span class="yr">2006</span> — قانون منع الإرهاب <span class="n">رقم 55 لسنة 2006</span>: يكمل القصور في قضايا الإعداد والتمويل؛ وقائي احترازي ولا يعيق الحريات العامة.</li>
+    <li><span class="yr">—</span> — عضوية الأردن في اتفاقية الأمم المتحدة لمنع تمويل الإرهاب، والمعاهدة العربية لمكافحة الإرهاب.</li>
+    <li><span class="yr">2007</span> — قانون مكافحة غسل الأموال.</li>
+    <li><span class="yr">2008</span> — تعميم البنك المركزي <span class="n">رقم 42</span> استنادًا لقانون غسل الأموال (الفوائد على الأموال الإلكترونية لا توضع في حساب العملاء المنفصل).</li>
+  </ol>
+  <h4>الإجراءات التنفيذية</h4>
+  <ul class="rc">
+    <li>تطوير أدوات مكافحة الإرهاب بالتعاون مع أقوى أجهزة الاستخبارات العالمية والدول المجاورة والإنتربول.</li>
+    <li>المساهمة في صياغة اتفاقيات عربية ودولية ضد الإرهاب.</li>
+    <li>وزارة التنمية الاجتماعية تدقق التمويل الأجنبي للجمعيات: على الجمعية إشعار <strong>مجلس الوزراء</strong> بمصدر التمويل ومقداره وطريقة استلامه وغايته وشروطه.</li>
+    <li>وزارة الأوقاف: خطة لمحاربة الفكر المتطرف ولجنة لتفعيل الدعوة والإرشاد ونشر الخطاب الإسلامي المعتدل.</li>
+    <li><span class="lab">رسالة عمّان</span> في <span class="n">9 نوفمبر 2004</span>: بيان من الملك عبدالله الثاني يوضح حقيقة الإسلام وما يمثله وما لا يمثله.</li>
+  </ul>
+  <aside class="hook"><b>خطّاف</b><p>الأمني بالسنوات: <strong>2001 عقوبات · 2004 رسالة عمّان · 2006 منع الإرهاب (55) · 2007 غسل أموال · 2008 تعميم 42</strong>.</p></aside>
+
+  <h3>مواجهة التحديات الاقتصادية (13 إجراءً)</h3>
+  <table class="t">
+    <tr><th>السنة</th><th>الإجراء</th></tr>
+    <tr><td><span class="n">2001</span></td><td>منطقة العقبة الاقتصادية الخاصة، منطقة حرة متعددة الأنشطة.</td></tr>
+    <tr><td><span class="n">2001</span></td><td>اتفاقية التجارة الحرة مع الولايات المتحدة + برنامج المناطق الصناعية المؤهلة (التصدير لأمريكا دون جمارك بشرط قواعد المنشأ).</td></tr>
+    <tr><td><span class="n">2002</span></td><td>بدء تنفيذ اتفاقية الشراكة الأردنية الأوروبية.</td></tr>
+    <tr><td><span class="n">2002</span></td><td>الالتحاق بمنظمة التجارة العالمية (حسب الملف).</td></tr>
+    <tr><td>—</td><td>المجلس الاستشاري الاقتصادي بإشراف الملك (القطاعان العام والخاص).</td></tr>
+    <tr><td>—</td><td>صندوق الملك عبدالله الثاني للتنمية: للتقليل من الفقر والبطالة.</td></tr>
+    <tr><td><span class="n">2007</span></td><td>منطقة إربد التنموية.</td></tr>
+    <tr><td><span class="n">2016</span></td><td>مجلس السياسات الاقتصادية لإنعاش الاقتصاد.</td></tr>
+    <tr><td><span class="n">2007</span></td><td>شركة الجنوب للإعمار والتطوير، مملوكة بالكامل لصندوق الملك عبدالله الثاني، لتطوير الجنوب.</td></tr>
+    <tr><td>—</td><td>اتفاقية مع الاتحاد الأوروبي لتخفيف قواعد المنشأ لمنتجات أردنية لمدة <span class="n">10 سنوات</span>.</td></tr>
+    <tr><td><span class="n">2015</span></td><td>وثيقة «الأردن 2025»: رفع النمو وخفض الفقر والبطالة والدين وزيادة التنافسية؛ برامج على ثلاث فترات من 2016 إلى 2025.</td></tr>
+    <tr><td>—</td><td>اتفاقات مع <span class="n">59</span> دولة غير عربية: تجارة حرة مع أمريكا وكندا، تعاون اقتصادي مع إسرائيل، شراكة مع الاتحاد الأوروبي.</td></tr>
+    <tr><td>بعد <span class="n">2012</span></td><td>قانون الطاقة المتجددة ومشاريع الشمس والرياح، وإدخال الغاز الطبيعي من مصادر متعددة.</td></tr>
+  </table>
+  <aside class="hook"><b>خطّاف</b><p>السنوات المزدوجة: <strong>2001 = العقبة وأمريكا</strong> · <strong>2002 = أوروبا والعالم</strong> (الشراكة ومنظمة التجارة) · <strong>2007 = إربد والجنوب</strong>. ووثيقة «الأردن 2025» أُطلقت 2015، أي عشر سنوات قبل اسمها.</p></aside>
+
+  <h3>مواجهة التحديات الاجتماعية والثقافية</h3>
+  <ol class="tl">
+    <li><span class="yr">—</span> برامج ومبادرات لزيادة الإنتاجية ومحاربة الفقر والبطالة، خاصة للفئات الأقل حظًا.</li>
+    <li><span class="yr">2002</span> الاستراتيجية الوطنية لمكافحة الفقر <strong>«نحو أردن أفضل»</strong>: أبعاد تعليمية وصحية وفرص عمل في الأرياف.</li>
+    <li><span class="yr">2004–2006</span> برنامج التحول الاقتصادي والاجتماعي والخطة الاقتصادية والاجتماعية: دور أكبر للقطاع الخاص.</li>
+    <li><span class="yr">2005</span> مبادرة <strong>الأجندة الوطنية</strong>: منظومة سياسات وقوانين لتحسين حياة المواطن، توسيع صنع القرار، معالجة البطالة والعجز والدين، وزيادة الطبقة الوسطى.</li>
+    <li><span class="yr">2006–2007</span> برنامج عمل الحكومة للتشغيل ومكافحة الفقر: مظلة حماية للفقراء غير القادرين على العمل.</li>
+    <li><span class="yr">2008</span> الشركة الوطنية للتشغيل والتدريب بالتعاون مع القوات المسلحة، وبرنامج التشغيل الوطني (مهارات الإنشاءات).</li>
+    <li><span class="yr">2014 / 2016</span> الخطة الوطنية لمكافحة التطرف (2014، برئاسة <strong>وزير الثقافة</strong>) والاستراتيجية الجديدة (2016)، تعملان معًا لنشر فكر متوازن.</li>
+  </ol>
+  <label class="known"><input type="checkbox" data-k="s6"> أتقنت هذا القسم</label>
+</section>
+    </article>
+  </div>
+</div>
+
+<!-- ============================== SHEET ============================== -->
+<div class="view sheet" id="v-sheet" role="tabpanel" hidden>
+  <h1>ورقة الحفظ</h1>
+  <p class="intro">كل خطافات الوحدة وتنبيهاتها في مكان واحد، بترتيب الأقسام. راجعها قبل الامتحان بيوم، ثم مرة أخرى في الصباح.</p>
+  <h3>كم عنصرًا في كل قائمة؟</h3>
+  <table class="t counts">
+    <tr><th>القائمة</th><th>العدد</th><th>القائمة</th><th>العدد</th></tr>
+    <tr><td>ملامح ما قبل الاستقلال</td><td>3</td><td>طرق الفساد السياسي</td><td>7</td></tr>
+    <tr><td>خطوات العودة للديمقراطية 1989</td><td>3</td><td>التحديات الاجتماعية</td><td>6</td></tr>
+    <tr><td>محاور المفهوم</td><td>3</td><td>التحديات الثقافية والفكرية</td><td>10</td></tr>
+    <tr><td>مستويات الأمن</td><td>3</td><td>آثار الإرهاب</td><td>3</td></tr>
+    <tr><td>الأبعاد الرئيسية</td><td>4</td><td>بنود معاهدة السلام</td><td>3</td></tr>
+    <tr><td>القضايا العسكرية المقلقة</td><td>3</td><td>أشكال التهديد الإسرائيلي</td><td>3</td></tr>
+    <tr><td>مجموعات المرتكزات</td><td>7</td><td>وسائل تحقيق الأمن</td><td>3</td></tr>
+    <tr><td>المرتكزات الخاصة بالأردن</td><td>3</td><td>مراحل الإصلاح السياسي</td><td>4</td></tr>
+    <tr><td>التحديات الداخلية</td><td>6</td><td>أسس منظومة النزاهة</td><td>5</td></tr>
+    <tr><td>اتجاهات الأحزاب</td><td>4</td><td>الإجراءات الاقتصادية</td><td>13</td></tr>
+  </table>
+  <div class="cols" id="sheetCols"></div>
+</div>
+
+<!-- ============================== DRILL ============================== -->
+<div class="view lab-wrap" id="v-drill" role="tabpanel" hidden>
+  <h1>الأرقام والتواريخ</h1>
+  <p class="intro">كل رقم وسنة ورقم قانون في الوحدة. الأرقام التي تخطئ فيها تعود إليك حتى تجيبها صحيحة.</p>
+  <div>
+    <div class="seg" role="group" aria-label="اتجاه السؤال">
+      <button aria-pressed="true" data-dir="fwd">المعلومة ← الرقم</button>
+      <button aria-pressed="false" data-dir="rev">الرقم ← المعلومة</button>
+    </div>
+    <div class="seg" role="group" aria-label="نوع الأرقام">
+      <button aria-pressed="true" data-cat="all">الكل</button>
+      <button aria-pressed="false" data-cat="year">سنوات</button>
+      <button aria-pressed="false" data-cat="law">قوانين</button>
+      <button aria-pressed="false" data-cat="stat">إحصاءات</button>
+    </div>
+  </div>
+  <div class="stage" id="drillStage"></div>
+</div>
+
+<!-- ============================== QUIZ ============================== -->
+<div class="view lab-wrap" id="v-quiz" role="tabpanel" hidden>
+  <h1>الاختبار</h1>
+  <p class="intro">أسئلة بنمط امتحان الجامعة من كل أقسام الوحدة، مع سبب كل إجابة. في النهاية يمكنك إعادة الأسئلة التي أخطأت فيها فقط.</p>
+  <div class="stage" id="quizStage"></div>
+</div>
+</main>
+
+<script>window.FORLAB_SUBJECT = {"id":"3400100","name":"الثقافة الوطنية","store":"s3400100","lang":"ar","period":"unit","codes":["4.1"]};</script>
+<script src="/engine/i18n-ar.js?v=2cbae45ec0"></script>
+<script>
+/* ---------- access: open only for readers who can open Unit 4 ---------- */
+(function(){
+  var body=document.body, t=document.getElementById('gateTitle'), p=document.getElementById('gateText'), a=document.getElementById('gateLink');
+  function open(){ body.classList.remove('locked'); }
+  function shut(title,text){ t.textContent=title; p.textContent=text; a.hidden=false; }
+  var local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if(local && window.FORLAB_GATE===false) return open();
+  var acc=window.ForlabAccount;
+  if(!acc || !acc.call || !acc.role || !acc.role()) return shut('سجّل الدخول أولًا','صفحة الدراسة متاحة لحسابات ForLab التي تفتح الوحدة الرابعة. سجّل الدخول من صفحة الوحدة، ثم ارجع إلى هنا.');
+  acc.call('GET','/api/lectures/3400100/4.1').then(function(r){
+    if(r.ok && r.json && r.json.source) return open();
+    if(r.status===401) return shut('سجّل الدخول أولًا','انتهت جلستك. سجّل الدخول من صفحة الوحدة، ثم ارجع إلى هنا.');
+    if(r.status===403 && r.json && r.json.paymentRequired) return shut('الوحدة الرابعة مقفلة','افتح الوحدة الرابعة من صفحتها لتصل إلى صفحة الدراسة.');
+    shut('تعذّر التحقق من وصولك','أعد تحميل الصفحة بعد قليل، أو افتح الوحدة من صفحتها.');
+  }).catch(function(){ shut('تعذّر الاتصال بالخادم','تحقق من اتصالك ثم أعد تحميل الصفحة.'); });
+})();
+
+/* ---------- tabs ---------- */
+const tabs=[...document.querySelectorAll('.tabs button')];
+function showView(v){
+  tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(el=>el.hidden=el.id!=='v-'+v);
+  if(v==='drill'&&!drill.started)drill.start();
+  if(v==='quiz'&&!quiz.started)quiz.start();
+  window.scrollTo({top:0});
+  history.replaceState(null,'','#'+v);
+}
+tabs.forEach(b=>b.addEventListener('click',()=>showView(b.dataset.v)));
+
+/* ---------- storage ---------- */
+const KEY='forlab:s3400100:study-4-1';
+const store=Object.assign({known:{},missQ:[],missN:[]},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const save=()=>localStorage.setItem(KEY,JSON.stringify(store));
+
+/* ---------- known checkboxes ---------- */
+function paintKnown(){
+  document.querySelectorAll('[data-s]').forEach(el=>{
+    const d=!!store.known[el.dataset.s];
+    if(el.tagName==='LI')el.classList.toggle('done',d); else el.classList.toggle('done',d);
+  });
+}
+document.querySelectorAll('.known input').forEach(cb=>{
+  cb.checked=!!store.known[cb.dataset.k];
+  cb.addEventListener('change',()=>{store.known[cb.dataset.k]=cb.checked;save();paintKnown();});
+});
+paintKnown();
+
+/* ---------- toc highlight ---------- */
+const tocLinks=[...document.querySelectorAll('#toc a')];
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){tocLinks.forEach(a=>a.classList.toggle('on',a.dataset.s===e.target.id));}});
+},{rootMargin:'-30% 0px -60% 0px'});
+document.querySelectorAll('section.unit').forEach(s=>io.observe(s));
+
+/* ---------- recall lists ---------- */
+const rcLists=[...document.querySelectorAll('.rc')];
+rcLists.forEach(list=>{
+  [...list.children].forEach(li=>{
+    if(li.tagName!=='LI')return;
+    const sp=document.createElement('span');sp.className='t';
+    while(li.firstChild)sp.appendChild(li.firstChild);
+    li.appendChild(sp);
+    const lab=li.querySelector('.lab');
+    const src=(lab?lab.textContent:sp.textContent).trim().replace(/^[\s\d.]+/,'');
+    li.dataset.h=src.split(/\s+/).slice(0,1).join(' ');
+    li.addEventListener('click',()=>{if(list.classList.contains('cover'))li.classList.toggle('show');});
+  });
+  const wrap=document.createElement('div');wrap.className='rc-wrap';
+  list.parentNode.insertBefore(wrap,list);wrap.appendChild(list);
+  const b=document.createElement('button');b.className='rc-btn';b.type='button';b.textContent='غطِّ القائمة';b.setAttribute('aria-pressed','false');
+  b.addEventListener('click',()=>setCover(list,b,!list.classList.contains('cover')));
+  wrap.insertBefore(b,list);list._btn=b;
+});
+function setCover(list,b,on){
+  list.classList.toggle('cover',on);
+  list.querySelectorAll('li').forEach(li=>li.classList.remove('show'));
+  b.setAttribute('aria-pressed',on);b.textContent=on?'اكشف الكل':'غطِّ القائمة';
+}
+const coverAll=document.getElementById('coverAll');
+coverAll.addEventListener('click',()=>{
+  const on=coverAll.getAttribute('aria-pressed')!=='true';
+  coverAll.setAttribute('aria-pressed',on);coverAll.textContent=on?'اكشف كل القوائم':'غطِّ كل القوائم';
+  rcLists.forEach(l=>setCover(l,l._btn,on));
+});
+
+/* ---------- cheat sheet built from hooks and traps ---------- */
+(function(){
+  const out=document.getElementById('sheetCols');
+  document.querySelectorAll('section.unit').forEach(sec=>{
+    const title=sec.querySelector('h2').textContent;
+    sec.querySelectorAll('.hook,.trap').forEach(box=>{
+      const c=document.createElement('div');
+      c.className='card'+(box.classList.contains('trap')?' trapc':'');
+      const h=document.createElement('h3');
+      h.textContent=title+(box.classList.contains('trap')?' — تنبيه':'');
+      c.appendChild(h);
+      [...box.querySelectorAll('p')].forEach(p=>c.appendChild(p.cloneNode(true)));
+      out.appendChild(c);
+    });
+  });
+})();
+
+/* ---------- helpers ---------- */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+const AR='أبجد';
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
+
+/* ---------- numbers drill ---------- */
+const NUM=[
+ ['year','حكومة توفيق أبو الهدى','1942'],
+ ['year','معاهدة وستفاليا (ظهور مصطلح الأمن الوطني)','1648'],
+ ['year','إنشاء مجلس الأمن الوطني الأمريكي','1947'],
+ ['year','الأزمة الاقتصادية وانهيار الدينار','1988'],
+ ['year','العودة إلى الخيار الديمقراطي والانتخابات النيابية','1989'],
+ ['year','تأسيس جامعة الدول العربية','1945'],
+ ['year','نهاية الحرب الأهلية السورية (حسب الملف)','ديسمبر 2025'],
+ ['year','صدور الميثاق الوطني','9 أبريل 1990'],
+ ['year','قيام إمارة شرق الأردن','أبريل 1921'],
+ ['year','خطاب العرش: «الاقتصاد هو التحدي الوطني الرئيس»','2015'],
+ ['year','معاهدة السلام الأردنية الإسرائيلية','24 أكتوبر 1994'],
+ ['year','خفض إسرائيل المياه المنقولة للأردن بسبب الجفاف','1999'],
+ ['year','المرحلة الأولى للإصلاح السياسي','1946 – 1952'],
+ ['year','المرحلة الثالثة للإصلاح السياسي','1999 – 2011'],
+ ['year','إنشاء وزارة التنمية السياسية','2003'],
+ ['year','تعديل المادة 127 من الدستور','2014'],
+ ['year','رسالة عمّان','9 نوفمبر 2004'],
+ ['year','منطقة العقبة الاقتصادية الخاصة','2001'],
+ ['year','منطقة إربد التنموية وشركة الجنوب للإعمار','2007'],
+ ['year','إطلاق وثيقة «الأردن 2025»','2015'],
+ ['year','مجلس السياسات الاقتصادية','2016'],
+ ['year','الاستراتيجية الوطنية لمكافحة الفقر «نحو أردن أفضل»','2002'],
+ ['year','مبادرة الأجندة الوطنية','2005'],
+ ['year','الخطة الوطنية لمكافحة التطرف','2014'],
+ ['year','برنامج التشغيل الوطني','2008'],
+ ['year','قانون مكافحة غسل الأموال','2007'],
+ ['law','قانون الأحزاب السياسية الأول','32 لسنة 1992'],
+ ['law','قانون المطبوعات والنشر','10 لسنة 1993'],
+ ['law','قانون الدفاع','13 لسنة 1992'],
+ ['law','قانون الانتخاب لمجلس النواب 1947','رقم 9'],
+ ['law','قانون الانتخاب المؤقت 1947','رقم 55'],
+ ['law','قانون الانتخاب المؤقت 2001','34 لسنة 2001'],
+ ['law','قانون إشهار الذمة المالية','54 لسنة 2006'],
+ ['law','قانون هيئة مكافحة الفساد','62 لسنة 2006'],
+ ['law','قانون الهيئة المستقلة للانتخاب','11 لسنة 2012'],
+ ['law','قانون المحكمة الدستورية','15 لسنة 2012'],
+ ['law','قانون منع الإرهاب','55 لسنة 2006'],
+ ['law','تعميم البنك المركزي بشأن غسل الأموال (2008)','رقم 42'],
+ ['stat','طول الحدود الأردنية السورية','375 كم'],
+ ['stat','معدل البطالة حتى منتصف 2021','نحو 25%'],
+ ['stat','نسبة الفقر عام 2020','15.7%'],
+ ['stat','نسبة الفقر عام 2010','14.4%'],
+ ['stat','الفلسطينيون الذين لجأوا إلى الأردن (إحصاء 1950)','506 آلاف'],
+ ['stat','النازحون إلى الضفة الشرقية بعد حرب 1967','467 ألفًا'],
+ ['stat','العراقيون المهاجرون إلى الأردن حتى 2011','33,948'],
+ ['stat','إجمالي اللاجئين السوريين في الأردن','نحو 1.3 مليون'],
+ ['stat','اللاجئون السوريون المسجلون لدى المفوضية','657,195'],
+ ['stat','نسبة اللاجئين الفلسطينيين الموجودين في الأردن','42%'],
+ ['stat','عدد مخيمات اللاجئين الفلسطينيين','13 مخيمًا'],
+ ['stat','الكلفة التراكمية للجوء السوري','8.6 مليار دولار'],
+ ['stat','عدد الأحزاب المرخصة','49 حزبًا'],
+ ['stat','جرائم إطلاق العيارات النارية عام 2020','2127'],
+ ['stat','قطع السلاح المضبوطة عام 2020','1881'],
+ ['stat','عدد سكان الأردن حتى يوليو 2021','10,953,026'],
+ ['stat','حوادث السير عام 2020','122,972'],
+ ['stat','وفيات حوادث السير عام 2020','461'],
+ ['stat','نسبة خفض إسرائيل للمياه عام 1999','60%'],
+ ['stat','الضريبة الإسرائيلية على بضائع أردنية للسلطة','8%'],
+ ['stat','الصادرات الأردنية للسلطة الفلسطينية عام 2014','80 مليون دينار'],
+ ['stat','مقاعد مجلس النواب بعد قانون 2001','110 (بدل 80)'],
+ ['stat','الكوتا النسائية في قانون 2001','6 مقاعد'],
+ ['stat','الدوائر الانتخابية في قانون 2001','45 دائرة'],
+ ['stat','المواد المعدّلة في تعديلات 2011','45 مادة'],
+ ['stat','المواد الجديدة في تعديلات 2011','15 مادة'],
+ ['stat','الحد الأدنى للأعضاء المؤسسين في قانون أحزاب 2007','500 عضو'],
+ ['stat','الدول غير العربية التي وقّع معها الأردن اتفاقات','59 دولة'],
+ ['stat','مدة تخفيف قواعد المنشأ مع الاتحاد الأوروبي','10 سنوات'],
+].map(([c,q,a],i)=>({i,c,q,a}));
+
+const drill={started:false,dir:'fwd',cat:'all',queue:[],cur:null,right:0,done:0,
+  pool(){return NUM.filter(x=>this.cat==='all'||x.c===this.cat);},
+  start(){
+    this.started=true;const p=this.pool();
+    const miss=store.missN.map(i=>NUM[i]).filter(x=>p.includes(x));
+    this.queue=[...shuffle(miss),...shuffle(p.filter(x=>!miss.includes(x)))];
+    this.total=this.queue.length;this.right=0;this.done=0;this.next();
+  },
+  next(){
+    const st=document.getElementById('drillStage');st.innerHTML='';
+    if(!this.queue.length){
+      st.append(el('div','result',`<div class="score">${this.right}/${this.done}</div><p>انتهت الجولة. ${store.missN.length?`بقي ${store.missN.length} رقمًا في قائمة المراجعة؛ ستظهر أولًا في الجولة التالية.`:'لا أرقام في قائمة المراجعة.'}</p>`));
+      const r=el('div','row');const b=el('button','btn primary','جولة جديدة');b.onclick=()=>this.start();r.append(b);st.append(r);b.focus();return;
+    }
+    const x=this.cur=this.queue.shift();
+    const same=shuffle(NUM.filter(y=>y.c===x.c&&y!==x&&y.a!==x.a)).slice(0,3);
+    const fwd=this.dir==='fwd';
+    const opts=shuffle([x,...same]);
+    st.append(el('div','meta',`<span>${this.done+1} من ${this.total}</span><span>صحيح: ${this.right}</span>`));
+    const bar=el('div','bar','<i></i>');bar.firstChild.style.width=(this.done/this.total*100)+'%';st.append(bar);
+    st.append(el('div','prompt'+(fwd?'':' big'),fwd?x.q:x.a));
+    st.append(el('div','sub',fwd?'ما الرقم أو التاريخ؟':'إلى ماذا يشير هذا الرقم؟'));
+    const box=el('div','opts');
+    opts.forEach((o,k)=>{
+      const b=el('button','opt',`<span class="ix">${AR[k]}</span><span>${fwd?o.a:o.q}</span>`);
+      b.dataset.i=o.i;b.onclick=()=>this.answer(o===x,b,box,x);box.append(b);
+    });
+    st.append(box);
+    const w=el('div','why');st.append(w);this.why=w;
+    box.firstChild.focus({preventScroll:true});
+  },
+  answer(ok,b,box,x){
+    [...box.children].forEach(c=>c.disabled=true);
+    b.classList.add(ok?'ok':'no');
+    if(!ok)[...box.children].forEach(c=>{if(+c.dataset.i===x.i)c.classList.add('ok');});
+    this.done++;
+    if(ok){this.right++;store.missN=store.missN.filter(i=>i!==x.i);}
+    else{if(!store.missN.includes(x.i))store.missN.push(x.i);this.queue.splice(Math.min(3,this.queue.length),0,x);this.total++;}
+    save();
+    this.why.innerHTML=`<b>${ok?'صحيح':'الصحيح'}:</b> ${x.q} = <span class="n">${x.a}</span>`;this.why.classList.add('on');
+    const r=el('div','row');const n=el('button','btn primary','التالي');n.onclick=()=>this.next();r.append(el('span','sp'),el('span','kbd','أو اضغط Enter'),n);this.why.after(r);n.focus({preventScroll:true});
+  }
+};
+document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-dir]').forEach(x=>x.setAttribute('aria-pressed',x===b));drill.dir=b.dataset.dir;drill.start();});
+document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',x===b));drill.cat=b.dataset.cat;drill.start();});
+
+/* ---------- quiz ---------- */
+const TF=['صح','خطأ'];
+const Q=[
+ ['s0','من ملامح الأمن الوطني الأردني في بداية الأربعينيات قبل الاستقلال:',['تجميد الأحكام العرفية','تشكيل حكومة جديدة عام 1942 برئاسة توفيق أبو الهدى','إصدار الميثاق الوطني','قانون الدفاع رقم 13'],1,'الملامح الثلاثة: المطالبة برفع الانتداب، حكومة 1942 برئاسة أبو الهدى، ومعاهدة الصداقة مع بريطانيا. الباقي من خطوات 1989 وما بعدها.'],
+ ['s0','الأزمة الاقتصادية التي أدت إلى انهيار الدينار الأردني كانت عام:',['1986','1988','1989','1992'],1,'أزمة 1988، تبعها الدخول في برامج التصحيح مع صندوق النقد والبنك الدولي.'],
+ ['s0','ظهر مصطلح الأمن الوطني بعد:',['الحرب العالمية الأولى','معاهدة وستفاليا 1648','إنشاء الأمم المتحدة','الحرب العالمية الثانية'],1,'ظهر بعد وستفاليا 1648 (ولادة الدولة القومية)، واستُخدم رسميًا 1947 بإنشاء مجلس الأمن الوطني الأمريكي.'],
+ ['s0','قانون المطبوعات والنشر الصادر ضمن قوانين العودة للديمقراطية رقمه:',['32 لسنة 1992','13 لسنة 1992','10 لسنة 1993','55 لسنة 2006'],2,'المطبوعات 10 لسنة 1993، وهو الوحيد من الثلاثة في 1993.'],
+ ['s0','قانون الدفاع رقم 13 لسنة 1992 مكّن الأردن من الصمود وحيدًا خاصة خلال حرب الخليج الثانية.',TF,0,'هذا نص الملف: مكّن الأردن من الصمود وحيدًا أمام الضغوط، وخاصة خلال حرب الخليج الثانية وتداعياتها.'],
+ ['s1','أي مما يلي ليس من المحاور الثلاثة لمفهوم الأمن الوطني الأردني؟',['تأمين كيان الدولة داخليًا وخارجيًا','تحقيق الاستقرار السياسي والاجتماعي والاقتصادي','تحقيق الرضا النسبي لأفراد المجتمع','تحقيق التفوق العسكري الإقليمي'],3,'المحاور: الكيان، الاستقرار، الرضا النسبي.'],
+ ['s1','ظهر مصطلح الأمن الإقليمي في الفترة التي أعقبت:',['الحرب العالمية الأولى','الحرب العالمية الثانية','معاهدة وستفاليا','الحرب الباردة'],0,'الإقليمي بعد الأولى، الدولي بعد الثانية.'],
+ ['s1','يُعد أكبر وأوسع وحدة تحليل في الدراسات الأمنية:',['الأمن الوطني','الأمن الإقليمي','الأمن الدولي','الأمن الاجتماعي'],2,'لأنه مرتبط بأمن كل دولة عضو في المجتمع الدولي.'],
+ ['s1','مثال على تنظيمات الأمن الإقليمي ذكره الملف:',['الاتحاد الأوروبي','رابطة جنوب شرق آسيا','جامعة الدول العربية','الأمم المتحدة'],2,'جامعة الدول العربية 1945 قامت على القومية العربية. الاتحاد الأوروبي ورابطة جنوب شرق آسيا ذُكرا أمثلة على الأمن الدولي.'],
+ ['s1','تنبع أهمية الأمن الإقليمي من تداخله مع الأمن الوطني بسبب:',['عدم قدرة الدولة على تحقيق أمنها دون التعاون مع دول الجوار','قوة المنظمات الدولية','ضعف الاقتصاد','الحرب الباردة'],0,'نص الملف: عدم قدرة الدولة على تحقيق أمنها في المجال الداخلي دون التعاون مع دول الجوار الجغرافي.'],
+ ['s2','أكثر أبعاد الأمن الوطني فاعلية ووضوحًا، ولا يُسمح بضعفه أبدًا:',['الاقتصادي','العسكري','السياسي','الاجتماعي'],1,'البعد العسكري؛ ضعفه قد يؤدي إلى تهديدات عنيفة وانهيار الدولة.'],
+ ['s2','البعد الذي يُعد «الركيزة الكبرى لبقية الأبعاد»:',['العسكري','الاقتصادي','الديني','الجغرافي'],1,'الاقتصادي هو الركيزة الكبرى، وهو كذلك ركيزة حيوية للقوة العسكرية.'],
+ ['s2','العناصر الجغرافية للدولة تؤثر في الأمن الوطني تأثيرًا:',['مباشرًا وحاسمًا','غير مباشر','معدومًا','عسكريًا فقط'],1,'الملف يصفها بأنها مصدر تأثير غير مباشر لا يجب الغفلة عنه.'],
+ ['s2','طول الحدود الأردنية السورية:',['375 كم','275 كم','475 كم','181 كم'],0,'375 كم.'],
+ ['s2','التواجد الإسرائيلي في جنوب سوريا يؤثر على الأمن الوطني الأردني وعلى الأمن ______ بشكل خاص.',['الغذائي','المائي','السيبراني','الحدودي البحري'],1,'المائي، ويرتبط به دعم الحركات الانفصالية في السويداء.'],
+ ['s2','أهم مخرجات الميثاق الوطني (9 أبريل 1990):',['إنشاء المحكمة الدستورية','بناء مجتمع مدني ديمقراطي','قانون اللامركزية','تجميد الأحكام العرفية'],1,'الميثاق وثيقة سياسية شاملة، أهم مخرجاتها بناء مجتمع مدني ديمقراطي.'],
+ ['s2','يعتمد البعد السياسي لأي دولة على عملية:',['التنشئة السياسية','الخصخصة','التجنيد الإجباري','التكامل الاقتصادي'],0,'التنشئة السياسية تبدأ مع الفرد منذ ولادته حتى وفاته، وهي ضامن استقرار النظام.'],
+ ['s2','الأمن الاجتماعي مسؤولية الدولة وحدها.',TF,1,'خطأ: هو مسؤولية مشتركة وتكاملية بين الدولة وكافة مكونات المجتمع.'],
+ ['s2','بلغت نسبة البطالة في الأردن حتى النصف الأول من 2021 نحو:',['15.7%','20%','25%','42%'],2,'نحو 25%، وأعلاها بين الشباب.'],
+ ['s2','الموجة الثانية من اللاجئين إلى الأردن كانت بعد:',['حرب 1948','حرب 1967','حرب الخليج 2003','الأزمة السورية 2011'],1,'بعد 1967: نزوح 467 ألفًا من الضفة وغزة إلى الضفة الشرقية.'],
+ ['s3','«قدرة الدولة على امتصاص الصدمات الإقليمية والدولية والتكيف مع التحولات دون المساس بمصالحها الحيوية» هو تعريف:',['المرونة الاستراتيجية','الاستقلال الاستراتيجي النسبي','التكيف الاستراتيجي','الدبلوماسية الفاعلة'],0,'المرونة = امتصاص الصدمات. التكيف = إعادة تقييم الأولويات والأدوات.'],
+ ['s3','الوصاية الهاشمية على المقدسات في القدس تندرج تحت المرتكزات:',['السياسية والاستراتيجية','الاجتماعية والوطنية','الجيوسياسية والإقليمية','المؤسسية والتكنولوجية'],2,'ضمن «القضية الفلسطينية» في المرتكزات الجيوسياسية والإقليمية.'],
+ ['s3','الأمن السيبراني من المرتكزات:',['الاقتصادية','العسكرية والأمنية','الاجتماعية','الجيوسياسية'],1,'العسكرية والأمنية خمسة: القوات المسلحة، الأجهزة الأمنية، الأمن الحدودي، الاستخبارات، الأمن السيبراني.'],
+ ['s3','الممرات البحرية التي ذكرها الملف:',['البحر الأحمر، مضيق هرمز، باب المندب','قناة السويس، البحر المتوسط، الخليج العربي','البحر الأحمر، قناة السويس، البحر الميت','مضيق جبل طارق، هرمز، باب المندب'],0,'بحر، مضيق، باب: الأحمر، هرمز، المندب.'],
+ ['s3','الأمن الديموغرافي من المرتكزات الاقتصادية.',TF,1,'خطأ: من المرتكزات الاجتماعية والوطنية (النمو السكاني واللجوء والهجرة).'],
+ ['s4','عدد الأحزاب المرخصة رسميًا حسب الملف:',['32','49','59','110'],1,'49 حزبًا، وأكبرها جبهة العمل الإسلامي.'],
+ ['s4','حزب «حشد» ينتمي إلى الاتجاه:',['القومي','الإسلامي','اليساري','الوسطي'],2,'حزب الشعب الديمقراطي الأردني (حشد) يساري. «دعاء» إسلامي.'],
+ ['s4','الاتجاه الحزبي الأقرب إلى النظام السياسي الأردني ونهجه:',['القومي','الإسلامي','اليساري','المحافظ / الوسطي'],3,'الوسطي (الليبرالي) غير محكوم بعقيدة، ويتمسك بمبادئ الثورة العربية الكبرى والحكم الهاشمي.'],
+ ['s4','يُعد التحدي الرئيس للدولة الأردنية، كما أكد خطاب العرش 2015:',['التحدي الأمني','التحدي الاقتصادي','تحدي اللجوء','التحدي الثقافي'],1,'«الجانب الاقتصادي، وهو التحدي الوطني الرئيس والهاجس الأكبر».'],
+ ['s4','التحدي الذي «تسخّر الدولة كافة إمكانياتها لتأمينه» ويُعد ثابتًا من ثوابتها:',['التحدي والتهديد الأمني','التحدي الثقافي','حوادث السير','الأحزاب'],0,'التحدي الأمني. انتبه: الملف يصف الأمني والاقتصادي كليهما بـ«الهاجس الأكبر»، لكن الاقتصادي وحده «التحدي الرئيس».'],
+ ['s4','من أخطر أنواع الفساد لأنها غير مرئية وصعبة الإثبات:',['الواسطة والمحسوبية','العنف الجامعي','حوادث السير','تهريب السلاح'],0,'الواسطة والمحسوبية، وتُعد من مصادر تهديد الأمن الوطني.'],
+ ['s4','عانى الأردن من الإرهاب منذ نشأته بسبب:',['موقعه البحري','سياساته المعتدلة في المنطقة','ضعف جيشه','عدد سكانه'],1,'نص الملف: بسبب سياساته المعتدلة في المنطقة.'],
+ ['s4','خطورة المخدرات على الأردن أنه:',['دولة منتجة','من دول الممر في طريق عصابات التهريب','لا يملك قوانين','بلا حدود برية'],1,'الأردن حلقة وصل في سلسلة دول الممر، وبرز الترويج والتعاطي في النصف الثاني من التسعينيات.'],
+ ['s4','يوجد في الأردن ____ من اللاجئين الفلسطينيين، يعيش أغلبهم في ____ مخيمًا.',['42% / 13','20% / 10','42% / 18','10% / 13'],0,'42% في 13 مخيمًا.'],
+ ['s4','الكلفة التراكمية للجوء السوري على الأردن:',['8.6 مليار دولار','80 مليون دينار','1.3 مليار دولار','6.8 مليار دولار'],0,'8.6 مليار دولار.'],
+ ['s4','من الثقافات التي «غابت» عن الساحة الأردنية:',['ثقافة التبعية','ثقافة المساءلة','ثقافة التفكير بالمؤامرة','ثقافة الفرقة'],1,'الغائبة: المساواة، المساءلة، الاعتدال، التعايش، التنافس الشريف، الشفافية، الوحدة.'],
+ ['s4','من الطرق السبع للفساد السياسي «ضعف صوت المناداة بالإصلاح» وسببه:',['كثرة الأحزاب','ضعف المعارضة','قوة الإعلام','اللامركزية'],1,'ضعف المعارضة.'],
+ ['s5','من بنود معاهدة السلام الأردنية الإسرائيلية (24 أكتوبر 1994):',['حرية الملاحة لسفن الدولتين','تقاسم القدس','إنشاء منطقة حرة في العقبة','حق العودة'],0,'البنود: سفراء، حرية الملاحة، حياد الأردن عن الصراع مع إسرائيل.'],
+ ['s5','المادة من معاهدة السلام التي يُتوقع عدم تقيد إسرائيل بها بسبب الجفاف والتغير المناخي:',['الثالثة','السادسة','العاشرة','127'],1,'المادة السادسة (المياه). وفي 1999 خفضت إسرائيل المياه المنقولة بنسبة 60%.'],
+ ['s5','الضريبة التي تفرضها إسرائيل على بعض البضائع الأردنية المصدّرة للسلطة الفلسطينية:',['6%','8%','16%','60%'],1,'8%، وكانت الصادرات للسلطة عام 2014 نحو 80 مليون دينار فقط.'],
+ ['s5','آثار الإرهاب حسب الملف ثلاثة:',['اجتماعية وأمنية واقتصادية','سياسية وعسكرية وثقافية','دينية وجغرافية واقتصادية','مائية وغذائية وصحية'],0,'النفس (اجتماعي)، الشارع (أمني)، الجيب (اقتصادي).'],
+ ['s5','تقوم الاستراتيجية العسكرية الإسرائيلية على ثبات الجوهر وعدوانية الوسائل والغايات التوسعية.',TF,0,'صح: «ثابتة في جوهرها ولكنها عدوانية في وسائلها وغاياتها التوسعية».'],
+ ['s6','المرحلة الأولى من الإصلاح السياسي امتدت:',['من مايو 1946 حتى سبتمبر 1952','من 1952 حتى 1999','من 1999 حتى 2011','من 1921 حتى 1946'],0,'بدأت بإعلان الاستقلال مايو 1946، وفيها دستور 1947.'],
+ ['s6','قانون الانتخاب المؤقت رقم 34 لسنة 2001 رفع عدد مقاعد مجلس النواب من 80 إلى:',['100','110','120','150'],1,'110، مع 45 دائرة وكوتا نسائية 6 مقاعد.'],
+ ['s6','ترأس اللجنة الملكية لمراجعة الدستور عام 2011:',['توفيق أبو الهدى','أحمد اللوزي','وزير الثقافة','رئيس الهيئة المستقلة'],1,'أحمد اللوزي، بمبادرة الملك في أبريل 2011.'],
+ ['s6','أُنشئت المحكمة الدستورية بموجب القانون:',['رقم 11 لسنة 2012','رقم 15 لسنة 2012','رقم 62 لسنة 2006','رقم 54 لسنة 2006'],1,'15 لسنة 2012. أما 11 لسنة 2012 فهو الهيئة المستقلة للانتخاب.'],
+ ['s6','تعديل المادة 127 عام 2014 أعطى الملك حق تعيين:',['ولي العهد ونائب الملك','رئيس هيئة الأركان المشتركة ومدير المخابرات العامة','أعضاء المحكمة الدستورية','رئيس مجلس النواب'],1,'دون الحاجة لتنسيب رئيس الوزراء. أما ولي العهد ونائب الملك فكانا في تعديلات 2016.'],
+ ['s6','من تعديلات 2016 الدستورية:',['رفع مدة رئيس مجلس النواب من سنة إلى سنتين شمسيتين','إنشاء الهيئة المستقلة للانتخاب','تقسيم المملكة إلى 45 دائرة','إنشاء وزارة التنمية السياسية'],0,'وكذلك تعيين ولي العهد ونائب الملك والأعيان ومدير الدرك، وإلغاء شرط عدم ازدواج الجنسية.'],
+ ['s6','قانون الأحزاب لعام 2007 اشترط ألا يقل عدد الأعضاء المؤسسين عن:',['49','150','500','1000'],2,'500 عضو مقيمين في 5 محافظات.'],
+ ['s6','أُصدرت رسالة عمّان في:',['9 نوفمبر 2004','9 أبريل 1990','24 أكتوبر 1994','2006'],0,'9 نوفمبر 2004، بيان من الملك يوضح حقيقة الإسلام.'],
+ ['s6','قانون منع الإرهاب رقمه:',['42 لسنة 2008','55 لسنة 2006','34 لسنة 2001','62 لسنة 2006'],1,'55 لسنة 2006، وقائي احترازي لا يعيق الحريات العامة.'],
+ ['s6','على الجمعية التي ترغب في تمويل من شخص غير أردني إشعار:',['وزير الداخلية','البنك المركزي','مجلس الوزراء','مجلس النواب'],2,'مجلس الوزراء، مع بيان المصدر والمقدار وطريقة الاستلام والغاية والشروط.'],
+ ['s6','أُقيمت منطقة العقبة الاقتصادية الخاصة عام:',['2001','2002','2007','2015'],0,'2001، وفي السنة نفسها اتفاقية التجارة الحرة مع أمريكا.'],
+ ['s6','شركة الجنوب للإعمار والتطوير مملوكة بالكامل لـ:',['الحكومة الأمريكية','صندوق الملك عبدالله الثاني للتنمية','منطقة العقبة','وزارة التخطيط'],1,'تأسست 2007 لتطوير المناطق الجنوبية.'],
+ ['s6','الاستراتيجية الوطنية لمكافحة الفقر عام 2002 حملت عنوان:',['الأجندة الوطنية','الأردن 2025','نحو أردن أفضل','التحول الاقتصادي والاجتماعي'],2,'«نحو أردن أفضل».'],
+ ['s6','الخطة الوطنية لمكافحة التطرف (2014) كانت برئاسة:',['وزير الأوقاف','وزير الثقافة','وزير الداخلية','رئيس الوزراء'],1,'برئاسة وزير الثقافة، وتعمل معها استراتيجية 2016.'],
+ ['s6','لا يتحقق الأمن الوطني دون الدمج المتوازن لثلاث وسائل، ليس منها:',['القوة العسكرية لردع التهديدات','تحقيق الاحتياجات الأساسية للمواطنين','الرفاه الاجتماعي والتنمية الشاملة','التحالف مع قوة خارجية واحدة'],3,'الثلاث: يردع، يُشبع، يُنمّي. والاعتماد على قوة واحدة يناقض «الاستقلال الاستراتيجي النسبي».'],
+].map(([s,q,o,a,w],i)=>({i,s,q,o,a,w}));
+const SECNAME={s0:'النشأة',s1:'المفهوم والمستويات',s2:'الأبعاد',s3:'المرتكزات',s4:'التحديات الداخلية',s5:'التحديات الخارجية',s6:'المواجهة'};
+
+const quiz={started:false,
+  start(only){
+    this.started=true;
+    const src=only?Q.filter(q=>only.includes(q.i)):Q;
+    this.list=shuffle(src);this.k=0;this.right=0;this.wrong=[];this.render();
+  },
+  render(){
+    const st=document.getElementById('quizStage');st.innerHTML='';
+    if(this.k>=this.list.length)return this.finish(st);
+    const q=this.list[this.k];
+    st.append(el('div','meta',`<span>السؤال ${this.k+1} من ${this.list.length}</span><span>${SECNAME[q.s]}</span>`));
+    const bar=el('div','bar','<i></i>');bar.firstChild.style.width=(this.k/this.list.length*100)+'%';st.append(bar);
+    st.append(el('div','prompt',q.q));
+    const box=el('div','opts');
+    const order=q.o===TF?[0,1]:shuffle([0,1,2,3]);
+    order.forEach((oi,k)=>{
+      const b=el('button','opt',`<span class="ix">${AR[k]}</span><span>${q.o[oi]}</span>`);
+      b.dataset.oi=oi;
+      b.onclick=()=>{
+        [...box.children].forEach(c=>{c.disabled=true;if(+c.dataset.oi===q.a)c.classList.add('ok');});
+        const ok=oi===q.a;if(!ok)b.classList.add('no');
+        if(ok){this.right++;store.missQ=store.missQ.filter(i=>i!==q.i);}else{this.wrong.push(q.i);if(!store.missQ.includes(q.i))store.missQ.push(q.i);}
+        save();
+        w.innerHTML=`<b>${ok?'صحيح.':'خطأ.'}</b> ${q.w} <a href="#${q.s}" class="goto">راجع القسم</a>`;w.classList.add('on');
+        w.querySelector('.goto').onclick=e=>{e.preventDefault();showView('read');document.getElementById(q.s).scrollIntoView();};
+        const r=el('div','row');const n=el('button','btn primary',this.k+1<this.list.length?'السؤال التالي':'اعرض النتيجة');
+        n.onclick=()=>{this.k++;this.render();};r.append(el('span','sp'),el('span','kbd','أو اضغط Enter'),n);w.after(r);n.focus({preventScroll:true});
+      };
+      box.append(b);
+    });
+    st.append(box);const w=el('div','why');st.append(w);
+    box.firstChild.focus({preventScroll:true});
+  },
+  finish(st){
+    const pct=Math.round(this.right/this.list.length*100);
+    const by={};this.wrong.forEach(i=>{const s=Q[i].s;by[s]=(by[s]||0)+1;});
+    const weak=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<li><a href="#${s}" data-go="${s}">${SECNAME[s]}</a>: ${n} ${n>2?'أخطاء':'خطأ'}</li>`).join('');
+    st.append(el('div','result',`<div class="score">${this.right}/${this.list.length}</div><p>${pct}% صحيح.</p>${weak?`<p>راجع هذه الأقسام أولًا:</p><ul>${weak}</ul>`:'<p>لا أخطاء في هذه الجولة.</p>'}`));
+    st.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();showView('read');document.getElementById(a.dataset.go).scrollIntoView();});
+    const r=el('div','row');
+    if(this.wrong.length){const b=el('button','btn primary',`أعد الأسئلة التي أخطأت فيها (${this.wrong.length})`);const ww=this.wrong.slice();b.onclick=()=>this.start(ww);r.append(b);}
+    const a=el('button','btn','ابدأ الاختبار كاملًا من جديد');a.onclick=()=>this.start();r.append(a);
+    st.append(r);r.firstChild.focus();
+  }
+};
+
+/* keyboard: 1-4 to answer, Enter for next */
+document.addEventListener('keydown',e=>{
+  const v=document.querySelector('.view:not([hidden])');if(!v||!/drill|quiz/.test(v.id))return;
+  const opts=[...v.querySelectorAll('.opt:not([disabled])')];
+  const n=parseInt(e.key,10);
+  if(n>=1&&n<=opts.length){opts[n-1].click();e.preventDefault();}
+});
+
+/* open tab from hash */
+const h=location.hash.slice(1);
+if(['sheet','drill','quiz'].includes(h))showView(h);
+</script>
+</body>
+</html>
