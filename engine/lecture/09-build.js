@@ -164,6 +164,9 @@
     var deckBtn = button("btn ghost", svg("deck") + "Flashcards"); deckBtn.id = "deckBtn";
     var toQuiz = h("a", "btn ghost", "Go to the quiz"); toQuiz.href = "#quiz";
     add(cta, start, deckBtn, toQuiz);
+    /* a study page of the unit's own (course.json "study": its folder under the lecture), e.g. memory aids and drills */
+    var studyAt = window.LECTURE_META && window.LECTURE_META.study;
+    if (studyAt) { var study = h("a", "btn ghost", svg("list") + "Study sheet"); study.href = studyAt; add(cta, study); }
     add(hero, cta);
 
     var out = h("div", "outcomes");
