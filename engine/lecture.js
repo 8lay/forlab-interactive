@@ -2559,7 +2559,7 @@
       if (next < n) { say(next === 1 ? "<b>Right:</b> " + items[ix].k + (b.seq ? " comes first. Now the next one." : " is the smallest. Now the next one up.") : "<b>Right.</b> " + (n - next) + " to go."); return; }
       var clean = wrong === 0;
       w.classList.add("od-done");
-      say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> Wrong taps: " + wrong + ". Try again for a clean run. ") +
+      say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> <span>Wrong taps: " + wrong + ". Try again for a clean run.</span> ") +
         items.map(function (x) { return x.k; }).join(" " + NEXT_ARROW + " "));
       if (typeof hitStreak === "function") hitStreak(clean);
       record(ctx, clean);
@@ -2686,7 +2686,7 @@
       w.classList.add("od-done");
       stamp.innerHTML = clean ? "<b>Clean run</b><small>" + n + " of " + n + ", no wrong tap</small>" : "<b>All in order</b><small>Wrong taps: " + wrong + "</small>";
       stamp.classList.toggle("od-clean", clean);
-      say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> Wrong taps: " + wrong + ". Try again for a clean run. ") +
+      say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> <span>Wrong taps: " + wrong + ". Try again for a clean run.</span> ") +
         items.map(function (x) { return x.k; }).join(" " + NEXT_ARROW + " "));
       if (typeof hitStreak === "function") hitStreak(clean);
       record(ctx, clean);
@@ -7403,6 +7403,76 @@
     var a = h("aside", "ex rv");
     add(a, h("p", "ex-k", svg("bulb") + "<span>" + (b.title || "Extra explanation") + "</span>"), h("div", "ex-t", b.html));
     return a;
+  };
+
+  /* ---- hook: a memory hook (in Arabic "ملقط ذاكرة") that the owner asks for: a short way to hold a list, a number
+     or a year in mind. Like explain, it is the owner's extra and never the lecture's text, so it is drawn as a note
+     clipped onto the page with its own label.
+     { t: "hook", title?, html }   title: the label (default "Memory hook") */
+  B.hook = function (b) {
+    var a = h("aside", "hk rv");
+    var clip = h("span", "hk-clip");
+    clip.setAttribute("aria-hidden", "true");
+    add(a, clip, h("p", "hk-k", "<span>" + (b.title || "Memory hook") + "</span>"), h("div", "hk-t", b.html));
+    return a;
+  };
+
+  /* ---- drill: the two kinds of question the exam asks about a section, answered in the lecture's own words.
+     - count ("عدّد"): list the items. One empty ring stands for each item, and the number of items is shown, so the
+       student knows how many to name. "Next" writes the next item and fills its ring, so each one can be said before
+       it is seen; "Show all" writes the rest.
+     - why ("علّل"): give the reason. The answer stays covered until "Show the answer".
+     Nothing is scored. q is the question without its verb: the card writes the verb (List / Give the reason).
+     { t: "drill", items: [{ k: "count", q, list: [html] } | { k: "why", q, a }] } */
+  B.drill = function (b) {
+    var w = h("div", "dr rv");
+    (b.items || []).forEach(function (it, i) {
+      var count = it.k === "count", list = it.list || [];
+      var c = h("div", "dr-card " + (count ? "dr-count" : "dr-why"));
+      c.style.setProperty("--d", Math.min(i, 6) * 70 + "ms");
+      var q = h("p", "dr-q");
+      q.innerHTML = "<span class='dr-k'><span>" + (count ? "List" : "Give the reason") + "</span></span><span class='dr-qt'>" + it.q +
+        (count ? " <b class='dr-num'>(" + badgeNum(list.length) + ")</b>" : "") + "</span>";
+      add(c, q);
+      var acts = h("div", "dr-acts");
+      if (count) {
+        var rings = h("div", "dr-rings");
+        rings.setAttribute("aria-hidden", "true");
+        var ringEls = list.map(function (_, k) { var r = h("i", null, badgeNum(k + 1)); add(rings, r); return r; });
+        var ol = h("ol", "dr-list");
+        var lis = list.map(function (x, k) {
+          var li = h("li", null, "<span class='dr-n' aria-hidden='true'>" + badgeNum(k + 1) + "</span><span>" + x + "</span>");
+          add(ol, li); return li;
+        });
+        var shown = 0;
+        var nxt = button("btn sm dr-next", "Next →"), all = button("btn sm ghost dr-all", "Show all"), again = button("btn sm ghost dr-again", "Start again");
+        var paint = function () {
+          lis.forEach(function (li, k) { li.classList.toggle("on", k < shown); li.inert = k >= shown; });
+          ringEls.forEach(function (r, k) { r.classList.toggle("on", k < shown); });
+          nxt.hidden = all.hidden = shown >= list.length; again.hidden = shown < list.length;
+          c.classList.toggle("dr-done", shown >= list.length);
+        };
+        nxt.addEventListener("click", function () { shown = Math.min(list.length, shown + 1); paint(); });
+        all.addEventListener("click", function () { shown = list.length; paint(); });
+        again.addEventListener("click", function () { shown = 0; paint(); nxt.focus(); });
+        add(acts, nxt, all, again);
+        add(c, rings, acts, ol);
+        paint();
+      } else {
+        var ans = h("div", "dr-a", it.a);
+        var show = button("btn sm dr-show", "Show the answer");
+        ans.inert = true;
+        show.addEventListener("click", function () {
+          var on = !c.classList.contains("dr-open");
+          c.classList.toggle("dr-open", on); ans.inert = !on;
+          show.textContent = on ? "Hide the answer" : "Show the answer";
+        });
+        add(acts, show);
+        add(c, ans, acts);
+      }
+      add(w, c);
+    });
+    return w;
   };
 
   /* ---- anchor: what to hold on to for the exam, in the lecture's words. Three kinds, each with its own edge colour
