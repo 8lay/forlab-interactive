@@ -314,7 +314,7 @@
       if (next < n) { say(next === 1 ? "<b>Right:</b> " + items[ix].k + (b.seq ? " comes first. Now the next one." : " is the smallest. Now the next one up.") : "<b>Right.</b> " + (n - next) + " to go."); return; }
       var clean = wrong === 0;
       w.classList.add("od-done");
-      say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> Wrong taps: " + wrong + ". Try again for a clean run. ") +
+      say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> <span>Wrong taps: " + wrong + ". Try again for a clean run.</span> ") +
         items.map(function (x) { return x.k; }).join(" " + NEXT_ARROW + " "));
       if (typeof hitStreak === "function") hitStreak(clean);
       record(ctx, clean);
@@ -441,7 +441,7 @@
       w.classList.add("od-done");
       stamp.innerHTML = clean ? "<b>Clean run</b><small>" + n + " of " + n + ", no wrong tap</small>" : "<b>All in order</b><small>Wrong taps: " + wrong + "</small>";
       stamp.classList.toggle("od-clean", clean);
-      say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> Wrong taps: " + wrong + ". Try again for a clean run. ") +
+      say((clean ? "<b>All " + n + " in order, with no wrong tap.</b> " : "<b>All " + n + " in order.</b> <span>Wrong taps: " + wrong + ". Try again for a clean run.</span> ") +
         items.map(function (x) { return x.k; }).join(" " + NEXT_ARROW + " "));
       if (typeof hitStreak === "function") hitStreak(clean);
       record(ctx, clean);

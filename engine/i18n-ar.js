@@ -97,6 +97,10 @@
     /* order of time (order, time: true), and the owner's extra explanations (explain, {{…}}) */
     "Earliest ?": "الأقدم ؟", "?": "؟", "Latest ?": "الأحدث ؟", "Put them in order of time": "رتّبها بحسب الزمن",
     "Extra explanation": "توضيح إضافي",
+    /* memory hooks (hook) and exam questions (drill) */
+    "Memory hook": "ملقط ذاكرة", "List": "عدّد", "Give the reason": "علّل",
+    "Hide the answer": "أخفِ الإجابة",
+    "Drag each card to its group, or tap a card and then a group.": "اسحب كل بطاقة إلى مجموعتها، أو انقر بطاقة ثم مجموعتها.", "Tap the steps in order": "انقر البطاقات بالترتيب", "Advertisement": "إعلان",
     /* exam anchors, the folding lists */
     "Search the other lectures too": "ابحث في المحاضرات الأخرى أيضًا", "Key concept": "مفهوم مفتاحي",
     /* words that appear only after a tap: card tabs, reveal tiles, the sorting game, the end of the flashcards, Find */

@@ -6032,46 +6032,121 @@ html[data-cinema] .sc-cine:not(.sc-noimg) > .scene-art { background:#1d160e; }
    view under them still gets the swipe and the mouse tilt. */
 .cb-tilt, .cb-rig, .cb-wall, .cb-clip { pointer-events:none; }
 .cb-card { pointer-events:auto; }
-/* ---- National Culture: every list is a record sheet, like a census form. One ink-ruled sheet; each item is a row
-   with its number in a column of its own (01, 02 …), the unit's words beside it, and its year, where the unit gives
-   one, in a column at the far side. A row's number is inked in once the reader has scrolled past it (.sl-seen,
-   13-progress.js). Nothing is added to the words: the numbers count the rows, as a register does. */
-html[data-subject="3400100"] .sl-points, html[data-subject="3400100"] .sl-points.sl-two {
-  counter-reset:nc-row; display:block; gap:0; border:1.5px solid var(--ink); border-radius:5px; background:var(--surface);
-  box-shadow:-5px 5px 0 color-mix(in srgb, var(--ink) 85%, transparent); overflow:hidden; }
-html[data-subject="3400100"] .sl-points .sl-point, html[data-subject="3400100"] .sl-points:has(.sl-n) .sl-point {
-  counter-increment:nc-row; position:relative; display:grid; grid-template-columns:58px minmax(0, 1fr); gap:0; align-items:stretch;
-  padding:0; border:0; border-block-end:1px dashed var(--line); border-radius:0; background:none; box-shadow:none; }
-html[data-subject="3400100"] .sl-points .sl-point:last-child { border-block-end:0; }
-html[data-subject="3400100"] .sl-points .sl-point:hover { transform:none; box-shadow:none; background:color-mix(in srgb, var(--nc-gold) 6%, transparent); }
-/* the number column: the row's own counter in place of the dot or badge */
-html[data-subject="3400100"] .sl-points .sl-m, html[data-subject="3400100"] .sl-points .sl-n {
-  width:auto; height:auto; margin:0; border-radius:0; transform:none; background:none; border-inline-end:1.5px solid var(--ink);
-  display:grid; place-items:center; font-size:0; color:var(--ar-crim, #a3242c); transition:background .5s var(--ease), color .5s var(--ease); }
-html[data-subject="3400100"] .sl-points .sl-m::before, html[data-subject="3400100"] .sl-points .sl-n::before {
-  content:counter(nc-row, decimal-leading-zero); font:700 1.22rem/1 var(--mono); }
-html[data-subject="3400100"] .sl-points .sl-m::after { content:none; }
-html[data-subject="3400100"] .sl-points .sl-point.sl-seen .sl-m, html[data-subject="3400100"] .sl-points .sl-point.sl-seen .sl-n { background:var(--ink); color:var(--surface); }
-html[data-subject="3400100"] .sl-points .sl-t { padding:14px 18px; }
-/* a sheet of one row is not a list: no number column */
-html[data-subject="3400100"] .sl-points .sl-point:only-child { grid-template-columns:minmax(0, 1fr); }
-html[data-subject="3400100"] .sl-points .sl-point:only-child > .sl-m, html[data-subject="3400100"] .sl-points .sl-point:only-child > .sl-n { display:none; }
-html[data-subject="3400100"] .sl-points:has(.sl-n) .sl-lead { display:inline; font-size:inherit; margin:0; }
-/* challenges (tone "warn"): the same sheet, ruled in red */
-html[data-subject="3400100"] .sl-points.sl-warn { border-color:var(--bad); box-shadow:-5px 5px 0 color-mix(in srgb, var(--bad) 80%, transparent); }
-html[data-subject="3400100"] .sl-warn .sl-point .sl-m, html[data-subject="3400100"] .sl-warn .sl-point .sl-n { border-inline-end-color:var(--bad); color:var(--bad); }
-html[data-subject="3400100"] .sl-warn .sl-point.sl-seen .sl-m, html[data-subject="3400100"] .sl-warn .sl-point.sl-seen .sl-n { background:var(--bad); color:#fff; }
-/* the year the unit gives a row stands in a column of its own at the far side */
-html[data-subject="3400100"] .sl-points .sl-point:has(.sl-tag) .sl-t { padding-inline-end:150px; }
-html[data-subject="3400100"] .sl-points .sl-tag { position:absolute; inset-block:0; inset-inline-end:0; width:132px; margin:0; display:grid; place-items:center;
-  border-radius:0; border-inline-start:1px dashed var(--line); background:none; font:700 1.02rem/1.4 var(--mono); color:var(--ink); text-align:center; padding:8px; }
-/* the counted line over a sheet sits on it like the form's heading */
-html[data-subject="3400100"] .sl-counted { gap:16px; }
-@media (max-width:640px) {
-  html[data-subject="3400100"] .sl-points .sl-point, html[data-subject="3400100"] .sl-points:has(.sl-n) .sl-point { grid-template-columns:44px minmax(0, 1fr); }
-  html[data-subject="3400100"] .sl-points .sl-m::before, html[data-subject="3400100"] .sl-points .sl-n::before { font-size:1rem; }
-  html[data-subject="3400100"] .sl-points .sl-t { padding:12px 14px; }
-  html[data-subject="3400100"] .sl-points .sl-point:has(.sl-tag) .sl-t { padding-inline-end:14px; }
-  html[data-subject="3400100"] .sl-points .sl-tag { position:static; display:block; width:auto; padding:0 0 2px; border:0; font-size:.92rem; color:var(--nc-date); text-align:start; place-items:normal; }
+
+/* ================================================================== National Culture (3400100): "the sketchbook"
+   The study surface is a student's notebook: ruled paper with a red margin line, the unit's text in ink boxes drawn
+   by hand, numbers circled in red pen, key words under a yellow highlighter, headings underlined with a pen stroke.
+   The archive stage (the case board, the section shots, the key numbers, the recall card, the quiz) stays dark.
+   On a wide (landscape) screen the page uses the whole width: running text keeps a readable line, and lists, cards,
+   numbers and questions spread across in columns.
+   The hand-drawn lines are SVG masks filled with a theme colour, so they follow every site theme. The site's fonts
+   stay (no handwriting font). */
+html[data-subject="3400100"] {
+  --sk-box:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cpath d='M3.2 4.6C14 3.1 26 4.4 36 3.6S58 2.9 68.6 3.9C69.4 15 68.2 27 69 36S68.1 57 68.8 68.2C58 69.2 46 67.9 36 68.7S14 69.3 3.6 68.4C2.6 57 3.9 46 3.1 36S4.1 15 3.2 4.6Z' fill='none' stroke='%23000' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --sk-box2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cpath d='M4.1 3.4C15 4.3 25 2.8 36 3.9S57 4.6 68.9 3.2C68.1 14 69.2 26 68.4 36S69.3 58 68.2 68.9C57 68 47 69.4 36 68.3S15 67.9 3.3 68.9C4.2 58 2.9 46 3.8 36S2.7 14 4.1 3.4Z' fill='none' stroke='%23000' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --sk-ring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3Cpath d='M23 3c11 0 19 7 18 17s-10 17-20 16S3 29 4 19 13 2 26 4' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  --sk-pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 18' preserveAspectRatio='none'%3E%3Cpath d='M2 12C60 4 120 15 180 8s90 2 116-2' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --sk-ink:var(--ink); --sk-red:var(--bad); --sk-blue:var(--accent); --sk-hl:color-mix(in srgb, var(--accent) 30%, transparent); --sk-note:var(--accent-soft);
 }
-@media (prefers-reduced-motion:reduce) { html[data-subject="3400100"] .sl-points .sl-m, html[data-subject="3400100"] .sl-points .sl-n { transition:none; } }
+html[data-subject="3400100"]:not([data-themed]) {
+  --paper:#f7f3ea; --surface:#fffdf7; --sunk:#efe9dc; --card:#fffdf7;
+  --sk-ink:#22201b; --sk-red:#c4302b; --sk-blue:#1d4e89; --sk-hl:#ffe14d; --sk-note:#fff1a1; --sk-rule:#d9e3ee; --sk-margin:#e6a3a3;
+  --nc-date:#1d4e89; --nc-date-soft:#e3ecf7;
+}
+/* ruled paper and the margin line, under the reading column only (the shots and the board cover them) */
+html[data-subject="3400100"]:not([data-themed]) body { background-color:var(--paper);
+  background-image:linear-gradient(var(--sk-rule) 1px, transparent 1px); background-size:100% 34px; }
+html[data-subject="3400100"]:not([data-themed])[data-cinema] main { background-image:linear-gradient(90deg, transparent calc(100% - 46px), var(--sk-margin) calc(100% - 46px), var(--sk-margin) calc(100% - 44px), transparent calc(100% - 44px)); }
+html[dir="rtl"][data-subject="3400100"]:not([data-themed])[data-cinema] main { background-image:linear-gradient(270deg, transparent calc(100% - 46px), var(--sk-margin) calc(100% - 46px), var(--sk-margin) calc(100% - 44px), transparent calc(100% - 44px)); }
+
+/* ---- one recipe for an ink box drawn by hand: a mask filled with the ink colour on ::after */
+html[data-subject="3400100"] :is(.sl-point, .fd-item, .an, .dr-card, .card, .sl-quote, .table-wrap) { position:relative; isolation:isolate; }
+@supports (-webkit-mask-box-image:none) {
+  html[data-subject="3400100"] :is(.sl-point, .fd-item, .an, .dr-card, .card, .table-wrap)::after { content:""; position:absolute; inset:-2px; z-index:1; pointer-events:none; background:var(--sk-ink); opacity:.82;
+    -webkit-mask-box-image:var(--sk-box) 22 / 22px stretch; }
+  html[data-subject="3400100"] :is(.sl-point:nth-child(even), .fd-item:nth-child(even), .dr-card:nth-child(even), .card:nth-child(even))::after { -webkit-mask-box-image:var(--sk-box2) 22 / 22px stretch; }
+  html[data-subject="3400100"] :is(.sl-point, .fd-item, .an, .dr-card, .card, .table-wrap) { border-color:transparent !important; }
+}
+html[data-subject="3400100"] :is(.sl-point, .fd-item, .an, .dr-card, .card, .table-wrap) { box-shadow:none !important; background:var(--surface); border-radius:6px; }
+html[data-subject="3400100"] .sl-point:hover { transform:rotate(-.25deg) translateY(-2px); }
+
+/* lists: each item its own box drawn by hand, a red pen circle for a bullet, the lecture's own numbers circled */
+html[data-subject="3400100"] .sl-points { gap:16px; }
+html[data-subject="3400100"] .sl-point { border-inline-start-width:1px; padding:16px 18px; }
+html[data-subject="3400100"] .sl-m { width:9px; height:9px; margin-block-start:.7em; border-radius:48% 52% 45% 55%; transform:rotate(-12deg); background:var(--sk-red); }
+html[data-subject="3400100"] .sl-warn .sl-point::after { background:var(--sk-red); }
+html[data-subject="3400100"] .sl-t ol.sl-sub { margin:10px 0 0; padding-inline-start:1.5em; display:grid; gap:4px; }
+html[data-subject="3400100"] .sl-t ol.sl-sub li::marker { color:var(--sk-red); font-weight:700; }
+
+/* headings: a red pen stroke under them */
+html[data-subject="3400100"] .scene h3.sub { position:relative; display:inline-block; padding-bottom:10px; }
+html[data-subject="3400100"] .scene h3.sub::after { content:""; position:absolute; inset-inline:-4px; bottom:0; height:12px; background:var(--sk-red);
+  -webkit-mask:var(--sk-pen) 0 0/100% 100% no-repeat; mask:var(--sk-pen) 0 0/100% 100% no-repeat; }
+
+/* key words: the yellow highlighter (it sweeps in as before) */
+html[data-subject="3400100"] .scene .block p b:not([class]), html[data-subject="3400100"] .sl-t b:not(.sl-lead), html[data-subject="3400100"] :is(.fd-inner, .an-t, .dr-a, .hk-t, .card) b:not([class]) {
+  background-image:linear-gradient(100deg, transparent 1%, var(--sk-hl) 3%, var(--sk-hl) 96%, transparent 99%); border-radius:3px 9px 4px 10px; padding:0 3px; color:inherit; }
+html[data-subject="3400100"] .sl-lead { background:linear-gradient(100deg, transparent 1%, var(--sk-hl) 3%, var(--sk-hl) 96%, transparent 99%); border-radius:3px 9px 4px 10px; padding:0 4px; }
+
+/* numbers circled in red pen */
+html[data-subject="3400100"] :is(.sl-n, .fd-n, .an-n, .dr-n) { position:relative; display:inline-grid; place-items:center; width:38px; height:34px; flex:none; background:none !important; border:0 !important; border-radius:0; color:var(--sk-ink) !important; font:700 1rem/1 var(--mono, monospace); }
+html[data-subject="3400100"] :is(.sl-n, .fd-n, .an-n, .dr-n)::before { content:""; position:absolute; inset:0; background:var(--sk-red); -webkit-mask:var(--sk-ring) center/100% 100% no-repeat; mask:var(--sk-ring) center/100% 100% no-repeat; }
+html[data-subject="3400100"] .fd-stages .fd-n { display:none; }
+/* the count of a list: a big red-pen circle around its number */
+html[data-subject="3400100"] .sl-count-n { position:relative; width:74px; height:68px; background:none !important; box-shadow:none !important; color:var(--sk-red) !important; font:800 2.2rem/1 var(--mono, monospace); transform:rotate(-6deg); }
+html[data-subject="3400100"] .sl-count-n::before { content:""; position:absolute; inset:0; background:var(--sk-red); -webkit-mask:var(--sk-ring) center/100% 100% no-repeat; mask:var(--sk-ring) center/100% 100% no-repeat; }
+html[data-subject="3400100"] .sl-count-t { font-size:1.12rem; }
+/* dates and figures in blue ink */
+html[data-subject="3400100"] .lx-yr { background:none; box-shadow:inset 0 -2px 0 color-mix(in srgb, var(--sk-blue) 45%, transparent); color:var(--sk-blue); border-radius:0; font-family:var(--mono, monospace); font-size:.94em; }
+
+/* quotes: a note pinned with tape, the King's words in ink */
+html[data-subject="3400100"] .sl-quote { background:var(--surface) !important; transform:rotate(-.6deg); }
+
+/* ---- memory hook (hook): a yellow sticky note held by a paper clip */
+.hk { position:relative; margin:30px clamp(6px, 3vw, 36px) 26px; padding:26px 26px 20px; background:var(--accent-soft); color:var(--ink); border-radius:2px;
+  transform:rotate(.8deg); box-shadow:0 14px 24px -16px color-mix(in srgb, var(--ink) 55%, transparent); }
+html[data-subject="3400100"]:not([data-themed]) .hk { background:var(--sk-note); color:#22201b; }
+.hk-clip { position:absolute; top:-26px; inset-inline-start:42px; width:22px; height:62px; border:3px solid #8e98a2; border-radius:11px; border-bottom-color:transparent; }
+.hk-clip::after { content:""; position:absolute; inset:9px 4px 14px; border:3px solid #8e98a2; border-top-color:transparent; border-radius:0 0 8px 8px; }
+.hk-k { margin:0 0 8px; font:700 1rem/1.4 var(--sans); color:color-mix(in srgb, var(--ink) 70%, #8a5a00); }
+.hk-t { font:500 1.08rem/1.95 var(--sans); }
+.hk-t p { margin:0 0 8px; } .hk-t p:last-child { margin:0; }
+.hk-t b { background:linear-gradient(100deg, transparent 2%, color-mix(in srgb, var(--bad) 32%, transparent) 4%, color-mix(in srgb, var(--bad) 32%, transparent) 94%, transparent 97%); padding:0 4px; border-radius:3px; }
+.hk.rv:not(.in) { opacity:0; transform:rotate(3deg) translateY(14px); }
+.hk.rv { transition:opacity .5s var(--ease), transform .6s var(--ease); }
+
+/* ---- exam questions (drill): index cards with a label stuck on, عدّد in blue and علّل in green */
+.dr { display:grid; gap:24px; margin:30px 0; }
+.dr-card { position:relative; padding:24px 22px 18px; background:var(--surface); border:1px solid var(--line); border-radius:6px; }
+.dr-q { margin:0; font:600 1.08rem/1.8 var(--sans); color:var(--ink); }
+.dr-k { position:absolute; top:-15px; inset-inline-start:16px; padding:2px 14px; border-radius:3px; background:var(--accent); color:var(--on-accent); font:700 .98rem/1.6 var(--sans); transform:rotate(-2deg); z-index:2; }
+.dr-why .dr-k { background:var(--good, #2f6b3a); color:#fff; }
+html[data-subject="3400100"]:not([data-themed]) .dr-count .dr-k { background:#1d4e89; }
+html[data-subject="3400100"]:not([data-themed]) .dr-why .dr-k { background:#2f6b3a; }
+.dr-num { color:var(--bad); font-family:var(--mono, monospace); }
+.dr-rings { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 4px; }
+.dr-rings i { position:relative; width:30px; height:30px; display:grid; place-items:center; font:700 .8rem/1 var(--mono, monospace); font-style:normal; color:var(--muted); border:2px solid var(--line-strong); border-radius:50%; transition:background .3s, border-color .3s, color .3s, transform .3s var(--ease); }
+.dr-rings i.on { background:var(--sk-hl, var(--accent-soft)); border-color:var(--ink); color:var(--ink); transform:rotate(-8deg) scale(1.06); }
+.dr-acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.dr-list { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px; }
+.dr-list li { display:flex; gap:10px; align-items:flex-start; font:500 1.02rem/1.75 var(--sans); }
+.dr-list li:not(.on) { display:none; }
+.dr-list li.on { animation:dr-in .45s var(--ease) both; }
+@keyframes dr-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+.dr-a { margin-top:12px; padding-top:12px; border-top:2px dotted var(--line-strong); font:500 1.04rem/1.9 var(--sans); color:var(--body);
+  filter:blur(6px); opacity:.55; -webkit-user-select:none; user-select:none; transition:filter .4s var(--ease), opacity .4s; }
+.dr-open .dr-a { filter:none; opacity:1; -webkit-user-select:text; user-select:text; }
+.dr.rv:not(.in) .dr-card { opacity:0; transform:translateY(12px); }
+.dr .dr-card { transition:opacity .5s var(--ease) var(--d, 0ms), transform .5s var(--ease) var(--d, 0ms); }
+@media (prefers-reduced-motion:reduce) { .hk, .hk.rv:not(.in), .dr .dr-card, .dr.rv:not(.in) .dr-card { transition:none; transform:none; opacity:1; } .dr-list li.on, .dr-rings i { animation:none; transition:none; } .dr-a { transition:none; } }
+
+/* ---- a landscape screen: the page uses the whole width. Running text keeps a readable line on the right (the
+   start), and the blocks made of parts (lists, folds, cards, numbers, questions) spread across in columns. */
+@media (min-width:1100px) {
+  html[data-subject="3400100"][data-cinema] main .scene > :not(.scene-cover) { width:min(1240px, calc(100% - 120px)); }
+  html[data-subject="3400100"][data-cinema] main .scene > .block:is(:has(> p.lead), :has(> .rv > h3.sub), :has(> .sl-quote), :has(> .hk), :has(> .ex)) { max-width:900px; margin-inline-end:auto; }
+  html[data-subject="3400100"] .sl-points:has(> :nth-child(3)) { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px 22px; }
+  html[data-subject="3400100"] .sl-points:has(> :nth-child(7)):not(:has(.sl-lead)) { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  html[data-subject="3400100"] .fd-list .fd-items { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px 22px; align-items:start; }
+  html[data-subject="3400100"] .dr { grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:start; }
+}
