@@ -1,0 +1,31 @@
+name: Unit 4 browser review
+on:
+  push:
+    branches: [codex/unit-four-journey]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: 8lay/forlab
+          path: source
+          persist-credentials: false
+          sparse-checkout: content/3400100
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: |
+          mkdir preview
+          python3 -m http.server 8123 --bind 127.0.0.1 &
+          node tools/unit-preview.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview
+          path: preview
+          retention-days: 1
