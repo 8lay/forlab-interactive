@@ -130,6 +130,11 @@ if (id === "1904102") codesIn("subjects/index.html", "CODES");
 
 for (const x of L) {
   const lecSlug = slug(x.code);
+  // A unit can supply its own reading experience without loading it for other subjects.
+  const readerAsset = ext => {
+    const file = x.reader + "." + ext;
+    return file + "?v=" + fingerprint(fs.readFileSync(path.join(SUB, lecSlug, file)));
+  };
   const lecDesc = esc(`Lecture ${x.code} (${x.short}) — ${stripTags(x.blurb)} Interactive lecture on ForLab.`);
   out.set(path.join(SUB, lecSlug, "index.html"), `<!doctype html>
 <html ${htmlLang} data-progress="${store}">
@@ -143,14 +148,16 @@ ${FAVICONS}
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script src="/theme.js"></script>
   <title>Lecture ${x.code}: ${esc(x.short)} — ${NAME} — ForLab</title>
-  <link rel="stylesheet" href="/engine/lecture.css?v=${V["lecture.css"]}">
+  <link rel="stylesheet" href="/engine/lecture.css?v=${V["lecture.css"]}">${x.reader ? `
+  <link rel="stylesheet" href="${readerAsset("css")}">` : ""}
 </head>
 <body>
   <div id="app"></div>
   <noscript><p style="padding:40px;text-align:center">This interactive lecture needs JavaScript. Please enable it and reload the page.</p></noscript>
 ${subjectScript}  <script>window.LECTURE_META = ${json(Object.assign({ code: x.code, week: x.week, short: x.short, title: x.title }, x.requiredBefore ? { requiredBefore: reqBefore(x) } : {}, x.study ? { study: x.study } : {}))};</script>
   <script src="/engine/cliq.js?v=${V["cliq.js"]}"></script>
-  <script src="/engine/lecture.js?v=${V["lecture.js"]}"></script>
+  <script src="/engine/lecture.js?v=${V["lecture.js"]}"></script>${x.reader ? `
+  <script src="${readerAsset("js")}"></script>` : ""}
 </body>
 </html>
 `);
