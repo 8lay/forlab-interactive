@@ -102,6 +102,7 @@
     });
     practice.append('تدرّب');
     bar.append(source,practice);
+    bar.hidden = true;
     app.append(bar);
     sections.forEach((section,i)=>{
       const scene = unit.scenes[i];

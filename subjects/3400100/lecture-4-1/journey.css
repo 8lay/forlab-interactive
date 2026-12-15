@@ -10,6 +10,8 @@ html.journey[data-subject]:not([data-themed]) {
 html.journey[data-subject]:not([data-themed]) .bar {background:#031f28f7;color:var(--foam);border:none}
 html.journey[data-subject]:not([data-themed]) .bar .logo i {color:var(--sun)}
 html.journey[data-subject] .bar-progress span {background:linear-gradient(90deg,#f6925d,var(--sun))}
+.journey .bar .logo {white-space:nowrap}
+.journey .sc-slam-go > .scene-art,.journey .sc-slam-go .sc-cap {animation:none!important}
 .journey .cin-hud,.journey .sc-slam,.journey .cb:not(.uj-show) {display:none}
 .journey .uj-intro {
   isolation:isolate; position:relative; display:flex; flex-direction:column;
@@ -17,7 +19,7 @@ html.journey[data-subject] .bar-progress span {background:linear-gradient(90deg,
   background:var(--deep); color:var(--foam); padding:56px 6vw 32px;
 }
 .uj-sky,.uj-sky::after,.uj-sky img {position:absolute;inset:0;width:100%;height:100%}
-.uj-sky {z-index:-1; height:calc(100% - 90px);overflow:hidden}
+.uj-sky {z-index:-1; top:54px;height:calc(100% - 144px);overflow:hidden}
 .uj-sky img {object-fit:cover;object-position:22% top}
 .uj-sky::after {
   content:""; background:linear-gradient(0deg,var(--deep),transparent 32%),
@@ -50,10 +52,11 @@ html.journey[data-subject] .bar-progress span {background:linear-gradient(90deg,
 .uj-frame {position:relative;isolation:isolate;flex:0 0 clamp(172px,15vw,280px);aspect-ratio:1.65;scroll-snap-align:start;overflow:hidden;border-radius:12px;background:#1c4146;border:1px solid #ffffff45;display:flex;flex-direction:column;justify-content:space-between;padding:11px 14px}
 .uj-reel .uj-frame {color:var(--foam);text-decoration:none}
 .uj-frame img,.uj-frame::after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;transition:transform .55s}
-.uj-frame::after {content:"";background:linear-gradient(15deg,#02191e 2%,#03181aaa 25%,transparent 65%,#051e25aa)}
+.uj-frame::after {content:"";background:linear-gradient(5deg,#02191e 0%,#03181ad6 23%,transparent 62%,#051e25cc)}
 .uj-frame:hover img,.uj-frame:focus-visible img {transform:scale(1.12)}
 .uj-frame:hover,.uj-frame:focus-visible {border-color:var(--sun);outline-offset:-3px}
 .uj-frame b,.uj-still b {font:600 14px/1.5 ui-monospace,monospace;color:var(--sun);direction:ltr;align-self:start;text-shadow:0 1px 5px black}
+.journey .uj-intro strong,.journey .uj-book header b {color:var(--foam)}
 .uj-frame strong {font-size:1.06rem;line-height:1.36;text-shadow:0 1px 5px black}
 .journey #main,.journey body {background-image:none!important}
 .journey #main .hero {width:100%;padding:22px 5%;margin:0;background:var(--deep);color:var(--foam)}
@@ -123,6 +126,14 @@ body:has(.uj-book[open]) {overflow:hidden}
   .uj-title {width:60%}
   .uj-sky img {object-position:21% top}
 }
+@media(min-width:761px) and (max-width:980px){
+  .uj-sky::after {background:linear-gradient(0deg,var(--deep),transparent 40%),linear-gradient(90deg,transparent 30%,#031f28b5 62%)}
+  .uj-sky img {object-position:13% top}
+  .journey .uj-title h1 {font-size:7.2vw}
+  .uj-actions .uj-btn,.uj-actions .uj-start {padding-inline:11px;gap:5px;font-size:.88rem}
+  .journey .bar .crumb {display:none}
+  .journey .bar .logo {margin-inline-end:auto}
+}
 @media(max-width:760px){
   .journey .uj-intro {padding:54px 5vw 22px;min-height:95svh}
   .uj-sky {height:clamp(330px,53svh,560px);top:53px}
@@ -174,4 +185,14 @@ body:has(.uj-book[open]) {overflow:hidden}
   .uj-still img {transform:none}
   html.journey[data-cinema] #main .scene .scene-cover.sc-cine:not(.sc-noimg) {height:79svh}
   .journey * {scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
+@media(max-width:365px){
+  .journey .bar .bar-in {padding-inline:6px;gap:3px}
+  .journey .bar .logo {font-size:1.18rem}
+  .uj-actions .uj-btn,.uj-actions .uj-start {font-size:.81rem;padding-inline:8px}
+  .uj-label span {display:none}
+  .uj-label strong {margin-inline-end:auto;white-space:nowrap}
+  .uj-now .uj-btn {padding-inline:6px}
+  .uj-book .uj-btn {font-size:.8rem;gap:4px}
 }

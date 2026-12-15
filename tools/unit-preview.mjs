@@ -30,8 +30,16 @@ for(const width of [1366,390,320,768,1024]){
  console.log(width,stats);
  assert.equal(stats.scenes,14);
  assert.equal(stats.omitted,0);
+ if(width===1366 || width===390) {
+   await page.locator('.uj-actions button').last().click();
+   await page.waitForTimeout(900);
+   await page.screenshot({path:'preview/tour-'+width+'.jpg'});
+   await page.locator('.uj-actions button').last().click();
+ }
+ console.log("color",await page.locator('.uj-frame strong').first().evaluate(e=>getComputedStyle(e).color));
  await page.locator('.uj-frame').nth(1).click();
  await page.waitForTimeout(1600);
+ await page.screenshot({path:'preview/scene-'+width+'.jpg'});
  await page.locator('#s2 .sc-cap button').click();
  await page.locator('.uj-page img').waitFor({state:'visible'});
  await page.locator('.uj-book footer button').nth(1).click();
@@ -44,6 +52,10 @@ for(const width of [1366,390,320,768,1024]){
  await page.locator('.uj-now button').last().click();
  await page.waitForTimeout(1400);
  assert(await page.locator('#s2 .uj-practice').evaluate(e=>e.getBoundingClientRect().top<innerHeight));
+ await page.screenshot({path:'preview/practice-'+width+'.jpg'});
+ await page.locator('#s10 .uj-column').evaluate(e=>e.scrollIntoView({behavior:'instant'}));
+ await page.waitForTimeout(850);
+ await page.screenshot({path:'preview/list-'+width+'.jpg'});
  assert.deepEqual(errors,[]);
  await page.close();
 }
