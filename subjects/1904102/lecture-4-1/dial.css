@@ -86,3 +86,15 @@ html:has(.nd-tour[open]) {overflow:hidden}
 .nd-tour article:nth-child(2) .nd-art b {font:600 7.6cqw monospace;letter-spacing:.02em;background:var(--ink);color:var(--paper);padding:2cqw 3cqw;border-radius:1cqw}
 .nd-tour article:nth-child(3) .nd-art b {font:600 14cqw monospace;letter-spacing:1.1cqw;padding-left:1.1cqw;background:repeating-linear-gradient(90deg,var(--ink) 0 31%,transparent 31% 33.33%);color:var(--paper)}
 .nd-tour article:nth-child(4) .nd-art b {font:700 19cqw monospace;color:#ff4f1f;background:radial-gradient(#ff4f1f44 24%,transparent 25%) 0 0/1.2cqw 1.2cqw,#201710;padding:0 4cqw;border-radius:2cqw}
+
+.gate:has(.nd-entry) {grid-template-columns:minmax(0,1fr);padding:76px 16px 28px}
+.gate-card.nd-entry {width:min(720px,100%);padding:0 clamp(14px,4vw,36px) 26px;overflow:hidden}
+.nd-entry .gate-ic {display:none}
+.nd-entry .nd-cover {margin:0 calc(-1 * clamp(14px,4vw,36px)) 22px;text-align:left;border:0;border-radius:0}
+.nd-entry .nd-art {transform:translateY(-50%)}
+.nd-entry .nd-art b {font-variant-numeric:tabular-nums}
+.nd-entry .nd-cover small {text-transform:uppercase}
+@media(prefers-reduced-motion:no-preference) {
+  .nd-entry .nd-wheel {animation:nd-arrive .7s ease-out}
+  @keyframes nd-arrive {from {transform:rotate(-42deg)}}
+}

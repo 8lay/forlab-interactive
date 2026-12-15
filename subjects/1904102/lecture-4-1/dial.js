@@ -23,14 +23,44 @@
   }
   function mount() {
     const hero = root.querySelector('main .hero');
-    if (!hero || !root.querySelector('#s1')) return;
-    observer.disconnect();
+    const gate = root.querySelector('#gateIn')?.closest('.gate-card');
+    if (gate?.querySelector('.nd-cover')) return;
+    if (!gate && (!hero || !root.querySelector('#s1'))) return;
     const cover = document.createElement('div');
     cover.className = 'nd-cover';
     cover.innerHTML = `<div><small>4.1　/　NUMBER SYSTEMS</small>
       <strong>One number.<br><i>Four lives.</i></strong>
       <button type="button">Explore 255　↗</button></div>
       <div class="nd-art" aria-hidden="true">${dial(10)}<b>255</b></div>`;
+    // Keep the account controls intact. Only preview the four dial faces.
+    // Stay subscribed until the engine renders the signed-in lecture.
+    if (gate) {
+      const button = cover.querySelector('button');
+      const number = cover.querySelector('b');
+      const caption = cover.querySelector('small');
+      caption.setAttribute('aria-live', 'polite');
+      let index = 0;
+      function paint() {
+        const [name,,base] = plates[index];
+        const value = (255).toString(base).toUpperCase();
+        caption.textContent = name + ' · Base ' + base;
+        caption.setAttribute('aria-label', name + ' ' + value);
+        number.textContent = value;
+        number.style.setProperty('--digits', Math.max(3,value.length));
+        button.textContent = 'Turn dial ↻';
+        button.setAttribute('aria-label', 'Turn dial to ' + plates[(index+1)%4][0]);
+      }
+      button.onclick = () => {
+        index = (index+1)%4;
+        cover.querySelector('svg').outerHTML = dial(plates[index][2]);
+        paint();
+      };
+      paint();
+      gate.prepend(cover);
+      gate.classList.add('nd-entry');
+      return;
+    }
+    observer.disconnect();
     const tour = document.createElement('dialog');
     tour.className = 'nd-tour';
     tour.setAttribute('aria-label','One number. Four lives.');
