@@ -201,3 +201,75 @@ body:has(.uj-book[open]) {overflow:hidden}
   .journey #main .uj-column .sl-points:has(> :nth-child(7)) {grid-template-columns:repeat(2,minmax(0,1fr))}
   .journey #main .uj-column .sc-map {display:none}
 }
+
+/* The illustrated prologue shares the same route on both sides of sign-in. */
+.jh-entry,.jh-walk,.uj-intro {--gold:#ffce86;--ivory:#fffaec}
+html[data-subject] main.jh-entry {
+  display:flex;isolation:isolate;position:relative;align-items:center;overflow:clip;
+  padding:110px 7vw 14vh;min-height:100svh;max-width:none;width:100%;justify-content:flex-start;
+  color:var(--ivory);background:#031e26;
+}
+.jh-entry::before,.jh-entry::after {content:"";position:absolute;inset:50px 0 0;z-index:-2}
+.jh-entry::before {background:url(amman.webp) 15% top/cover no-repeat;transform:translateY(var(--jh-y,0px))}
+.jh-entry::after {background:linear-gradient(90deg,transparent 31%,#031e2655 48%,#031e26e6 77%),linear-gradient(0deg,#031e26,transparent 37%);z-index:-1}
+.jh-entry .gate-card {width:min(48%,680px);background:none;border:0;box-shadow:none;padding:0;text-align:start}
+.jh-entry .gate-ic {display:none}
+.jh-entry .gate-k,.jh-kicker {font-weight:700;color:var(--gold);font-size:clamp(.92rem,1.3vw,1.16rem)}
+.jh-entry .gate-k:before,.jh-kicker:before {content:'✦';margin-inline-end:12px}
+.jh-entry h1 {font-family:inherit;font-size:clamp(3rem,6.5vw,7.3rem);line-height:1.23;color:var(--ivory);margin:18px 0}
+.jh-entry h1 span {display:block;color:var(--gold)}
+.jh-entry p {margin:0 0 24px;max-width:32em;color:var(--ivory);font-size:clamp(1rem,1.35vw,1.28rem);line-height:1.85}
+.jh-entry .gate-row {justify-content:flex-start;align-items:center}
+.jh-entry .gate-row a {color:var(--ivory);background:none;border:none;text-decoration:underline;text-underline-offset:5px}
+.jh-entry .gate-k {letter-spacing:0;font-family:inherit}
+.journey .uj-actions .uj-start {background:#031e2688;color:#fffaec;border:1px solid #fffaec88;border-radius:40px}
+.journey .uj-actions .uj-btn {border-radius:40px}
+@media(min-width:801px) {.jh-entry .gate-row a {display:none}}
+.jh-entry .gate-row #gateIn,.jh-launch,.jh-end {font-family:inherit;font-size:1rem;font-weight:700;line-height:1.55;cursor:pointer;border-radius:60px;padding:13px 22px;min-height:48px}
+.jh-entry .gate-row #gateIn {color:var(--ivory);background:#031e2677;border:1px solid #fffaec88}
+.jh-launch,.jh-end {background:var(--gold);color:#072932;border:1px solid var(--gold)}
+.jh-launch:hover,.jh-end:hover {background:var(--ivory)}
+.jh-depth {pointer-events:none;position:absolute;bottom:0;left:0;width:100%;height:16vh;z-index:0;transform:translateY(calc(var(--jh-y,0px) * -.24))}
+.jh-depth svg {width:100%;height:101%;overflow:visible}
+.jh-depth:after {content:"";position:absolute;top:99%;inset-inline:0;height:20vh;background:#031e26}
+.jh-entry .gate-card,.uj-intro .uj-menu,.uj-intro .uj-title {position:relative;z-index:1}
+.uj-intro .jh-depth {bottom:115px;z-index:-1}
+.jh-walk {position:relative;isolation:isolate;color:var(--ivory);background:#031e26;direction:rtl}
+.jh-walk nav {position:sticky;top:56px;z-index:3;height:72px;display:flex;justify-content:space-between;align-items:center;padding:0 7vw;background:linear-gradient(#031e26 45%,#031e2600)}
+.jh-line {position:absolute;inset-inline:8vw;top:50%;height:1px;background:#ffce8655;z-index:-1}
+.jh-line:before {content:"";display:block;background:var(--gold);height:2px;transform:scaleX(var(--jh-progress));transform-origin:right}
+.jh-walk nav button {font:500 clamp(.85rem,1.45vw,1.25rem) Georgia,serif;background:#031e26;color:var(--ivory);cursor:pointer;border:1px solid transparent;padding:9px 1vw;border-radius:32px}
+.jh-walk nav button:is(:hover,[aria-current=true]) {border-color:var(--gold);color:var(--gold)}
+.jh-walk article {position:relative;display:flex;align-items:center;isolation:isolate;overflow:clip;min-height:100svh;padding:142px 7vw 70px;scroll-margin-top:0}
+.jh-photo,.jh-photo:after,.jh-photo img {position:absolute;inset:0;width:100%;height:100%}
+.jh-photo {z-index:-1;left:0;right:auto;width:74%}
+.jh-photo img {object-fit:cover;top:-14%;height:128%;transform:translateY(var(--jh-photo))}
+.jh-photo:after {content:"";background:linear-gradient(90deg,transparent 30%,#031e26 91%),linear-gradient(0deg,#031e26,transparent 21%,transparent 76%,#031e26)}
+.jh-copy {width:45%;position:relative}
+.jh-copy time {display:block;font:italic clamp(6rem,13vw,14rem)/1 Georgia,serif;color:var(--gold);letter-spacing:-.06em;margin:20px 0;direction:ltr;text-align:right}
+.jh-copy h2 {font-family:inherit;font-size:clamp(2rem,3.5vw,4.8rem);line-height:1.35;color:var(--ivory);margin:0}
+.jh-copy p {font-size:clamp(1.05rem,1.6vw,1.5rem);line-height:1.85;max-width:29em;color:#f0eee7;margin:15px 0}
+.jh-copy a {color:var(--gold);display:inline-block;text-decoration:underline;text-underline-offset:6px}
+.jh-end {display:block;margin-top:22px}
+@media(max-width:800px){
+  html[data-subject] main.jh-entry {padding:46svh 6vw 12svh;align-items:flex-end}
+  .jh-entry::before {background-position:8% top;bottom:auto;height:53svh}
+  .jh-entry::after {background:linear-gradient(0deg,#031e26 0%,transparent 48%);height:54svh;box-shadow:0 35svh #031e26}
+  .jh-entry .gate-card,.jh-copy {width:100%}
+  .jh-entry h1 {font-size:clamp(2rem,7.8vw,3.5rem);margin:8px 0}
+  .jh-entry h1 span {display:inline}
+  .jh-entry p {font-size:.97rem;margin-bottom:13px}
+  .jh-entry .gate-row #gateIn,.jh-launch {font-size:.89rem;padding:10px 14px}
+  .jh-entry .gate-k {font-size:.85rem;text-shadow:0 1px 4px #000}
+  .jh-entry .gate-row a {font-size:.85rem;padding:5px 8px}
+  .jh-entry .gate-row {gap:7px}
+  .jh-entry .gate-row .jh-launch {width:100%}
+  .jh-walk nav {height:54px;padding:0 3vw;top:54px}
+  .jh-walk nav button {font-size:clamp(.75rem,3.45vw,1rem);padding:8px 1.5vw}
+  .jh-walk article {padding:47svh 6vw 8svh;align-items:flex-end}
+  .jh-photo {top:70px;height:48svh;width:100%}
+  .jh-photo:after {background:linear-gradient(0deg,#031e26,transparent 55%,#031e26 100%);inset:-15% 0;height:131%}
+  .jh-copy time {font-size:clamp(5rem,20vw,7rem);margin:6px 0}
+  .jh-copy h2 {font-size:1.95rem}
+  .jh-copy p {font-size:1.05rem}
+}
