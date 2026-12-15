@@ -11,8 +11,8 @@ html.journey[data-subject]:not([data-themed]) .bar {background:#031f28f7;color:v
 html.journey[data-subject]:not([data-themed]) .bar .logo i {color:var(--sun)}
 html.journey[data-subject] .bar-progress span {background:linear-gradient(90deg,#f6925d,var(--sun))}
 .journey .bar .logo {white-space:nowrap}
-.journey .sc-slam-go > .scene-art,.journey .sc-slam-go .sc-cap {animation:none!important}
-.journey .cin-hud,.journey .sc-slam,.journey .cb:not(.uj-show) {display:none}
+html.journey #main .sc-slam-go > .scene-art,html.journey #main .sc-slam-go .sc-cap {animation:none!important}
+.journey .cin-hud,html.journey #main .sc-slam,.journey .cb:not(.uj-show) {display:none}
 .journey .uj-intro {
   isolation:isolate; position:relative; display:flex; flex-direction:column;
   justify-content:space-between; overflow:clip; min-height:100svh;
@@ -195,4 +195,9 @@ body:has(.uj-book[open]) {overflow:hidden}
   .uj-label strong {margin-inline-end:auto;white-space:nowrap}
   .uj-now .uj-btn {padding-inline:6px}
   .uj-book .uj-btn {font-size:.8rem;gap:4px}
+}
+
+@media(min-width:981px) and (min-height:611px){
+  .journey #main .uj-column .sl-points:has(> :nth-child(7)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .journey #main .uj-column .sc-map {display:none}
 }

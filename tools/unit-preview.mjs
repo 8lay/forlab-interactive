@@ -15,6 +15,7 @@ for(const width of [1366,390,320,768,1024]){
    if(url.pathname.endsWith('/pages/2'))return route.fulfill({json:{image:fs.readFileSync('subjects/3400100/art/s02.webp','base64')},headers:{'Access-Control-Allow-Origin':'http://localhost:8123','Access-Control-Allow-Credentials':'true'}});
    return url.hostname==='localhost'?route.continue():route.abort();
  });
+ if(width===390 || width===1024) await page.addInitScript(()=>localStorage.setItem('forlab_theme',JSON.stringify({theme:'dark'})));
  await page.goto('http://localhost:8123/subjects/3400100/lecture-4-1/');
  await page.waitForSelector('.uj-intro');
  await page.evaluate(()=>document.fonts.ready);
@@ -39,6 +40,7 @@ for(const width of [1366,390,320,768,1024]){
  console.log("color",await page.locator('.uj-frame strong').first().evaluate(e=>getComputedStyle(e).color));
  await page.locator('.uj-frame').nth(1).click();
  await page.waitForTimeout(1600);
+ assert.equal(await page.locator('#s2 .sc-slam').isVisible(),false);
  await page.screenshot({path:'preview/scene-'+width+'.jpg'});
  await page.locator('#s2 .sc-cap button').click();
  await page.locator('.uj-page img').waitFor({state:'visible'});
@@ -56,6 +58,14 @@ for(const width of [1366,390,320,768,1024]){
  await page.locator('#s10 .uj-column').evaluate(e=>e.scrollIntoView({behavior:'instant'}));
  await page.waitForTimeout(850);
  await page.screenshot({path:'preview/list-'+width+'.jpg'});
+ await page.locator('#s10 .uj-practice').evaluate(e=>e.scrollIntoView({behavior:'instant'}));
+ await page.locator('#s10 .uj-practice button').last().click();
+ await page.locator('#s14').evaluate(e=>e.scrollIntoView({behavior:'instant'}));
+ await page.waitForTimeout(500);
+ assert.ok(await page.locator('#s14 .uj-column').isVisible());
+ await page.locator('.uj-now button').last().click();
+ await page.waitForTimeout(1600);
+ assert.ok(await page.locator('#quiz').evaluate(e=>e.getBoundingClientRect().top<innerHeight));
  assert.deepEqual(errors,[]);
  await page.close();
 }
