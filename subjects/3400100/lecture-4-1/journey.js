@@ -5,12 +5,110 @@
   watch.observe(app, {childList:true});
   mount();
 
+  // A public historical introduction. The reader and its original pages stay account-only.
+  function historyWalk(cover, signedIn) {
+    const moments = [
+      [1921,'قيام الإمارة','بدأت مع قيام إمارة شرق الأردن مرحلة بناء مؤسسات الدولة.',6,7],
+      [1946,'استقلال المملكة','في أيار من هذا العام أُعلن استقلال المملكة الأردنية الهاشمية.',10,10],
+      [1988,'أزمة الدينار','تراجعت قيمة الدينار الأردني. كيف تؤثر أزمة اقتصادية في الأمن الوطني؟',12,1],
+      [1989,'عودة الانتخابات','في العام التالي للأزمة، عاد الأردنيون إلى صناديق الاقتراع لانتخاب مجلس النواب.',7,1],
+      [2004,'رسالة عمّان','في التاسع من تشرين الثاني صدرت رسالة عمّان، إحدى المحطات التي تتناولها الوحدة في بُعدها الثقافي.',1,13],
+      [2011,'التعديلات الدستورية','شملت المراجعة تعديل ٤٥ مادة دستورية وإضافة ١٥ مادة جديدة.',2,10]
+    ];
+    const walk = document.createElement('section');
+    walk.className = 'jh-walk';
+    walk.setAttribute('aria-label','محطات من تاريخ الأردن');
+    walk.innerHTML = `<nav aria-label="اختر سنة"><div class="jh-line"></div>
+      ${moments.map(([year,title],i)=>`<button type="button" aria-label="${year} · ${title}" data-index="${i}">${year}</button>`).join('')}
+      </nav>
+      ${moments.map(([year,title,body,image,section],i)=>`
+        <article aria-label="${title}">
+          <div class="jh-photo"><img loading="lazy" alt="" src="../art/s${String(image).padStart(2,'0')}.webp"></div>
+          <div class="jh-copy">
+            <div class="jh-kicker">تاريخ الأردن　 /　 0${i+1}　من　06</div>
+            <time datetime="${year}">${year}</time>
+            <h2>${title}</h2><p>${body}</p>
+            ${signedIn?`<a href="#s${section}">اقرأ في الوحدة　←</a>`:''}
+            ${i===moments.length-1?`<button type="button" class="jh-end">${signedIn?'ابدأ دراسة الوحدة':'سجّل الدخول لدراسة الوحدة'}　←</button>`:''}
+          </div>
+        </article>`).join('')}`;
+    cover.after(walk);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const panels = [...walk.querySelectorAll('article')];
+    const years = [...walk.querySelectorAll('nav button')];
+    const go = target => target.scrollIntoView({block:'start',behavior:reduce.matches?'instant':'smooth'});
+    years.forEach((b,i)=>b.onclick=()=>go(panels[i]));
+    walk.querySelector('.jh-end').onclick=()=>document.getElementById(signedIn?'startBtn':'gateIn').click();
+    const launch = document.createElement('button');
+    launch.className='jh-launch';
+    launch.type='button';
+    launch.textContent='رحلة عبر الزمن　↓';
+    launch.onclick=()=>go(panels[0]);
+    cover.querySelector(signedIn?'.uj-actions':'.gate-row').prepend(launch);
+    const depth = document.createElement('div');
+    depth.className='jh-depth';
+    depth.setAttribute('aria-hidden','true');
+    // Separate paper ridges and a hand-drawn contour rising over the panorama.
+    depth.innerHTML=`<svg viewBox="0 0 1440 180" preserveAspectRatio="none">
+      <path fill="#093f46" d="M0 42L92 48 177 77 295 61 375 87 503 107 636 82 744 105 866 112 1024 53 1189 69 1310 10 1440 38V180H0Z"/>
+      <path fill="#052832" d="M0 53L120 84 190 78 265 89 338 120 482 99 534 127 653 93 756 127 904 116 1028 89 1192 122 1360 60 1440 55V180H0Z"/>
+      <path stroke="#efbc79" stroke-width="1.2" fill="#031e26" d="M0 92Q188 80 388 138T775 138T1132 125T1440 88V180H0Z"/>
+    </svg>`;
+    cover.prepend(depth);
+    let frame=0, active=-1;
+    const controller=new AbortController();
+    const draw=()=>{
+      frame=0;
+      if(!walk.isConnected){controller.abort();return;}
+      const h=innerHeight, mid=h*.52;
+      const pos=cover.getBoundingClientRect();
+      cover.style.setProperty('--jh-y',reduce.matches?'0px':Math.min(h,Math.max(0,-pos.top))*.21+'px');
+      let index=0, progress=0;
+      panels.forEach((panel,i)=>{
+        const r=panel.getBoundingClientRect();
+        if(r.top<=mid)index=i;
+        if(r.bottom<0||r.top>h)return;
+        const t=(mid-r.top)/r.height;
+        if(t>=0)progress=i+t-.5;
+        panel.style.setProperty('--jh-photo',reduce.matches?'0%':((t-.5)*17)+'%');
+      });
+      if(active!==index){
+        active=index;
+        years.forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
+      }
+      walk.style.setProperty('--jh-progress',Math.min(1,Math.max(0,progress/(years.length-1))));
+    };
+    const queue=()=>{if(!frame)frame=requestAnimationFrame(draw)};
+    const options={passive:true,signal:controller.signal};
+    addEventListener('scroll',queue,options);
+    addEventListener('resize',queue,options);
+    reduce.addEventListener('change',queue,options);
+    draw();
+  }
+
   function mount() {
+    const gate=app.querySelector('#gateIn')?.closest('.gate');
+    if(gate && !gate.classList.contains('jh-entry')){
+      gate.classList.add('jh-entry');
+      gate.querySelector('h1').innerHTML='الأمن الوطني <span>الأردني</span>';
+      gate.querySelector('.gate-k').textContent='الثقافة الوطنية　 /　 الوحدة الرابعة';
+      gate.querySelector('p:not(.gate-k)').textContent='من قيام الإمارة إلى التعديلات الدستورية، تتبّع ست محطات في تاريخ الأردن. سجّل الدخول لقراءة الوحدة وحفظ تقدّمك.';
+      historyWalk(gate,false);
+    }
     const unit = window.LECTURE;
     const sections = [...app.querySelectorAll('main > .scene')];
     const board = app.querySelector('.cb');
     if (!unit || !board || !sections.length || sections.length !== unit.scenes.length) return;
     watch.disconnect();
+    // Keep the art object-based in the reel, section covers and full-screen tour.
+    const alternate = {'s05.webp':'s12.webp','s13.webp':'s01.webp'};
+    unit.scenes.forEach(s=>{if(alternate[s.art])s.art=alternate[s.art]});
+    app.querySelectorAll('img[src],img[data-src]').forEach(img=>{
+      for(const attr of ['src','data-src']){
+        const path=img.getAttribute(attr);
+        if(path && path.includes('/art/'))img.setAttribute(attr,path.replace(/s(05|13)\.webp$/,key=>alternate[key]));
+      }
+    });
     const pages = [[1,1],[2,2],[2,3],[3,5],[6,8],[9,11],[12,15],[15,19],[19,23],[24,27],[27,28],[28,30],[30,31],[1,31]];
     const pad = n => String(n).padStart(2,'0');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -82,6 +180,7 @@
     tour.setAttribute('aria-expanded','false');
     actions.append(tour);
     board.before(intro);
+    historyWalk(intro,true);
     const overview = node('details','uj-about','<summary>عن الوحدة وأهدافها</summary>');
     hero.prepend(overview);
     for(const child of [...hero.children]) {
