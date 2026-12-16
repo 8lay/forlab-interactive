@@ -13,3 +13,13 @@ The opener in `city.webp` is an AI-generated interpretation of old Amman. The co
 The chronology follows National Culture, Unit 4. The manuscript quotes the opening of [the Amman Message](https://ammanmessage.com/رسالة-عمان/). The comparison uses excerpts from Article 71 of the Jordanian Constitution before and [after the 2011 amendments](https://www.constituteproject.org/constitution/Jordan_2011?lang=ar).
 
 The heading uses [Aref Ruqaa Bold](https://fonts.google.com/specimen/Aref+Ruqaa) and the chapter titles use [Amiri Bold](https://fonts.google.com/specimen/Amiri). Their SIL Open Font Licenses are in this directory.
+
+## Illustrated study edition
+
+The ten landscape illustrations in `atlas/` were generated for this edition. They give context to the lesson and do not document the appearance of an event. The enlarged view identifies them as illustrations. The following three photographs are public domain on Wikimedia Commons. Local files are WebP derivatives with smaller copies for navigation.
+
+- [Meetings in Amman, April 1921](https://commons.wikimedia.org/wiki/File:Meetings_of_British,_Arab,_and_Bedouin_officials_in_Amman,_Transjordan,_April_1921.png) by the American Colony (Jerusalem) Photo Department, `amman1921.webp`.
+- [Amman, Transjordan in 1940](https://commons.wikimedia.org/wiki/File:Amman,_Transjordan_in_1940.jpg) by Matson Photo Service, `amman1940.webp`.
+- [King Abdullah on Jordan Independence Day, 25 May 1946](https://commons.wikimedia.org/wiki/File:King_Abdullah_on_Jordan_Independence_day,_25_May_1946.jpg) by Jordanian army staff, `amman1946.webp`.
+
+Reading text uses [Noto Naskh Arabic](https://github.com/google/fonts/tree/main/ofl/notonaskharabic) by the Noto Project Authors under the SIL Open Font License in `atlas/OFL.txt`.

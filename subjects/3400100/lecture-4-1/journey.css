@@ -183,7 +183,6 @@ body:has(.uj-book[open]) {overflow:hidden}
 
 .uj-title {padding:5vh 0 7vh}
 .journey .uj-title h2 {font:700 clamp(40px,6vw,86px)/1.6 AmiriFilm,serif;color:inherit;margin:10px 0}
-.uj-intro {background:radial-gradient(ellipse at 20% top,#52212c,transparent 71%),var(--deep)!important}
 .uj-actions {display:flex;gap:10px}
 .uj-frame {background:#382a24}
 .uj-frame::after {background:linear-gradient(5deg,#181312,#19100fc2 23%,transparent 65%,#181312b3)}
@@ -204,7 +203,7 @@ body:has(.uj-book[open]) {overflow:hidden}
 .mw svg {flex:none;display:inline-block;vertical-align:middle}
 .mw :focus-visible {outline:3px solid #deaf62;outline-offset:4px}
 .mw .mw-play,.mw .mw-star {fill:currentColor;stroke:none}
-.mw-top,.mw-top>*,.mw-top button,.mw-actions,.mw-actions button,.mw .mw-cta,.mw .mw-round,.mw .mw-location,.mw .mw-scroll,.mw-kicker,.mw-folio,.mw-highlight {display:flex;align-items:center;gap:11px}
+.mw-top,.mw-top>*,.mw-top button,.mw-actions,.mw-actions button,.mw .mw-cta,.mw .mw-round,.mw .mw-location,.mw .mw-scroll,.mw-kicker,.mw-folio {display:flex;align-items:center;gap:11px}
 .mw-top {
   z-index:35;position:fixed;top:0;inset-inline:0;height:var(--bar);padding:0 var(--edge);
   justify-content:space-between;border-bottom:1px solid #fff4de2b;
@@ -395,10 +394,6 @@ body:has(.uj-book[open]) {overflow:hidden}
 .mw-paper nav {display:grid;grid-template-columns:repeat(6,1fr);margin:24px 0;gap:8px}
 .mw-paper nav button {border:1px solid #987e5b77;border-radius:6px;padding:12px 0;font:22px Georgia,serif}
 .mw-paper nav button:enabled:hover,.mw-paper button[aria-pressed=true] {background:var(--red);color:var(--ivory)}
-.mw .mw-highlight {margin-top:24px;font-size:15px;padding:10px 17px;min-height:40px}
-.mw-study .mw-paper:has(.mw-highlight[aria-pressed=true]) p span {background:#f2cf6e}
-.mw-study label {display:block;margin:20px 0 0;font-size:18px;font-weight:600}
-.mw-study textarea {width:100%;display:block;background:#fffcf280;border:1px solid #99856785;resize:vertical;border-radius:6px;padding:14px;margin:8px 0;font:400 18px/1.8 var(--sans);color:#382a24;user-select:text}
 .mw-question {border-block:1px solid #9c765960;margin-bottom:36px;padding:20px 0 10px}
 .mw-question h3 {margin-block:12px;line-height:1.8}
 .mw-question [role=status] p {color:var(--red);margin-bottom:0}
@@ -538,20 +533,7 @@ body:has(.mw dialog[open]) {overflow:hidden}
   .mw-coin {transform:rotateY(-12deg)}
 }
 
-/* In reading mode the section title and page link sit directly above the text. */
 .journey .uj-resume {margin-inline-start:auto;color:var(--sun);background:none;border-color:#fffa;white-space:nowrap}
-html.journey #app.mw-reading #main .scene .sc-cine:not(.sc-noimg) {
-  height:auto;background:var(--paper);margin:0;display:block;border-top:1px solid var(--line);
-}
-html.journey #app.mw-reading #main .sc-cine .scene-art {display:none}
-html.journey #app.mw-reading #main .sc-cine:not(.sc-noimg)>.sc-cap {
-  position:static;height:auto;background:none;max-width:1180px;width:90%;margin:auto;
-  padding:110px 0 32px;gap:14px;border-bottom:2px solid var(--sk-red);text-shadow:none;
-}
-html.journey #app.mw-reading #main .sc-cap h2 {color:var(--ink);text-shadow:none;font-family:AmiriFilm,serif;max-width:none;padding:0}
-html.journey #app.mw-reading #main .sc-cap h2::after {display:none}
-html.journey #app.mw-reading #main .sc-cap .uj-btn {background:var(--night)}
-html.journey #app.mw-reading #main .uj-spread {padding-top:30px}
 @media(max-width:600px) {
   .uj-eyeline {flex-wrap:wrap;gap:7px}
   .journey .uj-resume {font-size:13px;min-height:34px;padding:6px 10px}

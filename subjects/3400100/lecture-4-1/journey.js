@@ -82,7 +82,7 @@
             <div class="mw-art">${sceneArt(i)}</div>
           </article>`).join('')}</div>
       </div>
-      <section class="mw-study mw-sheet" hidden></section>
+      <section class="mw-study" hidden></section>
       <section class="mw-exam mw-sheet" hidden></section>
       <dialog aria-label="ذاكرة وطن"><div class="mw-modal"></div></dialog>`;
     cover.before(root);
@@ -98,7 +98,8 @@
       launcher=launcher||fab();
       if(launcher) launcher.style.display=inReader?'':'none';
     }
-    function setMode(n,at=0) {
+    const atlas=window.ForlabAtlas.create({el:study,app,moments,icon,archives,show,signedIn,go});
+    function setMode(n,at) {
       if(mode===0) lastScroll=scrollY;
       mode=n;
       app.classList.toggle("mw-reading",mode===1);
@@ -106,7 +107,10 @@
         el.hidden=i!==mode;
         buttons[i].setAttribute('aria-pressed',String(i===mode));
       });
-      if(n===1) renderStudy(study,at,signedIn);
+      if(n===1) {
+        sound.stop();
+        atlas.open(at);
+      }
       if(n===2 && !exam.children.length) review(exam,signedIn);
       window.scrollTo({top:n===0?lastScroll:0,behavior:'instant'});
       paint();
@@ -139,8 +143,8 @@
       index:()=>show(`<h2>فهرس الوحدة</h2><p>الأمن الوطني الأردني</p><div class="mw-links">${index}
         <button data-action="reader">${icon('book')} ${signedIn?'فصول الكتاب الكامل':'سجّل الدخول لقراءة الكتاب الكامل'}</button></div>`),
       sources:()=>show(`<h2>المصادر</h2><p>الثقافة الوطنية، الوحدة الرابعة · الأمن الوطني الأردني. تستعرض الرحلة ست محطات من الوحدة.</p>
-        <p>${archives.city[1]}. الدينار والختم رسوم توضيحية، والأسعار افتراضية.</p>
-        <div class="mw-links">${['map','independence','treaty'].map(k=>`<button data-archive="${k}">${archives[k][1]}</button>`).join('')}
+        <p>${archives.city[1]}. الدينار والختم رسوم توضيحية، والأسعار افتراضية. أغلفة المحطات مشاهد مولّدة بالذكاء الاصطناعي لأغراض الشرح.</p>
+        <div class="mw-links">${['map','independence','treaty','amman1921','amman1940','amman1946'].map(k=>`<button data-archive="${k}">${archives[k][1]}</button>`).join('')}
         <a href="https://www.constituteproject.org/constitution/Jordan_2011?lang=ar" target="_blank" rel="noopener">الدستور الأردني · المادة 71 ↗</a></div>`),
       settings:()=>window.ForlabUI.openSettings(),
       reader:()=>openBook(),
@@ -154,15 +158,15 @@
       if(e.target===dialog) dialog.close();
       if(!b)return;
       const {action,jump,archive,read,mode:n}=b.dataset;
-      if(dialog.open && action!=='zoom') dialog.close();
-      if(n!=null) {if(+n===0 && mode===0) menu.home();else setMode(+n,current);}
+      if(dialog.open && dialog.contains(b) && action!=='zoom' && !b.closest('.at-prefs')) dialog.close();
+      if(n!=null) {if(+n===0 && mode===0) menu.home();else setMode(+n,mode===0 && scrollY>=frame.offsetHeight?current:undefined);}
       if(jump!=null){
         if(+jump===6) return setMode(1);
         if(mode!==0) setMode(0);
         go(scenes[jump]);
       }
       if(read!=null) signedIn?openBook(+read):setMode(1,+read);
-      if(archive) {
+      if(archive && archives[archive]) {
         const [file,caption,source]=archives[archive];
         show(`<button class="mw-zoom" aria-label="تكبير الصورة أو تصغيرها" data-action="zoom"><img src="memory/${file}" alt="${caption}"></button>
         <p>${caption}</p>${source?`<a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:${source}">ويكيميديا كومنز ↗</a>`:''}`,true);
@@ -223,8 +227,26 @@
       resume.innerHTML=icon('cinema')+' ذاكرة وطن';
       resume.onclick=menu.home;
       cover.querySelector('.uj-eyeline').append(resume);
+      const back=document.createElement('button');
+      back.type='button';
+      back.className='uj-btn uj-library';
+      back.title='العودة إلى وضع الدراسة';
+      back.setAttribute('aria-label',back.title);
+      back.innerHTML=icon('book')+'<span>وضع الدراسة</span>';
+      back.onclick=()=>setMode(1);
+      const settings=document.createElement('button');
+      settings.className='uj-btn uj-type';
+      settings.title='إعدادات القراءة';
+      settings.setAttribute('aria-label',settings.title);
+      settings.textContent='أ⁺';
+      settings.onclick=atlas.settings;
+      const bar=app.querySelector('.uj-now');
+      bar.prepend(back);
+      bar.append(settings);
     }
-    setMode(0);
+    const studyLink=new URLSearchParams(location.search).get('mode')==='study';
+    setMode(studyLink && !location.hash ? 1 : 0);
+    return atlas;
   }
 
   function sceneArt(i) {
@@ -283,40 +305,6 @@
     });
     range.oninput=update;
     update();
-  }
-
-  // A small, local study notebook for the six public chapters only.
-  function renderStudy(el,i,signedIn) {
-    const m=moments[i];
-    const key='forlab:3400100:journey:'+m.year;
-    el.innerHTML=`<div class="mw-paper">
-      <div class="mw-folio">${icon('book')} الوحدة الرابعة <span>/</span> قراءة المحطات</div>
-      ${signedIn?'<div class="mw-links"><button data-action="reader">فصول الكتاب الكامل '+icon('left')+'</button></div>':''}
-      <nav aria-label="سنة المحطة">${moments.map((s,j)=>`<button aria-pressed="${j===i}">${s.year}</button>`).join('')}</nav>
-      <h2>${m.title}</h2><p><span>${m.body}</span></p>
-      <aside>${m.note}</aside>
-      <button class="mw-highlight" aria-pressed="false">${icon('mark')} تظليل الفقرة</button>
-      <label>ملاحظاتي<textarea rows="3" maxlength="2000" placeholder="اكتب ملاحظتك هنا…"></textarea></label>
-      <small role="status">تُحفظ الملاحظة والتظليل على هذا الجهاز.</small>
-      <div class="mw-actions"><button class="mw-cta" data-action="reader">الكتاب الكامل ${icon('book')}</button>
-      <button data-jump="${i}">المشهد السينمائي ${icon('play')}</button></div></div>`;
-    el.querySelectorAll('nav button').forEach((b,j)=>b.onclick=()=>renderStudy(el,j,signedIn));
-    const mark=el.querySelector('.mw-highlight'),note=el.querySelector('textarea'),status=el.querySelector('small');
-    const apply=on=>mark.setAttribute('aria-pressed',String(on));
-    const unavailable=()=>status.textContent='تعذّر الحفظ على هذا الجهاز.';
-    try{
-      note.value=localStorage.getItem(key)||'';
-      apply(localStorage.getItem(key+':mark')==='1');
-    }catch{unavailable();}
-    function save(){
-      try {
-        localStorage.setItem(key,note.value);
-        localStorage.setItem(key+':mark',mark.getAttribute('aria-pressed')==='true'?'1':'0');
-        status.textContent='حُفظت التغييرات على هذا الجهاز.';
-      }catch{unavailable();}
-    }
-    mark.onclick=()=>{apply(mark.getAttribute('aria-pressed')!=='true');save();};
-    note.oninput=save;
   }
 
   function review(el,signedIn){
@@ -410,24 +398,24 @@
     const board = app.querySelector('.cb');
     if (!unit || !board || !sections.length || sections.length !== unit.scenes.length) return;
     watch.disconnect();
-    // Keep the art object-based in the reel, section covers and full-screen tour.
-    const alternate = path => path.replace(/s(05|13)(-front)?\.webp$/,(_,n,front='')=>
-      (n==='05'?'s12':'s01')+front+'.webp');
-    unit.scenes.forEach(s=>{
-      if(s.art) s.art=alternate(s.art);
-      if(s.artFront) s.artFront=alternate(s.artFront);
+    // The reader and the optional tour share the same photographic plates.
+    const art=window.ForlabAtlas.plate;
+    unit.scenes.forEach((scene,i)=>{
+      scene.art='../lecture-4-1/'+art(i);
+      delete scene.artFront;
     });
+    app.querySelectorAll('.scene-art .sc-front').forEach(el=>el.remove());
     app.querySelectorAll('img[src],img[data-src]').forEach(img=>{
       for(const attr of ['src','data-src']){
-        const path=img.getAttribute(attr);
-        if(path && path.includes('/art/'))img.setAttribute(attr,alternate(path));
+        const match=img.getAttribute(attr)?.match(/\/art\/(thumb\/)?s(\d+)\.webp$/);
+        if(match)img.setAttribute(attr,art(Number(match[2])-1,!!match[1]));
       }
     });
     const pages = [[1,1],[2,2],[2,3],[3,5],[6,8],[9,11],[12,15],[15,19],[19,23],[24,27],[27,28],[28,30],[30,31],[1,31]];
     const pad = n => String(n).padStart(2,'0');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const scroll = target => target.scrollIntoView({behavior:reduce.matches?'instant':'smooth',block:'start'});
-    const art = (i,thumb=false) => '../art/' + (thumb?'thumb/':'') + unit.scenes[i].art;
+
     const node = (tag, cls, html='') => {
       const n = document.createElement(tag);
       n.className = cls;
@@ -493,7 +481,7 @@
     tour.setAttribute('aria-expanded','false');
     actions.append(tour);
     board.before(intro);
-    historyWalk(intro,true);
+
     const overview = node('details','uj-about','<summary>عن الوحدة وأهدافها</summary>');
     hero.prepend(overview);
     for(const child of [...hero.children]) {
@@ -523,8 +511,9 @@
       const caption = section.querySelector('.sc-cap');
       const paper = button('افتح صفحات الكتاب','book',()=>book(a));
       paper.append(a===b?'صفحة '+a:'الصفحات '+a+' إلى '+b);
-      caption.append(paper);
-      const rail = node('aside','uj-rail','<div class="uj-still"><img loading="lazy" alt="" src="'+art(i)+'"><b>'+pad(i+1)+'</b></div><strong></strong>');
+      const view=button('عرض الصورة ومصدرها','expand',()=>atlas.enlarge(i));
+      caption.append(paper,view);
+      const rail = node('aside','uj-rail','<div class="uj-still"><img loading="lazy" alt="" src="' +art(i,true)+'"><b>'+pad(i+1)+'</b></div><strong></strong>');
       rail.querySelector('strong').textContent = scene.nav;
       const list = node('div','uj-stops');
       const stops = [];
@@ -554,6 +543,7 @@
       section.journey = {stops,rail};
     });
     document.documentElement.classList.add('journey');
+    const atlas=historyWalk(intro,true);
     let pending=false;
     function paint(){
       pending=false;
