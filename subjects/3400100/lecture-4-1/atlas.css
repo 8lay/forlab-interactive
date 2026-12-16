@@ -1,6 +1,6 @@
 /* An illustrated reading room for Unit 4. Shared controls use the site's Plex.
    The Naskh face is loaded only when a student opens the book. */
-@font-face{font-family:AtlasNaskh;src:url('memory/atlas/naskh.ttf') format('truetype');font-weight:400 700;font-display:swap}
+@font-face{font-family:AtlasNaskh;src:url('memory/atlas/naskh.woff2') format('woff2');font-weight:400 700;font-display:swap}
 #app {
   --at-bg:#fcf9f2;--at-panel:#f6f1e6;--at-text:#2e251f;--at-muted:#675c50;
   --at-rule:#ded5c3;--at-accent:#862438;--at-wash:#f0e3da;--at-gold:#98682c;
@@ -212,7 +212,7 @@
   --sk-blue:var(--at-accent);--sk-red:var(--at-accent);--jade:var(--at-accent);
   background:var(--paper);color:var(--ink);
 }
-.journey #app .uj-intro {background:linear-gradient(90deg,#17131144,#171311df),linear-gradient(0deg,#171311,transparent 73%),url('memory/atlas/capital.webp') 15% center/cover}
+.journey #app .uj-intro.fo-near {background:linear-gradient(90deg,#17131144,#171311df),linear-gradient(0deg,#171311,transparent 73%),url('memory/page/capital.webp') 15% center/cover}
 .journey #app .uj-type {font:600 21px/1 var(--sans);direction:ltr}
 #app:not(.mw-reading) .uj-type {display:none}
 .mw .at-dialog .at-prefs {padding-block:24px}

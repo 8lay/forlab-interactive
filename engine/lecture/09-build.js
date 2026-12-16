@@ -85,7 +85,17 @@
     draw();
   }
 
+  /* A reader can supply optimized images before the browser sees the old URLs.
+     All three surfaces (cover, board and reel) use the same source. */
+  function sceneImage(s, small) {
+    var photo = s.readerPhoto;
+    if (photo) return small ? photo.thumb : photo.src;
+    return "/subjects/" + S.id + "/art/" + (small ? "thumb/" : "") + s.art;
+  }
+
   function build() {
+    var photos = window.LECTURE_META && window.LECTURE_META.photos;
+    if (photos) L.scenes.forEach(function (s, i) { s.readerPhoto = photos[i]; });
     document.title = PAGE_NAME + ": " + L.short + " — Forlab";
     /* the week on the page itself, so a week can have its own look (html[data-subject][data-week] in lecture.css) */
     document.documentElement.dataset.week = L.week;
@@ -201,13 +211,19 @@
         img.alt = ""; img.loading = i < 2 && !L.cinema ? "eager" : "lazy"; img.decoding = "async";
         img.onerror = function () { cover.classList.add("sc-noimg"); if (fig.parentNode) fig.remove(); };
         img.onload = function () { cover.classList.add("sc-ready"); };
-        img.src = "/subjects/" + S.id + "/art/" + s.art;
+        if (s.readerPhoto) {
+          img.onerror = function () { this.onerror = null; this.removeAttribute("srcset"); this.src = s.readerPhoto.thumb; };
+          if (location.hash === "#" + sec.id) { img.fetchPriority = "high"; img.loading = "eager"; }
+          img.sizes = "100vw";
+          img.srcset = s.readerPhoto.srcset;
+        }
+        img.src = sceneImage(s);
         add(fig, img, h("span", "sc-bignum", pad(i + 1)));
         fig.lastChild.setAttribute("aria-hidden", "true");
         /* s.artFront: the same scene's foreground, cut out on a transparent ground. It lies over the picture, with
            the big number between the two, and comes towards the reader as the page scrolls (13-progress.js). The
            picture is the whole scene, so a foreground that fails to load leaves nothing missing. */
-        if (s.artFront) {
+        if (s.artFront && !s.readerPhoto) {
           var front = new Image();
           front.alt = ""; front.className = "sc-front"; front.loading = img.loading; front.decoding = "async";
           front.onerror = function () { this.remove(); };
