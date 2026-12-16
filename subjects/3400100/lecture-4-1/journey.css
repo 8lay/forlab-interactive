@@ -188,8 +188,8 @@ body:has(.uj-book[open]) {overflow:hidden}
 .uj-frame::after {background:linear-gradient(5deg,#181312,#19100fc2 23%,transparent 65%,#181312b3)}
 
 /* The prologue is also the public entry point. */
-@font-face{font-family:RuqaaFilm;src:url(memory/ruqaa.ttf);font-weight:700;font-display:swap}
-@font-face{font-family:AmiriFilm;src:url(memory/amiri.ttf);font-weight:700;font-display:swap}
+@font-face{font-family:RuqaaFilm;src:url(memory/ruqaa.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:AmiriFilm;src:url(memory/amiri.woff2);font-weight:700;font-display:swap}
 #app.mw-active>.bar,#app .gate[hidden],.mw [hidden],#app:not(.mw-active) .mw-top {display:none!important}
 .mw {
   --wine:#902438;--red:#7a2030;--gold:#ebcb91;--ivory:#fff9ed;--black:#100f0f;

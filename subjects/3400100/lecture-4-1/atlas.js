@@ -6,6 +6,11 @@ window.ForlabAtlas = (() => {
   const plates = ['amman1940','capital','valley','wadi','market','palace','ballot',
     'amman1921','port','amman1946','law','rail','mosque','capital'];
   const plate = (i,small) => image(plates[i],small);
+  function responsive(k) {
+    const src='memory/page/'+k+'.webp';
+    return {src,thumb:image(k,true),srcset:'memory/mobile/'+k+'.webp 840w, '+src+' 1360w'};
+  }
+  window.LECTURE_META.photos=plates.map(responsive);
   const captions = {
     rail:'قطار على سكة الحجاز قرب عمّان',
     market:'ميزان في سوق عمّان',
@@ -75,13 +80,14 @@ window.ForlabAtlas = (() => {
     for(const [k,v] of Object.entries(photos))archives[k]=['atlas/'+k+'.webp',...v];
     for(const [k,v] of Object.entries(captions))archives[k]=['atlas/'+k+'.webp',v+' · مشهد توضيحي مولّد بالذكاء الاصطناعي'];
     let index=Math.max(0,moments.findIndex(m=>String(m.year)===read('current')));
-    let paper=['ivory','white','night'].includes(read('paper'))?read('paper'):'ivory';
+    let paper=['ivory','white','night'].includes(read('paper'))?read('paper'):
+      (['dark','midnight'].includes(document.documentElement.dataset.themed)?'night':'ivory');
     let size=Math.min(32,Math.max(18,Number(read('size'))||23));
     let font=read('font')==='sans'?'sans':'naskh';
     let quiet=false;
     const tool=(action,glyph,name,label='')=>`<button type="button" class="at-tool" data-at="${action}" title="${name}" aria-label="${name}">${svg(glyph)}${label?'<span>'+label+'</span>':''}</button>`;
     const mediaButton=(k)=>`<button type="button" data-archive="${k}" aria-label="${archives[k][1]}">
-      <img src="memory/${archives[k][0]}" alt="${archives[k][1]}"><i>${icon('expand')}</i></button>`;
+      <img loading="lazy" src="memory/${archives[k][0]}" alt="${archives[k][1]}"><i>${icon('expand')}</i></button>`;
     function companion(ch){
       if(!ch.media)return `<div class="at-side-note">
         ${svg(ch.art==='mosque'?'book':'recall')}
@@ -99,7 +105,7 @@ window.ForlabAtlas = (() => {
         <progress value="${done}" max="6" aria-label="المحطات المكتملة"></progress>
         <nav aria-label="المحطات التاريخية">${moments.map((m,i)=>`
           <button data-stop="${i}" aria-current="${i===index?'step':'false'}">
-            <img alt="" src="${image(chapters[i].art,true)}">
+            <img loading="lazy" alt="" src="${image(chapters[i].art,true)}">
             <span><time>${m.year}</time><strong>${m.title}</strong></span>
             <i>${read(m.year+':done')==='1'?svg('tick'):read(m.year+':pin')==='1'?svg('pin'):i===index?svg('left'):''}</i>
           </button>`).join('')}</nav>
@@ -126,13 +132,13 @@ window.ForlabAtlas = (() => {
         panel.querySelector('[data-size="2"]').disabled=size>=32;
       }
       const focus=$('[data-at=focus]');
+      if(!focus)return;
       focus.setAttribute('aria-pressed',String(quiet));
       focus.title=quiet?'إنهاء التركيز':'وضع التركيز';
       focus.setAttribute('aria-label',focus.title);
       focus.innerHTML=svg(quiet?'exit':'focus');
     }
     function progress(){
-      $('.at-index').innerHTML=contents();
       const year=moments[index].year;
       for(const act of ['mark','pin','done']){
         const b=$('[data-at="'+act+'"]'),on=read(year+':'+act)==='1';
@@ -142,11 +148,12 @@ window.ForlabAtlas = (() => {
       }
     }
     function open(i=index){
+      dismiss();
       index=i;
       write('current',String(moments[index].year));
       const m=moments[i],ch=chapters[i];
+      window.ForlabFolio.discard(el);
       el.innerHTML=`<div class="at-layout">
-        <div class="at-index"></div>
         <div class="at-page">
           <div class="at-toolbar">
             ${tool('index','list','فهرس الدراسة','الفهرس')}
@@ -162,7 +169,7 @@ window.ForlabAtlas = (() => {
           </div>
           <article class="at-article">
             <header class="at-cover">
-              <img src="${image(ch.art)}" alt="${captions[ch.art]}، مشهد توضيحي مولّد بالذكاء الاصطناعي">
+              <img fetchpriority="high" srcset="${responsive(ch.art).srcset}" sizes="(max-width:990px) 100vw, 70vw" src="${responsive(ch.art).src}" alt="${captions[ch.art]}، مشهد توضيحي مولّد بالذكاء الاصطناعي">
               <div>
                 <span>${icon('star')} المحطة ${['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة'][i]}</span>
                 <time>${m.year}</time>
@@ -205,6 +212,7 @@ window.ForlabAtlas = (() => {
           </article>
         </div>
       </div>`;
+      window.ForlabFolio.station(el,i,m,ch);
       const note=$('#at-note');
       note.value=read(m.year);
       if(note.value)$('.at-notes').hidden=false;
@@ -293,7 +301,14 @@ window.ForlabAtlas = (() => {
       show(`<button data-action="zoom" class="mw-zoom" aria-label="تكبير الصورة أو تصغيرها"><img src="${plate(i)}" alt="${src[1]}"></button>
         <p>${src[1]}</p>${src[2]?'<a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:'+src[2]+'">ويكيميديا كومنز ↗</a>':''}`,true);
     }
-    return {open,enlarge,settings(){
+    const syncPaper=()=>{
+      if(read('paper'))return;
+      paper=['dark','midnight'].includes(document.documentElement.dataset.themed)?'night':'ivory';
+      apply();
+    };
+    new MutationObserver(syncPaper).observe(document.documentElement,{attributes:true,attributeFilter:['data-themed']});
+    apply();
+    return {open,enlarge,library,settings(){
       popup(preferences());
       apply();
     }};

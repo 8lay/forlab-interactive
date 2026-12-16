@@ -8736,7 +8736,17 @@
     draw();
   }
 
+  /* A reader can supply optimized images before the browser sees the old URLs.
+     All three surfaces (cover, board and reel) use the same source. */
+  function sceneImage(s, small) {
+    var photo = s.readerPhoto;
+    if (photo) return small ? photo.thumb : photo.src;
+    return "/subjects/" + S.id + "/art/" + (small ? "thumb/" : "") + s.art;
+  }
+
   function build() {
+    var photos = window.LECTURE_META && window.LECTURE_META.photos;
+    if (photos) L.scenes.forEach(function (s, i) { s.readerPhoto = photos[i]; });
     document.title = PAGE_NAME + ": " + L.short + " — Forlab";
     /* the week on the page itself, so a week can have its own look (html[data-subject][data-week] in lecture.css) */
     document.documentElement.dataset.week = L.week;
@@ -8852,13 +8862,19 @@
         img.alt = ""; img.loading = i < 2 && !L.cinema ? "eager" : "lazy"; img.decoding = "async";
         img.onerror = function () { cover.classList.add("sc-noimg"); if (fig.parentNode) fig.remove(); };
         img.onload = function () { cover.classList.add("sc-ready"); };
-        img.src = "/subjects/" + S.id + "/art/" + s.art;
+        if (s.readerPhoto) {
+          img.onerror = function () { this.onerror = null; this.removeAttribute("srcset"); this.src = s.readerPhoto.thumb; };
+          if (location.hash === "#" + sec.id) { img.fetchPriority = "high"; img.loading = "eager"; }
+          img.sizes = "100vw";
+          img.srcset = s.readerPhoto.srcset;
+        }
+        img.src = sceneImage(s);
         add(fig, img, h("span", "sc-bignum", pad(i + 1)));
         fig.lastChild.setAttribute("aria-hidden", "true");
         /* s.artFront: the same scene's foreground, cut out on a transparent ground. It lies over the picture, with
            the big number between the two, and comes towards the reader as the page scrolls (13-progress.js). The
            picture is the whole scene, so a foreground that fails to load leaves nothing missing. */
-        if (s.artFront) {
+        if (s.artFront && !s.readerPhoto) {
           var front = new Image();
           front.alt = ""; front.className = "sc-front"; front.loading = img.loading; front.decoding = "async";
           front.onerror = function () { this.remove(); };
@@ -9105,7 +9121,7 @@
          look baked in); only the photograph the camera flies to, or the mouse is over, loads the full picture over
          it. Fourteen 1600 px pictures in a 3D scene took seconds to arrive and more graphics memory than a laptop
          gives, and the photographs stayed black. A subject without small pictures falls back to the full ones. */
-      var pic = s.art ? "<img class='cb-th' alt='' decoding='async' src='/subjects/" + S.id + "/art/thumb/" + s.art + "'>" : "<span class='cb-noart'>" + svg(s.icon && P[s.icon] ? s.icon : "doc") + "</span>";
+      var pic = s.art ? "<img class='cb-th' alt='' decoding='async'" + (s.readerPhoto ? " loading='lazy'" : "") + " src='" + sceneImage(s, true) + "'>" : "<span class='cb-noart'>" + svg(s.icon && P[s.icon] ? s.icon : "doc") + "</span>";
       var card = button("cb-card" + (i % 2 ? " cb-pinned" : " cb-taped"),
         "<span class='cb-photo'>" + pic + "<span class='cb-type' aria-hidden='true'><span class='cb-typed'></span><i class='cb-caret'></i></span>" +
         "<span class='cb-stamp' hidden>Read</span></span>" +
@@ -9114,7 +9130,7 @@
       card.style.setProperty("--d", (i * 70) + "ms");
       var th = card.querySelector(".cb-th");
       if (th) {
-        th.onerror = function () { th.onerror = null; th.classList.add("cb-raw"); th.src = "/subjects/" + S.id + "/art/" + s.art; };
+        th.onerror = function () { th.onerror = null; th.classList.add("cb-raw"); th.src = sceneImage(s); };
         card.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") fullPic(card, s); });
       }
       add(rig, card);
@@ -9128,7 +9144,7 @@
       im.alt = ""; im.className = "cb-full"; im.decoding = "async";
       im.onload = function () { im.classList.add("ld"); };
       im.onerror = function () { im.remove(); };
-      im.src = "/subjects/" + S.id + "/art/" + s.art;
+      im.src = sceneImage(s);
       th.parentNode.insertBefore(im, th.nextSibling);
     }
     add(tilt, rig); add(view, tilt); add(cb, view);
@@ -9324,7 +9340,7 @@
     var strip = h("nav", "cin-strip"), reel = h("div", "cin-reel"), frames = [], stripCur = -2, loaded = false;
     strip.setAttribute("aria-label", "Lecture contents");
     L.scenes.forEach(function (s, i) {
-      var f = button("cin-fr", s.art ? "<img alt='' decoding='async' data-src='/subjects/" + S.id + "/art/thumb/" + s.art + "'>" : "<span>" + pad(i + 1) + "</span>");
+      var f = button("cin-fr", s.art ? "<img alt='' decoding='async' data-src='" + sceneImage(s, true) + "'>" : "<span>" + pad(i + 1) + "</span>");
       f.setAttribute("aria-label", pad(i + 1) + " · " + plainOf(s.nav || s.title));
       f.title = plainOf(s.nav || s.title);
       f.addEventListener("click", function () {
@@ -9354,7 +9370,7 @@
     function update() {
       var board = document.querySelector(".cb"), past = !board || board.getBoundingClientRect().bottom < 40;
       hud.classList.toggle("on", past);
-      if (!past) return;
+      if (!past || (L.scenes[0].readerPhoto && !hud.getClientRects().length)) return;
       var sec = window.scrollY / 90, f = Math.floor((sec % 1) * 24), s = Math.floor(sec);
       time.textContent = two(Math.floor(s / 3600)) + ":" + two(Math.floor(s / 60) % 60) + ":" + two(s % 60) + ":" + two(f);
       if (!scenesEl) scenesEl = document.querySelectorAll("main .scene");

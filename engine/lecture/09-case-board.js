@@ -80,7 +80,7 @@
          look baked in); only the photograph the camera flies to, or the mouse is over, loads the full picture over
          it. Fourteen 1600 px pictures in a 3D scene took seconds to arrive and more graphics memory than a laptop
          gives, and the photographs stayed black. A subject without small pictures falls back to the full ones. */
-      var pic = s.art ? "<img class='cb-th' alt='' decoding='async' src='/subjects/" + S.id + "/art/thumb/" + s.art + "'>" : "<span class='cb-noart'>" + svg(s.icon && P[s.icon] ? s.icon : "doc") + "</span>";
+      var pic = s.art ? "<img class='cb-th' alt='' decoding='async'" + (s.readerPhoto ? " loading='lazy'" : "") + " src='" + sceneImage(s, true) + "'>" : "<span class='cb-noart'>" + svg(s.icon && P[s.icon] ? s.icon : "doc") + "</span>";
       var card = button("cb-card" + (i % 2 ? " cb-pinned" : " cb-taped"),
         "<span class='cb-photo'>" + pic + "<span class='cb-type' aria-hidden='true'><span class='cb-typed'></span><i class='cb-caret'></i></span>" +
         "<span class='cb-stamp' hidden>Read</span></span>" +
@@ -89,7 +89,7 @@
       card.style.setProperty("--d", (i * 70) + "ms");
       var th = card.querySelector(".cb-th");
       if (th) {
-        th.onerror = function () { th.onerror = null; th.classList.add("cb-raw"); th.src = "/subjects/" + S.id + "/art/" + s.art; };
+        th.onerror = function () { th.onerror = null; th.classList.add("cb-raw"); th.src = sceneImage(s); };
         card.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") fullPic(card, s); });
       }
       add(rig, card);
@@ -103,7 +103,7 @@
       im.alt = ""; im.className = "cb-full"; im.decoding = "async";
       im.onload = function () { im.classList.add("ld"); };
       im.onerror = function () { im.remove(); };
-      im.src = "/subjects/" + S.id + "/art/" + s.art;
+      im.src = sceneImage(s);
       th.parentNode.insertBefore(im, th.nextSibling);
     }
     add(tilt, rig); add(view, tilt); add(cb, view);
@@ -299,7 +299,7 @@
     var strip = h("nav", "cin-strip"), reel = h("div", "cin-reel"), frames = [], stripCur = -2, loaded = false;
     strip.setAttribute("aria-label", "Lecture contents");
     L.scenes.forEach(function (s, i) {
-      var f = button("cin-fr", s.art ? "<img alt='' decoding='async' data-src='/subjects/" + S.id + "/art/thumb/" + s.art + "'>" : "<span>" + pad(i + 1) + "</span>");
+      var f = button("cin-fr", s.art ? "<img alt='' decoding='async' data-src='" + sceneImage(s, true) + "'>" : "<span>" + pad(i + 1) + "</span>");
       f.setAttribute("aria-label", pad(i + 1) + " · " + plainOf(s.nav || s.title));
       f.title = plainOf(s.nav || s.title);
       f.addEventListener("click", function () {
@@ -329,7 +329,7 @@
     function update() {
       var board = document.querySelector(".cb"), past = !board || board.getBoundingClientRect().bottom < 40;
       hud.classList.toggle("on", past);
-      if (!past) return;
+      if (!past || (L.scenes[0].readerPhoto && !hud.getClientRects().length)) return;
       var sec = window.scrollY / 90, f = Math.floor((sec % 1) * 24), s = Math.floor(sec);
       time.textContent = two(Math.floor(s / 3600)) + ":" + two(Math.floor(s / 60) % 60) + ":" + two(s % 60) + ":" + two(f);
       if (!scenesEl) scenesEl = document.querySelectorAll("main .scene");

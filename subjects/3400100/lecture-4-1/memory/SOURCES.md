@@ -23,3 +23,11 @@ The ten landscape illustrations in `atlas/` were generated for this edition. The
 - [King Abdullah on Jordan Independence Day, 25 May 1946](https://commons.wikimedia.org/wiki/File:King_Abdullah_on_Jordan_Independence_day,_25_May_1946.jpg) by Jordanian army staff, `amman1946.webp`.
 
 Reading text uses [Noto Naskh Arabic](https://github.com/google/fonts/tree/main/ofl/notonaskharabic) by the Noto Project Authors under the SIL Open Font License in `atlas/OFL.txt`.
+
+## Interactive diagrams
+
+The seven miniature scenes in `objects/` were generated as teaching illustrations for this reader. They are symbolic, including the buildings and the institutions they represent. The reader labels them as illustrations and identifies their origin in the enlarged view. Interactive callouts and Arabic text are rendered separately. The chapter graphs, dates, and links are drawn from the account reader at runtime.
+
+The schematic outline of Jordan in `folio.js` is simplified from [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) public domain country boundaries distributed by [geo-countries](https://github.com/datasets/geo-countries). The city points and surrounding labels are approximate. The graphic is for geographic orientation.
+
+The WOFF2 files are compressed subsets of the included OFL fonts. The `page/` and `mobile/` files are lighter WebP derivatives of the existing photos and new teaching illustrations. Tiny WebP previews in `folio.css` come from those same originals.

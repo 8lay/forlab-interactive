@@ -157,8 +157,7 @@ ${FAVICONS}
   <noscript><p style="padding:40px;text-align:center">This interactive lecture needs JavaScript. Please enable it and reload the page.</p></noscript>
 ${subjectScript}  <script>window.LECTURE_META = ${json(Object.assign({ code: x.code, week: x.week, short: x.short, title: x.title }, x.requiredBefore ? { requiredBefore: reqBefore(x) } : {}, x.study ? { study: x.study } : {}))};</script>
   <script src="/engine/cliq.js?v=${V["cliq.js"]}"></script>
-  <script src="/engine/lecture.js?v=${V["lecture.js"]}"></script>${readers.map(reader => `
-  <script src="${readerAsset(reader, "js")}"></script>`).join('')}
+${readers.map(reader => `  <script src="${readerAsset(reader, "js")}"></script>\n`).join('')}  <script src="/engine/lecture.js?v=${V["lecture.js"]}"></script>
 </body>
 </html>
 `);

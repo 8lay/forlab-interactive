@@ -30,7 +30,15 @@
   const pad = i => String(i+1).padStart(2,'0');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = value => Math.min(1,Math.max(0,value));
-  const go = el => el.scrollIntoView({block:'start',behavior:reduce.matches?'instant':'smooth'});
+  function go(el) {
+    if(!el)return;
+    const far=Math.abs(el.getBoundingClientRect().top)>innerHeight*2;
+    if(el.matches('.scene') && location.hash!=='#'+el.id)
+      history.replaceState(null,'','#'+el.id);
+    const image=el.querySelector('.scene-art img');
+    if(image){image.fetchPriority='high';image.loading='eager';}
+    el.scrollIntoView({block:'start',behavior:reduce.matches||far?'instant':'smooth'});
+  }
   const archives = {
     map:['map.webp','خريطة بريطانية للمنطقة عام 1921','Middle_East_in_1921,_UK_Government_map,_Cab24-120-cp21-2607_(cropped).jpg'],
     independence:['independence.jpg','الملك عبد الله الأول يوم إعلان الاستقلال، 25 مايو 1946','King_Abdullah_I_of_Jordan_declaring_independence,_25_May_1946.jpg'],
@@ -53,7 +61,7 @@
       <div class="mw-film">
         <section class="mw-opening" aria-label="ذاكرة وطن">
           <div class="mw-frame">
-            <div class="mw-shot" aria-hidden="true"><img fetchpriority="high" src="memory/city.webp" alt=""></div>
+            <div class="mw-shot" aria-hidden="true"><img loading="lazy" src="memory/city.webp" alt=""></div>
             <div class="mw-heading">
               <div class="mw-kicker">${icon('star')} الوحدة الرابعة <i></i> الأمن الوطني الأردني</div>
               <h1>ذَاكِرَةُ وَطَن</h1>
@@ -63,7 +71,7 @@
                 <button data-action="index">${icon('list')}فهرس الوحدة</button>
               </div>
             </div>
-            <div class="mw-shot mw-front" aria-hidden="true"><img src="memory/city.webp" alt=""></div>
+            <div class="mw-shot mw-front" aria-hidden="true"><img loading="lazy" src="memory/city.webp" alt=""></div>
             <button class="mw-location" data-archive="city">${icon('pin')}عمّان القديمة</button>
             <nav class="mw-strip" aria-label="الخط الزمني">${index}</nav>
             <button class="mw-scroll" data-jump="0"><i></i>مرّر للاستكشاف</button>
@@ -101,8 +109,10 @@
     const atlas=window.ForlabAtlas.create({el:study,app,moments,icon,archives,show,signedIn,go});
     function setMode(n,at) {
       if(mode===0) lastScroll=scrollY;
+      if(inReader && /^#s\d+$/.test(location.hash))
+        history.replaceState(null,'',location.pathname+location.search);
       mode=n;
-      app.classList.toggle("mw-reading",mode===1);
+      app.classList.toggle("mw-reading",signedIn || mode===1);
       [film,study,exam].forEach((el,i)=>{
         el.hidden=i!==mode;
         buttons[i].setAttribute('aria-pressed',String(i===mode));
@@ -201,6 +211,10 @@
       app.classList.toggle('mw-active',!inReader);
       if(!launcher) syncLauncher();
       root.classList.toggle('mw-scrolled',mode!==0 || scrollY>24);
+      if(mode===1 && !inReader && !reduce.matches){
+        const top=study.querySelector('.at-cover');
+        if(top && scrollY<height)top.style.setProperty('--fo-pan',Math.min(30,scrollY*.1)+'px');
+      }
       if(mode || inReader)return;
       const progress=reduce.matches?0:clamp(scrollY/Math.max(1,opening.offsetHeight-frame.offsetHeight));
       frame.style.setProperty('--travel',progress);
@@ -245,7 +259,17 @@
       bar.append(settings);
     }
     const studyLink=new URLSearchParams(location.search).get('mode')==='study';
-    setMode(studyLink && !location.hash ? 1 : 0);
+    if (!studyLink && !location.hash) {
+      const opener=$('.mw-shot img');
+      opener.fetchPriority='high';
+      opener.loading='eager';
+    }
+    setMode(studyLink ? 1 : 0);
+    // This page can already be read with its embedded previews. A slow
+    // photograph must not keep the site-wide load screen above it.
+    if(studyLink || signedIn && location.hash){
+      requestAnimationFrame(()=>document.getElementById('forlab-loader')?.classList.add('fl-out'));
+    }
     return atlas;
   }
 
@@ -400,21 +424,11 @@
     watch.disconnect();
     // The reader and the optional tour share the same photographic plates.
     const art=window.ForlabAtlas.plate;
-    unit.scenes.forEach((scene,i)=>{
-      scene.art='../lecture-4-1/'+art(i);
-      delete scene.artFront;
-    });
-    app.querySelectorAll('.scene-art .sc-front').forEach(el=>el.remove());
-    app.querySelectorAll('img[src],img[data-src]').forEach(img=>{
-      for(const attr of ['src','data-src']){
-        const match=img.getAttribute(attr)?.match(/\/art\/(thumb\/)?s(\d+)\.webp$/);
-        if(match)img.setAttribute(attr,art(Number(match[2])-1,!!match[1]));
-      }
-    });
+    const folio=window.ForlabFolio;
     const pages = [[1,1],[2,2],[2,3],[3,5],[6,8],[9,11],[12,15],[15,19],[19,23],[24,27],[27,28],[28,30],[30,31],[1,31]];
     const pad = n => String(n).padStart(2,'0');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-    const scroll = target => target.scrollIntoView({behavior:reduce.matches?'instant':'smooth',block:'start'});
+    const scroll=go;
 
     const node = (tag, cls, html='') => {
       const n = document.createElement(tag);
@@ -454,7 +468,8 @@
     actions.append(start,read);
     const reel = intro.querySelector('.uj-reel');
     unit.scenes.forEach((s,i)=>{
-      const link = node('a','uj-frame','<img alt="" src="'+art(i,true)+'"><b>'+pad(i+1)+'</b><strong></strong>');
+      const link = node('a','uj-frame','<img loading="lazy" alt=""><b>'+pad(i+1)+'</b><strong></strong>');
+      link.onclick=e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();go(sections[i]);}};
       link.lastChild.textContent = s.nav;
       link.href = '#s'+(i+1);
       link.title = s.title;
@@ -481,6 +496,10 @@
     tour.setAttribute('aria-expanded','false');
     actions.append(tour);
     board.before(intro);
+    folio.approach(intro,()=>{
+      intro.classList.add('fo-near');
+      reel.querySelectorAll('img').forEach((img,i)=>img.src=art(i,true));
+    });
 
     const overview = node('details','uj-about','<summary>عن الوحدة وأهدافها</summary>');
     hero.prepend(overview);
@@ -492,7 +511,8 @@
     const bar = node('nav','uj-now','<button type="button" class="uj-topic"></button><div class="uj-meter"><i></i></div>');
     bar.setAttribute('aria-label','أدوات القسم');
     const topic = bar.firstChild;
-    topic.onclick = ()=>document.getElementById('menuBtn').click();
+    topic.title='فهرس الفصل';
+    topic.onclick=()=>sections[current].journey.rail.showModal();
     const meter = bar.querySelector('i');
     let current = -1;
     const source = button('صفحات القسم','book',()=>book(pages[current][0]));
@@ -513,8 +533,12 @@
       paper.append(a===b?'صفحة '+a:'الصفحات '+a+' إلى '+b);
       const view=button('عرض الصورة ومصدرها','expand',()=>atlas.enlarge(i));
       caption.append(paper,view);
-      const rail = node('aside','uj-rail','<div class="uj-still"><img loading="lazy" alt="" src="' +art(i,true)+'"><b>'+pad(i+1)+'</b></div><strong></strong>');
-      rail.querySelector('strong').textContent = scene.nav;
+      const rail=node('dialog','fo-index','<header><h2></h2></header>');
+      rail.querySelector('h2').textContent=scene.nav;
+      rail.querySelector('header').append(button('إغلاق','close',()=>rail.close()));
+      rail.setAttribute('aria-label','فهرس الفصل');
+      rail.onclick=e=>{if(e.target===rail)rail.close();};
+      app.append(rail);
       const list = node('div','uj-stops');
       const stops = [];
       blocks.forEach((block,j)=>{
@@ -526,20 +550,22 @@
         if(item.t==='hook' && scene.blocks.some(b=>b.t==='sub')) return;
         const stop = node('button','uj-stop');
         stop.textContent = name || block.querySelector('h3')?.textContent || block.textContent;
-        stop.onclick = ()=>scroll(block);
+        stop.onclick = ()=>{rail.close();scroll(block);};
         list.append(stop);
         stops.push({block,stop});
       });
       const column = node('div','uj-column');
+      rail.append(button('فصول الكتاب','book',()=>{rail.close();atlas.library();}));
+      rail.lastChild.append('فصول الكتاب');
       if(stops.length) rail.append(list);
       rail.append(node('a','uj-sheet',icon('layers')+' ورقة الحفظ والتدريب'));
       rail.lastChild.href='study/';
       const spread = node('div','uj-spread');
       section.querySelector('.scene-cover').after(spread);
-      spread.append(rail,column);
-      const map = section.querySelector('.sc-map');
-      if(map) column.append(map);
-      column.append(...blocks,section.querySelector('.sec-end'));
+      spread.append(column);
+      section.querySelector('.sc-map')?.remove();
+      folio.compose(section,column,blocks,i,go);
+      column.append(section.querySelector('.sec-end'));
       section.journey = {stops,rail};
     });
     document.documentElement.classList.add('journey');
@@ -564,18 +590,12 @@
       const fraction = Math.max(0,Math.min(1,(edge-rect.top)/rect.height));
       meter.style.transform='scaleX('+fraction+')';
       const {stops,rail}=s.journey;
-      if(rail.offsetWidth){
-        rail.style.setProperty('--step',fraction);
-        const selected = stops.findLastIndex(t=>t.block.getBoundingClientRect().top<=edge);
-        if(rail.selected!==selected){
-          rail.selected=selected;
-          stops.forEach(({stop},k)=>stop.classList.toggle('uj-live',k===selected));
-          if(selected>=0) {
-            const el=stops[selected].stop;
-            el.parentNode.scrollTop=el.offsetTop-el.parentNode.clientHeight/2;
-          }
-        }
+      const selected = stops.findLastIndex(t=>t.block.getBoundingClientRect().top<=edge);
+      if(rail.selected!==selected){
+        rail.selected=selected;
+        stops.forEach(({stop},k)=>stop.classList.toggle('uj-live',k===selected));
       }
+      folio.update(s, reduce.matches);
     }
     function schedule(){ if(!pending){pending=true;requestAnimationFrame(paint);} }
     addEventListener('scroll',schedule,{passive:true});
