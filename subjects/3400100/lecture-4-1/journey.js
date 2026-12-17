@@ -43,7 +43,7 @@
     map:['map.webp','خريطة بريطانية للمنطقة عام 1921','Middle_East_in_1921,_UK_Government_map,_Cab24-120-cp21-2607_(cropped).jpg'],
     independence:['independence.jpg','الملك عبد الله الأول يوم إعلان الاستقلال، 25 مايو 1946','King_Abdullah_I_of_Jordan_declaring_independence,_25_May_1946.jpg'],
     treaty:['treaty.webp','غلاف معاهدة التحالف بين بريطانيا وشرق الأردن، 22 مارس 1946','Treaty_of_Alliance_between_His_Majesty_in_respect_of_the_United_Kingdom_and_His_Highness_the_Amir_of_Trans-Jordan,_cmd._6779.pdf'],
-    city:['city.webp','عمّان القديمة · مشهد افتتاحي تخيّلي مولّد بالذكاء الاصطناعي']
+    city:['city.webp','عمّان القديمة']
   };
 
   function historyWalk(cover, signedIn) {
@@ -153,7 +153,7 @@
       index:()=>show(`<h2>فهرس الوحدة</h2><p>الأمن الوطني الأردني</p><div class="mw-links">${index}
         <button data-action="reader">${icon('book')} ${signedIn?'فصول الكتاب الكامل':'سجّل الدخول لقراءة الكتاب الكامل'}</button></div>`),
       sources:()=>show(`<h2>المصادر</h2><p>الثقافة الوطنية، الوحدة الرابعة · الأمن الوطني الأردني. تستعرض الرحلة ست محطات من الوحدة.</p>
-        <p>${archives.city[1]}. الدينار والختم رسوم توضيحية، والأسعار افتراضية. أغلفة المحطات مشاهد مولّدة بالذكاء الاصطناعي لأغراض الشرح.</p>
+        <p>${archives.city[1]}. الدينار والختم رسوم توضيحية، والأسعار افتراضية. الافتتاحية وأغلفة المحطات والمجسّمات مشاهد مولّدة بالذكاء الاصطناعي لأغراض الشرح.</p>
         <div class="mw-links">${['map','independence','treaty','amman1921','amman1940','amman1946'].map(k=>`<button data-archive="${k}">${archives[k][1]}</button>`).join('')}
         <a href="https://www.constituteproject.org/constitution/Jordan_2011?lang=ar" target="_blank" rel="noopener">الدستور الأردني · المادة 71 ↗</a></div>`),
       settings:()=>window.ForlabUI.openSettings(),

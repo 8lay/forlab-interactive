@@ -78,12 +78,12 @@ window.ForlabAtlas = (() => {
     const svg=k=>glyphs[k]?`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[k]}"/></svg>`:icon(k);
     const $=s=>el.querySelector(s);
     for(const [k,v] of Object.entries(photos))archives[k]=['atlas/'+k+'.webp',...v];
-    for(const [k,v] of Object.entries(captions))archives[k]=['atlas/'+k+'.webp',v+' · مشهد توضيحي مولّد بالذكاء الاصطناعي'];
+    for(const [k,v] of Object.entries(captions))archives[k]=['atlas/'+k+'.webp',v];
     let index=Math.max(0,moments.findIndex(m=>String(m.year)===read('current')));
     let paper=['ivory','white','night'].includes(read('paper'))?read('paper'):
       (['dark','midnight'].includes(document.documentElement.dataset.themed)?'night':'ivory');
     let size=Math.min(32,Math.max(18,Number(read('size'))||23));
-    let font=read('font')==='sans'?'sans':'naskh';
+    let font=read('font')==='naskh'?'naskh':'sans';
     let quiet=false;
     const tool=(action,glyph,name,label='')=>`<button type="button" class="at-tool" data-at="${action}" title="${name}" aria-label="${name}">${svg(glyph)}${label?'<span>'+label+'</span>':''}</button>`;
     const mediaButton=(k)=>`<button type="button" data-archive="${k}" aria-label="${archives[k][1]}">
@@ -122,7 +122,7 @@ window.ForlabAtlas = (() => {
     }
     function apply(){
       app.style.setProperty('--at-size',size+'px');
-      app.style.setProperty('--at-type',font==='sans'?'var(--sans)':'AtlasNaskh,serif');
+      app.style.setProperty('--at-type',font==='sans'?'"ForLab Arabic","Thmanyah Sans","IBM Plex Sans Arabic",var(--sans)':'AtlasNaskh,serif');
       app.dataset.paper=paper;
       app.classList.toggle('at-quiet',quiet);
       app.querySelectorAll('.at-group [data-paper],.at-group [data-font]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.paper===paper||b.dataset.font===font)));
@@ -169,13 +169,13 @@ window.ForlabAtlas = (() => {
           </div>
           <article class="at-article">
             <header class="at-cover">
-              <img fetchpriority="high" srcset="${responsive(ch.art).srcset}" sizes="(max-width:990px) 100vw, 70vw" src="${responsive(ch.art).src}" alt="${captions[ch.art]}، مشهد توضيحي مولّد بالذكاء الاصطناعي">
+              <img fetchpriority="high" srcset="${responsive(ch.art).srcset}" sizes="(max-width:990px) 100vw, 70vw" src="${responsive(ch.art).src}" alt="${captions[ch.art]}">
               <div>
                 <span>${icon('star')} المحطة ${['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة'][i]}</span>
                 <time>${m.year}</time>
                 <h1>${ch.title}</h1>
               </div>
-              <button data-archive="${ch.art}" title="مشهد توضيحي مولّد بالذكاء الاصطناعي" aria-label="تكبير المشهد التوضيحي">${icon('expand')}</button>
+              <button data-archive="${ch.art}" aria-label="تكبير الصورة">${icon('expand')}</button>
             </header>
             <div class="at-body">
               <div class="at-copy">
