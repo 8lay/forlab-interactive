@@ -607,3 +607,101 @@ html.journey #app #main .fo-section .scene-cover h2 {background:none;animation:n
 }
 #app.mw-reading #main .fo-prose :is(.sl-counted,.sl-points,.sl-point,.sl-t,.sl-count-t) {min-width:0;max-width:100%}
 #app.mw-reading #main .fo-prose .lx-yr {padding-inline:0}
+
+/* The parliamentary spread has a masthead, two facing essays, then
+   a dated register and the three articles. It is not a sticky sidebar. */
+#app.mw-reading #main .fo-part[data-scene=house] {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;
+  gap:0 clamp(34px,6vw,94px);padding-bottom:42px;border-bottom:0;
+}
+#app.mw-reading #main [data-scene=house] :is(.fo-prose,.fo-assembly,.fo-assembly .sl-points) {display:contents}
+#app.mw-reading #main [data-scene=house] .fo-side {
+  grid-column:2;grid-row:1/3;position:relative;top:auto;align-self:center;margin:0;
+}
+#app.mw-reading #main [data-scene=house] .fo-plate {max-width:min(100%,370px)}
+#app.mw-reading #main [data-scene=house] .block[data-kind=sub] {align-self:end}
+#app.mw-reading #main [data-scene=house] h3.sub {font-size:clamp(48px,5vw,78px);color:var(--at-accent);padding:0 0 12px}
+#app.mw-reading #main [data-scene=house] h3.sub::before {
+  content:"";display:block;width:100%;height:7px;margin:0 0 24px;background:none;
+  border-block:1px solid var(--at-gold);border-top-width:3px;
+}
+#app.mw-reading #main [data-scene=house] .fo-definition {align-self:start}
+#app.mw-reading #main .fo-definition .sl-t {font-size:calc(var(--at-size)*1.21);line-height:1.73}
+#app.mw-reading #main .fo-definition .sl-t .sl-lead {font-weight:700}
+#app.mw-reading #main .fo-prose .fo-assembly .sl-point.fo-concept {
+  align-self:start;border-top:1px solid var(--at-gold)!important;margin-top:32px;padding-top:25px;
+}
+.fo-motif {display:flex;align-items:center;gap:20px;margin-bottom:18px;font:700 clamp(30px,2.8vw,44px)/1.55 AmiriFilm,serif;color:var(--at-accent)}
+.fo-motif svg {width:54px;height:54px;color:var(--at-gold);flex:none}
+#app.mw-reading #main .fo-concept .sl-t .sl-lead.fo-opening {font-weight:600;font-size:1.04em;margin-bottom:.8em}
+#app.mw-reading #main .fo-concept .sl-t {line-height:1.85}
+#app.mw-reading #main .fo-charter.fo-wide:has(.sl-points) {max-width:none;width:100%;padding-top:35px}
+#app.mw-reading #main .fo-charter .fo-context {
+  max-width:850px;margin:0 auto 38px;border-inline-start:3px solid var(--at-gold);padding-inline-start:26px;
+}
+#app.mw-reading #main .fo-charter .fo-prose>.block:first-child .sl-point:last-child {
+  background:#0d3334;color:#fff8e7;padding:clamp(20px,4vw,56px);margin:0;
+}
+#app.mw-reading #main .fo-charter .fo-prose>.block:first-child .sl-point:last-child .sl-t {color:#f5efdd}
+#app.mw-reading #main .fo-charter .fo-record {display:grid;grid-template-columns:1fr 1fr;gap:7%;margin-top:30px}
+#app.mw-reading #main .fo-charter .fo-record b:not(.sl-lead),#app.mw-reading #main .fo-charter .fo-record .lx-yr {color:#f1ce8f!important;background:none}
+#app.mw-reading #main .fo-charter .sl-point:last-child:has(.fo-record) .sl-lead {color:#fff9ee;font:700 clamp(26px,2.45vw,40px)/1.6 AmiriFilm,serif}
+.fo-event {border-top:1px solid #b6a171;min-width:0}
+.fo-stamp {display:block;color:#f6d898;margin:20px 0 12px;font:400 clamp(32px,3.6vw,58px)/1.38 Georgia,var(--sans)}
+.fo-event::before {content:"";display:block;width:10px;height:10px;transform:rotate(45deg);margin-top:-5px;background:#eac98c}
+#app.mw-reading #main .fo-charter .fo-articles .sl-head {font:700 clamp(27px,2.5vw,38px)/1.6 AmiriFilm,serif!important;color:var(--at-accent)}
+#app.mw-reading #main .fo-articles .sl-points {display:grid;grid-template-columns:1fr 1fr 1.36fr;gap:4%}
+#app.mw-reading #main .fo-charter .fo-articles .sl-point {display:block;margin:0;padding:0;border-top:1px solid var(--at-rule)!important}
+#app.mw-reading #main .fo-articles .sl-point .sl-n {font:400 38px/1.4 var(--sans);justify-content:start;margin:12px 0}
+#app.mw-reading #main .fo-charter .block[data-kind=p] {max-width:780px;margin:40px auto;text-align:center}
+#app.mw-reading #main .fo-charter .block[data-kind=hook] {max-width:830px;margin:auto}
+
+/* The reader can unfold all explanations in the chapter, or just one. */
+#app.mw-reading #main .fo-prose .fo-detail {border:0;background:none;box-shadow:none;min-width:0;padding:0;margin:0;border-radius:0}
+#app.mw-reading #main .fo-prose .fo-detail .fo-question {list-style:none;cursor:pointer;display:flex;gap:14px;align-items:baseline;color:var(--at-text)}
+.fo-question::-webkit-details-marker {display:none}
+.fo-question::after {content:"+";font:400 26px/1 Georgia,serif;color:var(--at-gold);margin-inline-start:auto}
+.fo-detail[open] .fo-question::after {content:"−"}
+#app.mw-reading #main .fo-prose .fo-question .sl-lead {font-size:1em;margin:0;font-weight:550;line-height:1.7}
+#app.mw-reading #main .fo-prose .fo-question:hover .sl-lead,
+#app.mw-reading #main .fo-prose .fo-detail[open] .sl-lead {color:var(--at-accent);font-weight:650}
+.fo-answer {margin-top:.6em;text-wrap:pretty}
+#app.mw-reading #main .fo-unfold {display:block;background:none;border:0;border-bottom:1px solid currentColor;margin:0 auto 20px 0;padding:5px 0;color:var(--at-accent);font:600 16px/1.7 var(--sans);cursor:pointer}
+#app.mw-reading #main .fo-prose :is(.fo-question,.fo-unfold):focus-visible {outline:2px solid var(--at-gold);outline-offset:4px}
+#app.mw-reading #main .fo-prose .sl-point:has(.fo-detail)+.sl-point:not(.fo-concept) {border-top:1px solid var(--at-rule)!important;padding-top:20px;margin-top:20px}
+#app.mw-reading #main .fo-prose .fo-reforms .sl-point:has(.fo-detail) {padding-block:16px;margin:0}
+#app.mw-reading #main .fo-prose .fo-policy .fo-linked .sl-lead {color:var(--at-accent)}
+#app.mw-reading #main .fo-prose .fo-policy .fo-linked {border-inline-start:3px solid var(--at-gold);padding-inline-start:14px}
+#app.mw-reading #main .fo-prose .fo-dispatch .sl-point:first-child .sl-lead {font:700 1.5em/1.58 AmiriFilm,serif;color:var(--at-accent)}
+#app.mw-reading #main .fo-prose .fo-community .sl-points {border-block:3px double var(--at-gold);padding-block:28px}
+#app.mw-reading #main .fo-prose .fo-community .sl-point:last-child .sl-t {font:700 1.55em/1.6 AmiriFilm,serif;text-align:center;color:var(--at-accent)}
+#app.mw-reading #main .fo-prose .fo-consequence .sl-point {padding-inline-start:30px;border-inline-start:1px solid var(--at-gold)!important;margin:0;padding-bottom:30px}
+#app.mw-reading #main .fo-prose .fo-consequence .sl-point::before {display:block;position:absolute;inset:13px -6px auto auto;content:"";background:var(--at-gold);width:11px;height:11px;transform:rotate(45deg)}
+#app.mw-reading #main .fo-prose .fo-consequence .sl-point:last-child {border:none!important;padding-bottom:0}
+.fo-margin {font:400 clamp(25px,2.7vw,43px)/1.25 Georgia,serif;color:var(--at-gold);direction:ltr}
+#app.mw-reading #main .fo-prose .fo-laws .sl-point {padding:22px 0;border-top:1px solid var(--at-rule)!important;margin:0}
+#app.mw-reading #main .fo-prose .fo-migration .sl-point {display:block}
+.fo-migration .fo-margin {display:block;margin-bottom:10px}
+#app.mw-reading #main .fo-assembly .fo-concept .fo-detail .fo-question {display:block}
+.fo-concept .fo-question::after {
+  content:"＋  اقرأ الشرح";display:block;width:fit-content;margin:15px 0 0;
+  color:var(--at-accent);font:600 16px/1.8 var(--sans);border-bottom:1px solid var(--at-gold);
+}
+.fo-concept .fo-detail[open] .fo-question::after {content:"−  إخفاء الشرح"}
+@media(max-width:900px){
+  #app.mw-reading #main .fo-part[data-scene=house] {column-gap:20px}
+  #app.mw-reading #main [data-scene=house] h3.sub {font-size:clamp(34px,5vw,46px)}
+  #app.mw-reading #main .fo-prose .fo-laws .sl-point {display:block}
+  .fo-laws .fo-margin {display:block;margin-bottom:12px}
+}
+@media(max-width:760px){
+  #app.mw-reading #main .fo-part[data-scene=house] {grid-template-columns:minmax(0,1fr) 32%;gap:0 8px}
+  #app.mw-reading #main [data-scene=house] .fo-side {grid-row:1;order:0}
+  #app.mw-reading #main [data-scene=house] h3.sub::before {margin-bottom:14px}
+  #app.mw-reading #main [data-scene=house] .fo-plate {max-width:175px}
+  #app.mw-reading #main [data-scene=house] .sl-point {grid-column:1/-1;order:2}
+  #app.mw-reading #main .fo-definition .sl-t {font-size:var(--at-size)}
+  #app.mw-reading #main .fo-charter .fo-record,#app.mw-reading #main .fo-articles .sl-points {grid-template-columns:1fr;gap:24px}
+  .fo-motif svg {width:41px;height:41px}
+}
+#app.mw-reading.at-quiet #main .fo-section .fo-part[data-scene=house] {display:block}
