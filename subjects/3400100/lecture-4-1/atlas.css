@@ -313,7 +313,7 @@
 }
 #app .at-chapters button {
   display:grid;grid-template-columns:25px 1fr auto;gap:14px;align-items:center;
-  padding:10px 8px;min-height:48px;cursor:pointer;color:inherit;border:0;
+  padding:10px 8px;min-height:48px;cursor:pointer;color:inherit;border:0;background:transparent;
   border-bottom:1px solid var(--at-rule);font:550 16px/1.65 var(--sans);border-radius:0;
 }
 #app .at-chapters b {font:400 20px Georgia,serif;direction:ltr;color:var(--at-accent)}
