@@ -152,6 +152,7 @@ window.ForlabAtlas = (() => {
       const done=moments.filter(m=>read(m.year+':done')==='1').length;
       return `<div class="at-index-head"><h2>${svg('book')} المحطات التاريخية</h2><span dir="ltr">${done} / 6</span></div>
         <progress value="${done}" max="6" aria-label="المحطات المكتملة"></progress>
+        <button class="at-library" data-at="watan">أطلس وطن</button>
         <nav aria-label="المحطات التاريخية">${moments.map((m,i)=>`
           <button data-stop="${i}" aria-current="${i===index?'step':'false'}">
             <img loading="lazy" alt="" src="${image(chapters[i].art,true)}">
@@ -356,5 +357,5 @@ window.ForlabAtlas = (() => {
       apply();
     }};
   }
-  return {create,plate,pages,titles,directory};
+  return {create,plate,pages,titles,directory,parts,read,write};
 })();
