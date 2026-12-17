@@ -1,6 +1,17 @@
 /* Unit 4. The guide refers to block positions in the course. All signed-in
    labels and paragraphs come from the live chapter, never a second transcript. */
 window.ForlabFolio=(()=>{
+  // Knock out the ink backdrop while retaining the dark details inside the model.
+  const filters=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  filters.setAttribute('aria-hidden','true');
+  filters.style.cssText='position:absolute;width:0;height:0';
+  filters.innerHTML=`<defs><filter id="fo-ink-key" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  8 2 0 0 -1.04"/>
+    <feMorphology operator="dilate" radius="2"/>
+    <feGaussianBlur stdDeviation="0.8"/>
+    <feComposite in="SourceGraphic" operator="in"/>
+  </filter></defs>`;
+  document.body.append(filters);
   const make=(tag,cls,txt)=>{
     const n=document.createElement(tag);
     n.className=cls;
@@ -86,7 +97,7 @@ window.ForlabFolio=(()=>{
   function plate(art,pins,title,zoom=false){
     const host=make('figure','fo-plate');
     const head=make('div','fo-top');
-    head.append(make('span','',art==='map'?'خريطة الأردن':art==='levels'?'مخطط المستويات':'رسم توضيحي'));
+    host.classList.add(art==='map'||art==='levels'?'fo-chart':'fo-object');
     const expand=make('button','fo-expand');
     expand.type='button';
     expand.setAttribute('aria-label',zoom?'إغلاق':'تكبير الرسم');
@@ -109,7 +120,7 @@ window.ForlabFolio=(()=>{
     if(art==='map'||art==='levels')chart(model,art);
     else {
       const img=new Image();
-      img.alt=descriptions[art]+'، مجسّم توضيحي مولّد بالذكاء الاصطناعي';
+      img.alt=descriptions[art];
       img.decoding='async';
       img.onload=()=>img.classList.add('fo-loaded');
       img.onerror=()=>{img.hidden=true;};
@@ -125,7 +136,7 @@ window.ForlabFolio=(()=>{
     const num=make('span','fo-num');
     const label=make('span','fo-label',title);
     caption.append(num,label);
-    if(zoom)caption.append(make('small','',art==='map'?'المصدر · Natural Earth، خريطة تقريبية':art==='levels'?'الثقافة الوطنية · الوحدة الرابعة':'مشهد توضيحي مولّد بالذكاء الاصطناعي'));
+    if(zoom && art==='map')caption.append(make('small','','المصدر · Natural Earth، خريطة تقريبية'));
     const dots=pins.map(({x,y,text,jump,number},i)=>{
       const b=make('button','fo-dot',art==='levels'?text:pad(number||i+1));
       b.type='button';
@@ -150,7 +161,12 @@ window.ForlabFolio=(()=>{
       label.textContent=pins[i]?.text||title;
     };
     host.choose(0);
-    host.append(head,model,caption);
+    host.append(head,model);
+    if(pins.length||art==='map')host.append(caption);
+    if(!zoom){
+      model.style.cursor='zoom-in';
+      model.onclick=e=>{if(!e.target.closest('button'))expand.click();};
+    }
     return host;
   }
   // Link years, in reading order, to the original sentences. Percentages
