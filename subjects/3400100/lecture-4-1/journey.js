@@ -68,7 +68,7 @@
               <p>رحلة تفاعلية عبر ست محطات في تاريخ الأردن، من قيام الإمارة عام 1921 إلى التعديلات الدستورية عام 2011.</p>
               <div class="mw-actions">
                 <button class="mw-cta" data-jump="0">${icon('play')}ابدأ الرحلة</button>
-                <button data-action="index">${icon('list')}فهرس الوحدة</button>
+                <button data-action="index">${icon('list')}محطات الفيلم</button>
               </div>
             </div>
             <div class="mw-shot mw-front" aria-hidden="true"><img loading="lazy" src="memory/city.webp" alt=""></div>
@@ -146,11 +146,11 @@
     });
     const menu={
       menu:()=>show(`<h2>ذاكرة وطن</h2><div class="mw-links">
-        <button data-action="home">الافتتاحية</button><button data-action="index">فهرس الوحدة</button>
+        <button data-action="home">الافتتاحية</button><button data-action="index">محطات الفيلم</button>
         <button data-action="reader">${signedIn?'الكتاب الكامل':'تسجيل الدخول لفتح الكتاب الكامل'}</button>
         <button data-action="settings">إعدادات ForLab والحساب</button><a href="../">كل الوحدات</a>
         <button data-action="sources">مصادر الصور والنصوص</button></div>`),
-      index:()=>show(`<h2>فهرس الوحدة</h2><p>الأمن الوطني الأردني</p><div class="mw-links">${index}
+      index:()=>show(`<h2>محطات الفيلم</h2><p>الأمن الوطني الأردني</p><div class="mw-links">${index}
         <button data-action="reader">${icon('book')} ${signedIn?'فصول الكتاب الكامل':'سجّل الدخول لقراءة الكتاب الكامل'}</button></div>`),
       sources:()=>show(`<h2>المصادر</h2><p>الثقافة الوطنية، الوحدة الرابعة · الأمن الوطني الأردني. تستعرض الرحلة ست محطات من الوحدة.</p>
         <p>${archives.city[1]}. الدينار والختم رسوم توضيحية، والأسعار افتراضية. الافتتاحية وأغلفة المحطات والمجسّمات مشاهد مولّدة بالذكاء الاصطناعي لأغراض الشرح.</p>
@@ -423,9 +423,8 @@
     if (!unit || !board || !sections.length || sections.length !== unit.scenes.length) return;
     watch.disconnect();
     // The reader and the optional tour share the same photographic plates.
-    const art=window.ForlabAtlas.plate;
+    const {pages,titles,directory}=window.ForlabAtlas;
     const folio=window.ForlabFolio;
-    const pages = [[1,1],[2,2],[2,3],[3,5],[6,8],[9,11],[12,15],[15,19],[19,23],[24,27],[27,28],[28,30],[30,31],[1,31]];
     const pad = n => String(n).padStart(2,'0');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const scroll=go;
@@ -457,7 +456,7 @@
       '<div class="uj-title"><div class="uj-eyeline">'+icon('star')+' الثقافة الوطنية <i></i> الوحدة الرابعة</div>'+
       '<h2>الأمن الوطني الأردني</h2>'+
       '<div class="uj-actions"></div></div>'+
-      '<nav class="uj-menu" aria-label="أقسام الوحدة"><div class="uj-label"><strong>فصول الوحدة</strong><span>١٣ قسمًا وملخّص</span></div><div class="uj-reel"></div></nav>');
+      '<nav class="uj-menu" aria-label="أقسام الوحدة"><div class="uj-label"><strong>فهرس الوحدة</strong><span>٤ محاور وملخّص</span></div>'+directory()+'</nav>');
     const hero = app.querySelector('main .hero');
     const start = hero.querySelector('#startBtn');
     const actions = intro.querySelector('.uj-actions');
@@ -466,26 +465,21 @@
     read.append('الكتاب الأصلي');
     start.classList.add('uj-start');
     actions.append(start,read);
-    const reel = intro.querySelector('.uj-reel');
-    unit.scenes.forEach((s,i)=>{
-      const link = node('a','uj-frame','<img loading="lazy" alt=""><b>'+pad(i+1)+'</b><strong></strong>');
-      link.onclick=e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();go(sections[i]);}};
-      link.lastChild.textContent = s.nav;
-      link.href = '#s'+(i+1);
-      link.title = s.title;
-      reel.append(link);
+    intro.querySelector('.at-chapters').onclick=e=>{
+      const b=e.target.closest('[data-chapter]');
+      if(b)go(sections[+b.dataset.chapter]);
+    };
+    const cards=board.querySelectorAll('.cb-card');
+    unit.scenes.forEach((scene,i)=>{
+      [scene.nav,scene.title]=titles[i];
+      sections[i].querySelector('.sc-cap h2').textContent=scene.title;
+      const link=app.querySelector('.toc a[data-i="'+i+'"]');
+      if(link)link.lastChild.textContent=scene.nav;
+      if(cards[i]){
+        cards[i].querySelector('.cb-nav').textContent=scene.nav;
+        cards[i].setAttribute('aria-label',pad(i+1)+' '+scene.title);
+      }
     });
-    const nudge = dir => reel.scrollBy({left:dir * Math.max(160,reel.clientWidth*.79),behavior:reduce.matches?'instant':'smooth'});
-    const back = button('الأقسام السابقة','right',()=>nudge(1));
-    const next = button('الأقسام التالية','left',()=>nudge(-1));
-    const label = intro.querySelector('.uj-label');
-    label.append(back,next);
-    function bounds() {
-      back.disabled = reel.scrollLeft >= -2;
-      next.disabled = reel.scrollWidth - reel.clientWidth + reel.scrollLeft < 2;
-    }
-    reel.addEventListener('scroll', bounds, {passive:true});
-    new ResizeObserver(bounds).observe(reel);
     const tour = button('جولة مصوّرة','play',()=>{
       board.classList.toggle('uj-show');
       tour.setAttribute('aria-expanded',String(board.classList.contains('uj-show')));
@@ -498,7 +492,6 @@
     board.before(intro);
     folio.approach(intro,()=>{
       intro.classList.add('fo-near');
-      reel.querySelectorAll('img').forEach((img,i)=>img.src=art(i,true));
     });
 
     const overview = node('details','uj-about','<summary>عن الوحدة وأهدافها</summary>');
@@ -534,7 +527,7 @@
       const view=button('عرض الصورة ومصدرها','expand',()=>atlas.enlarge(i));
       caption.append(paper,view);
       const rail=node('dialog','fo-index','<header><h2></h2></header>');
-      rail.querySelector('h2').textContent=scene.nav;
+      rail.querySelector('h2').textContent=scene.title;
       rail.querySelector('header').append(button('إغلاق','close',()=>rail.close()));
       rail.setAttribute('aria-label','فهرس الفصل');
       rail.onclick=e=>{if(e.target===rail)rail.close();};
@@ -555,8 +548,8 @@
         stops.push({block,stop});
       });
       const column = node('div','uj-column');
-      rail.append(button('فصول الكتاب','book',()=>{rail.close();atlas.library();}));
-      rail.lastChild.append('فصول الكتاب');
+      rail.append(button('فهرس الوحدة','book',()=>{rail.close();atlas.library(i);}));
+      rail.lastChild.append('فهرس الوحدة');
       if(stops.length) rail.append(list);
       rail.append(node('a','uj-sheet',icon('layers')+' ورقة الحفظ والتدريب'));
       rail.lastChild.href='study/';
