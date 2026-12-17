@@ -49,7 +49,7 @@ window.ForlabFolio=(()=>{
      [23,'stadium'],[30,'lab'],[32,'camp'],[36,'values'],[40,'network']],
     [[0,'impact'],[7,'compass'],[10,'accord'],[16,'river'],[19,'trade'],[21,'binoculars'],[24],[25,'council']],
     [[0,'stages'],[16]],
-    [[0,'codes'],[4,'minaret']],
+    [[0,'codes'],[4,'exchange'],[6,'audit'],[7,'letter']],
     [[0,'zones'],[2]],
     [[0,'rural'],[2]],
     [[0],[2,'review']]
@@ -59,7 +59,8 @@ window.ForlabFolio=(()=>{
     economy:'المياه والغذاء والطاقة والتجارة',culture:'المدينة والتعليم والمجتمع',
     train:'سكة حديد الحجاز',vote:'البرلمان والانتخاب والقانون',
     compass:'البتراء والسياحة في الأردن',levels:'مستويات الأمن',
-    seal:'وثيقة وختم',bazaar:'بسطات السوق والنقود',minaret:'مسجد ومخطوطة',court:'المحكمة',
+    exchange:'تبادل المعلومات بين الدول',audit:'تدقيق سجلات التمويل',letter:'رسالة مختومة وريشة كتابة',
+    seal:'وثيقة وختم',bazaar:'بسطات السوق والنقود',court:'المحكمة',
     key:'بيت وشجرة زيتون ومفتاح',camp:'خيام للإيواء',degree:'شهادة تخرّج وكتب',hillside:'التوسع العمراني',
     balance:'ميزان العدالة',house:'قاعة البرلمان',council:'طاولة المفاوضات',accord:'توقيع اتفاقية',
     servers:'حماية المعلومات',lab:'الرقابة على المواد الدوائية',crossing:'تقاطع وممر مشاة',quay:'ميناء تجاري',
@@ -293,6 +294,7 @@ window.ForlabFolio=(()=>{
     else {
       if(['train','vote','shield','economy','culture','state','compass'].includes(art))model.classList.add('fo-ink');
       const img=new Image();
+      const revision=['field','bread','lamp','tools','podium','watch','river','network'].includes(art)?'?v=2':'';
       img.alt=descriptions[art];
       img.decoding='async';
       img.onload=async()=>{
@@ -302,14 +304,14 @@ window.ForlabFolio=(()=>{
       img.onerror=()=>{
         if(img.srcset){
           img.removeAttribute('srcset');
-          img.src='memory/mobile/'+art+'-model.webp';
+          img.src='memory/mobile/'+art+'-model.webp'+revision;
         }else img.hidden=true;
       };
       const load=()=>{
         const original=model.classList.contains('fo-ink');
         img.sizes='(max-width:760px) min(88vw, 450px), min(40vw, 620px)';
-        img.srcset='memory/mobile/'+art+'-model.webp '+(original?500:420)+'w, memory/objects/'+art+'.webp '+(original?880:627)+'w';
-        img.src='memory/objects/'+art+'.webp';
+        img.srcset='memory/mobile/'+art+'-model.webp'+revision+' '+(original?500:420)+'w, memory/objects/'+art+'.webp'+revision+' '+(original?880:627)+'w';
+        img.src='memory/objects/'+art+'.webp'+revision;
       };
       approach(model,load);
       model.append(img);
@@ -409,6 +411,66 @@ window.ForlabFolio=(()=>{
       headings[0].before(list);
     }
   }
+  // Preserve the paragraph's text and the original nodes used by search,
+  // reading progress and notes. Break only at an existing clause boundary.
+  function typeset(prose){
+    for(const h of prose.querySelectorAll('h3.sub')){
+      const node=h.firstChild;
+      if(node?.nodeType!==Node.TEXT_NODE)continue;
+      const prefix=node.data.match(/^(?:\S+?[:\-]|[أبج]ـ?\.)\s+(?=\S)/);
+      if(!prefix)continue;
+      const ordinal=make('span','fo-ordinal');
+      node.splitText(prefix[0].length);
+      h.prepend(ordinal);
+      ordinal.append(node);
+    }
+    for(const el of prose.querySelectorAll('.sl-t,.lead,.sl-head,.sl-count-t')){
+      if(el.textContent.length<155)continue;
+      // A long quotation gets its own inset, keeping inline emphasis intact.
+      const start=[...el.childNodes].find(n=>n.nodeType===3&&n.data.includes('«'));
+      if(start&&el.textContent.trim().match(/«[^»]{90,}»[،.]?$/)){
+        const first=start.splitText(start.data.indexOf('«'));
+        const quote=make('span','fo-quotation');
+        first.before(quote);
+        while(quote.nextSibling)quote.append(quote.nextSibling);
+        continue;
+      }
+      if(el.querySelector('.sl-lead')?.textContent.length>=38)continue;
+      const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+      let offset=0,choice=null;
+      while(walker.nextNode()){
+        const node=walker.currentNode;
+        if(node.parentNode===el){
+          for(const m of node.data.matchAll(/[،.؛]\s+(?=[^\s])/gu)){
+            const cut=m.index+m[0].length;
+            const delta=Math.abs(el.textContent.length/2-offset-cut);
+            if(delta<el.textContent.length*.20&&(!choice||choice.delta>delta))choice={node,cut,delta};
+          }
+        }
+        offset+=node.length;
+      }
+      if(choice){
+        const next=choice.node.splitText(choice.cut);
+        next.before(make('span','fo-pause'));
+      }
+    }
+  }
+
+  // The short numbered contents lists refer to headings further down the
+  // chapter. Reuse their own words as the links.
+  function contents(block,targets,go){
+    const items=block.querySelectorAll('.sl-point');
+    if(items.length!==targets.length||targets.some(b=>!b?.querySelector('h3')))return;
+    block.classList.add('fo-contents');
+    items.forEach((point,i)=>{
+      const label=point.querySelector('.sl-t');
+      const link=make('button','fo-jump');
+      link.type='button';
+      link.onclick=()=>go(targets[i]);
+      link.append(...label.childNodes);
+      label.append(link);
+    });
+  }
   function compose(section,column,blocks,index,go){
     section.classList.add('fo-section');
     const rows=layout[index]||[[0]];
@@ -422,7 +484,11 @@ window.ForlabFolio=(()=>{
       const wrap=make('div','fo-part');
       const prose=make('div','fo-prose');
       prose.append(...group);
+      typeset(prose);
       for(const lead of prose.querySelectorAll('.sl-lead')){
+        if(lead.textContent.length>=38&&lead.parentElement.textContent.length>130){
+          lead.classList.add('fo-opening');
+        }
         lead.classList.toggle('fo-heading',/[:：]$/.test(lead.textContent.trim()));
       }
       for(const p of prose.querySelectorAll('.sl-head,.sl-count-t')){
@@ -504,6 +570,7 @@ window.ForlabFolio=(()=>{
       parts.push({wrap,picture,pins});
     }
     if(index===5)synopsis(blocks,go);
+    if(index===8)contents(blocks[16],[blocks[17],blocks[19],blocks[21]],go);
     column.append(...blocks.slice(end));
     section.parts=parts;
   }
