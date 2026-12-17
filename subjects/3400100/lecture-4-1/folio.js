@@ -1,16 +1,44 @@
 /* Unit 4. The guide refers to block positions in the course. All signed-in
    labels and paragraphs come from the live chapter, never a second transcript. */
 window.ForlabFolio=(()=>{
-  // Knock out the ink backdrop while retaining the dark details inside the model.
+  // Each rectangle is relative to the square artwork, so the same key works
+  // on both srcset sizes. Restrict the key to openings near teal objects.
+  const openings={
+    balance:[0,0,100,60], bread:[15,0,65,21], bazaar:[0,0,100,99],
+    binoculars:[10,28,17,24], podium:[0,60,100,35], lab:[15,25,20,22],
+    quay:[0,0,100,44], press:[0,0,100,55], servers:[40,14,20,14],
+    key:[35,31,13,20], watch:[25,15,33,15]
+  };
+  // Leave the interiors of the full-bleed plates alone (water, shields, etc).
+  const interiors={
+    train:[12,35,76,42],vote:[13,41,74,35],culture:[15,37,70,38],
+    shield:[16,36,68,42],economy:[12,31,75,50],state:[12,35,76,44],compass:[5,31,88,43]
+  };
+  // Lighter neutral haze near the upper left of these three plates.
+  const haze={train:[22,36],culture:[50,27],shield:[23,36]};
   const filters=document.createElementNS('http://www.w3.org/2000/svg','svg');
   filters.setAttribute('aria-hidden','true');
   filters.style.cssText='position:absolute;width:0;height:0';
-  filters.innerHTML=`<defs><filter id="fo-ink-key" color-interpolation-filters="sRGB">
-    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  8 2 0 0 -1.04"/>
-    <feMorphology operator="dilate" radius="2"/>
-    <feGaussianBlur stdDeviation="0.8"/>
-    <feComposite in="SourceGraphic" operator="in"/>
-  </filter></defs>`;
+  filters.innerHTML='<defs>'+Object.entries({...openings,...interiors}).map(([name,[x,y,w,h]])=>{
+    // Three independent tests preserve warm colours, highlights and neutral shadows.
+    return `<filter id="fo-key-${name}" color-interpolation-filters="sRGB" primitiveUnits="objectBoundingBox">
+      <feColorMatrix values="18 0 0 0 -1.55
+        0 9 9 0 -3.53
+        20 -10 -10 0 1.28
+        0 0 0 0 1"/>
+      <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1 -1 -1 0 1" result="teal"/>
+      <feFlood x="${x}%" y="${y}%" width="${w}%" height="${h}%"/>
+      <feComposite in="teal" result="key" operator="${interiors[name]?'out':'in'}"/>
+      ${name==="economy"?`<feFlood x="80%" y="48%" width="16%" height="17%" result="harbour"/>
+      <feComposite in="key" in2="harbour" operator="out"/>`:""}
+      <feComposite in="SourceGraphic" operator="out" result="cutout"/>
+      ${haze[name]?`<feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -8 -4 0 0 ${name==="culture"?3.3:2.6}"/>
+      <feMorphology operator="erode" radius="0.003" result="shadow"/>
+      <feFlood x="0" y="0" width="${haze[name][0]}%" height="${haze[name][1]}%"/>
+      <feComposite in="shadow" operator="in"/>
+      <feComposite in="cutout" operator="out"/>`:''}
+    </filter>`;
+  }).join('')+'</defs>';
   document.body.append(filters);
   const make=(tag,cls,txt)=>{
     const n=document.createElement(tag);
@@ -292,7 +320,7 @@ window.ForlabFolio=(()=>{
     if(map)geography(model,art,art==='border'?[]:pins);
     else if(art==='levels')levels(model);
     else {
-      if(['train','vote','shield','economy','culture','state','compass'].includes(art))model.classList.add('fo-ink');
+      if(interiors[art]||openings[art])model.style.setProperty('--fo-key',`url(#fo-key-${art})`);
       const img=new Image();
       const revision=['field','bread','lamp','tools','podium','watch','river','network'].includes(art)?'?v=2':'';
       img.alt=descriptions[art];
@@ -308,7 +336,7 @@ window.ForlabFolio=(()=>{
         }else img.hidden=true;
       };
       const load=()=>{
-        const original=model.classList.contains('fo-ink');
+        const original=!!interiors[art];
         img.sizes='(max-width:760px) min(88vw, 450px), min(40vw, 620px)';
         img.srcset='memory/mobile/'+art+'-model.webp'+revision+' '+(original?500:420)+'w, memory/objects/'+art+'.webp'+revision+' '+(original?880:627)+'w';
         img.src='memory/objects/'+art+'.webp'+revision;
