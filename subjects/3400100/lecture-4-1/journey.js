@@ -107,6 +107,7 @@
       if(launcher) launcher.style.display=inReader?'':'none';
     }
     const atlas=window.ForlabAtlas.create({el:study,app,moments,icon,archives,show,signedIn,go});
+    const watan=window.ForlabWatan({study,app,signedIn,go,atlas});
     function setMode(n,at) {
       if(mode===0) lastScroll=scrollY;
       if(inReader && /^#s\d+$/.test(location.hash))
@@ -120,6 +121,7 @@
       if(n===1) {
         sound.stop();
         atlas.open(at);
+        if(at==null)watan.show();
       }
       if(n===2 && !exam.children.length) review(exam,signedIn);
       window.scrollTo({top:n===0?lastScroll:0,behavior:'instant'});
@@ -212,6 +214,7 @@
       if(!launcher) syncLauncher();
       root.classList.toggle('mw-scrolled',mode!==0 || scrollY>24);
       if(mode===1 && !inReader && !reduce.matches){
+        watan.paint();
         const top=study.querySelector('.at-cover');
         if(top && scrollY<height)top.style.setProperty('--fo-pan',Math.min(30,scrollY*.1)+'px');
       }

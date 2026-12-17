@@ -19,7 +19,11 @@ window.ForlabFolio=(()=>{
   const filters=document.createElementNS('http://www.w3.org/2000/svg','svg');
   filters.setAttribute('aria-hidden','true');
   filters.style.cssText='position:absolute;width:0;height:0';
-  filters.innerHTML='<defs>'+Object.entries({...openings,...interiors}).map(([name,[x,y,w,h]])=>{
+  filters.innerHTML=`<defs><filter id="fo-soft-edge" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation=".72"/>
+    <feComponentTransfer><feFuncA type="linear" slope="1.8" intercept="-.73"/></feComponentTransfer>
+    <feComposite in="SourceGraphic" operator="in"/>
+  </filter>`+Object.entries({...openings,...interiors}).map(([name,[x,y,w,h]])=>{
     // Three independent tests preserve warm colours, highlights and neutral shadows.
     return `<filter id="fo-key-${name}" color-interpolation-filters="sRGB" primitiveUnits="objectBoundingBox">
       <feColorMatrix values="18 0 0 0 -1.55
@@ -75,7 +79,7 @@ window.ForlabFolio=(()=>{
     [[0,'branches'],[8,'podium'],[12],[13,'balance'],[16,'safety']],
     [[0,'bank'],[6,'society'],[11,'tools'],[13],[16,'hillside'],[19,'crossing'],
      [23,'stadium'],[30,'lab'],[32,'camp'],[36,'values'],[40,'network']],
-    [[0,'impact'],[7,'compass'],[10,'accord'],[16,'river'],[19,'trade'],[21,'binoculars'],[24],[25,'council']],
+    [[0,'impact'],[7,'channels'],[10,'accord'],[16,'river'],[19,'trade'],[21,'binoculars'],[24],[25,'council']],
     [[0,'stages'],[16]],
     [[0,'codes'],[4,'exchange'],[6,'audit'],[7,'letter']],
     [[0,'zones'],[2]],
@@ -230,6 +234,7 @@ window.ForlabFolio=(()=>{
       nav.append(btn);
       btn.destination=point;
     }
+    if(art==='channels'){nav.append(make('div',''));nav.setAttribute('aria-label','أثر التهديدات على الاقتصاد');return nav;}
     if(motifs[art]){
       nav.classList.add('fo-tree');
       const badge=make('div','fo-emblem');
@@ -322,7 +327,7 @@ window.ForlabFolio=(()=>{
     else {
       if(interiors[art]||openings[art])model.style.setProperty('--fo-key',`url(#fo-key-${art})`);
       const img=new Image();
-      const revision=['field','bread','lamp','tools','podium','watch','river','network'].includes(art)?'?v=2':'';
+      const revision=art==="stadium"?"?v=3":['field','bread','lamp','tools','podium','watch','river','network'].includes(art)?'?v=2':'';
       img.alt=descriptions[art];
       img.decoding='async';
       img.onload=async()=>{
@@ -338,7 +343,7 @@ window.ForlabFolio=(()=>{
       const load=()=>{
         const original=!!interiors[art];
         img.sizes='(max-width:760px) min(88vw, 450px), min(40vw, 620px)';
-        img.srcset='memory/mobile/'+art+'-model.webp'+revision+' '+(original?500:420)+'w, memory/objects/'+art+'.webp'+revision+' '+(original?880:627)+'w';
+        img.srcset='memory/mobile/'+art+'-model.webp'+revision+' '+(art==="stadium"?480:original?500:420)+'w, memory/objects/'+art+'.webp'+revision+' '+(art==="stadium"?820:original?880:627)+'w';
         img.src='memory/objects/'+art+'.webp'+revision;
       };
       approach(model,load);
@@ -755,5 +760,5 @@ window.ForlabFolio=(()=>{
   function discard(el){
     el.querySelectorAll('.fo-model').forEach(n=>nearby.unobserve(n));
   }
-  return {compose,update,station,approach,discard};
+  return {compose,update,station,approach,discard,path};
 })();
