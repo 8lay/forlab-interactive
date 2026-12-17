@@ -94,27 +94,9 @@ window.ForlabFolio=(()=>{
         <circle cx="240" cy="320" r="87" fill="#80512e" stroke="#e1b974"/></g></svg>`;
     }
   }
-  function plate(art,pins,title,zoom=false){
+  function plate(art,pins,title){
     const host=make('figure','fo-plate');
-    const head=make('div','fo-top');
     host.classList.add(art==='map'||art==='levels'?'fo-chart':'fo-object');
-    const expand=make('button','fo-expand');
-    expand.type='button';
-    expand.setAttribute('aria-label',zoom?'إغلاق':'تكبير الرسم');
-    expand.innerHTML=`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="${zoom?'M4 4l16 16M20 4L4 20':'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5'}"/></svg>`;
-    expand.onclick=()=>{
-      if(zoom){host.closest('dialog').close();return;}
-      const dialog=make('dialog','fo-zoom');
-      dialog.setAttribute('aria-label',descriptions[art]);
-      const enlarged=plate(art,pins.map(p=>({...p,jump:null,point:null})),title,true);
-      dialog.append(enlarged);
-      document.body.append(dialog);
-      dialog.onclose=()=>dialog.remove();
-      dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
-      dialog.showModal();
-      enlarged.choose(host.selected||0);
-    };
-    head.append(expand);
     const model=make('div','fo-model');
     model.dataset.art=art;
     if(art==='map'||art==='levels')chart(model,art);
@@ -125,18 +107,17 @@ window.ForlabFolio=(()=>{
       img.onload=()=>img.classList.add('fo-loaded');
       img.onerror=()=>{img.hidden=true;};
       const load=()=>{
-        img.sizes=zoom?'880px':'(max-width:760px) 88vw, 40vw';
+        img.sizes='(max-width:760px) 88vw, 40vw';
         img.srcset='memory/mobile/'+art+'-model.webp 500w, memory/objects/'+art+'.webp 880w';
         img.src='memory/objects/'+art+'.webp';
       };
-      if(zoom)load();else approach(model,load);
+      approach(model,load);
       model.append(img);
     }
     const caption=make('figcaption','fo-caption');
     const num=make('span','fo-num');
     const label=make('span','fo-label',title);
     caption.append(num,label);
-    if(zoom && art==='map')caption.append(make('small','','المصدر · Natural Earth، خريطة تقريبية'));
     const dots=pins.map(({x,y,text,jump,number},i)=>{
       const b=make('button','fo-dot',art==='levels'?text:pad(number||i+1));
       b.type='button';
@@ -161,12 +142,8 @@ window.ForlabFolio=(()=>{
       label.textContent=pins[i]?.text||title;
     };
     host.choose(0);
-    host.append(head,model);
+    host.append(model);
     if(pins.length||art==='map')host.append(caption);
-    if(!zoom){
-      model.style.cursor='zoom-in';
-      model.onclick=e=>{if(!e.target.closest('button'))expand.click();};
-    }
     return host;
   }
   // Link years, in reading order, to the original sentences. Percentages
