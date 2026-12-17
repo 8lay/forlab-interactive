@@ -294,3 +294,38 @@
   .mw .at-related button {font-size:13px}
   .at-related svg {width:17px}
 }
+
+/* The same numbered contents spread opens from the book and the reading bar. */
+#app .at-chapters {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 4%;
+  text-align:start;color:var(--at-text);direction:rtl;
+}
+#app .at-directory {text-align:start;padding:6px 2%}
+#app .at-directory h2 {margin:0 0 18px;padding-inline-end:40px;font-size:clamp(28px,3vw,40px)}
+#app .at-chapters h3 {
+  display:flex;position:relative;isolation:isolate;align-items:center;overflow:hidden;
+  padding:12px 18px;min-height:73px;margin:0;background:#102d2e;color:#fff6dc;
+  font:700 clamp(22px,2vw,29px)/1.5 AmiriFilm,serif;border-bottom:2px solid #bf9659;
+}
+#app .at-chapters h3 img {
+  position:absolute;inset:0 auto 0 0;z-index:-1;width:54%;height:100%;border-radius:0;
+  mask-image:linear-gradient(90deg,#000,transparent);object-fit:cover;
+}
+#app .at-chapters button {
+  display:grid;grid-template-columns:25px 1fr auto;gap:14px;align-items:center;
+  padding:10px 8px;min-height:48px;cursor:pointer;color:inherit;border:0;background:transparent;
+  border-bottom:1px solid var(--at-rule);font:550 16px/1.65 var(--sans);border-radius:0;
+}
+#app .at-chapters b {font:400 20px Georgia,serif;direction:ltr;color:var(--at-accent)}
+#app .at-chapters small {color:var(--at-muted);font:500 14px var(--sans);white-space:nowrap}
+#app .at-chapters>button {grid-column:1/-1;border-block:3px double var(--at-accent);font-weight:700}
+#app .at-chapters button:is(:hover,:focus-visible,[aria-current]) {background:var(--at-wash);color:var(--at-accent)}
+#app .at-chapters [aria-current] {box-shadow:inset -4px 0 var(--at-accent)}
+#app .uj-menu {--at-text:#fff8eb;--at-accent:#f2cf90;--at-muted:#e8d9be;--at-rule:#ffffff36;--at-wash:#ffffff14;margin-top:44px}
+#app .uj-menu .at-chapters {padding:22px;background:#101c1def}
+@media(max-width:820px){
+  #app .at-chapters {grid-template-columns:minmax(0,1fr);gap:20px}
+  #app .at-chapters h3 {min-height:60px;padding:10px 12px}
+  #app .at-chapters button {font-size:15px;gap:9px;padding:10px 10px 10px 4px}
+  #app .uj-menu .at-chapters {padding:12px}
+}

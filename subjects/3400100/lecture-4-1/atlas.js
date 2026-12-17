@@ -86,6 +86,42 @@ window.ForlabAtlas = (() => {
     catch{drafts.set(k,value);return false;}
   }
 
+  // Keep section IDs and source order stable for saved progress and notes.
+  const pages = [[1,1],[2,2],[2,3],[3,5],[6,8],[9,11],[12,15],[15,19],[19,23],[24,27],[27,28],[28,30],[30,31],[1,31]];
+  const titles=[
+    ['نشأة الأمن الوطني','نشأة الأمن الوطني وتطوّره في الأردن'],
+    ['المفهوم والأهداف','مفهوم الأمن الوطني وأهدافه ومحاوره'],
+    ['مستويات الأمن','مستويات الأمن الوطني الثلاثة'],
+    ['الأمن العسكري','البعد العسكري وحماية الحدود'],
+    ['الاقتصاد والسياسة والمجتمع','الأبعاد الاقتصادية والسياسية والاجتماعية للأمن'],
+    ['مرتكزات الأمن','مرتكزات الأمن الوطني الأردني'],
+    ['التحديات السياسية والأمنية','التحديات السياسية والأمنية داخل الأردن'],
+    ['الاقتصاد والمجتمع واللجوء','تحديات الاقتصاد والمجتمع واللجوء والثقافة'],
+    ['التهديدات الخارجية','التهديدات الخارجية وأثرها على الأردن'],
+    ['الإصلاح السياسي','مراحل الإصلاح السياسي في الأردن'],
+    ['التشريعات والتدابير الأمنية','التشريعات والإجراءات الأمنية'],
+    ['السياسات الاقتصادية','مواجهة التحديات الاقتصادية'],
+    ['المجتمع والثقافة','مواجهة التحديات الاجتماعية والثقافية'],
+    ['ملخص','ملخّص الوحدة وأهم التواريخ']
+  ];
+  const parts=[
+    ['نشأة الأمن الوطني ومفهومه',0,3],
+    ['أبعاد الأمن ومرتكزاته',3,6],
+    ['التحديات والتهديدات',6,9],
+    ['استجابة الدولة الأردنية',9,13]
+  ];
+  function directory(active=-1){
+    function row(i){
+      const [a,b]=pages[i];
+      return `<button type="button" data-chapter="${i}" ${active===i?'aria-current="location"':''}>
+        <b>${String(i+1).padStart(2,'0')}</b><span>${titles[i][1]}</span>
+        <small>${i===13?'مراجعة':`ص <bdi dir="ltr">${a===b?a:a+'–'+b}</bdi>`}</small></button>`;
+    }
+    return '<div class="at-chapters">'+parts.map(([name,start,end],i)=>
+      `<section><h3><img alt="" loading="lazy" src="${plate(start,true)}"><span>${name}</span></h3>
+       ${titles.slice(start,end).map((_,k)=>row(start+k)).join('')}</section>`
+    ).join('')+row(13)+'</div>';
+  }
   function create({el,app,moments,icon,archives,show,signedIn,go}) {
     const svg=k=>glyphs[k]?`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[k]}"/></svg>`:icon(k);
     const $=s=>el.querySelector(s);
@@ -114,7 +150,7 @@ window.ForlabAtlas = (() => {
     }
     function contents(){
       const done=moments.filter(m=>read(m.year+':done')==='1').length;
-      return `<div class="at-index-head"><h2>${svg('book')} فهرس الدراسة</h2><span dir="ltr">${done} / 6</span></div>
+      return `<div class="at-index-head"><h2>${svg('book')} المحطات التاريخية</h2><span dir="ltr">${done} / 6</span></div>
         <progress value="${done}" max="6" aria-label="المحطات المكتملة"></progress>
         <nav aria-label="المحطات التاريخية">${moments.map((m,i)=>`
           <button data-stop="${i}" aria-current="${i===index?'step':'false'}">
@@ -122,7 +158,7 @@ window.ForlabAtlas = (() => {
             <span><time>${m.year}</time><strong>${m.title}</strong></span>
             <i>${read(m.year+':done')==='1'?svg('tick'):read(m.year+':pin')==='1'?svg('pin'):i===index?svg('left'):''}</i>
           </button>`).join('')}</nav>
-          <button class="at-library" ${signedIn?'data-at="book"':'data-action="reader"'}>${svg('book')} الكتاب الكامل ${svg('left')}</button>
+          <button class="at-library" ${signedIn?'data-at="book"':'data-action="reader"'}>${svg('book')} فهرس الوحدة ${svg('left')}</button>
           <button data-at="journal" class="at-journal">${svg('note')} دفتر الملاحظات</button>`;
     }
     function preferences(){
@@ -169,10 +205,10 @@ window.ForlabAtlas = (() => {
       el.innerHTML=`<div class="at-layout">
         <div class="at-page">
           <div class="at-toolbar">
-            ${tool('index','list','فهرس الدراسة','الفهرس')}
+            ${tool('index','list','المحطات التاريخية','المحطات')}
             <div class="at-crumb">الوحدة الرابعة <i></i> <b>الأمن الوطني الأردني</b></div>
             <div class="at-tools">
-              ${signedIn?tool('book','book','فصول الكتاب','فصول الكتاب'):''}
+              ${signedIn?tool('book','book','فهرس الوحدة','فهرس الوحدة'):''}
               ${tool('pin','pin','حفظ المحطة')}
               ${tool('notes','note','ملاحظاتي','ملاحظاتي')}
               ${tool('prefs','type','إعدادات القراءة')}
@@ -247,17 +283,11 @@ window.ForlabAtlas = (() => {
       // Notes are student text and never HTML.
       saved.forEach(s=>app.querySelector('[data-entry="'+s.i+'"]').textContent=s.note);
     }
-    function library(){
+    function library(active=-1){
       if(!signedIn)return;
-      popup('<h2>الكتاب الكامل</h2><div class="at-chapters"></div>');
-      const list=app.querySelector('.at-chapters');
-      window.LECTURE.scenes.forEach((s,j)=>{
-        const b=document.createElement('button');
-        b.dataset.chapter=j;
-        b.innerHTML='<img alt="" loading="lazy" src="'+plate(j,true)+'"><span></span>';
-        b.lastChild.textContent=s.title;
-        list.append(b);
-      });
+      show('<div class="at-dialog at-directory"><h2>فهرس الوحدة الرابعة</h2>'+directory(active)+'</div>',true);
+      const current=app.querySelector('.at-directory [aria-current]');
+      if(current)current.scrollIntoView({block:'nearest',behavior:'instant'});
     }
     function dismiss(){
       const pop=$('.at-popup');
@@ -326,5 +356,5 @@ window.ForlabAtlas = (() => {
       apply();
     }};
   }
-  return {create,plate};
+  return {create,plate,pages,titles,directory};
 })();
