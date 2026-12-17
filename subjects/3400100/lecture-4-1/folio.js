@@ -38,7 +38,7 @@ window.ForlabFolio=(()=>{
     [[0,'pillars']],
     [[0,'levels']],
     [[0,'dimensions'],[3,'watch'],[8,'border'],[14,'places'],[18,'key']],
-    [[0,'field'],[4,'bread'],[10,'house'],[16,'mosaic'],[21],[23,'degree'],[27,'poverty'],[29,'cases']],
+    [[0,'field'],[4,'bread'],[10,'house'],[12],[16,'mosaic'],[21],[23,'degree'],[27,'poverty'],[29,'cases']],
     [[0,'state',[[2,0,50,25],[2,1,28,59],[2,2,81,43],[2,3,45,64]]],
      [3,'shield',[[4,0,29,25],[4,1,65,35],[4,2,82,51],[4,3,44,56],[4,4,76,65]]],
      [6,'economy',[[7,0,60,53],[7,1,32,31],[7,2,29,65],[7,3,74,22],[7,4,79,66]]],
@@ -372,6 +372,8 @@ window.ForlabFolio=(()=>{
       b.type='button';
       b.onclick=()=>{
         dates.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===b)));
+        const fold=el.closest('.fo-detail');
+        if(fold)fold.open=true;
         go(el.closest('.sl-point'));
         el.classList.add('fo-cued');
         setTimeout(()=>el.classList.remove('fo-cued'),3500);
@@ -471,6 +473,109 @@ window.ForlabFolio=(()=>{
       label.append(link);
     });
   }
+  // Keep the source nodes. The reader's Find command knows how to open
+  // fd-item matches, including text inside a collapsed explanation.
+  function explanation(point,open=false){
+    const text=point.querySelector('.sl-t');
+    const lead=text?.querySelector(':scope > .sl-lead');
+    if(!lead||lead!==text.firstChild||text.textContent.length-lead.textContent.length<42)return;
+    const fold=make('details','fd-item fo-detail');
+    const summary=make('summary','fo-question');
+    const body=make('div','fo-answer');
+    summary.append(lead);
+    body.append(...text.childNodes);
+    fold.append(summary,body);
+    fold.open=open;
+    fold._open=value=>{fold.open=value;};
+    text.append(fold);
+  }
+  function assembly(block){
+    const [definition,vote,learning]=block.querySelectorAll('.sl-point');
+    if(!learning)return;
+    block.classList.add('fo-assembly');
+    definition.classList.add('fo-definition');
+    // Etched ink drawings of a ballot and an open book. These are not
+    // quantitative graphics. Their geometry stays independent of text size.
+    const motifs=[
+      'M9 32h48l8 11v20H1V43zm-8 11h64M15 38h36M25 38L13 20 37 4l18 26-12 8M26 22l7 2 3-11M22 53h22',
+      'M33 23Q22 14 5 16v37q18-2 28 8 10-10 28-8V16Q44 14 33 23v38M1 23v35q17-2 26 4m38-39v35q-17-2-26 4M12 26l13 3m-13 6 13 3m-13 6 13 3m16-18 13-3m-13 12 13-3m-13 12 13-3M33 4v10M20 6l4 7M46 6l-4 7'
+    ];
+    [vote,learning].forEach((point,i)=>{
+      const lead=point.querySelector('.sl-lead');
+      if(!lead)return;
+      const words=clean(lead.textContent).split(/\s+/);
+      const heading=make('div','fo-motif');
+      heading.setAttribute('aria-hidden','true');
+      heading.innerHTML=`<svg viewBox="0 0 66 66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${motifs[i]}"/></svg>`;
+      heading.append(make('span','',i?words.slice(-2).join(' '):words.at(-2)));
+      explanation(point);
+      (point.querySelector('.fo-question')||point.querySelector('.sl-t')).prepend(heading);
+      point.classList.add('fo-concept');
+    });
+  }
+  function charter(wrap,blocks){
+    wrap.classList.add('fo-charter');
+    const [context,history]=blocks[12].querySelectorAll('.sl-t');
+    if(!history)return;
+    context.classList.add('fo-context');
+    const dates=[...history.querySelectorAll('.lx-yr')];
+    const charter=history.querySelector('b:last-of-type');
+    const lead=history.querySelector('.sl-lead');
+    if(dates.length!==2||!charter||!lead)return;
+    const bridge=charter.previousSibling;
+    if(bridge?.nodeType!==3||!bridge.data.includes(' و'))return;
+    const start=bridge.splitText(bridge.data.indexOf(' و')+1);
+    const timeline=make('div','fo-record');
+    for(const [i,date] of dates.entries()){
+      const event=make('div','fo-event');
+      const caption=make('div','fo-event-text');
+      const marker=make('span','fo-stamp',date.textContent);
+      marker.setAttribute('aria-hidden','true');
+      while(lead.nextSibling&&(i||lead.nextSibling!==start))caption.append(lead.nextSibling);
+      event.append(marker,caption);
+      timeline.append(event);
+    }
+    history.append(timeline);
+    blocks[13].classList.add('fo-articles');
+  }
+  function readingForm(section,blocks,index){
+    const group=i=>[...blocks[i].querySelectorAll('.sl-point')];
+    const styles={
+      3:{0:'dispatch',5:'watchlist'},4:{18:'community'},
+      6:{4:'debate',18:'brief'},7:{12:'work',31:'health',34:'migration'},
+      8:{8:'consequence',13:'treaty'},9:{14:'reforms'},10:{2:'laws'},11:{1:'policy'}
+    };
+    for(const [id,key] of Object.entries(styles[index]||{})){
+      const block=blocks[id];
+      block.classList.add('fo-'+key);
+      group(id).forEach((point,i)=>{
+        const year=point.querySelector('.lx-yr');
+        if(year&&['laws','migration'].includes(key)){
+          const mark=make('span','fo-margin',year.textContent);
+          mark.setAttribute('aria-hidden','true');
+          point.prepend(mark);
+        }
+        if(['reforms','debate','treaty','brief','policy','health','watchlist','migration','work'].includes(key)){
+          explanation(point,i===0||point.classList.contains('fo-linked'));
+        }
+      });
+    }
+    const folds=[...section.querySelectorAll('.fo-detail')];
+    if(!folds.length||index===4)return;
+    const toggle=make('button','fo-unfold');
+    toggle.type='button';
+    const refresh=()=>{
+      toggle.textContent=folds.every(f=>f.open)?'طيّ الشروح':'عرض كل الشروح';
+    };
+    toggle.onclick=()=>{
+      const next=!folds.every(f=>f.open);
+      for(const f of folds)f.open=next;
+      refresh();
+    };
+    for(const f of folds)f.addEventListener('toggle',refresh);
+    refresh();
+    folds[0].closest('.sl-points').before(toggle);
+  }
   function compose(section,column,blocks,index,go){
     section.classList.add('fo-section');
     const rows=layout[index]||[[0]];
@@ -494,6 +599,8 @@ window.ForlabFolio=(()=>{
       for(const p of prose.querySelectorAll('.sl-head,.sl-count-t')){
         p.classList.toggle('fo-sentence',p.textContent.length>65);
       }
+      if(index===4&&start===10)assembly(blocks[11]);
+      if(index===4&&start===12)charter(wrap,blocks);
       const heading=group.find(b=>b.dataset.kind==='sub')?.querySelector('h3');
       const title=clean(heading?.textContent||section.querySelector('h2').textContent);
       const pins=[];
@@ -569,6 +676,7 @@ window.ForlabFolio=(()=>{
       column.append(wrap);
       parts.push({wrap,picture,pins});
     }
+    readingForm(section,blocks,index);
     if(index===5)synopsis(blocks,go);
     if(index===8)contents(blocks[16],[blocks[17],blocks[19],blocks[21]],go);
     column.append(...blocks.slice(end));
