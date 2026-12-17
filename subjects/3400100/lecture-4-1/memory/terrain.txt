@@ -1,0 +1,6 @@
+Jordan outline from Natural Earth, via https://github.com/datasets/geo-countries
+Shaded relief calculated for this lesson with elevation tiles from
+https://registry.opendata.aws/terrain-tiles/
+Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+Global ETOPO1 terrain data courtesy of the U.S. National Oceanic and Atmospheric Administration.
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md

@@ -3,12 +3,24 @@
 window.ForlabAtlas = (() => {
   const folder = 'memory/atlas/';
   const image = (key,small=false) => folder+(small?'thumb/':'')+key+'.webp';
-  const plates = ['amman1940','capital','valley','wadi','market','palace','ballot',
-    'amman1921','port','amman1946','law','rail','mosque','capital'];
-  const plate = (i,small) => image(plates[i],small);
+  const covers = {
+    military:'قبّعة عسكرية ومنظار وخريطة',
+    wheat:'حقول القمح وقناة ريّ عند أطراف المدينة',
+    homeland:'العلم الأردني فوق عمّان',
+    chamber:'منصّة الخطاب في قاعة نيابية',
+    density:'الأحياء السكنية وشبكة الطرق في المدينة',
+    rift:'الجبال ومجرى النهر في الغور',
+    justice:'ميزان العدالة في أروقة المحكمة',
+    classroom:'مقاعد الدراسة في مدرسة ريفية',
+    epilogue:'كتاب وغصن زيتون يطلّان على عمّان'
+  };
+  const plates = ['amman1940','capital','valley','military','wheat','homeland','chamber',
+    'density','rift','amman1946','justice','port','classroom','epilogue'];
+  const plate = (i,small) => !small&&covers[plates[i]]?responsive(plates[i]).src:image(plates[i],small);
   function responsive(k) {
     const src='memory/page/'+k+'.webp';
-    return {src,thumb:image(k,true),srcset:'memory/mobile/'+k+'.webp 840w, '+src+' 1360w'};
+    const width=covers[k]&&k!=='epilogue'?1254:1360;
+    return {src,thumb:image(k,true),srcset:'memory/mobile/'+k+'.webp 840w, '+src+' '+width+'w'};
   }
   window.LECTURE_META.photos=plates.map(responsive);
   const captions = {
@@ -77,6 +89,7 @@ window.ForlabAtlas = (() => {
   function create({el,app,moments,icon,archives,show,signedIn,go}) {
     const svg=k=>glyphs[k]?`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[k]}"/></svg>`:icon(k);
     const $=s=>el.querySelector(s);
+    for(const [k,v] of Object.entries(covers))archives[k]=['page/'+k+'.webp',v];
     for(const [k,v] of Object.entries(photos))archives[k]=['atlas/'+k+'.webp',...v];
     for(const [k,v] of Object.entries(captions))archives[k]=['atlas/'+k+'.webp',v];
     let index=Math.max(0,moments.findIndex(m=>String(m.year)===read('current')));
