@@ -46,7 +46,7 @@
     city:['city.webp','عمّان القديمة']
   };
 
-  function historyWalk(cover, signedIn) {
+  function historyWalk(cover, signedIn, guide) {
     const root=document.createElement('div');
     root.className='mw';
     const round=(key,title)=>`<button class="mw-round" data-action="${key}" aria-label="${title}" title="${title}">${icon(key)}</button>`;
@@ -106,8 +106,8 @@
       launcher=launcher||fab();
       if(launcher) launcher.style.display=inReader?'':'none';
     }
-    const atlas=window.ForlabAtlas.create({el:study,app,moments,icon,archives,show,signedIn,go});
-    const watan=window.ForlabWatan({study,app,signedIn,go,atlas});
+    const atlas=window.ForlabAtlas.create({el:study,app,moments,icon,archives,show,signedIn,go,guide});
+    const watan=window.ForlabWatan({study,app,signedIn,go,atlas,guide});
     function setMode(n,at) {
       if(mode===0) lastScroll=scrollY;
       if(inReader && /^#s\d+$/.test(location.hash))
@@ -562,10 +562,11 @@
       section.querySelector('.sc-map')?.remove();
       folio.compose(section,column,blocks,i,go);
       column.append(section.querySelector('.sec-end'));
-      section.journey = {stops,rail};
+      section.journey = {stops,rail,blocks};
     });
     document.documentElement.classList.add('journey');
-    const atlas=historyWalk(intro,true);
+    const guide=window.ForlabExplain?.({app,unit,sections,icon,go});
+    const atlas=historyWalk(intro,true,guide);
     let pending=false;
     function paint(){
       pending=false;

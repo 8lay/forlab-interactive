@@ -1,5 +1,5 @@
 /* Atlas gateway, self-assessment and a locally generated keepsake. */
-window.ForlabWatan=({study,app,signedIn,go,atlas})=>{
+window.ForlabWatan=({study,app,signedIn,go,atlas,guide})=>{
   const {parts,titles,read,write}=window.ForlabAtlas;
   const {path}=window.ForlabFolio;
   const pad=i=>String(i+1).padStart(2,'0');
@@ -74,7 +74,7 @@ window.ForlabWatan=({study,app,signedIn,go,atlas})=>{
           <div aria-live="polite" class="wa-topic"></div>
           <div class="wa-actions"><button data-test></button><button data-pass></button></div>
         </div>
-      </div><div class="wa-bottom">${signedIn?'<button data-directory>فهرس الوحدة</button>':''}<button class="wa-skip">المحطات التاريخية ↓</button></div>`;
+      </div><div class="wa-bottom">${guide?'<button data-guides>فهرس الشرح</button>':''}${signedIn?'<button data-directory>فهرس الوحدة</button>':''}<button class="wa-skip">المحطات التاريخية ↓</button></div>`;
       cover.onclick=e=>{
         const b=e.target.closest('button');
         if(!b)return;
@@ -85,6 +85,7 @@ window.ForlabWatan=({study,app,signedIn,go,atlas})=>{
         }
         if(b.hasAttribute('data-test'))quiz(current);
         if(b.hasAttribute('data-pass'))passport();
+        if(b.hasAttribute('data-guides'))guide.showIndex();
         if(b.hasAttribute('data-directory'))atlas.library();
         if(b.matches('.wa-skip'))study.querySelector('.at-layout').scrollIntoView({block:'start'});
       };
