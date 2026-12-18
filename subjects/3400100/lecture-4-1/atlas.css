@@ -212,6 +212,12 @@
   --sk-blue:var(--at-accent);--sk-red:var(--at-accent);--jade:var(--at-accent);
   background:var(--paper);color:var(--ink);
 }
+/* The top bar keeps the site theme's colours, not the reading paper's: in a dark theme with ivory or white paper,
+   "For" in the logo and the bar's buttons stay light on the dark bar (and dark on a light bar with night paper). */
+html[data-themed] #app.mw-reading > .bar {
+  --ink:var(--t-text);--body:color-mix(in srgb,var(--t-text) 80%,var(--t-muted));
+  --surface:var(--t-surface);--sunk:var(--t-sunk);--line:var(--t-line);--paper:var(--t-bg);
+}
 .journey #app .uj-intro.fo-near {background:linear-gradient(90deg,#17131144,#171311df),linear-gradient(0deg,#171311,transparent 73%),url('memory/page/capital.webp') 15% center/cover}
 .journey #app .uj-type {font:600 21px/1 var(--sans);direction:ltr}
 #app:not(.mw-reading) .uj-type {display:none}
