@@ -31,13 +31,25 @@ window.ForlabExplain = function ({app,unit,sections,icon,go}) {
       const start=g.item?block.querySelectorAll('.sl-point')[g.item]?.querySelector('.sl-t'):block;
       if(!start)continue;
       const index=lessons.length;
-      const trigger=button('gx-trigger','',()=>open(index),'book');
-      trigger.setAttribute('aria-label','اشرح لي · '+g.title);
+      const visual=window.ForlabFigures?.design(chapter,g);
+      const trigger=button('gx-trigger','',()=>open(index),visual?'layers':'book');
+      if(visual)trigger.classList.add('gf-launch');
+      trigger.setAttribute('aria-label',(visual?'اشرح لي بالرسم':'اشرح لي')+' · '+g.title);
       trigger.setAttribute('aria-haspopup','dialog');
       trigger.title=g.title;
       // Keep the textbook textContent unchanged for notes and search.
       if(block.dataset.kind==='sub')start.append(trigger);
       else start.prepend(trigger);
+      // The in-page figures only launch a particular detail. All original
+      // paragraphs stay in place for highlights, printing and search.
+      if(['2:1','8:11','10:0','14:2'].includes((chapter+1)+':'+g.from)){
+        const diagram=window.ForlabFigures?.build(chapter,g,n=>open(index,n),{inline:true});
+        if(diagram){
+          const inline=make('div','gf-inline');
+          inline.append(diagram);
+          trigger.after(inline);
+        }
+      }
       starts.set(start,index);
       lessons.push({g,chapter,local,scene,trigger});
     }
@@ -58,7 +70,12 @@ window.ForlabExplain = function ({app,unit,sections,icon,go}) {
       block.addEventListener('click',e=>{
         if(e.defaultPrevented||e.target.closest(interactive)||!window.getSelection()?.isCollapsed)return;
         if(!e.target.closest('p,h3,.sl-point,.sl-count,.sl-head,.lead,.sl-tl,.sg,.sl-kn,.hk-t,.card'))return;
-        open(targets.get(e.target.closest('.sl-point'))??current);
+        const line=e.target.closest('.sl-point');
+        const index=targets.get(line)??current;
+        const source=blocks.indexOf(block);
+        // Lists in the goals and political sections follow the diagram order.
+        const direct=(chapter===1&&[1,3].includes(source))||(chapter===9&&source===1);
+        open(index,direct&&line?[...targets.keys()].indexOf(line):0);
       });
     }
   });
@@ -105,7 +122,38 @@ window.ForlabExplain = function ({app,unit,sections,icon,go}) {
     el.focus({preventScroll:true});
     el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
   }
-  function open(i){
+  function addFigure(route,list,chapter,g,initial){
+    const hint=make('span','gf-hint');
+    let current=initial;
+    function select(n){
+      current=n;
+      Array.from(list.children).forEach((row,k)=>row.hidden=k!==n);
+      hint.textContent='اختر شكلًا للشرح  ·  '+ar(n+1)+' من '+ar(g.steps.length);
+    }
+    const map=window.ForlabFigures?.build(chapter,g,select,{initial});
+    if(!map)return;
+    const toolbar=make('div','gf-tools');
+    const view=button('gf-view','عرض النص كاملًا',()=>{
+      const full=!map.hidden;
+      map.hidden=full;
+      route.hidden=!full;
+      list.classList.toggle('gf-detail',!full);
+      view.textContent=full?'العودة للرسم':'عرض النص كاملًا';
+      if(full){
+        hint.textContent='الشرح الكامل';
+        for(const row of list.children)row.hidden=false;
+      }else{
+        select(current);
+      }
+    });
+    toolbar.append(hint,view);
+    route.before(toolbar,map);
+    route.hidden=true;
+    list.setAttribute('aria-live','polite');
+    list.classList.add('gf-detail');
+    select(initial);
+  }
+  function open(i,initial=0){
     if(!lessons[i])return;
     active=i;
     const {scene,chapter,local,g}=lessons[i];
@@ -136,6 +184,7 @@ window.ForlabExplain = function ({app,unit,sections,icon,go}) {
       list.append(row);
       route.append(button('gx-link',label,()=>jump(row)));
     }
+    addFigure(route,list,chapter,g,initial);
     const example=make('div','gx-example');
     example.append(make('h3','','مثال يقرّب الفكرة'),make('p','',g.example));
     page.append(example);
