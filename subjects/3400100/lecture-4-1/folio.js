@@ -592,7 +592,7 @@ window.ForlabFolio=(()=>{
           mark.setAttribute('aria-hidden','true');
           point.prepend(mark);
         }
-        if(['reforms','debate','treaty','brief','policy','health','watchlist','migration','work'].includes(key)){
+        if(['debate','treaty','brief','health','watchlist','migration'].includes(key)){
           explanation(point,i===0||point.classList.contains('fo-linked'));
         }
       });

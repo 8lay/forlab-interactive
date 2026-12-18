@@ -31,25 +31,13 @@ window.ForlabExplain = function ({app,unit,sections,icon,go}) {
       const start=g.item?block.querySelectorAll('.sl-point')[g.item]?.querySelector('.sl-t'):block;
       if(!start)continue;
       const index=lessons.length;
-      const visual=window.ForlabFigures?.design(chapter,g);
-      const trigger=button('gx-trigger','',()=>open(index),visual?'layers':'book');
-      if(visual)trigger.classList.add('gf-launch');
-      trigger.setAttribute('aria-label',(visual?'اشرح لي بالرسم':'اشرح لي')+' · '+g.title);
+      const trigger=button('gx-trigger','',()=>open(index),'book');
+      trigger.setAttribute('aria-label','اشرح لي · '+g.title);
       trigger.setAttribute('aria-haspopup','dialog');
       trigger.title=g.title;
       // Keep the textbook textContent unchanged for notes and search.
       if(block.dataset.kind==='sub')start.append(trigger);
       else start.prepend(trigger);
-      // The in-page figures only launch a particular detail. All original
-      // paragraphs stay in place for highlights, printing and search.
-      if(['2:1','8:11','10:0','14:2'].includes((chapter+1)+':'+g.from)){
-        const diagram=window.ForlabFigures?.build(chapter,g,n=>open(index,n),{inline:true});
-        if(diagram){
-          const inline=make('div','gf-inline');
-          inline.append(diagram);
-          trigger.after(inline);
-        }
-      }
       starts.set(start,index);
       lessons.push({g,chapter,local,scene,trigger});
     }
@@ -75,7 +63,7 @@ window.ForlabExplain = function ({app,unit,sections,icon,go}) {
         const source=blocks.indexOf(block);
         // Lists in the goals and political sections follow the diagram order.
         const direct=(chapter===1&&[1,3].includes(source))||(chapter===9&&source===1);
-        open(index,direct&&line?[...targets.keys()].indexOf(line):0);
+        open(index,e.target.closest('.sp-turn')?3:direct&&line?[...targets.keys()].indexOf(line):0);
       });
     }
   });

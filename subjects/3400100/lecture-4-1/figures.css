@@ -12,8 +12,6 @@
   white-space:nowrap;padding:6px 13px;
 }
 #app .gf-tools~.gf-detail {padding-top:20px;border-top:1px solid var(--at-rule)}
-#app .gf-inline {container-type:inline-size}
-#app #main .gx-trigger.gf-launch::after {content:"اشرح لي بالرسم"}
 #app .gf-map {
   --ink:#0c4844;--gilt:#a57032;--line:#98703e;--shine:#f3da9f;
   --active:linear-gradient(152deg,#23685d,#0a403c 78%);
@@ -30,7 +28,6 @@
   --wash:#214641;--leaf:#203738;--pale:#3e382e;
   --tint:#8e7957;--edge:#557976;--mark:#edc887;
 }
-#app .gf-inline .gf-map {max-width:425px;font-size:clamp(14px,3.2cqi,17px);margin:20px auto 30px}
 #app .gf-map svg {display:block;max-width:none;pointer-events:none;overflow:visible}
 #app .gf-map .gf-art {width:100%;height:100%;position:absolute;inset:0;z-index:-1}
 #app .gf-map .gf-node {
@@ -42,7 +39,6 @@
 #app .gf-map .gf-node:is(:hover,:focus-visible):enabled {background:none;color:var(--ink)}
 #app .gf-map .gf-node:focus-visible {outline:2px solid var(--at-accent);outline-offset:3px;border-radius:6px}
 #app .gf-label {text-wrap:balance;position:relative}
-#app .gf-label[data-label]::before {content:attr(data-label)}
 #app .gf-fill {fill:var(--leaf);stroke:var(--edge);stroke-width:1.1}
 #app .gf-map .gf-trim {stroke:var(--tint);stroke-width:1}
 #app .gf-map .gf-fine {color:var(--gilt)}
@@ -165,4 +161,3 @@
   #app .gf-flow .gf-node {font-size:clamp(13px,4.1cqi,16px);line-height:1.24;gap:2%}
   #app .gf-rose .gf-node {font-size:clamp(13px,4.25cqi,16px)}
 }
-@media print {#app .gf-inline {display:none}}

@@ -97,7 +97,7 @@ window.ForlabFigures=(()=>{
     const id=[chapter+1,g.from,...(g.item?[g.item]:[])].join(':');
     return designs[id];
   }
-  function build(chapter,g,onSelect,{inline=false,initial=0}={}){
+  function build(chapter,g,onSelect,{initial=0}={}){
     const [kind,icons='']=design(chapter,g)||[];
     if(!kind)return;
     const symbols=icons.split(' ').filter(Boolean);
@@ -146,13 +146,9 @@ window.ForlabFigures=(()=>{
       }
       const text=document.createElement('span');
       text.className='gf-label';
-      if(inline){
-        // Don't add duplicate matching words to the textbook's search surface.
-        text.dataset.label=caption;
-        b.setAttribute('aria-haspopup','dialog');
-      }else text.textContent=caption;
+      text.textContent=caption;
       b.append(text);
-      b.onclick=()=>{if(!inline)paint(i);onSelect(i);};
+      b.onclick=()=>{paint(i);onSelect(i);};
       buttons.push(b);
       chart.append(b);
     }
@@ -178,8 +174,8 @@ window.ForlabFigures=(()=>{
         el.classList.toggle('gf-active',i===+(el.dataset.piece??el.dataset.line));
       });
     }
-    if(!inline)paint(initial);
+    paint(initial);
     return chart;
   }
-  return {build,design};
+  return {build,glyph};
 })();

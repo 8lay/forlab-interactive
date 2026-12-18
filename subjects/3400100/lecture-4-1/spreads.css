@@ -1,0 +1,254 @@
+/* The diagrams use the original Arabic lines as their labels. Heights grow
+   with the chosen typeface and size. No text is painted onto an image. */
+#app.mw-reading #main {
+  --sp-stroke:color-mix(in srgb,var(--at-gold) 44%,var(--at-bg));
+  --sp-pine:color-mix(in srgb,var(--at-accent) 48%,var(--at-bg));
+  --sp-paper:color-mix(in srgb,var(--at-gold) 8%,var(--at-bg));
+  --sp-green:color-mix(in srgb,var(--at-accent) 7%,var(--at-bg));
+}
+#app[data-paper=night] #main {--sp-green:#153534;--sp-pine:#609a92}
+#app.mw-reading #main .fo-part.sp-wide,
+#app.mw-reading #main .fo-wide:has(.sp-compass,.sp-bridge) {width:100%;max-width:1250px}
+#app.mw-reading #main .fo-part.sp-wide {padding-block:clamp(38px,4.3vw,65px)}
+#app.mw-reading #main .sp-wide .block[data-kind=sub] {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px}
+#app.mw-reading #main .sp-wide .block[data-kind=sub] h3 {padding:0}
+#app.mw-reading #main .sp-wide .block[data-kind=sub] .gx-trigger {margin:0}
+#app.mw-reading #main .sp-wide .sl-count {max-width:890px;margin:10px auto 30px}
+#app.mw-reading #main .sp-wide .sl-head {text-align:center}
+#app.mw-reading #main .sp-wide .block[data-kind=sub]+.block {margin-top:34px}
+#app.mw-reading #main .sp-wide .block[data-kind=sub]+.block .sl-t {margin:0}
+#app.mw-reading #main .fo-section .fo-prose .sp-print {min-width:0;container-type:inline-size}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-list {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0;position:relative;
+  margin:1em 0;isolation:isolate;overflow:visible;counter-reset:point;
+  font-size:clamp(18px,calc(var(--at-size) * .90),30px)
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-list>.sl-point {
+  position:relative;display:block;min-width:0;border:0!important;margin:0;padding:0;
+  counter-increment:point;align-self:stretch;isolation:isolate;overflow:visible
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-list .sl-t {
+  font:400 1em/1.78 var(--at-type);word-spacing:normal;color:var(--at-text);
+  margin:0;max-width:none;text-align:start;text-wrap:pretty;letter-spacing:normal
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-list .sl-t>.sl-lead {
+  color:var(--at-accent);font-weight:650;line-height:1.67;
+}
+#app.mw-reading #main .sp-list :is(span.sl-n,.sl-m) {display:none}
+#app .sp-emblem {
+  display:grid;place-items:center;width:3.6em;aspect-ratio:1;color:var(--at-gold);
+  background:var(--at-bg);border:1px solid var(--sp-stroke);border-radius:50%;margin:auto
+}
+#app .sp-emblem svg {width:55%;height:auto}
+#app.mw-reading #main .sp-list .gx-trigger {font-size:14px;min-height:36px;margin:0 0 10px}
+/* Political opening. Three vaulted bays and a shared lower inscription. */
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault {
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2cqi,30px);
+  margin-top:0
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault>.sl-point.sp-last,
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault>.sl-point.sp-last>.sl-t {display:contents}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault>:not(.sp-last),
+#app.mw-reading #main .fo-section .fo-prose .sp-vault .sp-pane {
+  position:relative;display:block;text-align:center;padding:clamp(24px,2.5cqi,44px) clamp(22px,2.15cqi,38px) 34px;
+  border-radius:50% 50% 4px 4px / 110px 110px 4px 4px;
+  background:linear-gradient(180deg,var(--sp-green),transparent 85%),var(--at-bg);
+  box-shadow:inset 0 0 0 1px var(--sp-pine),inset 0 0 0 8px var(--at-bg),inset 0 0 0 9px var(--sp-stroke)!important;
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault .sl-point:nth-child(2) {
+  background:linear-gradient(165deg,#215552,#0c3836 78%);
+  box-shadow:inset 0 0 0 1px #956e3e,inset 0 0 0 8px #123d3a,inset 0 0 0 9px #ad925e!important
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault .sl-point:nth-child(2) .sl-t {color:#f8f3e8}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault .sl-point:nth-child(2) .sl-lead {color:#f6d89c}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault .sl-t {text-align:center}
+#app.mw-reading #main .fo-section .fo-prose .sp-vault .sp-emblem {background:transparent;outline:1px dashed var(--sp-stroke);outline-offset:5px;margin:8px auto 25px}
+#app.mw-reading #main .fo-section .fo-prose .sp-vault .sl-point:nth-child(2) .sp-emblem {color:#f3d599;outline-color:#d4ba7d;border-color:#b09360}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault .sl-t .sl-lead {display:block;font:700 1.16em/1.65 AmiriFilm,serif;margin:0 0 .65em;text-wrap:balance}
+#app.mw-reading #main .fo-section .fo-prose .sp-vault .sp-turn {
+  grid-column:1/-1;position:relative;display:block;background:var(--sp-paper);
+  border-block:1px solid var(--sp-stroke);padding:20px 5em 20px 1.4em;
+  text-align:start;font:500 1.05em/1.8 var(--at-type)
+}
+#app.mw-reading #main .sp-turn .sp-emblem {position:absolute;inset-inline-start:1.05em;top:50%;transform:translateY(-50%);width:2.9em;outline:0;margin:0;background:var(--at-bg)}
+/* Four objectives share one centre. */
+#app .sp-hub {position:relative}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-compass {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-compass>.sl-point {
+  display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1em;
+  background:var(--sp-green);padding:1.45em 1.55em;box-shadow:inset 0 0 0 1px var(--sp-pine);
+  border-radius:4px 3.8em 4px 3.8em;
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-compass>.sl-point:is(:nth-child(2),:nth-child(3)) {
+  border-radius:3.8em 4px 3.8em 4px;background:var(--sp-paper);box-shadow:inset 0 0 0 1px var(--sp-stroke)
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-compass>.sl-point:nth-child(odd) {padding-left:3em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-compass>.sl-point:nth-child(even) {padding-right:3em}
+#app .sp-hub>.sp-emblem {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#164844;color:#efcf93;width:5em;border:5px double #e3c48b;outline:7px solid var(--at-bg);pointer-events:none}
+/* Connected medallions, printed on a continuous hairline. */
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-bridge {grid-template-columns:repeat(3,minmax(0,1fr));padding-block:10px}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-bridge>.sl-point {padding-inline:1.2em}
+#app .sp-bridge::before {content:"";position:absolute;top:calc(10px + 2.1em);inset-inline:16.66%;height:1px;background:var(--sp-stroke)}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-bridge .sl-t {text-align:center;text-wrap:balance}
+#app .sp-bridge .sp-emblem {width:4.2em;margin-bottom:1em;background:var(--sp-paper);box-shadow:0 0 0 6px var(--at-bg),0 0 0 7px var(--sp-stroke)}
+#app .sp-bridge li:nth-child(2) .sp-emblem {color:#f1cf90;background:#154b45}
+/* Compact groups. Shape edges are behind the live text. */
+#app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-hive,.sp-tiles,.sp-pair,.sp-facets) {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive {grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive>.sl-point {grid-column:span 2;padding:1.8em 1em;display:grid;align-items:center;min-height:7.4em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive>.sl-point::before,
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-steps>.sl-point::before,
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-tiers>.sl-point::before {
+  content:"";position:absolute;display:block;inset:0;background:var(--sp-green);z-index:-1;
+  border:none;transform:none;border-radius:0;width:auto;height:auto;clip-path:polygon(50% 0,100% 19%,100% 81%,50% 100%,0 81%,0 19%)
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive:has(>:last-child:nth-child(5)){max-width:900px;margin-inline:auto}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive:has(>:last-child:nth-child(5))>.sl-point:nth-child(4){grid-column:2 / span 2}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive>.sl-point:nth-child(even)::before {background:var(--sp-paper)}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive>.sl-point:first-child::before {background:#144a45}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive>.sl-point:first-child .sl-t {color:#fff8e9}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive>.sl-point:first-child .sl-t b {color:#f7d189}
+#app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-hive,.sp-tiers,.sp-steps,.sp-tiles) .sl-t {text-align:center;text-wrap:balance}
+#app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-tiers,.sp-steps) {gap:.42em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-tiers,.sp-steps)>.sl-point {padding:.82em 1.7em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-tiers>.sl-point::before {clip-path:polygon(1.5em 0,calc(100% - 1.5em) 0,100% 100%,0 100%)}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-tiers>.sl-point:first-child {margin-inline:10%}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-tiers>.sl-point:nth-child(2) {margin-inline:5%}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-tiers>.sl-point:nth-child(2)::before {background:var(--sp-paper)}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-steps>.sl-point::before {clip-path:polygon(1.3em 0,100% 0,calc(100% - 1em) 50%,100% 100%,1.3em 100%,0 50%)}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-steps>.sl-point:nth-child(1){margin-inline-end:14%}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-steps>.sl-point:nth-child(2){margin-inline:7%}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-steps>.sl-point:nth-child(3){margin-inline-start:14%}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-steps>.sl-point:nth-child(2)::before {background:var(--sp-paper)}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-tiles>.sl-point {
+  display:grid;align-items:center;background:var(--sp-green);padding:1em;
+  border-start-start-radius:1.8em;border-end-end-radius:1.8em
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-tiles>.sl-point:nth-child(4n+2),
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-tiles>.sl-point:nth-child(4n+3) {background:var(--sp-paper)}
+/* Longer passages have a separate line of argument and supporting text. */
+#app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-chain,.sp-pins,.sp-dates)>.sl-point {
+  padding:0 3.35em 1.7em 0;position:relative
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-chain,.sp-pins,.sp-dates)>.sl-point:last-child {padding-bottom:0}
+#app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-chain,.sp-pins,.sp-dates)>.sl-point:not(:last-child)::after {
+  display:block;content:"";width:1px;position:absolute;inset:1em 1.14em -1em auto;
+  background:var(--sp-stroke);height:auto;transform:none;z-index:-1
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-chain,.sp-pins)>.sl-point:not(:has(button.sl-n))::before,
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-list button.sl-n {
+  position:absolute;inset:0 0 auto auto;content:counter(point,arabic-indic);display:grid;
+  place-items:center;transform:none;border-radius:50%;border:1px solid var(--sp-stroke)!important;
+  margin:0;background:var(--at-bg)!important;width:2.3em;height:2.3em;
+  color:var(--at-gold)!important;font:600 1em/1 var(--sans)
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-list .fo-current button.sl-n {background:var(--at-accent)!important;color:var(--at-bg)!important}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-pins>.sl-point:not(:has(button.sl-n))::before {border-radius:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--sp-green)!important}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-list:has(button.sl-n)>.sl-point {padding-inline-start:3.3em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-list .sl-t>.sl-lead.fo-heading,
+#app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-dates,.sp-thread,.sp-facets) .sl-t>.sl-lead {
+  display:block;font-size:1.05em;margin-bottom:.25em
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-effects>.sl-point:nth-child(even) .sp-emblem {background:#154943;color:#f8d79b}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-dates>.sl-point {padding-inline-start:4.35em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-dates>.sl-point::after {right:1.72em!important}
+#app.mw-reading #main .sp-dates .fo-margin {position:absolute;top:0;right:0;display:grid;place-items:center;width:3em;height:3em;background:var(--sp-green);border:1px solid var(--sp-pine);border-radius:50%;font-size:1.15em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-ledger,.sp-thread) {gap:1.45em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-ledger>.sl-point {padding:1.15em 1.35em;background:var(--sp-green);border-start-start-radius:2.2em;border-end-end-radius:2.2em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-ledger>.sl-point:nth-child(even) {background:var(--sp-paper);border-radius:2.2em 0}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-ledger>.sl-point button.sl-n {top:1em;right:.55em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-ledger .sl-t>.sl-lead:not(.fo-heading) {display:block;margin-bottom:.32em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-thread>.sl-point {border-inline-start:2px solid var(--sp-stroke);padding-inline-start:1.4em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-thread>.sl-point::before {
+  content:"";display:block;position:absolute;top:.52em;right:calc(-.32em - 1px);width:.64em;height:.64em;
+  border:2px solid var(--at-bg);transform:rotate(45deg);background:var(--at-gold);border-radius:0;outline:1px solid var(--at-gold)
+}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-thread>.sl-point:nth-child(even) {border-color:var(--sp-pine)}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-thread>.sl-point:nth-child(even)::before {background:var(--at-accent);outline-color:var(--at-accent)}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-facets>.sl-point {padding:1.5em;background:var(--sp-green)}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-facets>.sl-point:nth-child(2),
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-facets>.sl-point:nth-child(3) {background:var(--sp-paper)}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-facets .sl-t>.sl-lead {font:700 1.48em/1.5 AmiriFilm,serif;border-bottom:1px solid var(--sp-stroke);padding-bottom:.35em}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-pair>.sl-point {padding:1em;border-block:3px double var(--sp-stroke)!important}
+#app.mw-reading #main .sp-compare {display:block}
+#app.mw-reading #main .sp-compare>.fo-side {display:none}
+#app.mw-reading #main .sp-compare>.fo-prose {display:block}
+#app .sp-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4%;align-items:start}
+#app .sp-columns>.block {margin-block:0}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-weave {gap:6px}
+#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-weave>.sl-point {padding:.45em 1.4em;background:var(--sp-paper);border-radius:1.6em 0 0 1.6em}
+#app.mw-reading #main .sp-columns>.block:last-child .sp-weave>.sl-point {background:var(--sp-green);border-radius:0 1.6em 1.6em 0}
+@container(max-width:980px){
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault {grid-template-columns:1fr}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault>:not(.sp-last),#app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault .sp-pane {
+    border-radius:2.8em 2.8em 5px 5px;padding:1.35em 1.4em
+  }
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault .sp-emblem {width:2.65em;margin:0 auto 14px}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-vault .sp-turn {padding:.95em 1.2em;text-align:center}
+  #app.mw-reading #main .sp-turn .sp-emblem {position:static;transform:none}
+}
+@container(max-width:800px){
+  #app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-compass,.sp-bridge,.sp-facets) {grid-template-columns:1fr}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-compass>.sl-point:nth-child(n) {padding:1em 1.3em;border-radius:1.9em 0 1.9em 0;gap:.8em}
+  #app .sp-hub>.sp-emblem {display:none}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-bridge {gap:1.6em}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-bridge>.sl-point {display:grid;align-items:center;grid-template-columns:auto 1fr;gap:1.25em;padding:0 .45em}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-bridge .sl-t {text-align:start}
+  #app .sp-bridge::before {inset:2em 2em 2em auto;height:auto;width:1px}
+  #app .sp-bridge .sp-emblem,#app .sp-hub .sl-point .sp-emblem {width:3.1em;margin:0}
+}
+@container(max-width:645px){
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-pair {grid-template-columns:1fr;gap:.8em}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-pair>.sl-point {padding-inline:0}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-pair>.sl-point+ .sl-point {border-top:0!important}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive>.sl-point:nth-child(n){grid-column:auto;padding:1.4em .65em}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive:has(>:last-child:nth-child(5))>.sl-point:last-child {grid-column:1/-1}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-hive:has(>:last-child:nth-child(5))>.sl-point:nth-child(4){grid-column:auto}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-tiles>.sl-point {padding:.83em .6em}
+}
+@container(max-width:415px){
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-list {font-size:clamp(17px,calc(var(--at-size)*.82),24px)}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print :is(.sp-steps,.sp-tiers)>.sl-point:nth-child(n) {margin-inline:0}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-dates>.sl-point {padding:0 0 1em}
+  #app.mw-reading #main .fo-section .fo-prose .sp-print .sp-dates>.sl-point::after {display:none}
+  #app.mw-reading #main .sp-dates .fo-margin {position:static;width:fit-content;height:auto;padding:5px .85em;margin:0 0 .55em;border-radius:2em}
+}
+@media(max-width:760px){
+  #app .sp-columns {grid-template-columns:1fr;gap:18px}
+  #app.mw-reading #main .sp-columns>.block:last-child .sp-weave>.sl-point {border-radius:1.6em 0 0 1.6em}
+}
+/* Read each original sentence across the centre from right to left. */
+#app.mw-reading #main .fo-part.sp-outcomes {display:block}
+#app.mw-reading #main .sp-outcomes .fo-prose {display:block}
+#app.mw-reading #main .sp-outcomes .fo-side {position:static;max-width:820px;margin:2em auto 0}
+#app.mw-reading #main .sp-outcomes .fo-prose .block[data-kind=sub] {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#app.mw-reading #main .sp-outcomes .fo-prose .sp-print .sp-effects {gap:1.25em;padding:0}
+#app.mw-reading #main .sp-outcomes .fo-prose .sp-effects .sl-point .sl-t {
+  display:grid;grid-template-columns:minmax(0,4fr) 5em minmax(0,5fr);gap:0;align-items:center
+}
+#app.mw-reading #main .sp-outcomes .fo-prose .sp-effects .sl-point .sl-t .sl-lead {
+  display:flex;align-items:center;height:100%;margin:0;padding:1.05em 1.4em 1.05em 2.1em;
+  background:var(--sp-green);border-radius:0 1.6em 1.6em 0;
+  clip-path:polygon(1.4em 0,100% 0,100% 100%,1.4em 100%,0 50%);font-weight:600
+}
+#app.mw-reading #main .sp-outcomes .fo-prose .sp-effects .sl-point:nth-child(even) .sl-lead {background:var(--sp-paper);color:var(--at-gold)}
+#app .sp-effects .sp-emblem {background:#164942;color:#f3d298;width:3em;outline:1px solid var(--sp-stroke);outline-offset:4px}
+#app .sp-result {padding-block:.7em}
+#app .sp-outcomes .hk {max-width:840px;margin-inline:auto}
+#app.mw-reading #main .fo-section .sp-outcomes .wa-flow>div {display:flex;gap:1em;flex-wrap:wrap;justify-content:space-between}
+#app .sp-outcomes .wa-flow button {gap:.6em;font-size:18px}
+#app .sp-outcomes .wa-flow button::after {display:none}
+#app .sp-outcomes .wa-flow svg {width:42px;height:42px}
+@container(max-width:820px){
+  #app.mw-reading #main .sp-outcomes .fo-prose .sp-effects .sl-point .sl-t {grid-template-columns:3em minmax(0,1fr);column-gap:1em;row-gap:.6em}
+  #app .sp-effects .sp-emblem {grid-row:1;grid-column:1;width:2.35em}
+  #app .sp-result {grid-column:1/-1;padding:.25em .6em}
+  #app.mw-reading #main .sp-outcomes .fo-prose .sp-effects .sl-point .sl-t .sl-lead {grid-column:2;grid-row:1;padding:.7em 1em;border-radius:0 1em 0 1em;clip-path:none}
+}
+#app.mw-reading #main .fo-prose .cards-deck .card {
+  border:0!important;border-radius:0;background:transparent;padding:0;margin-block:15px
+}
+#app.mw-reading #main .fo-prose .cards-deck .card-head {background:var(--sp-green);border-radius:2em 0 0 2em;padding:.7em 1em;gap:1em}
+#app.mw-reading #main .fo-prose .cards-deck .card p p {margin:1em .55em;padding-inline-start:1em;border-inline-start:2px solid var(--sp-stroke)}
+#app.mw-reading #main .fo-prose .cards-deck .card p p+p {border-color:var(--sp-pine)}
