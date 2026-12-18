@@ -1,0 +1,168 @@
+/* Diagrams use HTML buttons for properly shaped Arabic and independent
+   paths for the ornament. All sizes are relative to the available column. */
+#app .gx-reader :is(.gf-map,.gx-route,.gx-step)[hidden] {display:none}
+#app .gx-page:has(.gf-map) {container-type:inline-size}
+#app .gf-tools {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  border-top:1px solid var(--at-rule);padding-top:9px;margin-block:14px 4px;
+}
+#app .gf-hint {font:500 15px/1.55 var(--sans);color:var(--at-muted)}
+#app .gx-reader .gf-view {
+  border:1px solid var(--at-rule);font-size:14px;min-height:40px;color:var(--at-accent);
+  white-space:nowrap;padding:6px 13px;
+}
+#app .gf-tools~.gf-detail {padding-top:20px;border-top:1px solid var(--at-rule)}
+#app .gf-inline {container-type:inline-size}
+#app #main .gx-trigger.gf-launch::after {content:"اشرح لي بالرسم"}
+#app .gf-map {
+  --ink:#0c4844;--gilt:#a57032;--line:#98703e;--shine:#f3da9f;
+  --active:linear-gradient(152deg,#23685d,#0a403c 78%);
+  --wash:#deebe4;--leaf:#e9eee5;--pale:#f1e6d1;
+  --tint:#c2ac7f;--edge:#82a099;--mark:#145048;
+  position:relative;isolation:isolate;max-width:540px;
+  margin:12px auto 24px;direction:rtl;color:var(--line);
+  font:600 clamp(15px,3.8cqi,20px)/1.38 var(--sans);
+  width:100%;text-align:center;
+}
+#app[data-paper="night"] .gf-map {
+  --ink:#f0dfb6;--gilt:#ebc27d;--line:#c7a26a;--shine:#62461f;
+  --active:linear-gradient(145deg,#fae4b4,#dfb472);
+  --wash:#214641;--leaf:#203738;--pale:#3e382e;
+  --tint:#8e7957;--edge:#557976;--mark:#edc887;
+}
+#app .gf-inline .gf-map {max-width:425px;font-size:clamp(14px,3.2cqi,17px);margin:20px auto 30px}
+#app .gf-map svg {display:block;max-width:none;pointer-events:none;overflow:visible}
+#app .gf-map .gf-art {width:100%;height:100%;position:absolute;inset:0;z-index:-1}
+#app .gf-map .gf-node {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  position:relative;isolation:isolate;min-width:0;min-height:0;box-shadow:none;
+  background:none;border:none;border-radius:0;cursor:pointer;color:var(--ink);
+  padding:0;margin:0;font:inherit;text-align:center;letter-spacing:normal;
+}
+#app .gf-map .gf-node:is(:hover,:focus-visible):enabled {background:none;color:var(--ink)}
+#app .gf-map .gf-node:focus-visible {outline:2px solid var(--at-accent);outline-offset:3px;border-radius:6px}
+#app .gf-label {text-wrap:balance;position:relative}
+#app .gf-label[data-label]::before {content:attr(data-label)}
+#app .gf-fill {fill:var(--leaf);stroke:var(--edge);stroke-width:1.1}
+#app .gf-map .gf-trim {stroke:var(--tint);stroke-width:1}
+#app .gf-map .gf-fine {color:var(--gilt)}
+#app .gf-map .gf-icon {width:26%;height:auto;color:var(--mark)}
+#app .gf-map .gf-gilt {fill:var(--gilt);stroke:none}
+#app .gf-map .gf-node:is(:hover,:focus-visible) .gf-fill {fill:var(--pale);stroke:var(--gilt)}
+#app .gf-map .gf-node[aria-pressed=true] .gf-fill,#app .gf-map .gf-fill.gf-active {fill:var(--mark);stroke:var(--gilt)}
+#app .gf-map .gf-node[aria-pressed=true] .gf-art {--gilt:var(--shine);--tint:var(--shine);filter:drop-shadow(0 6px 6px #0a292a24)}
+#app .gf-map .gf-node[aria-pressed=true] .gf-icon {color:var(--shine)}
+#app .gf-map:is(.gf-arches,.gf-flow,.gf-rose) .gf-node[aria-pressed=true],
+#app .gf-venn .gf-node[aria-pressed=true]:not(:last-child) {color:var(--at-bg)}
+#app .gf-map [data-piece] {pointer-events:visiblePainted;cursor:pointer}
+#app .gf-map [data-piece]:hover {stroke:var(--gilt);stroke-width:2.5}
+#app .gf-map [data-line] {pointer-events:none}
+#app .gf-map .gf-fill[data-piece="2"] {fill:var(--pale);stroke:var(--tint)}
+#app .gf-map .gf-fill[data-piece="1"] {fill:var(--wash)}
+#app .gf-map .gf-fill.gf-active[data-piece] {fill:var(--mark);stroke:var(--gilt)}
+#app .gf-map [data-line].gf-active {color:var(--mark)}
+#app .gf-map [data-line].gf-active path {stroke-width:2.6}
+#app .gf-map .gf-fill.gf-active+.gf-trim {stroke:var(--shine)}
+#app .gf-map .gf-active+.gf-gilt,#app .gf-map .gf-active+.gf-trim+.gf-gilt {fill:var(--shine)}
+/* A colonnade and an independent contrasting lower band. */
+#app .gf-arches {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 1.4%}
+#app .gf-arches .gf-node:nth-child(-n+3) {aspect-ratio:160/168;width:100%;padding:24% 14% 7%;gap:3%}
+#app .gf-arches .gf-node .gf-icon {width:36%}
+#app .gf-arches .gf-node:nth-child(4) {
+  grid-column:1/-1;flex-direction:row;gap:12px;margin-top:10px;min-height:48px;
+  border-block:1px solid var(--tint);background:var(--pale);color:var(--at-gold);
+}
+#app .gf-arches .gf-node:nth-child(4)::before,#app .gf-arches .gf-node:nth-child(4)::after {
+  content:"";height:1px;background:var(--tint);width:15%;
+}
+#app .gf-arches .gf-node:nth-child(4) .gf-icon {width:30px;color:inherit}
+#app .gf-arches .gf-node:nth-child(4):is([aria-pressed=true],:hover) {background:var(--at-gold);color:var(--at-bg)}
+/* Paired leaves around a compass point. */
+#app .gf-rose {display:grid;grid-template-columns:1fr 1fr;gap:2px;max-width:510px}
+#app .gf-rose::after {
+  position:absolute;content:"";width:6%;aspect-ratio:1;left:47%;top:50%;transform:translateY(-50%) rotate(45deg);
+  background:var(--gilt);border:4px double var(--at-bg);outline:1px solid var(--gilt);pointer-events:none;
+}
+#app .gf-rose .gf-node {width:100%;aspect-ratio:210/112;gap:5%;padding-inline:8%}
+#app .gf-rose .gf-node:nth-child(odd) .gf-art {transform:scaleX(-1)}
+#app .gf-rose .gf-node:nth-child(3) .gf-art {transform:scale(-1,-1)}
+#app .gf-rose .gf-node:nth-child(4) .gf-art {transform:scaleY(-1)}
+#app .gf-rose .gf-icon {width:19%}
+/* Nested scopes, and two domains with a selectable intersection. */
+#app .gf-scope {aspect-ratio:480/252;max-width:500px}
+#app .gf-scope .gf-node {position:absolute;right:0;width:35%;height:32%;border-radius:50%}
+#app .gf-scope .gf-node:nth-of-type(1){top:1%}
+#app .gf-scope .gf-node:nth-of-type(2){top:34%}
+#app .gf-scope .gf-node:nth-of-type(3){top:67%}
+#app .gf-scope .gf-node .gf-label {padding:.36em 1.1em;border:1px solid var(--tint);border-radius:40px}
+#app .gf-scope .gf-node:is([aria-pressed=true],:hover) .gf-label {color:var(--at-bg);background:var(--active)}
+#app .gf-venn {aspect-ratio:480/268;max-width:480px}
+#app .gf-venn .gf-node {position:absolute;top:23%;width:29%;height:34%;border-radius:50%}
+#app .gf-venn .gf-node:nth-of-type(1){right:14%}
+#app .gf-venn .gf-node:nth-of-type(2){left:14%}
+#app .gf-venn .gf-node:nth-of-type(3){top:81%;left:26%;width:48%;height:20%;border:1px solid var(--tint);border-radius:40px;background:var(--pale)}
+#app .gf-venn .gf-node:nth-of-type(3):is([aria-pressed=true],:hover) {background:var(--active);color:var(--at-bg)}
+/* Wider lower bands are the foundation, read from bottom to top. */
+#app .gf-layers {display:flex;align-items:center;flex-direction:column-reverse;gap:6px;max-width:470px}
+#app .gf-layers .gf-node {background:var(--wash);width:98%;min-height:clamp(50px,12cqi,66px);clip-path:polygon(7% 0,93% 0,100% 100%,0 100%);padding:5px 10%}
+#app .gf-layers .gf-node:nth-child(2){width:82%;background:var(--leaf);clip-path:polygon(9% 0,91% 0,100% 100%,0 100%)}
+#app .gf-layers .gf-node:nth-child(3){width:65%;background:var(--pale);clip-path:polygon(11% 0,89% 0,100% 100%,0 100%)}
+#app .gf-layers .gf-node:is([aria-pressed=true],:hover,:focus-visible) {color:var(--at-bg);background:var(--active)}
+#app .gf-layers .gf-node:focus-visible {text-decoration:underline;text-underline-offset:5px}
+/* A flow points in Arabic reading order. Independent categories branch. */
+#app .gf-flow {display:flex;justify-content:center}
+#app .gf-flow .gf-node {width:36%;aspect-ratio:164/136;gap:5%;padding-inline:7.5%}
+#app .gf-flow .gf-node+.gf-node {margin-inline-start:-4%}
+#app .gf-flow .gf-icon {width:31%}
+#app .gf-flow:not(:has(.gf-node:nth-child(3))) {max-width:510px}
+#app .gf-flow:not(:has(.gf-node:nth-child(3))) .gf-node {width:45%}
+#app .gf-fork {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#app .gf-fork .gf-tree {width:100%;grid-column:1/-1}
+#app .gf-fork .gf-node {justify-content:start;gap:0}
+#app .gf-fork .gf-node .gf-art {position:relative;width:72%;height:auto}
+#app .gf-fork .gf-node .gf-icon {position:absolute;width:33%;top:0;transform:translateY(59%)}
+#app .gf-fork .gf-label {padding:8px 4px 0}
+#app .gf-fork .gf-node[aria-pressed=true] .gf-label {text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--gilt)}
+/* Actual years and values from the text. Vertical grid every five points.
+   Lengths are quantitative only in this chart, on a 0–20% scale. */
+#app .gf-dates {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:20px}
+#app .gf-dates .gf-node {justify-content:start;padding:0 3px;gap:1.7em}
+#app .gf-dates .gf-node::before {content:"";position:absolute;inset:2.35em 0 auto;height:1px;background:var(--tint)}
+#app .gf-dates .gf-node::after {content:"";position:absolute;top:2.35em;left:50%;width:.8em;height:.8em;transform:translate(-50%,-50%) rotate(45deg);background:var(--at-bg);border:1px solid var(--gilt)}
+#app .gf-dates bdi {font:600 1.08em/1.4 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+#app .gf-dates .gf-node:is([aria-pressed=true],:hover)::after {background:var(--mark);outline:1px solid var(--tint);outline-offset:4px}
+#app .gf-dates .gf-node[aria-pressed=true] bdi {color:var(--at-gold)}
+#app .gf-years .gf-node {min-height:3.6em}
+#app .gf-years .gf-label {display:none}
+#app .gf-bars {max-width:530px;direction:ltr;padding:12px 1em 12px 0}
+#app .gf-bars .gf-node {width:100%;height:62px;display:grid;grid-template-columns:3em 1fr;align-items:center;justify-items:start}
+#app .gf-bars .gf-node::before,#app .gf-bars .gf-node::after {content:"";grid-column:2;grid-row:1}
+#app .gf-bars .gf-node::before {width:100%;height:62px;border-inline-end:1px solid var(--at-rule);background:repeating-linear-gradient(to right,var(--at-rule) 0 1px,transparent 1px 25%)}
+#app .gf-bars .gf-node::after {width:var(--gf-width);height:65%;background:var(--pale);z-index:0}
+#app .gf-bars .gf-node[aria-pressed=true]::after {background:var(--active)}
+#app .gf-bars .gf-label {grid-row:1;grid-column:1}
+#app .gf-bars .gf-node:hover .gf-label {text-decoration:underline;text-underline-offset:4px}
+#app .gf-bars .gf-node bdi {grid-area:1/2;position:relative;z-index:1;margin-left:12px}
+#app .gf-bars .gf-node[aria-pressed=true] bdi {color:var(--at-bg)}
+#app .gf-axis {font:inherit;margin:5px 0 0 3em;display:flex;justify-content:space-between;color:var(--at-muted)}
+#app .gf-axis bdi {font:500 .78em/1.55 var(--sans);width:0;min-width:0;display:flex;justify-content:center}
+@media (prefers-reduced-motion:no-preference) {
+  #app .gf-map .gf-node .gf-fill,#app .gf-map [data-piece] {transition:fill .2s,stroke .2s}
+  #app .gf-map .gf-node .gf-icon {transition:transform .2s}
+  #app .gf-map:not(.gf-fork) .gf-node:hover .gf-icon {transform:translateY(-2px)}
+  #app .gx-reader .gf-detail .gx-step:not([hidden]) {animation:gf-reveal .2s ease-out}
+  @keyframes gf-reveal {from {opacity:.35;transform:translateY(5px)}}
+}
+@media(max-width:580px){
+  #app .gx-reader .gf-view {font-size:13px;padding:4px 9px}
+  #app .gf-hint {font-size:13px}
+  #app .gf-tools {margin-block:9px 14px}
+  #app .gf-map {margin-bottom:18px}
+}
+@container (max-width:380px){
+  #app .gf-dates bdi {font-size:clamp(12px,4cqi,15px)}
+  #app .gf-arches .gf-node:nth-child(-n+3) {padding:24% 14% 7%;font-size:clamp(13px,4.25cqi,16px);line-height:1.26;gap:2%}
+  #app .gf-flow .gf-node {font-size:clamp(13px,4.1cqi,16px);line-height:1.24;gap:2%}
+  #app .gf-rose .gf-node {font-size:clamp(13px,4.25cqi,16px)}
+}
+@media print {#app .gf-inline {display:none}}
