@@ -36,19 +36,19 @@ window.ForlabAtlas = (() => {
     port:'ميناء العقبة'
   };
   const photos = {
-    amman1921:['اجتماعات في عمّان، أبريل 1921','Meetings_of_British,_Arab,_and_Bedouin_officials_in_Amman,_Transjordan,_April_1921.png'],
-    amman1946:['الملك عبد الله الأول يوم الاستقلال، 25 مايو 1946','King_Abdullah_on_Jordan_Independence_day,_25_May_1946.jpg'],
+    amman1921:['اجتماعات في عمّان، نيسان 1921','Meetings_of_British,_Arab,_and_Bedouin_officials_in_Amman,_Transjordan,_April_1921.png'],
+    amman1946:['الملك عبد الله الأول يوم الاستقلال، 25 أيار 1946','King_Abdullah_on_Jordan_Independence_day,_25_May_1946.jpg'],
     amman1940:['عمّان عام 1940','Amman,_Transjordan_in_1940.jpg']
   };
   const chapters = [
     {art:'rail', title:'قيام إمارة شرق الأردن', heading:'بدايات العمل السياسي',
       media:['amman1921','map'], key:'البناء السياسي',
       prompt:'كيف ارتبط العمل الحزبي بنشأة الدولة؟',
-      answer:'سار النشاط الحزبي بالتوازي مع بناء مؤسسات الدولة منذ قيام الإمارة في أبريل 1921.'},
+      answer:'سار النشاط الحزبي بالتوازي مع بناء مؤسسات الدولة منذ قيام الإمارة في نيسان 1921.'},
     {art:'palace',title:'استقلال المملكة',heading:'من الاستقلال إلى البرلمان',
       media:['independence','amman1946','treaty'],key:'التسلسل الزمني',
       prompt:'أيّهما سبق، إعلان الاستقلال أم صدور دستور 1947؟',
-      answer:'أُعلن الاستقلال في مايو 1946، ثم صدر الدستور في العام التالي ونصّ على إقامة برلمان من مجلسين.'},
+      answer:'أُعلن الاستقلال في أيار 1946، ثم صدر الدستور في العام التالي ونصّ على إقامة برلمان من مجلسين.'},
     {art:'market',title:'أزمة الدينار',heading:'البعد الاقتصادي للأمن الوطني',
       key:'فكّر في الأثر',excerpt:'بقيت ميزانية الأسرة عشرة دنانير. هل تكفي السلّة نفسها إذا ارتفعت الأسعار؟',
       action:'جرّب سلة المشتريات',prompt:'ما الذي أعقب انهيار الدينار؟',
