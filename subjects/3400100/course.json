@@ -13,7 +13,7 @@
       "requiredSections": 13,
       "summarySection": 13,
       "quizQuestions": 12,
-      "reader": ["atlas", "journey", "folio", "watan"],
+      "reader": ["atlas", "journey", "folio", "watan", "explain"],
       "study": "study/"
     }
   ]

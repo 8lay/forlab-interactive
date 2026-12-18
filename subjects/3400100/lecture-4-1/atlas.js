@@ -122,7 +122,7 @@ window.ForlabAtlas = (() => {
        ${titles.slice(start,end).map((_,k)=>row(start+k)).join('')}</section>`
     ).join('')+row(13)+'</div>';
   }
-  function create({el,app,moments,icon,archives,show,signedIn,go}) {
+  function create({el,app,moments,icon,archives,show,signedIn,go,guide}) {
     const svg=k=>glyphs[k]?`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[k]}"/></svg>`:icon(k);
     const $=s=>el.querySelector(s);
     for(const [k,v] of Object.entries(covers))archives[k]=['page/'+k+'.webp',v];
@@ -233,6 +233,7 @@ window.ForlabAtlas = (() => {
                 <p class="at-paragraph"><span>${m.body}</span></p>
                 <div class="at-insight"><b>${svg('recall')}${ch.key}</b><p>${m.note}</p></div>
                 <div class="at-inline">
+                  ${guide?tool('explain','book','اشرح لي','اشرح لي'):''}
                   ${tool('mark','mark','تظليل الفقرة','تظليل الفقرة')}
                   ${tool('notes','note','كتابة ملاحظة','كتابة ملاحظة')}
                 </div>
@@ -317,6 +318,7 @@ window.ForlabAtlas = (() => {
       if(at==='index')popup('<div class="at-index">'+contents()+'</div>');
       if(at==='journal')journal();
       if(at==='book')library();
+      if(at==='explain')guide.station(moments[index]);
       if(at==='gallery')popup('<h2>أرشيف المحطة</h2>'+chapters[index].media.map(k=>'<div class="at-object">'+mediaButton(k)+'<p>'+archives[k][1]+'</p></div>').join(''));
       if(at==='notes'){
         const box=$('.at-notes');
