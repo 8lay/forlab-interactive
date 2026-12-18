@@ -567,6 +567,7 @@
     document.documentElement.classList.add('journey');
     const guide=window.ForlabExplain?.({app,unit,sections,icon,go});
     const atlas=historyWalk(intro,true,guide);
+    window.ForlabSpreads(sections);
     let pending=false;
     function paint(){
       pending=false;
