@@ -35,6 +35,10 @@ window.ForlabFolio=(()=>{
       <feComposite in="teal" result="key" operator="${interiors[name]?'out':'in'}"/>
       ${name==="economy"?`<feFlood x="80%" y="48%" width="16%" height="17%" result="harbour"/>
       <feComposite in="key" in2="harbour" operator="out"/>`:""}
+      ${name==="state"?`<feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 20 -20 0 -.8" result="green"/>
+      <feFlood x="49.5%" y="3.5%" width="11.5%" height="10.5%"/>
+      <feComposite in="green" operator="in" result="flag"/>
+      <feComposite in="key" in2="flag" operator="out"/>`:""}
       <feComposite in="SourceGraphic" operator="out" result="cutout"/>
       ${haze[name]?`<feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -8 -4 0 0 ${name==="culture"?3.3:2.6}"/>
       <feMorphology operator="erode" radius="0.003" result="shadow"/>
