@@ -80,6 +80,9 @@ html.journey #app #main .fo-section .scene-art img {
   height:136%;top:-18%;object-position:16% 42%;transform:translate3d(0,var(--fo-offset,0px),0)!important;
   transition:none;will-change:auto;
 }
+/* Chapter 10's photo (independence day, 1946): the faces are in the top third, so the wide banner shows the top */
+html.journey #app #main .fo-section .scene-art img[src*="/amman1946."] {object-position:16% 0%}
+html.journey #app #main .fo-section .scene-art:has(img[src*="/amman1946."]) {background-position:16% 0%}
 html.journey #app #main .fo-section .scene-cover>.sc-cap {
   padding:35px max(5vw,calc((100vw - 1290px)/2));min-height:clamp(270px,24vw,414px);
   background:linear-gradient(90deg,#08191600 15%,#071a1a44 39%,#061c1ce0 77%,#061b1bf7),linear-gradient(0deg,#071a1a78,transparent 40%);
