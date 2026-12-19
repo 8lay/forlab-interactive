@@ -253,7 +253,7 @@ ${sc.right}
     <p class="kicker reveal">Lecture ${x.code} · ${esc(x.short)}</p>
     <p class="intro reveal">The whole lecture in a few short stops, each one moving. Start at the top, or jump to one.</p>
     <nav class="jump reveal" id="jump" aria-label="Parts of the summary"></nav>
-    <div id="content"><p class="gatebox">Loading the summary…</p></div>
+    <div id="content"><div class="sum-sk" aria-busy="true"><p class="fl-sk-sr" role="status">Loading the summary…</p><div aria-hidden="true"><div class="sum-sk-sec"><span class="fl-sk" style="width:140px;height:.7em"></span><span class="fl-sk sum-sk-h" style="width:72%"></span><span class="fl-sk sum-sk-h" style="width:44%"></span><div class="panel sum-sk-panel"><span class="fl-sk" style="width:96%"></span><span class="fl-sk" style="width:88%"></span><span class="fl-sk" style="width:64%"></span><span class="fl-sk sum-sk-box"></span></div></div><div class="sum-sk-sec"><span class="fl-sk" style="width:140px;height:.7em"></span><span class="fl-sk sum-sk-h" style="width:72%"></span><span class="fl-sk sum-sk-h" style="width:44%"></span><div class="panel sum-sk-panel"><span class="fl-sk" style="width:96%"></span><span class="fl-sk" style="width:88%"></span><span class="fl-sk" style="width:64%"></span><span class="fl-sk sum-sk-box"></span></div></div></div></div></div>
   </main>
   <footer>Forlab · ${NAME} (${id})</footer>
 

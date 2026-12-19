@@ -38,7 +38,7 @@
   if (TRACE ? !traceData : !(OPEN || reader)) { if (TRACE) traceGate(); else gate(); return; }
   /* signed in: fetch the lecture, then start again with it */
   if (!window.LECTURE) {
-    gateShell("<h1>" + L.title + "</h1><p class='gate-wait'>Opening the lecture…</p>");
+    gateLoading();
     fetchSource(L.code).then(function (src) {
       new Function("window", src)(window);
       if (!window.LECTURE) throw new Error("The lecture file is damaged.");
@@ -88,11 +88,29 @@
     return ACC.call("GET", path).then(function (r) { if (!r.ok || !r.json.source) fail(r.status, r.json); return r.json.source; });
   }
 
-  function gateShell(inner) {
+  function gateBar() {
     document.title = PAGE_NAME + ": " + L.short + " — Forlab";
-    app.innerHTML = "<header class='bar'><div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
+    return "<header class='bar'><div class='bar-in'><a class='logo' href='https://forlab.me'>For<i>Lab</i>.</a>" +
       "<nav class='crumb' aria-label='Breadcrumb'><a class='hide-s' href='../'>" + S.name + "</a><span class='sep hide-s'>/</span><b>" + PAGE_NAME + "</b></nav>" +
-      "<a class='bar-btn hide-s' href='../'>All lectures</a></div></header>" +
+      "<a class='bar-btn hide-s' href='../'>All lectures</a></div></header>";
+  }
+  /* while the lecture is fetched: a grey outline of the page it becomes (the contents list, the opening stage, the
+     title, the intro, the facts and the buttons), shimmering (.fl-sk, from theme.js) */
+  function gateLoading() {
+    function bar(w, h, cls) { return "<span class='fl-sk" + (cls ? " " + cls : "") + "' style='width:" + w + (h ? ";height:" + h : "") + "'></span>"; }
+    var toc = [78, 64, 86, 58, 72, 90, 66, 54].map(function (w) { return "<li>" + bar("14px", ".7em") + bar(w + "%", ".7em") + "</li>"; }).join("");
+    app.innerHTML = gateBar() +
+      "<div class='shell lsk' aria-busy='true'><aside class='side' aria-hidden='true'>" + bar("46%", ".62em") + "<ol class='lsk-toc'>" + toc + "</ol></aside>" +
+      "<main><p class='fl-sk-sr' role='status'>Opening the lecture…</p><section class='hero' aria-hidden='true'>" +
+        bar("100%", "", "lsk-stage") + bar("150px", ".7em") +
+        "<div class='lsk-title'>" + bar("94%", "") + bar("58%", "") + "</div>" +
+        "<div class='lsk-intro'>" + bar("100%", "") + bar("96%", "") + bar("72%", "") + "</div>" +
+        "<div class='lsk-facts'>" + bar("96px", "", "pill") + bar("120px", "", "pill") + bar("84px", "", "pill") + "</div>" +
+        "<div class='lsk-cta'>" + bar("168px", "42px") + bar("132px", "42px") + "</div>" +
+      "</section>" + bar("100%", "220px", "lsk-sec") + "</main></div>";
+  }
+  function gateShell(inner) {
+    app.innerHTML = gateBar() +
       "<main class='gate'><div class='gate-card'><div class='gate-ic' aria-hidden='true'><svg class='i' viewBox='0 0 24 24'><rect x='5' y='10.5' width='14' height='9.5' rx='2'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/></svg></div>" +
       "<p class='gate-k'>" + S.name + (S.period === "unit" ? " · Unit " + L.week : " · Week " + L.week + " · Lecture " + L.code) + "</p>" + inner + "</div></main>";
   }
