@@ -358,7 +358,17 @@
   /* the site's own panels and cards are sealed off from page styles (shadow DOM), so each one repeats this:
      their text cannot be selected (no browser selection menu), only what is typed into their fields */
   var NOSEL = "*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}";
-  var FIXES = SCROLLBARS +
+  /* skeleton shimmer: grey bars in the shape of what is on its way, with a soft light sweeping across them. Any page
+     (and the site's own panels, which repeat it) draws one with <span class='fl-sk' style='width:60%'></span>; .pill
+     and .round change its corners, .fl-sk-sr keeps the words "Loading…" for screen readers. The bars take their grey
+     from the text colour around them and the light from the page, so they follow every theme. */
+  var SKEL = ".fl-sk{display:block;position:relative;overflow:hidden;height:.8em;border-radius:7px;background:color-mix(in srgb,currentColor 11%,transparent);isolation:isolate}" +
+    ".fl-sk::after{content:'';position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--t-bg,var(--paper,var(--bg,#fff))) 62%,transparent),transparent);animation:fl-sk 1.5s ease-in-out infinite}" +
+    ".fl-sk.pill{border-radius:99px}.fl-sk.round{border-radius:50%}" +
+    ".fl-sk-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}" +
+    "@keyframes fl-sk{to{transform:translateX(100%)}}" +
+    "@media(prefers-reduced-motion:reduce){.fl-sk::after{animation:none;opacity:0}}";
+  var FIXES = SCROLLBARS + SKEL +
     /* no grey or blue box on phones when a button or link is tapped */
     "*{-webkit-tap-highlight-color:transparent}" +
     /* text can be selected only where it can carry a note (lecture sections, which turn it back on) and in fields;
@@ -1496,6 +1506,7 @@
       ".ncount{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:8px 10px;border:1px solid var(--t-line,rgba(18,32,51,.14));border-radius:8px;background:var(--t-surface,#fff);font-size:12.5px}" +
       ".ndots{display:flex;gap:4px}.ndots i{width:18px;height:4px;border-radius:9px;background:var(--t-line,rgba(18,32,51,.16))}.ndots i.on{background:var(--t-bad,#b93a48)}" +
       ".nl{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;display:grid;gap:6px}" +
+      SKEL + ".nl-sk .ni{display:grid;gap:7px}.nl-sk .ni::before{background:var(--t-line,rgba(18,32,51,.16))}" +
       ".ni{position:relative;padding:9px 10px 9px 14px;border:1px solid var(--t-line,rgba(18,32,51,.12));border-radius:8px;background:var(--t-surface,#fff)}" +
       ".ni::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--t-ok,#1d7a46)}.ni.bad::before{background:var(--t-bad,#b93a48)}" +
       ".ni b{display:block;font-size:12.5px}.ni p{margin:2px 0 4px;font-size:12px;line-height:1.45;color:var(--t-muted,#64748b)}.ni time{font-size:11px;color:var(--t-muted,#64748b)}" +
@@ -1622,7 +1633,11 @@
     /* the inbox: the strike count, then up to 5 recent notices from the last 30 days, newest first */
     function drawNotices() {
       var head = "<div class='nhead'><button class='link' type='button' data-view='home'>‹ Back</button><b>Notices</b></div>";
-      if (!noticeList) return head + "<p class='note'>Loading…</p>";
+      /* while they load: three grey notices in the shape of the real ones */
+      if (!noticeList) return head + "<p class='fl-sk-sr' role='status'>Loading…</p><div class='ncount' aria-hidden='true'><span class='fl-sk' style='width:42%'></span><span class='fl-sk pill' style='width:62px;height:5px'></span></div>" +
+        "<ul class='nl nl-sk' aria-hidden='true'>" + [62, 48, 70].map(function (w) {
+          return "<li class='ni'><span class='fl-sk' style='width:" + w + "%'></span><span class='fl-sk' style='width:92%;height:.7em'></span><span class='fl-sk' style='width:30%;height:.6em'></span></li>";
+        }).join("") + "</ul>";
       var lim = +noticeList.limit || 3, n = +noticeList.strikes || 0;
       var count = "<div class='ncount'><span>Strikes: <b>" + n + " of " + lim + "</b></span><span class='ndots' aria-hidden='true'>" + Array.apply(null, Array(lim)).map(function (x, i) { return "<i" + (i < n ? " class='on'" : "") + "></i>"; }).join("") + "</span></div>";
       var cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;

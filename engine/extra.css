@@ -13,9 +13,16 @@
 .xq-gate-card { width: min(520px, 100%); padding: 32px; text-align: center; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
 .xq-gate-card h1 { margin: 0 0 10px; font-family: var(--serif); font-size: 1.7rem; line-height: 1.2; }
 .xq-gate-card p { color: var(--muted); }
-.xq-wait { color: var(--muted); font: 600 .9rem var(--mono); }
-.xq-wait::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: var(--accent); animation: xq-pulse 1.1s ease-in-out infinite; }
-@keyframes xq-pulse { 50% { opacity: .2; } }
+/* the quiz while it loads: the intro in grey shimmering bars (.fl-sk in theme.js) */
+.xq-sk { color: var(--ink); }
+.xq-sk-title { display: grid; gap: 12px; margin: 16px 0 22px; }
+.xq-sk-title .fl-sk { height: clamp(1.8rem, 4.4vw, 2.7rem); }
+.xq-sk-lede { display: grid; gap: 10px; max-width: 46ch; margin: 0 0 22px; }
+.xq-sk-lede .fl-sk { height: 1rem; }
+.xq-sk-facts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 28px; }
+.xq-sk-facts .fl-sk { height: 1.1rem; }
+.xq-sk .xq-sk-go { border-radius: 14px; }
+.xq-sk .xq-map .fl-sk.round { flex: none; }
 
 /* ---------- the intro: a printed exam paper with its round map */
 .xq-intro { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; align-items: center; min-height: 64vh; }

@@ -55,7 +55,16 @@
   }
   if (!OPEN) window.addEventListener("forlab:account", function () { if (ACC.user() !== reader) location.reload(); });
 
-  shell("<section class='xq-gate'><p class='xq-wait'>Setting up the board…</p></section>");
+  /* while the quiz loads: the intro's shape in grey shimmering bars (.fl-sk in theme.js) */
+  (function () {
+    function bar(w, h, cls) { return "<span class='fl-sk" + (cls ? " " + cls : "") + "' style='width:" + w + (h ? ";height:" + h : "") + "'></span>"; }
+    shell("<p class='fl-sk-sr' role='status'>Setting up the board…</p><section class='xq-intro xq-sk' aria-hidden='true'>" +
+      "<div class='xq-intro-copy'>" + bar("170px", ".7em") + "<div class='xq-sk-title'>" + bar("88%") + bar("54%") + "</div>" +
+      "<div class='xq-sk-lede'>" + bar("100%") + bar("94%") + bar("62%") + "</div>" +
+      "<div class='xq-sk-facts'>" + bar("82px", "", "pill") + bar("104px", "", "pill") + bar("78px", "", "pill") + "</div>" + bar("150px", "52px", "xq-sk-go") + "</div>" +
+      "<ol class='xq-map'>" + [52, 64, 46, 58, 70].map(function (w) { return "<li>" + bar("41px", "41px", "round") + bar(w + "%", "1rem") + "</li>"; }).join("") + "</ol>" +
+      "</section>");
+  })();
   var source;
   if (LOCAL && window.FORLAB_LECTURES_FROM) source = fetch(window.FORLAB_LECTURES_FROM + (S.id === "1904102" ? "" : S.id + "/") + META.code + "/extra").then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); });
   else source = ACC.call("GET", "/api/lectures/" + encodeURIComponent(S.id) + "/" + encodeURIComponent(META.code) + "/extra").then(function (r) { if (!r.ok || !r.json.source) { var e = new Error((r.json && r.json.error) || "load"); e.status = r.status; e.paymentRequired = !!(r.json && r.json.paymentRequired); e.subjectId = r.json && r.json.subjectId; throw e; } return r.json.source; });

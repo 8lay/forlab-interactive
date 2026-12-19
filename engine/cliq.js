@@ -70,6 +70,9 @@
       ".cq-btn.danger{color:var(--t-bad,var(--bad,#b42318))}" +
       ".cq-btn:disabled{opacity:.55;cursor:default}" +
       ".cq-err{margin:6px 0 0;color:var(--t-bad,var(--bad,#b42318));font-size:.85rem;min-height:1.1em}" +
+      ".cq-sk{display:grid;gap:10px;color:var(--t-text,var(--ink,#1b2230))}.cq-sk .fl-sk{height:.85em}" +
+      ".cq-sk .cq-sk-price{width:100%;height:52px;margin:4px 0;border-radius:10px}" +
+      ".cq-sk-acts{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0}.cq-sk-acts .fl-sk{height:40px;border-radius:10px}" +
       ".cq-note{margin:8px 0 0;color:var(--t-muted,var(--muted,#667085));font-size:.82rem;line-height:1.5}" +
       ".cq-pop{position:fixed;inset:0;z-index:2147481500;display:grid;place-items:center;padding:16px;background:rgba(12,16,26,.54);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}" +
       ".cq-modal{width:min(540px,100%);max-height:min(88dvh,780px);overflow:auto;border:1px solid var(--t-line,var(--line,#e2dfd6));border-radius:16px;background:var(--t-surface,var(--surface,#fff));color:var(--t-text,var(--ink,#1b2230));box-shadow:0 24px 70px rgba(0,0,0,.3);padding:20px 22px 22px}" +
@@ -212,7 +215,11 @@
       return;
     }
 
-    root.innerHTML = "<p class='cq-note'>Loading CliQ payment status…</p>";
+    /* while the payment status loads: the checkout's shape in grey shimmering bars (.fl-sk in theme.js) */
+    root.innerHTML = "<p class='fl-sk-sr' role='status'>Loading CliQ payment status…</p><div class='cq-sk' aria-hidden='true'>" +
+      "<span class='fl-sk' style='width:96%'></span><span class='fl-sk' style='width:70%'></span>" +
+      "<span class='fl-sk cq-sk-price'></span><div class='cq-sk-acts'><span class='fl-sk' style='width:150px'></span><span class='fl-sk' style='width:118px'></span></div>" +
+      "<span class='fl-sk' style='width:84%;height:.65em'></span></div>";
 
     function load() {
       ACC.call("GET", "/api/payments/status?subjectId=" + encodeURIComponent(subjectId)).then(function (r) {

@@ -308,6 +308,15 @@ html[data-week="6"] .cover::after { content: ""; position: absolute; left: 50%; 
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; border: 1px solid var(--s-edge-strong); background: var(--s-card); color: var(--ink); font-weight: 700; text-decoration: none; transition: transform .2s ease, border-color .2s ease; }
 .btn:hover { transform: translateY(-2px); border-color: var(--ink); }
 .btn.pri { background: var(--wk); border-color: var(--wk); color: #fff; }
+/* the summary while it loads: two stops in grey shimmering bars (.fl-sk in theme.js) */
+.sum-sk { color: var(--ink); }
+.sum-sk-sec { display: grid; gap: 12px; padding: clamp(48px, 7vw, 84px) 0 0; }
+.sum-sk-sec + .sum-sk-sec { border-top: 1px solid var(--s-edge); margin-top: clamp(48px, 7vw, 84px); }
+.sum-sk-h { height: clamp(1.6rem, 4vw, 2.6rem); }
+.sum-sk-sec > .fl-sk:first-child { margin-bottom: 4px; }
+.sum-sk-panel { display: grid; gap: 12px; margin-top: 22px; }
+.sum-sk-panel .fl-sk { height: 1rem; }
+.sum-sk-panel .sum-sk-box { width: 100%; height: 150px; margin-top: 8px; border-radius: 14px; }
 .gatebox { padding: 34px; border-radius: 18px; background: var(--s-card); border: 1px solid var(--s-edge); text-align: center; }
 .gatebox p { margin: 0 0 18px; color: var(--muted); }
 .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); transition-delay: var(--d, 0s); }
