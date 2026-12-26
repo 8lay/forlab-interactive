@@ -745,10 +745,231 @@ ${screenLines(lines, { x: 44, y: 106, dy: 26, fill: "#9fe7d6" })}
     </div>`
 };
 
-const SCENES = { 1: W1, 2: W2, 3: W3, 4: W4, 5: W5, 6: W6 };
+/* ---- week 7 (artificial intelligence): the neural lab. A crate of labelled training cards, a robot whose chest screen
+   shows the lecture's three lines, and a glass column of neurons that fire layer by layer; a net runs along the wall */
+const W7_NET = [[90, 210], [250, 300], [120, 420], [310, 150], [270, 520], [1510, 190], [1350, 280], [1490, 400], [1290, 140], [1330, 520]];
+const W7_LINKS = [[0, 1], [1, 2], [0, 3], [3, 1], [2, 4], [1, 4], [5, 6], [6, 7], [5, 8], [8, 6], [7, 9], [6, 9]];
+const W7 = {
+  led: [100, 286],
+  left: `    <!-- a crate of training cards; each card has a picture and a label, and one is lifted out -->
+    <div class="layer stool" data-depth="14" aria-hidden="true">
+      <svg viewBox="0 0 220 300">
+        <ellipse cx="110" cy="295" rx="98" ry="6" fill="rgba(24,2,30,.3)"/>
+        ${[[34, 128, -9, "#f0abfc"], [84, 116, 3, "#c8ff4d"], [128, 126, 10, "#7dd3fc"]].map(([x, y, a, c]) => `<g transform="rotate(${a} ${x + 28} ${y + 40})"><rect x="${x}" y="${y}" width="58" height="82" rx="7" fill="#fffaff" stroke="#c9a3cf" stroke-width="2"/><rect x="${x + 7}" y="${y + 8}" width="44" height="34" rx="4" fill="${c}"/><path d="M${x + 10} ${y + 38} L${x + 24} ${y + 24} L${x + 33} ${y + 32} L${x + 40} ${y + 26} L${x + 48} ${y + 38} Z" fill="#fff" opacity=".75"/></g>`).join("\n        ")}
+        <!-- the card that is lifted out, with its tag -->
+        <g class="w7-card"><rect x="70" y="24" width="72" height="92" rx="8" fill="#fff" stroke="#86198f" stroke-width="2.5"/><rect x="79" y="33" width="54" height="42" rx="5" fill="#5b1763"/>
+          <circle cx="97" cy="50" r="6" fill="#c8ff4d"/><circle cx="115" cy="50" r="6" fill="#c8ff4d"/><path d="M95 63 Q106 71 117 63" fill="none" stroke="#c8ff4d" stroke-width="3.5" stroke-linecap="round"/>
+          <rect x="82" y="84" width="48" height="8" rx="4" fill="#e4cde8"/><rect x="82" y="97" width="32" height="8" rx="4" fill="#e4cde8"/>
+          <g class="w7-tag"><path d="M140 56 H176 L188 69 L176 82 H140 Z" fill="#c8ff4d"/><circle cx="176" cy="69" r="3.6" fill="#3b0f42"/><path d="M147 69 H164" stroke="#3b0f42" stroke-width="4" stroke-linecap="round"/></g></g>
+        <!-- the crate -->
+        <path d="M18 190 H202 L192 288 H28 Z" fill="#86198f"/><path d="M18 190 H202 L200 208 H20 Z" fill="#a62bb0"/><path d="M23 236 H197 M26 262 H194" stroke="#6b1273" stroke-width="4"/>
+        <rect x="62" y="220" width="96" height="40" rx="6" fill="#fdf4ff"/><text x="110" y="246" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="19" fill="#5b1763">dataset</text>
+      </svg>
+    </div>`,
+  center: (lines) => `    <!-- the robot: eyes that blink, an antenna, a chest screen with three lines, and its heart (the dot the scene grows from) -->
+    <div class="layer terminal" id="terminal" data-depth="7" data-led="100,286" aria-hidden="true">
+      <svg viewBox="0 0 200 420">
+        <defs>
+          <linearGradient id="w7-body" x1="0" x2="1"><stop offset="0" stop-color="#fffaff"/><stop offset=".65" stop-color="#eadcf0"/><stop offset="1" stop-color="#c9b0d2"/></linearGradient>
+          <linearGradient id="w7-scr" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3b0f42"/><stop offset="1" stop-color="#1c0622"/></linearGradient>
+          <radialGradient id="w7-core"><stop offset="0" stop-color="#f3ffd0"/><stop offset=".6" stop-color="#c8ff4d"/><stop offset="1" stop-color="#7fb800"/></radialGradient>
+        </defs>
+        <ellipse cx="100" cy="413" rx="76" ry="6" fill="rgba(24,2,30,.32)"/>
+        <!-- antenna -->
+        <path d="M100 44 V20" stroke="#c9b0d2" stroke-width="6" stroke-linecap="round"/><circle class="w7-ant" cx="100" cy="14" r="9" fill="#c8ff4d"/>
+        <!-- arms: the right one waves -->
+        <path d="M26 184 Q2 220 14 270" fill="none" stroke="#c9b0d2" stroke-width="16" stroke-linecap="round"/><circle cx="15" cy="280" r="13" fill="#86198f"/>
+        <g class="w7-wave"><path d="M174 184 Q202 168 192 122" fill="none" stroke="#c9b0d2" stroke-width="16" stroke-linecap="round"/><circle cx="190" cy="112" r="13" fill="#86198f"/></g>
+        <!-- head -->
+        <rect x="30" y="68" width="12" height="36" rx="6" fill="#86198f"/><rect x="158" y="68" width="12" height="36" rx="6" fill="#86198f"/>
+        <rect x="38" y="42" width="124" height="90" rx="30" fill="url(#w7-body)"/>
+        <rect x="50" y="56" width="100" height="60" rx="20" fill="url(#w7-scr)"/>
+        <g class="w7-eyes"><rect x="66" y="72" width="18" height="24" rx="9" fill="#c8ff4d"/><rect x="116" y="72" width="18" height="24" rx="9" fill="#c8ff4d"/></g>
+        <path d="M90 104 Q100 111 110 104" fill="none" stroke="#c8ff4d" stroke-width="4" stroke-linecap="round"/>
+        <rect x="84" y="130" width="32" height="16" fill="#a98bb3"/>
+        <!-- body -->
+        <rect x="22" y="144" width="156" height="186" rx="30" fill="url(#w7-body)"/>
+        <rect x="36" y="158" width="128" height="94" rx="14" fill="url(#w7-scr)"/>
+${screenLines(lines, { x: 48, y: 186, dy: 25, fill: "#d9ff85" })}
+        <circle cx="100" cy="286" r="24" fill="#3b0f42"/><circle class="w7-halo" cx="100" cy="286" r="17" fill="rgba(200,255,77,.35)"/><circle id="led" cx="100" cy="286" r="11" fill="url(#w7-core)"/>
+        <circle cx="50" cy="286" r="5" fill="#f0abfc"/><circle cx="150" cy="286" r="5" fill="#f0abfc"/>
+        <!-- legs and feet -->
+        <rect x="58" y="328" width="22" height="58" fill="#a98bb3"/><rect x="120" y="328" width="22" height="58" fill="#a98bb3"/>
+        <path d="M44 408 Q44 382 69 382 Q94 382 94 408 Z M106 408 Q106 382 131 382 Q156 382 156 408 Z" fill="#86198f"/>
+      </svg>
+    </div>`,
+  right: `    <!-- a glass column: five layers of neurons that light up one after another -->
+    <div class="layer lamp" data-depth="20" aria-hidden="true">
+      <svg viewBox="0 0 160 520">
+        <defs><linearGradient id="w7-glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".3" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/></linearGradient></defs>
+        <ellipse cx="80" cy="513" rx="68" ry="6" fill="rgba(24,2,30,.3)"/>
+        <rect x="16" y="44" width="128" height="430" rx="26" fill="#3b0f42" opacity=".55"/>
+        <g stroke="#f0abfc" stroke-width="2" opacity=".55">${[0, 1, 2, 3].map((l) => [40, 80, 120].map((x) => [40, 80, 120].map((x2) => `<path d="M${x} ${100 + l * 80} L${x2} ${180 + l * 80}"/>`).join("")).join("")).join("")}</g>
+        <g stroke="#c8ff4d" stroke-width="3.4" fill="none" stroke-linecap="round"><path class="w7-run" pathLength="100" d="M40 100 L80 180 L120 260 L80 340 L80 420"/><path class="w7-run b" pathLength="100" d="M120 100 L40 180 L80 260 L40 340 L80 420"/></g>
+        ${[0, 1, 2, 3, 4].map((l) => (l === 4 ? [80] : [40, 80, 120]).map((x) => `<circle class="w7-n" style="--k:${l}" cx="${x}" cy="${100 + l * 80}" r="${l === 4 ? 17 : 11}" fill="#5b1763" stroke="#c8ff4d" stroke-width="3.5"/>`).join("")).join("")}
+        <rect x="16" y="44" width="128" height="430" rx="26" fill="url(#w7-glass)" stroke="#f5d0fe" stroke-width="3" stroke-opacity=".6"/>
+        <rect x="8" y="26" width="144" height="30" rx="12" fill="#eadcf0"/><rect x="8" y="462" width="144" height="48" rx="12" fill="#eadcf0"/><rect x="24" y="478" width="112" height="14" rx="7" fill="#86198f"/>
+      </svg>
+    </div>`,
+  decor: `    <!-- a net of neurons on the wall with signals running along it -->
+    <div class="decor" data-depth="4" aria-hidden="true">
+      <svg class="decor-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        <g class="w7-net">${W7_LINKS.map(([a, b]) => `<path d="M${W7_NET[a].join(" ")} L${W7_NET[b].join(" ")}"/>`).join("")}${W7_NET.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15"/>`).join("")}</g>
+        <g class="w7-sig">${W7_LINKS.map(([a, b], k) => `<path pathLength="100" style="--k:${k}" d="M${W7_NET[a].join(" ")} L${W7_NET[b].join(" ")}"/>`).join("")}</g>
+      </svg>
+    </div>`
+};
+
+/* ---- week 9 (technical reading): the reading room, a light wall. A pile of books with glasses on top, a big page on an
+   easel whose three lines are marked in yellow under a magnifier, and a bookcase; the wall is a ruled sheet of paper */
+const bookRow = (y, seed, slide) => {
+  const C = ["#c01f35", "#22406b", "#e0a526", "#2f7a5b", "#7b4a9b", "#d9683a", "#4a87b8"]; let x = 24, out = "", k = seed;
+  while (x < 132) { const w = 11 + (k * 7) % 9, hh = 54 + (k * 13) % 17; if (x + w > 137) break;
+    out += `<g${slide === k - seed ? ' class="w9-slide"' : ""}><rect x="${x}" y="${y - hh}" width="${w}" height="${hh}" rx="2" fill="${C[k % 7]}"/><path d="M${x + 2.5} ${y - hh + 10} H${x + w - 2.5} M${x + 2.5} ${y - 12} H${x + w - 2.5}" stroke="#fff6df" stroke-width="2.4" opacity=".7"/></g>`; x += w + 1.5; k++; }
+  return out;
+};
+const W9 = {
+  led: [118, 262],
+  left: `    <!-- a pile of books, reading glasses on top and a pot of pencils -->
+    <div class="layer stool" data-depth="14" aria-hidden="true">
+      <svg viewBox="0 0 220 300">
+        <ellipse cx="110" cy="295" rx="102" ry="6" fill="rgba(60,30,8,.34)"/>
+        ${[[14, 250, 190, 40, "#22406b"], [26, 212, 168, 38, "#c01f35"], [18, 178, 178, 34, "#e0a526"], [34, 148, 150, 30, "#2f7a5b"]].map(([x, y, w, hh, c]) => `<path d="M${x + 12} ${y} H${x + w} V${y + hh} H${x + 12} Q${x} ${y + hh} ${x} ${y + hh / 2} Q${x} ${y} ${x + 12} ${y} Z" fill="${c}"/><path d="M${x + 14} ${y + 7} H${x + w} V${y + hh - 7} H${x + 14} Q${x + 8} ${y + hh / 2} ${x + 14} ${y + 7} Z" fill="#fff8e6"/><path d="M${x + 18} ${y + hh / 2 - 4} H${x + w} M${x + 18} ${y + hh / 2 + 3} H${x + w}" stroke="#d8c7a0" stroke-width="1.6"/>`).join("\n        ")}
+        <path class="w9-ribbon" d="M150 178 V226 L157 218 L164 226 V178 Z" fill="#d7263d"/>
+        <!-- the glasses -->
+        <g fill="rgba(180,215,245,.45)" stroke="#22304a" stroke-width="5.5"><circle cx="78" cy="126" r="19"/><circle cx="126" cy="126" r="19"/></g><path d="M97 122 Q102 116 107 122 M59 122 L46 112 M145 122 L166 134" fill="none" stroke="#22304a" stroke-width="5.5" stroke-linecap="round"/>
+        <path class="w9-glint" d="M68 132 L84 114 M116 132 L132 114" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+        <!-- the pencils -->
+        <g stroke-linecap="butt" stroke-width="8"><path d="M176 112 L170 40" stroke="#ffd23f"/><path d="M188 112 L194 34" stroke="#d7263d"/><path d="M182 112 L183 52" stroke="#4a87b8"/></g><path d="M166 40 L169 26 L174 39 Z" fill="#f7deb0"/><path d="M190 34 L195.500 20 L198 35 Z" fill="#f7deb0"/><path d="M179 52 L183 38 L187 52 Z" fill="#f7deb0"/>
+        <path d="M160 96 H206 L201 148 H165 Z" fill="#22304a"/><path d="M160 96 H206 L205 106 H161 Z" fill="#33466b"/>
+      </svg>
+    </div>`,
+  center: (lines) => `    <!-- a page on an easel: a yellow marker goes over its three lines, a magnifier moves over the text; the red dot in
+         the lens is the dot the scene grows from -->
+    <div class="layer terminal" id="terminal" data-depth="7" data-led="118,262" aria-hidden="true">
+      <svg viewBox="0 0 200 420">
+        <ellipse cx="100" cy="413" rx="86" ry="6" fill="rgba(60,30,8,.34)"/>
+        <!-- the easel -->
+        <g stroke-linecap="round"><path d="M100 20 V380" stroke="#6d3f18" stroke-width="10"/><path d="M66 40 L22 408 M134 40 L178 408" stroke="#a5662c" stroke-width="13"/><path d="M34 336 H166" stroke="#8a5222" stroke-width="10"/></g>
+        <!-- the page -->
+        <rect x="19" y="30" width="172" height="286" rx="5" fill="rgba(60,30,8,.22)"/>
+        <rect x="14" y="24" width="172" height="286" rx="5" fill="#fffdf6"/><path d="M150 24 H181 Q186 24 186 29 V60 Z" fill="#eadfc4"/><path d="M150 24 L186 60 H155 Q150 60 150 55 Z" fill="#fff6df" stroke="#d8c7a0" stroke-width="1.5"/>
+        <path d="M32 24 V310" stroke="#d7263d" stroke-width="1.6" opacity=".45"/>
+        <path d="M42 52 H126" stroke="#22304a" stroke-width="9" stroke-linecap="round"/>
+        ${[0, 1, 2].map((i) => `<rect class="w9-hl" style="--k:${i}" x="38" y="${77 + i * 34}" width="${Math.max(44, Math.min(140, String(lines[i] || "").length * 10.4 + 12))}" height="26" rx="4" fill="#ffe14d"/>`).join("")}
+${screenLines(lines, { x: 44, y: 96, dy: 34, fill: "#22304a" })}
+        <g stroke="#22304a" stroke-width="5" stroke-linecap="round" opacity=".24"><path d="M42 194 H168 M42 210 H158 M42 226 H170 M42 242 H150 M42 258 H166 M42 274 H140 M42 290 H160"/></g>
+        <!-- the ledge -->
+        <rect x="4" y="306" width="192" height="15" rx="5" fill="#8a5222"/><rect x="4" y="306" width="192" height="5" rx="2.5" fill="#c08243"/>
+        <!-- the magnifier -->
+        <g class="w9-lens"><path d="M143 288 L172 320" stroke="#22304a" stroke-width="14" stroke-linecap="round"/><circle cx="118" cy="262" r="34" fill="rgba(220,238,255,.82)" stroke="#e0a526" stroke-width="8"/><path d="M94 250 Q100 238 114 236" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+          <circle class="w9-halo" cx="118" cy="262" r="12" fill="rgba(215,38,61,.25)"/><circle id="led" cx="118" cy="262" r="7" fill="#d7263d"/></g>
+      </svg>
+    </div>`,
+  right: `    <!-- a tall bookcase; one book slides out and back -->
+    <div class="layer lamp" data-depth="20" aria-hidden="true">
+      <svg viewBox="0 0 160 520">
+        <ellipse cx="80" cy="513" rx="74" ry="6" fill="rgba(60,30,8,.34)"/>
+        <rect x="8" y="34" width="144" height="474" rx="6" fill="#8a5222"/><rect x="18" y="46" width="124" height="452" fill="#5b3413"/><rect x="2" y="26" width="156" height="16" rx="5" fill="#a5662c"/>
+        ${[136, 226, 316, 406].map((y, i) => bookRow(y, [3, 11, 6, 15][i], [4, -1, 2, -1][i]) + `<rect x="18" y="${y}" width="124" height="11" fill="#a5662c"/>`).join("\n        ")}
+        <!-- the bottom shelf: a globe -->
+        <path d="M56 492 H104 M80 492 V478" stroke="#e0a526" stroke-width="7" stroke-linecap="round"/><circle cx="80" cy="452" r="26" fill="#4a87b8"/><g class="w9-globe"><path d="M66 436 Q80 430 84 444 Q76 456 66 450 Z M86 456 Q98 450 100 460 Q94 472 86 468 Z" fill="#8fca9a"/></g><path d="M54 452 A26 26 0 0 0 92 475" fill="none" stroke="#e0a526" stroke-width="5"/>
+      </svg>
+    </div>`,
+  decor: `    <!-- the wall is a ruled sheet: blue lines, a red margin, printed letters, and the path of a reader's eyes -->
+    <div class="decor" data-depth="4" aria-hidden="true">
+      <svg class="decor-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        <g class="w9-rules">${Array.from({ length: 16 }, (_, i) => `<path d="M-200 ${60 + i * 46} H1800"/>`).join("")}</g><path class="w9-margin" d="M300 -100 V900"/>
+        <path class="w9-look" pathLength="1" d="M360 340 H1240 L360 450 H980 L360 530 V690"/><g class="w9-dots">${[[360, 340], [640, 340], [940, 340], [1240, 340], [360, 450], [680, 450], [980, 450], [360, 530], [360, 610], [360, 690]].map(([x, y], k) => `<circle style="--k:${k}" cx="${x}" cy="${y}" r="${k % 4 ? 11 : 17}"/>`).join("")}</g>
+      </svg>
+      <div class="glyphs serif">
+        <span style="--x:6%;--y:16%;--s:120px;--d:0s">A</span><span style="--x:90%;--y:18%;--s:110px;--d:-4s">¶</span><span style="--x:20%;--y:44%;--s:76px;--d:-7s">“</span>
+        <span style="--x:76%;--y:46%;--s:84px;--d:-2s">&amp;</span><span style="--x:32%;--y:56%;--s:64px;--d:-9s">g</span><span style="--x:88%;--y:56%;--s:70px;--d:-11s">?</span>
+      </div>
+    </div>`
+};
+
+/* ---- week 10 (processes and procedures): the works. Numbered crates on a conveyor, a machine that shows the lecture's
+   three lines, with a gauge and gears behind glass, and a signal tower with a warning sign; pipes and gears on the wall */
+const cog = (x, y, r, t, cls, fill) => { let d = ""; for (let i = 0; i < t; i++) { const a = i / t * Math.PI * 2, b = Math.PI / t * .5; d += (i ? " L" : "M") + [[a - b * 1.2, r], [a - b * .7, r * 1.22], [a + b * .7, r * 1.22], [a + b * 1.2, r]].map(([q, z]) => r1(z * Math.cos(q)) + " " + r1(z * Math.sin(q))).join(" L"); } return `<g transform="translate(${x} ${y})"><g class="${cls}"><path d="${d} Z"${fill ? ` fill="${fill}"` : ""}/><circle r="${r1(r * .36)}"${fill ? ' fill="#1b1d20"' : ""}/></g></g>`; };
+const crate = (n, k) => `<g class="w10-crate" style="--k:${k}"><rect x="-26" y="148" width="52" height="50" rx="3" fill="#eebf82" stroke="#8a4d14" stroke-width="2.5"/><path d="M-26 162 H26 M-26 184 H26" stroke="#c98c47" stroke-width="3"/><circle cx="0" cy="173" r="14" fill="#fff8ec"/><text x="0" y="179.500" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="18" fill="#8f2c06">${n}</text></g>`;
+const W10 = {
+  led: [58, 284],
+  left: `    <!-- numbered crates travel along a conveyor and through a scanner -->
+    <div class="layer stool" data-depth="14" aria-hidden="true">
+      <svg viewBox="0 0 220 300">
+        <defs><clipPath id="w10-belt"><rect x="6" y="120" width="208" height="90"/></clipPath></defs>
+        <ellipse cx="110" cy="295" rx="102" ry="6" fill="rgba(10,6,2,.4)"/>
+        <path d="M40 232 V288 M180 232 V288 M26 288 H54 M166 288 H194" stroke="#2b2f34" stroke-width="10" stroke-linecap="round"/><path d="M40 268 L180 246" stroke="#4a5057" stroke-width="6"/>
+        <!-- the back of the scanner -->
+        <path d="M84 206 V84 Q84 70 98 70 H150 Q164 70 164 84 V206" fill="#2b2f34"/>
+        <g clip-path="url(#w10-belt)">${[1, 2, 3, 4].map((n, k) => crate(n, k)).join("")}</g>
+        <!-- the front of the scanner -->
+        <path d="M76 206 V82 Q76 58 100 58 H148 Q172 58 172 82 V206 H156 V90 Q156 76 142 76 H106 Q92 76 92 90 V206 Z" fill="#ffd60a"/><rect x="92" y="60" width="64" height="16" rx="4" fill="#1b1d20"/><circle class="w10-scan" cx="124" cy="68" r="5" fill="#7ef0a0"/>
+        <path class="w10-beam" d="M124 78 L98 198 H150 Z" fill="rgba(126,240,160,.24)"/>
+        <!-- the belt -->
+        <rect x="4" y="198" width="212" height="34" rx="17" fill="#1b1d20" stroke="#fff8ec" stroke-width="2.5"/><path class="w10-tread" d="M18 199 H202" stroke="#ffd60a" stroke-width="4" stroke-dasharray="14 12"/>${[24, 67, 110, 153, 196].map((x) => `<circle cx="${x}" cy="215" r="9" fill="#7a828a" stroke="#cfd4d9" stroke-width="2"/>`).join("")}
+      </svg>
+    </div>`,
+  center: (lines) => `    <!-- the machine: a chimney, a screen with three lines, a gauge, gears behind glass and its start button (the dot the
+         scene grows from) -->
+    <div class="layer terminal" id="terminal" data-depth="7" data-led="58,284" aria-hidden="true">
+      <svg viewBox="0 0 200 420">
+        <defs>
+          <linearGradient id="w10-body" x1="0" x2="1"><stop offset="0" stop-color="#fff8ec"/><stop offset=".65" stop-color="#ead9c2"/><stop offset="1" stop-color="#c8b295"/></linearGradient>
+          <pattern id="w10-haz" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="22" height="22" fill="#ffd60a"/><rect width="11" height="22" fill="#1b1d20"/></pattern>
+          <clipPath id="w10-win"><rect x="100" y="250" width="72" height="72" rx="10"/></clipPath>
+        </defs>
+        <ellipse cx="100" cy="414" rx="96" ry="6" fill="rgba(10,6,2,.42)"/>
+        <!-- puffs from the chimney -->
+        <g fill="#fff8ec"><circle class="w10-puff" cx="150" cy="14" r="9"/><circle class="w10-puff b" cx="150" cy="14" r="12"/><circle class="w10-puff c" cx="150" cy="14" r="8"/></g>
+        <path d="M136 72 V28 H164 V72 Z" fill="#7a828a"/><rect x="130" y="20" width="40" height="13" rx="4" fill="#4a5057"/>
+        <!-- the pipe on the left -->
+        <path d="M44 74 V48 Q44 34 58 34 H92 Q106 34 106 48 V74" fill="none" stroke="#7a828a" stroke-width="14"/><path d="M36 60 H52 M98 60 H114" stroke="#4a5057" stroke-width="7"/>
+        <!-- the body -->
+        <rect x="12" y="68" width="176" height="300" rx="16" fill="url(#w10-body)"/><rect x="12" y="346" width="176" height="22" fill="url(#w10-haz)"/>
+        <rect x="24" y="368" width="34" height="40" rx="5" fill="#2b2f34"/><rect x="142" y="368" width="34" height="40" rx="5" fill="#2b2f34"/>
+        ${[[24, 80], [176, 80], [24, 334], [176, 334]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#a08c70"/>`).join("")}
+        <!-- the screen -->
+        <rect x="26" y="92" width="148" height="112" rx="12" fill="#2b2f34"/><rect x="33" y="99" width="134" height="98" rx="8" fill="#101214"/>
+${screenLines(lines, { x: 45, y: 128, dy: 27, fill: "#ffe14d" })}
+        <!-- the status bar -->
+        <rect x="26" y="216" width="148" height="14" rx="7" fill="#2b2f34"/><rect class="w10-load" x="29" y="219" width="142" height="8" rx="4" fill="#ea580c"/>
+        <!-- the start button -->
+        <circle cx="58" cy="284" r="30" fill="#2b2f34"/><circle class="w10-halo" cx="58" cy="284" r="20" fill="rgba(255,225,77,.4)"/><circle id="led" cx="58" cy="284" r="17" fill="#ffe14d"/><path d="M53 275 L67 284 L53 293 Z" fill="#8f2c06"/>
+        <!-- gears behind glass -->
+        <rect x="96" y="246" width="80" height="80" rx="13" fill="#2b2f34"/><rect x="100" y="250" width="72" height="72" rx="10" fill="#3d4248"/>
+        <g clip-path="url(#w10-win)">${cog(124, 276, 20, 9, "w10-cog", "#ea580c")}${cog(157, 304, 17, 8, "w10-cog b", "#ffd60a")}</g><path d="M106 312 L132 256" stroke="#fff" stroke-width="7" opacity=".16"/>
+      </svg>
+    </div>`,
+  right: `    <!-- a signal tower: red, yellow and green lights, a warning sign, and a traffic cone at its foot -->
+    <div class="layer lamp" data-depth="20" aria-hidden="true">
+      <svg viewBox="0 0 160 520">
+        <ellipse cx="80" cy="513" rx="66" ry="6" fill="rgba(10,6,2,.4)"/>
+        <rect x="74" y="170" width="14" height="330" fill="#7a828a"/><rect x="74" y="170" width="5" height="330" fill="#aeb5bc"/><rect x="42" y="492" width="78" height="18" rx="6" fill="#2b2f34"/>
+        <rect x="58" y="24" width="46" height="12" rx="6" fill="#2b2f34"/>
+        ${[["#ff3b30", 36], ["#ffd60a", 80], ["#34d058", 124]].map(([c, y], k) => `<rect x="56" y="${y}" width="50" height="42" rx="6" fill="${c}" opacity=".32"/><rect class="w10-lamp" style="--k:${k}" x="56" y="${y}" width="50" height="42" rx="6" fill="${c}"/><rect x="62" y="${y + 5}" width="8" height="30" rx="4" fill="#fff" opacity=".5"/>`).join("")}
+        <rect x="54" y="166" width="54" height="12" rx="5" fill="#2b2f34"/>
+        <!-- the sign -->
+        <path d="M81 214 L142 318 Q146 328 135 328 H27 Q16 328 20 318 Z" fill="#ffd60a" stroke="#1b1d20" stroke-width="8" stroke-linejoin="round"/><path d="M81 250 V286" stroke="#1b1d20" stroke-width="12" stroke-linecap="round"/><circle cx="81" cy="307" r="7" fill="#1b1d20"/>
+        <!-- the cone -->
+        <path d="M116 396 H128 L146 494 H98 Z" fill="#ea580c"/><path d="M110.500 426 H133.500 L138 450 H106 Z" fill="#fff8ec"/><rect x="88" y="492" width="68" height="14" rx="4" fill="#c2410c"/>
+      </svg>
+    </div>`,
+  decor: `    <!-- pipes with something flowing in them, and gears that turn -->
+    <div class="decor" data-depth="4" aria-hidden="true">
+      <svg class="decor-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        <g class="w10-pipes"><path d="M-40 200 H210 Q250 200 250 240 V620 H420"/><path d="M1640 170 H1370 Q1330 170 1330 210 V430 Q1330 470 1370 470 H1640"/><path d="M430 -20 V90 Q430 130 470 130 H700"/></g>
+        <g class="w10-flow"><path pathLength="100" d="M-40 200 H210 Q250 200 250 240 V620 H420"/><path pathLength="100" style="--k:1" d="M1640 170 H1370 Q1330 170 1330 210 V430 Q1330 470 1370 470 H1640"/><path pathLength="100" style="--k:2" d="M430 -20 V90 Q430 130 470 130 H700"/></g>
+        <g class="w10-gears">${cog(120, 420, 82, 14, "w10-cog slow")}${cog(1480, 320, 74, 13, "w10-cog slow b")}${cog(1130, 90, 50, 10, "w10-cog slow")}${cog(1500, 620, 56, 11, "w10-cog slow")}</g>
+      </svg>
+    </div>`
+};
+
+const SCENES = { 1: W1, 2: W2, 3: W3, 4: W4, 5: W5, 6: W6, 7: W7, 9: W9, 10: W10 };
 /* each week gets its own scene; a week without one yet (a new week) borrows an earlier week's until its own is added */
-const SCENE_COUNT = Object.keys(SCENES).length;
-export const themeOf = (week) => ((week - 1) % SCENE_COUNT + SCENE_COUNT) % SCENE_COUNT + 1;
+const WEEKS = Object.keys(SCENES).map(Number);
+export const themeOf = (week) => SCENES[week] ? week : WEEKS[(Math.max(1, week) - 1) % WEEKS.length];
 export function scene(week, lines) {
   const s = SCENES[themeOf(week)];
   return { theme: themeOf(week), decor: s.decor, left: s.left, center: s.center(lines), right: s.right, led: s.led };

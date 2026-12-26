@@ -544,7 +544,7 @@
   B.writecheck = function (b) {
     var w = h("div", "sx sx-write rv"), KEY = "forlab:" + S.store + ":" + L.code + ":write";
     var chips = h("div", "sx-chips"), ta = h("textarea", "sx-w-text"), meter = h("div", "sx-w-count"), list = h("ul", "sx-w-checks");
-    ta.rows = 7; ta.placeholder = b.placeholder || ""; ta.setAttribute("aria-label", "Your incident description");
+    ta.rows = 7; ta.placeholder = b.placeholder || ""; ta.setAttribute("aria-label", b.aria || "Your incident description");
     (b.choices || []).forEach(function (c) {
       var x = button("sx-chip", c);
       x.addEventListener("click", function () { each(chips.children, function (y) { y.classList.toggle("on", y === x); }); });
@@ -555,8 +555,19 @@
       cont: function (s) { return /\b(was|were) \w+ing\b/i.test(s); },
       passive: function (s) { return /\b(was|were|is|are|been|be) (\w+ed|stolen|taken|broken|lost|sent|written|seen|hit|done|made|given|known|found|left|caught|told|kept|shown|encrypted)\b/i.test(s); },
       perfect: function (s) { return /\b(has|have)( not)? (been|\w+ed|\w+en)\b/i.test(s); },
-      recs: function (s) { return (s.match(/\b(should|must|recommends? \w+ing|advise \w+ to)\b/gi) || []).length >= 2; }
+      recs: function (s) { return (s.match(/\b(should|must|recommends? \w+ing|advise \w+ to)\b/gi) || []).length >= 2; },
+      own: function (s) { return wordsOf(s).length >= 12 && !copied(s); }
     };
+    function wordsOf(s) { return s.toLowerCase().replace(/<[^>]+>/g, " ").match(/[a-z0-9’'-]+/g) || []; }
+    /* seven words in a row from the lecture's reading text: a copied sentence, not the writer's own words */
+    var source = " " + wordsOf(L.scenes.map(function (sc) { return sc.blocks.map(function (x) { return x.t === "reading" ? x.paras.join(" ") : ""; }).join(" "); }).join(" ")).join(" ") + " ";
+    function copied(s) { var a = wordsOf(s); for (var i = 0; i + 7 <= a.length; i++) if (source.indexOf(" " + a.slice(i, i + 7).join(" ") + " ") !== -1) return true; return false; }
+    /* a check written in the lecture file: { re, min?, not?, label }: at least min different matches, or (not) none */
+    (b.checks || []).forEach(function (c, i) {
+      if (!c.re) return;
+      c.k = "re" + i;
+      TESTS[c.k] = function (s) { var seen = {}; (s.match(new RegExp(c.re, "gi")) || []).forEach(function (m) { seen[m.toLowerCase()] = 1; }); var n = Object.keys(seen).length; return c.not ? wordsOf(s).length >= 12 && !n : n >= (c.min || 1); };
+    });
     (b.checks || []).forEach(function (c) { add(list, h("li", null, svg("check") + "<span>" + c.label + "</span>")).lastChild.dataset.k = c.k; });
     function draw() {
       var s = ta.value, n = (s.match(/[A-Za-z0-9’'-]+/g) || []).length, inRange = n >= b.min && n <= b.max;

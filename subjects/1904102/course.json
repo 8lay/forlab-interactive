@@ -45,8 +45,15 @@
       "title": "Talking about IT study, skills, careers, and professional roles",
       "blurb": "Describe your studies, match IT jobs to their duties, talk about your skills, and hold a careers-day conversation.",
       "requiredSections": 8,
-      "wasOptional": [4],
-      "requiredBefore": [{ "sections": 7, "until": "2026-11-25T07:05:00Z" }],
+      "wasOptional": [
+        4
+      ],
+      "requiredBefore": [
+        {
+          "sections": 7,
+          "until": "2026-11-25T07:05:00Z"
+        }
+      ],
       "summarySection": 10,
       "quizQuestions": 12,
       "summary": {
@@ -174,8 +181,19 @@
       "title": "Number systems terminology: decimal, binary, octal, and hexadecimal",
       "blurb": "Decimal, binary, octal and hexadecimal: bases, digits, place value, and how to say the numbers aloud.",
       "requiredSections": 9,
-      "wasOptional": [8],
-      "requiredBefore": [{ "sections": 7, "until": "2026-11-24T21:59:00Z" }, { "sections": 8, "until": "2026-11-25T13:47:00Z" }],
+      "wasOptional": [
+        8
+      ],
+      "requiredBefore": [
+        {
+          "sections": 7,
+          "until": "2026-11-24T21:59:00Z"
+        },
+        {
+          "sections": 8,
+          "until": "2026-11-25T13:47:00Z"
+        }
+      ],
       "summarySection": 9,
       "quizQuestions": 10,
       "summary": {
@@ -194,8 +212,16 @@
       "title": "Reading and explaining number representations, bits, bytes, and simple conversions",
       "blurb": "Bits, nibbles, bytes and bigger units, what one byte can hold, and conversions between binary, decimal and hex, explained step by step in clear English.",
       "requiredSections": 11,
-      "wasOptional": [0, 9],
-      "requiredBefore": [{ "sections": 9, "until": "2026-11-25T07:05:00Z" }],
+      "wasOptional": [
+        0,
+        9
+      ],
+      "requiredBefore": [
+        {
+          "sections": 9,
+          "until": "2026-11-25T07:05:00Z"
+        }
+      ],
       "summarySection": 11,
       "quizQuestions": 12,
       "summary": {
@@ -214,8 +240,15 @@
       "title": "Algorithms and flowcharting: terminology, symbols, sequence, decision, and iteration",
       "blurb": "Core algorithm terms, standard ISO 5807 flowchart symbols, sequence, selection and iteration, pseudocode tracing, and describing every path in clear English.",
       "requiredSections": 10,
-      "wasOptional": [0],
-      "requiredBefore": [{ "sections": 9, "until": "2026-11-25T07:05:00Z" }],
+      "wasOptional": [
+        0
+      ],
+      "requiredBefore": [
+        {
+          "sections": 9,
+          "until": "2026-11-25T07:05:00Z"
+        }
+      ],
       "summarySection": 11,
       "quizQuestions": 12,
       "summary": {
@@ -234,8 +267,15 @@
       "title": "Worked examples: number conversions, addition and subtraction",
       "blurb": "Worked step-by-step conversions across binary, octal, decimal and hexadecimal, plus addition and subtraction with carries, borrows and decimal checks.",
       "requiredSections": 11,
-      "wasOptional": [0],
-      "requiredBefore": [{ "sections": 9, "until": "2026-11-25T07:05:00Z" }],
+      "wasOptional": [
+        0
+      ],
+      "requiredBefore": [
+        {
+          "sections": 9,
+          "until": "2026-11-25T07:05:00Z"
+        }
+      ],
       "summarySection": 11,
       "quizQuestions": 12,
       "summary": {
@@ -254,8 +294,15 @@
       "title": "Worked examples: flowcharts and pseudocode",
       "blurb": "Seven worked problems across sequence, selection and iteration, matched symbol-for-symbol to pseudocode, traced with test data, enriched with boundary checks, and explained in clear English.",
       "requiredSections": 9,
-      "wasOptional": [0],
-      "requiredBefore": [{ "sections": 8, "until": "2026-11-25T07:05:00Z" }],
+      "wasOptional": [
+        0
+      ],
+      "requiredBefore": [
+        {
+          "sections": 8,
+          "until": "2026-11-25T07:05:00Z"
+        }
+      ],
       "summarySection": 9,
       "quizQuestions": 12,
       "summary": {
@@ -318,6 +365,150 @@
           "notice",
           "contain",
           "recover"
+        ]
+      }
+    },
+    {
+      "code": "7.1",
+      "week": 7,
+      "short": "AI, ML, deep learning and generative AI",
+      "title": "Artificial Intelligence, Machine Learning, Deep Learning, and Generative AI terminology",
+      "blurb": "How AI, machine learning, deep learning and generative AI fit together, the machine learning process, three types of learning, terms such as prompt, token and hallucination, and word families.",
+      "requiredSections": 10,
+      "summarySection": 11,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "MACHINE",
+        "screen": [
+          "data",
+          "train",
+          "predict"
+        ]
+      }
+    },
+    {
+      "code": "7.2",
+      "week": 7,
+      "short": "AI applications in computing",
+      "title": "Reading and discussing AI applications in computing",
+      "blurb": "Eight AI applications in computing, describing them with is used to, is used for, enables and allows, an article about AI coding assistants, and AI code that is almost right.",
+      "requiredSections": 9,
+      "summarySection": 10,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "ASSISTANT",
+        "screen": [
+          "prompt",
+          "code",
+          "test"
+        ]
+      }
+    },
+    {
+      "code": "7.3",
+      "week": 7,
+      "short": "Benefits, limitations, risks and responsible use of AI",
+      "title": "Explaining benefits, limitations, risks, and responsible use of AI",
+      "blurb": "Benefits and limitations of AI, seven risks and how to reduce them, what makes AI trustworthy, responsible use of AI in your studies, and a debate about AI in programming assignments.",
+      "requiredSections": 9,
+      "summarySection": 10,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "BALANCE",
+        "screen": [
+          "benefit",
+          "limit",
+          "risk"
+        ]
+      }
+    },
+    {
+      "code": "9.1",
+      "week": 9,
+      "short": "Skimming, scanning and predicting",
+      "title": "Technical reading strategies: skimming, scanning, and predicting",
+      "blurb": "Four reading strategies, layout and language signals, how people read on the web (F-pattern, layer-cake, spotted), the 3-2-1 backup rule, and a scanning race.",
+      "requiredSections": 8,
+      "summarySection": 9,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "SCANNING",
+        "screen": [
+          "predict",
+          "skim",
+          "scan"
+        ]
+      }
+    },
+    {
+      "code": "9.2",
+      "week": 9,
+      "short": "Manuals, specifications and documentation",
+      "title": "Reading manuals, specifications, documentation, and technical webpages",
+      "blurb": "Seven technical documents, four kinds of documentation, the parts of a documentation page, the language of manuals, and version numbers with release notes.",
+      "requiredSections": 9,
+      "summarySection": 10,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "MANUAL",
+        "screen": [
+          "must",
+          "should",
+          "make sure"
+        ]
+      }
+    },
+    {
+      "code": "9.3",
+      "week": 9,
+      "short": "Main ideas, details, definitions and context",
+      "title": "Identifying main ideas, technical details, definitions, and contextual meaning",
+      "blurb": "Main ideas and supporting details, how texts signal definitions, context clues for new words, a reading about edge computing, and a 40–50-word summary.",
+      "requiredSections": 9,
+      "summarySection": 9,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "MEANING",
+        "screen": [
+          "idea",
+          "detail",
+          "clue"
+        ]
+      }
+    },
+    {
+      "code": "10.1",
+      "week": 10,
+      "short": "Sequence and process description",
+      "title": "Language for sequence and process description",
+      "blurb": "Process descriptions and instructions, sequence markers and time clauses, the passive with purpose and result, how a website opens and how an email is delivered.",
+      "requiredSections": 8,
+      "summarySection": 9,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "PROCESS",
+        "screen": [
+          "first",
+          "next",
+          "finally"
+        ]
+      }
+    },
+    {
+      "code": "10.2",
+      "week": 10,
+      "short": "Understanding instructions and procedures",
+      "title": "Understanding technical instructions and procedures",
+      "blurb": "The seven parts of a procedure, step patterns, DANGER, WARNING, CAUTION and NOTICE, replacing an SSD step by step, and finding problems in instructions.",
+      "requiredSections": 8,
+      "summarySection": 9,
+      "quizQuestions": 12,
+      "summary": {
+        "word": "PROCEDURE",
+        "screen": [
+          "read",
+          "follow",
+          "check"
         ]
       }
     }

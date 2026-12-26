@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" data-subject="1904102" data-loader="off" data-week="10">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Visual summary of Lecture 10.2 (Understanding instructions and procedures) — English for Computing on ForLab.">
+  <link rel="canonical" href="https://interactive.forlab.me/subjects/1904102/lecture-10-2/summary/">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ForLab">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <script src="/theme.js"></script>
+  <title>Lecture 10.2 summary — ForLab</title>
+  <link rel="stylesheet" href="/engine/summary.css?v=42007a276e">
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://forlab.me" aria-label="Forlab home"><span class="logo">For<i>Lab</i>.</span></a>
+    <span class="brand" aria-hidden="false"><i class="sep" aria-hidden="true"></i><span class="what">Lecture 10.2 <small>summary</small></span><i class="rd" aria-hidden="true"></i></span>
+    <a class="back" href="../"><span class="long">Back to the lecture</span><span class="short">Lecture</span></a>
+  </header>
+
+  <section class="hero" id="hero" aria-label="Lecture 10.2 summary: Understanding instructions and procedures">
+    <!-- pipes with something flowing in them, and gears that turn -->
+    <div class="decor" data-depth="4" aria-hidden="true">
+      <svg class="decor-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        <g class="w10-pipes"><path d="M-40 200 H210 Q250 200 250 240 V620 H420"/><path d="M1640 170 H1370 Q1330 170 1330 210 V430 Q1330 470 1370 470 H1640"/><path d="M430 -20 V90 Q430 130 470 130 H700"/></g>
+        <g class="w10-flow"><path pathLength="100" d="M-40 200 H210 Q250 200 250 240 V620 H420"/><path pathLength="100" style="--k:1" d="M1640 170 H1370 Q1330 170 1330 210 V430 Q1330 470 1370 470 H1640"/><path pathLength="100" style="--k:2" d="M430 -20 V90 Q430 130 470 130 H700"/></g>
+        <g class="w10-gears"><g transform="translate(120 420)"><g class="w10-cog slow"><path d="M81.3 -11 L99.7 -7.8 L99.7 7.8 L81.3 11 L78 25.3 L93.3 36.2 L86.4 50.3 L68.4 45.2 L59.3 56.7 L68.3 73.1 L56 82.9 L42.1 70.4 L28.8 76.8 L29.8 95.5 L14.5 99 L7.4 81.7 L-7.4 81.7 L-14.5 99 L-29.8 95.5 L-28.8 76.8 L-42.1 70.4 L-56 82.9 L-68.3 73.1 L-59.3 56.7 L-68.4 45.2 L-86.4 50.3 L-93.3 36.2 L-78 25.3 L-81.3 11 L-99.7 7.8 L-99.7 -7.8 L-81.3 -11 L-78 -25.3 L-93.3 -36.2 L-86.4 -50.3 L-68.4 -45.2 L-59.3 -56.7 L-68.3 -73.1 L-56 -82.9 L-42.1 -70.4 L-28.8 -76.8 L-29.8 -95.5 L-14.5 -99 L-7.4 -81.7 L7.4 -81.7 L14.5 -99 L29.8 -95.5 L28.8 -76.8 L42.1 -70.4 L56 -82.9 L68.3 -73.1 L59.3 -56.7 L68.4 -45.2 L86.4 -50.3 L93.3 -36.2 L78 -25.3 Z"/><circle r="29.5"/></g></g><g transform="translate(1480 320)"><g class="w10-cog slow b"><path d="M73.2 -10.7 L90 -7.6 L90 7.6 L73.2 10.7 L69.8 24.6 L83.2 35.1 L76.1 48.6 L59.9 43.5 L50.4 54.2 L57.4 69.7 L44.8 78.4 L32.8 66.3 L19.4 71.4 L18.4 88.4 L3.3 90.2 L-1.8 74 L-16 72.3 L-24.8 86.8 L-39 81.4 L-36 64.7 L-47.7 56.6 L-62.3 65.4 L-72.4 53.9 L-61.9 40.6 L-68.5 27.9 L-85.5 28.9 L-89.2 14.1 L-73.7 7.1 L-73.7 -7.1 L-89.2 -14.1 L-85.5 -28.9 L-68.5 -27.9 L-61.9 -40.6 L-72.4 -53.9 L-62.3 -65.4 L-47.7 -56.6 L-36 -64.7 L-39 -81.4 L-24.8 -86.8 L-16 -72.3 L-1.8 -74 L3.3 -90.2 L18.4 -88.4 L19.4 -71.4 L32.8 -66.3 L44.8 -78.4 L57.4 -69.7 L50.4 -54.2 L59.9 -43.5 L76.1 -48.6 L83.2 -35.1 L69.8 -24.6 Z"/><circle r="26.6"/></g></g><g transform="translate(1130 90)"><g class="w10-cog slow"><path d="M49.1 -9.4 L60.6 -6.7 L60.6 6.7 L49.1 9.4 L45.2 21.3 L53 30.2 L45.1 41.1 L34.2 36.4 L24.1 43.8 L25.1 55.6 L12.4 59.7 L6.3 49.6 L-6.3 49.6 L-12.4 59.7 L-25.1 55.6 L-24.1 43.8 L-34.2 36.4 L-45.1 41.1 L-53 30.2 L-45.2 21.3 L-49.1 9.4 L-60.6 6.7 L-60.6 -6.7 L-49.1 -9.4 L-45.2 -21.3 L-53 -30.2 L-45.1 -41.1 L-34.2 -36.4 L-24.1 -43.8 L-25.1 -55.6 L-12.4 -59.7 L-6.3 -49.6 L6.3 -49.6 L12.4 -59.7 L25.1 -55.6 L24.1 -43.8 L34.2 -36.4 L45.1 -41.1 L53 -30.2 L45.2 -21.3 Z"/><circle r="18"/></g></g><g transform="translate(1500 620)"><g class="w10-cog slow"><path d="M55.2 -9.5 L68 -6.8 L68 6.8 L55.2 9.5 L51.6 21.8 L60.9 31 L53.5 42.5 L41.3 37.9 L31.6 46.2 L34.4 59 L22 64.7 L14.2 54.2 L1.6 56 L-2.9 68.3 L-16.4 66.3 L-17.3 53.3 L-28.9 48 L-39.4 55.8 L-49.7 46.9 L-43.4 35.4 L-50.3 24.7 L-63.3 25.7 L-67.1 12.6 L-55.6 6.4 L-55.6 -6.4 L-67.1 -12.6 L-63.3 -25.7 L-50.3 -24.7 L-43.4 -35.4 L-49.7 -46.9 L-39.4 -55.8 L-28.9 -48 L-17.3 -53.3 L-16.4 -66.3 L-2.9 -68.3 L1.6 -56 L14.2 -54.2 L22 -64.7 L34.4 -59 L31.6 -46.2 L41.3 -37.9 L53.5 -42.5 L60.9 -31 L51.6 -21.8 Z"/><circle r="20.2"/></g></g></g>
+      </svg>
+    </div>
+    <div class="floor" aria-hidden="true"></div>
+
+    <h1 class="title" aria-label="Procedure, Lecture 10.2">
+      <span class="word" aria-hidden="true" style="--len:9"><span class="ch" style="--i:0">P</span><span class="ch" style="--i:1">R</span><span class="ch" style="--i:2">O</span><span class="ch flat" style="--i:3">C</span><span class="ch" style="--i:11">E</span><span class="ch" style="--i:12">D</span><span class="ch" style="--i:13">U</span><span class="ch" style="--i:14">R</span><span class="ch" style="--i:15">E</span></span>
+      <span class="sfx" aria-hidden="true"><i class="tdot"></i><span>10.2</span></span>
+    </h1>
+
+    <!-- numbered crates travel along a conveyor and through a scanner -->
+    <div class="layer stool" data-depth="14" aria-hidden="true">
+      <svg viewBox="0 0 220 300">
+        <defs><clipPath id="w10-belt"><rect x="6" y="120" width="208" height="90"/></clipPath></defs>
+        <ellipse cx="110" cy="295" rx="102" ry="6" fill="rgba(10,6,2,.4)"/>
+        <path d="M40 232 V288 M180 232 V288 M26 288 H54 M166 288 H194" stroke="#2b2f34" stroke-width="10" stroke-linecap="round"/><path d="M40 268 L180 246" stroke="#4a5057" stroke-width="6"/>
+        <!-- the back of the scanner -->
+        <path d="M84 206 V84 Q84 70 98 70 H150 Q164 70 164 84 V206" fill="#2b2f34"/>
+        <g clip-path="url(#w10-belt)"><g class="w10-crate" style="--k:0"><rect x="-26" y="148" width="52" height="50" rx="3" fill="#eebf82" stroke="#8a4d14" stroke-width="2.5"/><path d="M-26 162 H26 M-26 184 H26" stroke="#c98c47" stroke-width="3"/><circle cx="0" cy="173" r="14" fill="#fff8ec"/><text x="0" y="179.500" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="18" fill="#8f2c06">1</text></g><g class="w10-crate" style="--k:1"><rect x="-26" y="148" width="52" height="50" rx="3" fill="#eebf82" stroke="#8a4d14" stroke-width="2.5"/><path d="M-26 162 H26 M-26 184 H26" stroke="#c98c47" stroke-width="3"/><circle cx="0" cy="173" r="14" fill="#fff8ec"/><text x="0" y="179.500" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="18" fill="#8f2c06">2</text></g><g class="w10-crate" style="--k:2"><rect x="-26" y="148" width="52" height="50" rx="3" fill="#eebf82" stroke="#8a4d14" stroke-width="2.5"/><path d="M-26 162 H26 M-26 184 H26" stroke="#c98c47" stroke-width="3"/><circle cx="0" cy="173" r="14" fill="#fff8ec"/><text x="0" y="179.500" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="18" fill="#8f2c06">3</text></g><g class="w10-crate" style="--k:3"><rect x="-26" y="148" width="52" height="50" rx="3" fill="#eebf82" stroke="#8a4d14" stroke-width="2.5"/><path d="M-26 162 H26 M-26 184 H26" stroke="#c98c47" stroke-width="3"/><circle cx="0" cy="173" r="14" fill="#fff8ec"/><text x="0" y="179.500" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="18" fill="#8f2c06">4</text></g></g>
+        <!-- the front of the scanner -->
+        <path d="M76 206 V82 Q76 58 100 58 H148 Q172 58 172 82 V206 H156 V90 Q156 76 142 76 H106 Q92 76 92 90 V206 Z" fill="#ffd60a"/><rect x="92" y="60" width="64" height="16" rx="4" fill="#1b1d20"/><circle class="w10-scan" cx="124" cy="68" r="5" fill="#7ef0a0"/>
+        <path class="w10-beam" d="M124 78 L98 198 H150 Z" fill="rgba(126,240,160,.24)"/>
+        <!-- the belt -->
+        <rect x="4" y="198" width="212" height="34" rx="17" fill="#1b1d20" stroke="#fff8ec" stroke-width="2.5"/><path class="w10-tread" d="M18 199 H202" stroke="#ffd60a" stroke-width="4" stroke-dasharray="14 12"/><circle cx="24" cy="215" r="9" fill="#7a828a" stroke="#cfd4d9" stroke-width="2"/><circle cx="67" cy="215" r="9" fill="#7a828a" stroke="#cfd4d9" stroke-width="2"/><circle cx="110" cy="215" r="9" fill="#7a828a" stroke="#cfd4d9" stroke-width="2"/><circle cx="153" cy="215" r="9" fill="#7a828a" stroke="#cfd4d9" stroke-width="2"/><circle cx="196" cy="215" r="9" fill="#7a828a" stroke="#cfd4d9" stroke-width="2"/>
+      </svg>
+    </div>
+
+    <!-- the machine: a chimney, a screen with three lines, a gauge, gears behind glass and its start button (the dot the
+         scene grows from) -->
+    <div class="layer terminal" id="terminal" data-depth="7" data-led="58,284" aria-hidden="true">
+      <svg viewBox="0 0 200 420">
+        <defs>
+          <linearGradient id="w10-body" x1="0" x2="1"><stop offset="0" stop-color="#fff8ec"/><stop offset=".65" stop-color="#ead9c2"/><stop offset="1" stop-color="#c8b295"/></linearGradient>
+          <pattern id="w10-haz" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="22" height="22" fill="#ffd60a"/><rect width="11" height="22" fill="#1b1d20"/></pattern>
+          <clipPath id="w10-win"><rect x="100" y="250" width="72" height="72" rx="10"/></clipPath>
+        </defs>
+        <ellipse cx="100" cy="414" rx="96" ry="6" fill="rgba(10,6,2,.42)"/>
+        <!-- puffs from the chimney -->
+        <g fill="#fff8ec"><circle class="w10-puff" cx="150" cy="14" r="9"/><circle class="w10-puff b" cx="150" cy="14" r="12"/><circle class="w10-puff c" cx="150" cy="14" r="8"/></g>
+        <path d="M136 72 V28 H164 V72 Z" fill="#7a828a"/><rect x="130" y="20" width="40" height="13" rx="4" fill="#4a5057"/>
+        <!-- the pipe on the left -->
+        <path d="M44 74 V48 Q44 34 58 34 H92 Q106 34 106 48 V74" fill="none" stroke="#7a828a" stroke-width="14"/><path d="M36 60 H52 M98 60 H114" stroke="#4a5057" stroke-width="7"/>
+        <!-- the body -->
+        <rect x="12" y="68" width="176" height="300" rx="16" fill="url(#w10-body)"/><rect x="12" y="346" width="176" height="22" fill="url(#w10-haz)"/>
+        <rect x="24" y="368" width="34" height="40" rx="5" fill="#2b2f34"/><rect x="142" y="368" width="34" height="40" rx="5" fill="#2b2f34"/>
+        <circle cx="24" cy="80" r="4" fill="#a08c70"/><circle cx="176" cy="80" r="4" fill="#a08c70"/><circle cx="24" cy="334" r="4" fill="#a08c70"/><circle cx="176" cy="334" r="4" fill="#a08c70"/>
+        <!-- the screen -->
+        <rect x="26" y="92" width="148" height="112" rx="12" fill="#2b2f34"/><rect x="33" y="99" width="134" height="98" rx="8" fill="#101214"/>
+        <text class="screen-text" x="45" y="128" fill="#ffe14d">read</text>
+        <text class="screen-text" x="45" y="155" fill="#ffe14d">follow</text>
+        <text class="screen-text" x="45" y="182" fill="#ffe14d">check<tspan class="blink">_</tspan></text>
+        <!-- the status bar -->
+        <rect x="26" y="216" width="148" height="14" rx="7" fill="#2b2f34"/><rect class="w10-load" x="29" y="219" width="142" height="8" rx="4" fill="#ea580c"/>
+        <!-- the start button -->
+        <circle cx="58" cy="284" r="30" fill="#2b2f34"/><circle class="w10-halo" cx="58" cy="284" r="20" fill="rgba(255,225,77,.4)"/><circle id="led" cx="58" cy="284" r="17" fill="#ffe14d"/><path d="M53 275 L67 284 L53 293 Z" fill="#8f2c06"/>
+        <!-- gears behind glass -->
+        <rect x="96" y="246" width="80" height="80" rx="13" fill="#2b2f34"/><rect x="100" y="250" width="72" height="72" rx="10" fill="#3d4248"/>
+        <g clip-path="url(#w10-win)"><g transform="translate(124 276)"><g class="w10-cog"><path d="M19.6 -4.2 L24.2 -3 L24.2 3 L19.6 4.2 L17.7 9.4 L20.5 13.3 L16.6 17.8 L12.3 15.8 L7.5 18.5 L7.1 23.3 L1.3 24.4 L-0.7 20 L-6.2 19 L-9.5 22.5 L-14.7 19.5 L-13.4 14.9 L-17 10.6 L-21.7 11.1 L-23.8 5.5 L-19.8 2.8 L-19.8 -2.8 L-23.8 -5.5 L-21.7 -11.1 L-17 -10.6 L-13.4 -14.9 L-14.7 -19.5 L-9.5 -22.5 L-6.2 -19 L-0.7 -20 L1.3 -24.4 L7.1 -23.3 L7.5 -18.5 L12.3 -15.8 L16.6 -17.8 L20.5 -13.3 L17.7 -9.4 Z" fill="#ea580c"/><circle r="7.2" fill="#1b1d20"/></g></g><g transform="translate(157 304)"><g class="w10-cog b"><path d="M16.5 -4 L20.5 -2.8 L20.5 2.8 L16.5 4 L14.5 8.9 L16.5 12.5 L12.5 16.5 L8.9 14.5 L4 16.5 L2.8 20.5 L-2.8 20.5 L-4 16.5 L-8.9 14.5 L-12.5 16.5 L-16.5 12.5 L-14.5 8.9 L-16.5 4 L-20.5 2.8 L-20.5 -2.8 L-16.5 -4 L-14.5 -8.9 L-16.5 -12.5 L-12.5 -16.5 L-8.9 -14.5 L-4 -16.5 L-2.8 -20.5 L2.8 -20.5 L4 -16.5 L8.9 -14.5 L12.5 -16.5 L16.5 -12.5 L14.5 -8.9 Z" fill="#ffd60a"/><circle r="6.1" fill="#1b1d20"/></g></g></g><path d="M106 312 L132 256" stroke="#fff" stroke-width="7" opacity=".16"/>
+      </svg>
+    </div>
+
+    <!-- a signal tower: red, yellow and green lights, a warning sign, and a traffic cone at its foot -->
+    <div class="layer lamp" data-depth="20" aria-hidden="true">
+      <svg viewBox="0 0 160 520">
+        <ellipse cx="80" cy="513" rx="66" ry="6" fill="rgba(10,6,2,.4)"/>
+        <rect x="74" y="170" width="14" height="330" fill="#7a828a"/><rect x="74" y="170" width="5" height="330" fill="#aeb5bc"/><rect x="42" y="492" width="78" height="18" rx="6" fill="#2b2f34"/>
+        <rect x="58" y="24" width="46" height="12" rx="6" fill="#2b2f34"/>
+        <rect x="56" y="36" width="50" height="42" rx="6" fill="#ff3b30" opacity=".32"/><rect class="w10-lamp" style="--k:0" x="56" y="36" width="50" height="42" rx="6" fill="#ff3b30"/><rect x="62" y="41" width="8" height="30" rx="4" fill="#fff" opacity=".5"/><rect x="56" y="80" width="50" height="42" rx="6" fill="#ffd60a" opacity=".32"/><rect class="w10-lamp" style="--k:1" x="56" y="80" width="50" height="42" rx="6" fill="#ffd60a"/><rect x="62" y="85" width="8" height="30" rx="4" fill="#fff" opacity=".5"/><rect x="56" y="124" width="50" height="42" rx="6" fill="#34d058" opacity=".32"/><rect class="w10-lamp" style="--k:2" x="56" y="124" width="50" height="42" rx="6" fill="#34d058"/><rect x="62" y="129" width="8" height="30" rx="4" fill="#fff" opacity=".5"/>
+        <rect x="54" y="166" width="54" height="12" rx="5" fill="#2b2f34"/>
+        <!-- the sign -->
+        <path d="M81 214 L142 318 Q146 328 135 328 H27 Q16 328 20 318 Z" fill="#ffd60a" stroke="#1b1d20" stroke-width="8" stroke-linejoin="round"/><path d="M81 250 V286" stroke="#1b1d20" stroke-width="12" stroke-linecap="round"/><circle cx="81" cy="307" r="7" fill="#1b1d20"/>
+        <!-- the cone -->
+        <path d="M116 396 H128 L146 494 H98 Z" fill="#ea580c"/><path d="M110.500 426 H133.500 L138 450 H106 Z" fill="#fff8ec"/><rect x="88" y="492" width="68" height="14" rx="4" fill="#c2410c"/>
+      </svg>
+    </div>
+
+    <div class="seed" id="seed" aria-hidden="true"></div>
+    <a class="hint" href="#summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>The summary</a>
+    <div class="cover" aria-hidden="true"></div>
+  </section>
+
+  <main class="sum" id="summary">
+    <p class="kicker reveal">Lecture 10.2 · Understanding instructions and procedures</p>
+    <p class="intro reveal">The whole lecture in a few short stops, each one moving. Start at the top, or jump to one.</p>
+    <nav class="jump reveal" id="jump" aria-label="Parts of the summary"></nav>
+    <div id="content"><div class="sum-sk" aria-busy="true"><p class="fl-sk-sr" role="status">Loading the summary…</p><div aria-hidden="true"><div class="sum-sk-sec"><span class="fl-sk" style="width:140px;height:.7em"></span><span class="fl-sk sum-sk-h" style="width:72%"></span><span class="fl-sk sum-sk-h" style="width:44%"></span><div class="panel sum-sk-panel"><span class="fl-sk" style="width:96%"></span><span class="fl-sk" style="width:88%"></span><span class="fl-sk" style="width:64%"></span><span class="fl-sk sum-sk-box"></span></div></div><div class="sum-sk-sec"><span class="fl-sk" style="width:140px;height:.7em"></span><span class="fl-sk sum-sk-h" style="width:72%"></span><span class="fl-sk sum-sk-h" style="width:44%"></span><div class="panel sum-sk-panel"><span class="fl-sk" style="width:96%"></span><span class="fl-sk" style="width:88%"></span><span class="fl-sk" style="width:64%"></span><span class="fl-sk sum-sk-box"></span></div></div></div></div></div>
+  </main>
+  <footer>Forlab · English for Computing (1904102)</footer>
+
+  <script>window.FORLAB_SUBJECT = {"id":"1904102","name":"English for Computing","store":"efc","lang":"en","period":"week","codes":["1.1","1.2","1.3","2.1","2.2","2.3","3.1","3.2","3.3","4.1","4.2","4.3","5.1","5.2","6.1","6.2","6.3","7.1","7.2","7.3","9.1","9.2","9.3","10.1","10.2"]};</script>
+  <script>window.SUMMARY_META = {"code":"10.2"};</script>
+  <script src="/engine/cliq.js?v=cd5ddcfa51"></script>
+  <script src="/engine/summary.js?v=2d633941c5"></script>
+</body>
+</html>
