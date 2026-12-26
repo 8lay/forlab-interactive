@@ -114,6 +114,9 @@ The parts are slices of one function, joined in file-name order, so they share t
 | `08-blocks-numlab.js` | number-systems lab: `wild` (numbers as they appear in a style sheet, a router label, a terminal, a textbook or code: guess the system, then the allowed digits light up and a live tool opens — a colour mixer, chmod permission switches, bytes to text, a hex expansion) `placewalk` (place value step by step: positions, place values, digit × place value, sum; plays by itself once), `utf8` (type text and see the UTF-8 bytes of each character), `race` (a download race: Mbps ÷ 8 = MB/s) and `colstep` (column addition and subtraction in base 2, 8, 10 or 16, one column at a time, with carry and borrow said in words, a practice mode and a decimal check) |
 | `08-blocks-video.js` | a lecture video: `video` (16:9, its own controls, no download or picture-in-picture, no right-click, paused behind a black cover when the tab is hidden or loses focus, a drifting watermark with the reader's name) |
 | `08-blocks-simulations.js` | simulations: `ramsim bars convert morph glossary` (`morph` also has `skin: "screens"`) |
+| `08-blocks-ai.js` | week 7's AI labs: `trainlab learntypes spamlab applab coderun balance trustwheel`, and the small helpers the `vx-` blocks share (box, live line, tabs, stage) |
+| `08-blocks-reading.js` | week 9, reading technical texts: `gazelab readlens scanrace docpage semver clues mainidea parse` |
+| `08-blocks-process.js` | week 10, processes and procedures: `packetflow timewords safetysigns ssdlab sketchpad` |
 | `09-build.js` | the page: hero, contents, sections, trace tool |
 | `09-opening.js` | the lecture's opening: its title sequence on a stage above the title (below) |
 | `10-quiz.js` | the final quiz: draws each attempt from the bank |
@@ -156,11 +159,19 @@ buttons follow.
 | 6.1 | `shield` | a shield with the CIA triangle guards a database; the threat's packets bounce off; a crack is patched |
 | 6.2 | `phish` | an email hangs on a hook with red flags; a bug crawls; a padlock turns words into ciphertext |
 | 6.3 | `respond` | a warning inside a ring of six response steps that fills step by step |
+| 7.1 | `neurons` | labelled data goes into a neural network, light runs through its layers and a prediction comes out |
+| 7.2 | `vision` | an eye opens and scans; every word it finds is caught in a detection box |
+| 7.3 | `scales` | a pair of scales, benefits on one side, limitations and risks on the other: it swings, then balances |
+| 9.1 | `gaze` | the look falls on a page of text in the shape of an F, line by line |
+| 9.2 | `docs` | a documentation page opens like a browser window, with books, a README and questions around it |
+| 9.3 | `pinboard` | a detective's board: the main idea in the middle, red thread to every clue around it |
+| 10.1 | `conveyor` | the words travel along a conveyor as crates, stage by stage |
+| 10.2 | `signs` | four safety signs swing from a rail, highest risk first; the parts of a procedure stand below |
 
 - **Choosing a scene:** `OPENINGS` in `09-opening.js` names each lecture's scene. A lecture that is not there gets its
   week's (`WEEK_OPENING`: `screen`, `flaps`, `install`, `binary`), so a new lecture always has an opening.
 - **Every week its own colours:** the stage takes its week's colours from `.op[data-week="N"]` in `lecture.css`
-  (weeks 1–6 so far; `WEEK_COLOURS` in `09-opening.js` says how many weeks have them). A new week gets new colours and
+  (weeks 1–7, 9 and 10 so far; there was no week 8 lecture; `WEEK_COLOURS` in `09-opening.js` says how many weeks have them). A new week gets new colours and
   every new lecture its own scene, without being asked: never reuse an earlier week's look.
 - **Words:** a scene gives a word its special look or place only when the word fits one of its patterns (in `badges` a
   job title becomes a badge; in `keys` `re + boot` becomes one key; in `binary` `1011₂` becomes bits and `#FF0000` a

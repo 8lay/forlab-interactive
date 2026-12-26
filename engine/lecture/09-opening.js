@@ -14,11 +14,11 @@
      - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
        taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
      - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
-  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace", "6.1": "shield", "6.2": "phish", "6.3": "respond",
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace", "6.1": "shield", "6.2": "phish", "6.3": "respond", "7.1": "neurons", "7.2": "vision", "7.3": "scales", "9.1": "gaze", "9.2": "docs", "9.3": "pinboard", "10.1": "conveyor", "10.2": "signs",
     /* National Culture (3400100) */
     "3400100/4.1": "papers" };
   var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
-  var WEEK_COLOURS = 6; /* weeks with colours of their own: raise it when a new week gets its colours */
+  var WEEK_COLOURS = 10; /* weeks with colours of their own: raise it when a new week gets its colours */
   var SC = {};
 
   /* ---- drawing helpers */
@@ -99,6 +99,23 @@
         "<path d='M70 40 L104 52 V88 Q104 116 70 130 Q36 116 36 88 V52 Z'/><path d='M712 196 L740 206 V234 Q740 256 712 268 Q684 256 684 234 V206 Z'/>" +
         "<path d='M60 250 V236 Q60 220 76 220 Q92 220 92 236 V250 M50 250 H102 V290 H50 Z'/><path d='M716 70 V58 Q716 44 730 44 Q744 44 744 58 V70 M706 70 H754 V104 H706 Z'/>" +
         "<g transform='translate(752 150)'><circle r='30'/><circle r='17'/><path class='op-vsweep' d='M0 0 L30 0 A30 30 0 0 0 21.2 -21.2 Z'/></g></svg>";
+    }
+    if (week === 7) {
+      /* week 7: a net of neurons at the edges of the wall, with signals running along it */
+      var N = [[36, 44], [96, 98], [40, 164], [104, 226], [44, 286], [764, 40], [700, 92], [758, 158], [696, 224], [760, 284]], E = [[0, 1], [1, 2], [2, 3], [3, 4], [5, 6], [6, 7], [7, 8], [8, 9], [0, 2], [5, 7], [2, 4], [7, 9]];
+      var link = function (e) { return "M" + N[e[0]].join(" ") + " L" + N[e[1]].join(" "); };
+      return "<svg class='op-decor op-net' viewBox='0 0 800 320' preserveAspectRatio='none' aria-hidden='true'>" + E.map(function (e) { return "<path d='" + link(e) + "'/>"; }).join("") +
+        E.slice(0, 8).map(function (e, i) { return "<path class='sig' pathLength='100' style='--k:" + i + "' d='" + link(e) + "'/>"; }).join("") + N.map(function (n) { return "<circle cx='" + n[0] + "' cy='" + n[1] + "' r='7'/>"; }).join("") + "</svg>";
+    }
+    if (week === 9) {
+      /* week 9: a ruled page with its red margin line, and big printed letters */
+      return "<div class='op-ruled'></div>" + glyphs("serif", [["A", 4, 14, 7], ["¶", 91, 12, 5.4], ["g", 5, 66, 6.4], ["&", 92, 62, 6], ["“", 14, 42, 4.6], ["R", 84, 40, 4.6]]);
+    }
+    if (week === 10) {
+      /* week 10: gears that turn, pipes with something flowing in them, and a strip of hazard tape */
+      var gear = function (x, y, r, t, k) { var d = ""; for (var i = 0; i < t; i++) { var a = i / t * Math.PI * 2, b = Math.PI / t * .5; d += (i ? " L" : "M") + [[a - b * 1.2, r], [a - b * .7, r * 1.2], [a + b * .7, r * 1.2], [a + b * 1.2, r]].map(function (q) { return n2(q[1] * Math.cos(q[0])) + " " + n2(q[1] * Math.sin(q[0])); }).join(" L"); } return "<g transform='translate(" + x + " " + y + ")'><g class='op-gear g" + k + "'><path d='" + d + " Z'/><circle r='" + r * .4 + "'/></g></g>"; };
+      return "<svg class='op-decor op-works' viewBox='0 0 800 320' preserveAspectRatio='xMidYMid slice' aria-hidden='true'>" + gear(48, 216, 44, 12, 0) + gear(112, 276, 27, 8, 1) + gear(754, 92, 40, 11, 1) + gear(702, 36, 24, 8, 0) +
+        "<path class='pipe' d='M0 96 H64 Q84 96 84 116 V150'/><path class='pipe' d='M800 236 H748 Q728 236 728 256 V320'/><path class='flow' pathLength='100' d='M0 96 H64 Q84 96 84 116 V150'/><path class='flow' pathLength='100' d='M800 236 H748 Q728 236 728 256 V320'/></svg><div class='op-tape'></div>";
     }
     if (week === 3) {
       var wins = [[24, 34, 104, 66, 0], [672, 26, 100, 62, 1], [34, 222, 88, 56, 2], [680, 222, 92, 58, 3]];
@@ -826,6 +843,131 @@
     return { art: art, html: html, focus: [400, 136], zoom: 2.4, tc: 2.05 };
   };
 
+  /* ---- 7.1 a neural network: labelled data goes in on the left, light runs through the layers, the model glows in
+     the middle, and a prediction comes out on the right */
+  SC.neurons = function (W, code) {
+    var wAI = W.take(/^ai$/i), wData = W.take(/data/i), wLabel = W.take(/label/i), wTrain = W.take(/train/i), wModel = W.take(/model/i), wPred = W.take(/predict/i), wPrompt = W.take(/prompt/i), wToken = W.take(/token/i);
+    var cols = [[254, [76, 136, 196]], [328, [52, 108, 164, 220]], [472, [52, 108, 164, 220]], [548, [136]]], links = "", dots = "", k = 0;
+    cols.forEach(function (c, i) {
+      c[1].forEach(function (y, j) {
+        if (i < 3) cols[i + 1][1].forEach(function (y2, m) { links += "<path class='op-dr" + ((j + m) % 3 === 0 ? " hot" : "") + "' pathLength='1' style='--d:" + n2(.45 + i * .32 + m * .03) + "s' d='M" + c[0] + " " + y + " L" + cols[i + 1][0] + " " + y2 + "'/>"; });
+        dots += "<circle class='op-nn' style='--d:" + n2(.4 + i * .32) + "s;--k:" + (k++) + "' cx='" + c[0] + "' cy='" + y + "' r='" + (i === 3 ? 12 : 9) + "'/>";
+      });
+    });
+    var art = "<defs><radialGradient id='opg-nn'><stop offset='0' stop-color='#c8ff4d' stop-opacity='.3'/><stop offset='1' stop-color='#c8ff4d' stop-opacity='0'/></radialGradient></defs><ellipse class='op-spill' cx='400' cy='136' rx='210' ry='120' fill='url(#opg-nn)'/><g class='op-nnet'>" + links + dots + "</g>";
+    var html = "", P0 = [400, 136];
+    function w(word, x, y, d, cls, i) { if (word) html += slot("op-num op-burst " + (cls || "") + lk(word), x, y, d, "<span class='op-w'>" + (i ? "<i>" + i + "</i>" : "") + "<b>" + tx(word) + "</b></span>", from(x, y, P0[0], P0[1])); }
+    w(wData, 174, 76, .7, "", oi("db")); w(wLabel, 182, 196, .82, "", oi("tag")); w(wPrompt, 188, 136, .94);
+    w(wTrain, 400, 86, 1.1); w(wModel, 400, 142, 1.25, "op-hero7"); w(wPred, 630, 136, 1.55, "op-lit");
+    w(wAI, 400, 28, 1.35, "op-lit"); w(wToken, 620, 206, 1.7);
+    var free = [[620, 66], [160, 28], [640, 28]];
+    W.rest().forEach(function (x, i) { if (free[i]) w(x, free[i][0], free[i][1], 1.8 + i * .08); });
+    html += slot("op-code op-c-big op-c-low", 400, 274, 2.1, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 278);
+    return { art: art, html: html, focus: [400, 136], zoom: 2.6, tc: 2.1 };
+  };
+
+  /* ---- 7.2 a machine that sees: an eye opens and scans, and every word it finds is caught in a detection box */
+  SC.vision = function (W, code) {
+    var P1 = [[206, 58], [172, 130], [206, 202], [596, 58], [630, 130], [594, 202]], ray = "", html = "", i = 0, spokes = "";
+    var wEdge = W.take(/edge/i), wChat = W.take(/chat/i);
+    for (var a = 0; a < 24; a++) { var t = a / 24 * Math.PI * 2; spokes += "<path d='M" + n2(400 + 25 * Math.cos(t)) + " " + n2(126 + 25 * Math.sin(t)) + " L" + n2(400 + 41 * Math.cos(t)) + " " + n2(126 + 41 * Math.sin(t)) + "'/>"; }
+    P1.forEach(function (p, k) { var s = p[0] < 400 ? -1 : 1; ray += "<path class='op-ray' pathLength='1' style='--d:" + n2(.95 + k * .1) + "s' d='M" + (400 + s * 58) + " " + n2(126 + (p[1] - 126) * .3) + " L" + (p[0] - s * 62) + " " + p[1] + "'/>"; });
+    var art = "<defs><radialGradient id='opg-eye'><stop offset='0' stop-color='#f0abfc'/><stop offset='.55' stop-color='#c026d3'/><stop offset='1' stop-color='#4a0d57'/></radialGradient><clipPath id='opg-lid'><path d='M296 126 Q400 22 504 126 Q400 230 296 126 Z'/></clipPath></defs>" + ray +
+      "<g class='op-eye'><path class='lid' d='M296 126 Q400 22 504 126 Q400 230 296 126 Z'/><g clip-path='url(#opg-lid)'><circle cx='400' cy='126' r='46' fill='url(#opg-eye)'/><g class='spk'>" + spokes + "</g><circle cx='400' cy='126' r='20' fill='#16041b'/><circle cx='408' cy='117' r='6' fill='#fff'/><rect class='op-scan' x='290' y='124' width='220' height='4'/></g></g>" +
+      "<path class='op-dr op-frame' pathLength='1' style='--d:.55s' d='M286 46 V26 H306 M494 26 H514 V46 M514 206 V226 H494 M306 226 H286 V206'/>";
+    function w(word, p, d, cls) { html += slot("op-num op-det op-burst " + (cls || "") + lk(word), p[0], p[1], d, "<span class='op-w'><b>" + tx(word) + "</b></span>", from(p[0], p[1], 400, 126)); }
+    W.rest().forEach(function (x) { if (P1[i]) w(x, P1[i], 1.05 + i * .11); i++; });
+    if (wChat) w(wChat, [186, 270], 1.72); if (wEdge) w(wEdge, [612, 270], 1.8, "op-odd");
+    html += slot("op-code op-c-big op-c-low", 400, 274, 2.1, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 278);
+    return { art: art, html: html, focus: [400, 126], zoom: 3, tc: 2.1 };
+  };
+
+  /* ---- 7.3 a pair of scales: benefits on one side, limitations and risks on the other; it swings, then balances */
+  SC.scales = function (W, code) {
+    var wB = W.take(/benefit/i), wL = W.take(/limit/i), wR = W.take(/^risk/i), html = "";
+    var pan = function (x, c) { return "<g class='op-pan " + c + "'><path class='cord' d='M" + x + " 78 L" + (x - 66) + " 164 M" + x + " 78 L" + (x + 66) + " 164'/><path class='dish' d='M" + (x - 82) + " 164 H" + (x + 82) + " Q" + (x + 62) + " 196 " + x + " 196 Q" + (x - 62) + " 196 " + (x - 82) + " 164 Z'/></g>"; };
+    var art = "<defs><linearGradient id='opg-brass' x1='0' x2='1'><stop offset='0' stop-color='#f5d0fe'/><stop offset='1' stop-color='#c026d3'/></linearGradient></defs><g class='op-sca'><path class='post' d='M392 78 H408 V214 H392 Z M352 214 H448 L456 226 H344 Z'/>" + pan(248, "l") + pan(552, "r") +
+      "<g class='beam'><path d='M240 78 Q400 58 560 78 Q400 72 240 78 Z'/><circle cx='248' cy='78' r='6'/><circle cx='552' cy='78' r='6'/></g><circle class='knob' cx='400' cy='68' r='13'/></g>";
+    function w(word, x, y, d, cls, fx, fy) { if (word) html += slot("op-num op-burst " + (cls || "") + lk(word), x, y, d, "<span class='op-w'><b>" + tx(word) + "</b></span>", from(x, y, fx === undefined ? 400 : fx, fy === undefined ? 68 : fy)); }
+    w(wB, 248, 148, .85, "op-hero7", 248, 10); w(wR, 552, 112, 1.2, "op-odd", 552, 0); w(wL, 552, 148, 1.02, "op-odd", 552, 0);
+    var free = [[176, 36], [624, 36], [400, 28], [196, 250], [604, 250], [248, 112]];
+    W.rest().forEach(function (x, i) { if (free[i]) w(x, free[i][0], free[i][1], 1.4 + i * .1, i > 1 ? "op-lit" : ""); });
+    html += slot("op-code op-c-big op-c-low", 400, 276, 2.1, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 280);
+    return { art: art, html: html, focus: [400, 68], zoom: 2.4, tc: 2.1 };
+  };
+
+  /* ---- 9.1 how the eyes read: a page of text, the look falls on it in the shape of an F, line by line */
+  SC.gaze = function (W, code) {
+    var y, lines = "", hot = "", look = [[272, 52], [330, 52], [392, 52], [456, 52], [272, 92], [332, 92], [400, 92], [272, 128], [272, 160], [272, 192]];
+    for (y = 0; y < 9; y++) lines += "<path d='M268 " + (52 + y * 20) + " H" + (y % 4 === 3 ? 440 : 520 - (y * 37) % 30) + "'/>";
+    [[52, 246], [92, 176], [132, 74], [152, 52], [172, 44], [192, 38]].forEach(function (h, i) { hot += "<rect class='op-hl' style='--d:" + n2(.7 + i * .16) + "s' x='262' y='" + (h[0] - 9) + "' width='" + h[1] + "' height='18' rx='3'/>"; });
+    var art = "<g class='op-pg'><rect class='sh' x='250' y='22' width='300' height='204' rx='6'/><rect class='pp' x='244' y='16' width='300' height='204' rx='6'/>" + hot + "<g class='ln'>" + lines + "</g></g>" +
+      "<g class='op-look'>" + look.map(function (p, i) { return "<circle style='--d:" + n2(.75 + i * .11) + "s' cx='" + p[0] + "' cy='" + p[1] + "' r='" + (i % 4 ? 7 : 10) + "'/>"; }).join("") + "<path class='op-dr' pathLength='1' style='--d:.75s' d='M" + look.map(function (p) { return p.join(" "); }).join(" L") + "'/></g>" +
+      "<g class='op-lens'><circle cx='478' cy='160' r='34'/><path d='M503 184 L530 212'/></g>";
+    var html = "", at0 = { p: [170, 46], a: [170, 100], b: [634, 46], c: [634, 100], d: [156, 154], e: [644, 154], f: [170, 208], g: [634, 208] };
+    function w(word, k, d, cls) { if (word) { var p = at0[k]; html += slot("op-num op-burst " + (cls || "") + lk(word), p[0], p[1], d, "<span class='op-w'><b>" + tx(word) + "</b></span>", from(p[0], p[1], 400, 110)); } }
+    w(W.take(/predict/i), "p", .95); w(W.take(/skim/i), "a", 1.05, "op-mark"); w(W.take(/scan/i), "b", 1.15, "op-mark"); w(W.take(/close/i), "c", 1.25);
+    w(W.take(/pattern/i), "g", 1.55, "op-mark"); W.rest().forEach(function (x, i) { w(x, ["d", "e", "f"][i] || "", 1.35 + i * .1); });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [272, 52], zoom: 3, tc: 2.05 };
+  };
+
+  /* ---- 9.2 a documentation page opens like a browser window: breadcrumb, notes and warnings on it, books, a README
+     and a pile of questions around it */
+  SC.docs = function (W, code) {
+    var wB = W.take(/breadcrumb/i), wN = W.take(/^note/i), wW = W.take(/^warning/i), html = "";
+    var art = "<g class='op-dw'><rect class='sh' x='246' y='22' width='320' height='206' rx='12'/><rect class='pp' x='240' y='14' width='320' height='206' rx='12'/><path class='bar' d='M240 26 Q240 14 252 14 H548 Q560 14 560 26 V40 H240 Z'/><circle cx='256' cy='27' r='4.5' class='r'/><circle cx='270' cy='27' r='4.5' class='y'/><circle cx='284' cy='27' r='4.5' class='g'/><rect class='url' x='300' y='20' width='246' height='14' rx='7'/>" +
+      "<path class='side' d='M240 40 H304 V220 H252 Q240 220 240 208 Z'/><g class='ln'><path d='M252 62 H290 M252 78 H282 M252 94 H292 M252 110 H278 M252 126 H288'/><path class='op-dr' pathLength='1' style='--d:.9s' d='M322 88 H500 M322 100 H530 M322 112 H470'/></g><rect class='cur' x='246' y='87' width='52' height='14' rx='4'/></g>";
+    function w(word, x, y, d, cls, ic) { if (word) html += slot("op-num op-burst " + (cls || "") + lk(word), x, y, d, "<span class='op-w'>" + (ic ? "<i>" + oi(ic) + "</i>" : "") + "<b>" + tx(word) + "</b></span>", from(x, y, 400, 110)); }
+    w(wB, 416, 62, .85, "op-crumb"); w(wN, 380, 144, 1, "op-cl-note", "info"); w(wW, 422, 188, 1.12, "op-cl-warn", "warn");
+    w(W.take(/manual/i), 160, 52, 1.22, "op-book", "book"); w(W.take(/readme/i), 160, 122, 1.32, "", "doc"); w(W.take(/^faq/i), 164, 192, 1.42, "op-mark", "question");
+    w(W.take(/reference/i), 640, 82, 1.52, "", "search"); w(W.take(/release/i), 640, 160, 1.62, "", "bolt");
+    var free = [[640, 30], [640, 220]]; W.rest().forEach(function (x, i) { if (free[i]) w(x, free[i][0], free[i][1], 1.7 + i * .1); });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 110], zoom: 2.6, tc: 2.05 };
+  };
+
+  /* ---- 9.3 a detective's board: the main idea in the middle, red thread to every clue around it */
+  SC.pinboard = function (W, code) {
+    var P2 = [[186, 48], [622, 44], [166, 128], [646, 124], [190, 208], [616, 206], [400, 26]], main = W.take(/main/i), html = "", art = "", words = W.rest();
+    words.forEach(function (x, i) { var p = P2[i]; if (p) art += "<path class='op-dr op-thread' pathLength='1' style='--d:" + n2(.7 + i * .12) + "s' d='M400 104 Q" + n2((400 + p[0]) / 2) + " " + n2((104 + p[1] - 14) / 2 + 16) + " " + p[0] + " " + (p[1] - 16) + "'/>"; });
+    art += "<g class='op-lens big'><circle cx='400' cy='132' r='70'/><path d='M449 182 L484 218'/></g>";
+    function card(word, x, y, d, r, cls) { html += slot("op-num op-pin op-burst " + (cls || "") + lk(word), x, y, d, "<span class='op-w' style='--r:" + r + "deg'><b>" + tx(word) + "</b></span>", from(x, y, 400, 132)); }
+    if (main) card(main, 400, 134, .6, -2, "op-mark op-hero9");
+    words.forEach(function (x, i) { if (P2[i]) card(x, P2[i][0], P2[i][1], .95 + i * .12, [-5, 4, 3, -4, -3, 5, 1][i]); });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 132], zoom: 2.8, tc: 2.05 };
+  };
+
+  /* ---- 10.1 a conveyor: the words travel along it as crates, stage by stage, down the chute and back */
+  SC.conveyor = function (W, code) {
+    var list = W.take(/^process/i), words = (list ? [list] : []).concat(W.rest()).slice(0, 8), html = "", rollers = "", k;
+    for (k = 0; k < 13; k++) rollers += "<circle cx='" + (136 + k * 41) + "' cy='92' r='8'/><circle cx='" + (172 + k * 41) + "' cy='200' r='8'/>";
+    var art = "<g class='op-cv'><path class='leg' d='M170 102 V122 M420 102 V122 M200 210 V230 M640 210 V230'/><rect class='belt' x='122' y='80' width='520' height='24' rx='12'/><rect class='belt' x='158' y='188' width='538' height='24' rx='12'/>" + rollers +
+      "<path class='tread' d='M132 80 H632'/><path class='tread back' d='M168 188 H668'/><path class='chute' d='M642 92 H662 Q682 92 682 112 V162'/><path class='tip' d='M670 152 L682 166 L694 152'/></g>";
+    var X = [189, 327, 455, 578], X2 = [622, 501, 355, 215];
+    words.forEach(function (x, i) {
+      var top = i < 4, px = top ? X[i] : X2[i - 4], py = top ? 60 : 168;
+      html += slot("op-num op-crate op-burst" + lk(x), px, py, .6 + i * .17, "<span class='op-w'><i>" + (i + 1) + "</i><b>" + tx(x) + "</b></span>", from(px, py, top ? 40 : 760, py));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 276, 2.15, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 280);
+    return { art: art, html: html, focus: [180, 70], zoom: 2.4, tc: 2.15 };
+  };
+
+  /* ---- 10.2 the four safety signs swing from a rail, highest risk first; the parts of a procedure stand below them */
+  SC.signs = function (W, code) {
+    var names = [["danger", /^danger$/i], ["warning", /^warning$/i], ["caution", /^caution$/i], ["notice", /^notice$/i]], X = [178, 326, 474, 622], html = "";
+    var art = "<g class='op-rail'><path d='M96 16 H704'/>" + X.map(function (x) { return "<path class='ch' d='M" + (x - 40) + " 16 V46 M" + (x + 40) + " 16 V46'/>"; }).join("") + "</g>";
+    names.forEach(function (n, i) {
+      var w = W.take(n[1]); if (!w) return;
+      html += slot("op-sign op-s-" + n[0] + " op-burst", X[i], 88, .55 + i * .22, "<span class='op-w'><em>" + oi(n[0] === "notice" ? "info" : "warn") + "<b>" + tx(w) + "</b></em><u></u><u></u></span>", from(X[i], 88, X[i], -60));
+    });
+    var X2 = [182, 342, 501, 632];
+    W.rest().forEach(function (x, i) { if (X2[i]) html += slot("op-num op-plate op-burst" + lk(x), X2[i], 188, 1.4 + i * .13, "<span class='op-w'><i>" + (i + 1) + "</i><b>" + tx(x) + "</b></span>", from(X2[i], 188, 400, 260)); });
+    html += slot("op-code op-c-big op-c-low", 400, 270, 2.1, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 274);
+    return { art: art, html: html, focus: [178, 88], zoom: 2.4, tc: 2.1 };
+  };
+
   /* National Culture (3400100), Unit 4: crumpled sheets of an archive land on a desk, a round seal is pressed on the
      middle one, the unit's own words settle onto paper strips around it, and the unit's number is stamped last. */
   SC.papers = function (W, code) {
@@ -865,6 +1007,7 @@
     /* each week has its own colours on the stage (lecture.css, .op[data-week]); a new week without its own yet
        borrows an earlier week's until they are added (WEEK_COLOURS) */
     var wk = +L.week || 1, name = OPENINGS[XC] || WEEK_OPENING[(wk - 1) % 4], week = (wk - 1) % WEEK_COLOURS + 1, sc;
+    if (week === 8) week = 4; /* week 8 has no lecture yet, so no colours of its own */
     try { sc = SC[name](cast(L.words), L.code); } catch (err) { if (window.console) console.warn("The opening could not be drawn: " + err.message); return; }
     var box = h("div", "op-box"), stage = document.createElement("div");
     stage.className = "op";

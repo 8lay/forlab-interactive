@@ -333,11 +333,12 @@
      fills down to it with a burst, and the step's own line from the lecture opens under its name. Right taps in a row
      build a streak; a wrong tap shakes, breaks the streak and makes the next empty stop ask "?". At the end a light
      runs down the whole trail and a stamp says how it went.
-     { t: "order", seq: true, time?, label?, items: [{ k, icon?, html? }] (right order), tray: [indexes] }
+     { t: "order", seq: true, time?, label?, items: [{ k, icon?, html?, early? }] (right order), tray: [indexes] }
+     early: true for a step that the source also lets come one step sooner: both orders are right.
      time: true for things put in order of their date (events, laws): no "steps", the first stop says earliest and
      the last latest, and the hints speak of earlier and later. */
   function orderSeq(b) {
-    var ctx = CTX, items = b.items || [], n = items.length;
+    var ctx = CTX, items = (b.items || []).slice(), n = items.length;
     var tray = (b.tray && b.tray.length === n ? b.tray : items.map(function (x, i) { return i; }));
     var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     practiceTotal += 1;
@@ -411,9 +412,20 @@
       function end() { if (fin) return; fin = true; g.remove(); done(); }
       an.onfinish = end; setTimeout(end, 700);
     }
+    /* two steps that may come in either order change places: their stops and their chips */
+    function swapNext() {
+      var x = items[next], y = items[next + 1];
+      x.early = y.early = true; items[next] = y; items[next + 1] = x;
+      [next, next + 1].forEach(function (i) {
+        stops[i].querySelector(".od-ic").innerHTML = items[i].icon ? ico(items[i].icon) : svg("check");
+        var d = stops[i].querySelector(".od-desc"); if (d) d.innerHTML = items[i].html || "";
+      });
+      chips.forEach(function (c) { var i = +c.dataset.ix; if (i === next) c.dataset.ix = next + 1; else if (i === next + 1) c.dataset.ix = next; });
+    }
     function pickIt(c) {
       var ix = +c.dataset.ix;
       if (c.disabled || next >= n || w.classList.contains("od-busy")) return;
+      if (ix === next + 1 && items[ix].early) { swapNext(); ix = next; }
       if (ix !== next) {
         wrong++; run = 0; setStreak();
         bump(c, "od-no"); clearTimeout(c._odT); c._odT = setTimeout(function () { c.classList.remove("od-no"); }, 1400);

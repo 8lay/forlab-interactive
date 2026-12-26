@@ -1487,6 +1487,326 @@
   };
 
   /* glossary: searchable, with a self-test mode and optional Arabic */
+  /* ================================================================== Week 7: artificial intelligence (7.1, 7.2, 7.3)
+     Hands-on pictures for the AI lectures. Every text a student reads comes from the lecture file (the block's
+     fields); these functions only draw and move it. Class names start with vx- (shared by weeks 7, 9 and 10). */
+
+  /* a later step of a small animation, dropped if the reader starts another one: var t = vxClock(); t.at(400, fn); t.clear() */
+  function vxClock() {
+    var ts = [];
+    return {
+      at: function (ms, fn) { if (reduce) { fn(); return; } ts.push(setTimeout(fn, ms)); },
+      clear: function () { ts.forEach(clearTimeout); ts = []; }
+    };
+  }
+  /* the card every one of these blocks sits in */
+  function vxBox(cls, label) {
+    var w = h("div", "vx " + cls + " rv");
+    if (label) { w.setAttribute("role", "group"); w.setAttribute("aria-label", label); }
+    return w;
+  }
+  function vxLive(cls) { var e = h("div", cls); e.setAttribute("aria-live", "polite"); return e; }
+  function vxAgain(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
+  /* right or wrong, for the blocks that ask: counts once for each question */
+  function vxVerdict(ok, html) { return "<p class='" + (ok ? "vx-ok" : "vx-no") + "'>" + svg(ok ? "check" : "close") + "<span><b>" + (ok ? "Right. " : "Not quite. ") + "</b>" + notes(html) + "</span></p>"; }
+
+  /* ---- 7.1 a model learns to predict the price of a flat, in the five steps of the machine learning process: the
+     examples arrive (collect), each gets its real price as a label (prepare), a line finds the pattern (train), it is
+     checked on examples it has not seen (test), and it predicts the price of a new flat (use).
+     { steps: [{ name, html }] (5), axes: [x, y], data, label, seen, unseen, answer, fresh } */
+  B.trainlab = function (b) {
+    var w = vxBox("vx-train", "How a model is trained"), n = b.steps.length;
+    var pts = [[62, 196], [88, 176], [112, 184], [134, 154], [158, 160], [182, 134], [206, 142], [232, 112], [256, 122], [282, 94], [306, 100], [334, 70]];
+    var held = [[100, 170], [194, 146], [300, 88]];
+    var s = "<svg class='vx-art' viewBox='0 0 460 260' aria-hidden='true'>" +
+      "<path class='vx-tr-grid' d='M40 60 H420 M40 105 H420 M40 150 H420 M40 195 H420'/><path class='vx-axis' d='M40 28 V226 H424'/>" +
+      "<text class='vx-tr-ax' x='424' y='246' text-anchor='end'>" + b.axes[0] + " →</text><text class='vx-tr-ax' x='48' y='34'>↑ " + b.axes[1] + "</text>";
+    pts.forEach(function (p, i) {
+      s += "<g class='vx-tr-pt' style='--k:" + i + "'><circle cx='" + p[0] + "' cy='" + p[1] + "' r='7'/><path class='vx-tr-tag' d='M" + (p[0] + 6) + " " + (p[1] - 9) + " l7 -7 h13 v12 h-13 z'/></g>";
+    });
+    held.forEach(function (p, i) {
+      var y = 212 - (p[0] - 40) * .43;
+      s += "<g class='vx-tr-held' style='--k:" + i + "'><path d='M" + p[0] + " " + p[1] + " V" + y.toFixed(1) + "'/><circle cx='" + p[0] + "' cy='" + p[1] + "' r='7'/></g>";
+    });
+    s += "<g class='vx-tr-line'><path d='M40 212 L410 53'/></g>" +
+      "<g class='vx-tr-new'><path class='vx-tr-drop' d='M378 226 V67 H40'/><g transform='translate(378 226)'><path class='vx-tr-home' d='M-13 0 V-14 L0 -26 L13 -14 V0 Z'/><path class='vx-tr-door' d='M-4 0 V-10 H4 V0'/></g><circle class='vx-tr-hit' cx='378' cy='67' r='9'/></g></svg>";
+    var stage = h("div", "vx-stage vx-tr-stage", s +
+      "<span class='vx-tr-cap a'>" + b.data + "</span><span class='vx-tr-cap b'>" + b.label + "</span><span class='vx-tr-cap c'>" + b.seen + "</span><span class='vx-tr-cap d'>" + b.unseen + "</span><span class='vx-tr-cap e'><small>" + b.fresh + "</small><b>" + b.answer + "</b></span>");
+    var say = vxLive("vx-say");
+    var st = stepper(n, function (k) {
+      for (var i = 0; i < n; i++) stage.classList.toggle("at" + i, i <= k);
+      stage.dataset.now = k;
+      say.innerHTML = "<span class='vx-num'>" + (k + 1) + "</span><div><b>" + b.steps[k].name + "</b><p>" + notes(b.steps[k].html) + "</p></div>";
+      vxAgain(say, "in");
+    }, 3000, function (k) { return b.steps[k].name + ". " + b.steps[k].html; });
+    add(w, st.rail, stage, say, st.nav);
+    st.go(0);
+    return w;
+  };
+
+  /* ---- 7.1 three ways to learn: with labelled examples, without labels, by trial and error. Each is drawn as it
+     learns when the reader presses the button.
+     { modes: [{ k: "sup" | "uns" | "rei", name, how, ex, words }], go, again } */
+  B.learntypes = function (b) {
+    var w = vxBox("vx-learn", "Three types of machine learning"), cur = 0, clock = vxClock(), tries = 0;
+    var stage = h("div", "vx-stage vx-le-stage"), info = vxLive("vx-le-info"), go = button("btn sm", "");
+    var tabs = sxTabs(b.modes.map(function (m) { return m.name; }), 0, function (i) { cur = i; draw(); });
+    var CAT = "<path class='vx-cat' d='M-9 7 V-3 L-10 -11 L-4 -7 H4 L10 -11 L9 -3 V7 Q0 13 -9 7 Z'/><circle cx='-4' cy='0' r='1.4'/><circle cx='4' cy='0' r='1.4'/>";
+    var NOT = ["<path d='M-9 8 L0 -9 L9 8 Z'/>", "<rect x='-8' y='-8' width='16' height='16' rx='3'/>", "<circle r='9'/>"];
+    var SUP = [[70, 60, 1], [350, 70, 1], [150, 170, 1], [260, 50, 1], [110, 110, 0], [300, 160, 0], [200, 100, 0], [390, 130, 0]];
+    var SUPTO = [[60, 60], [120, 60], [60, 125], [120, 125], [340, 60], [400, 60], [340, 125], [400, 125]];
+    var UNS = [], C = [[90, 80], [230, 150], [370, 80]], rnd = seeded(77);
+    for (var i = 0; i < 18; i++) { var c = C[i % 3], a = i * 2.4, r = 10 + (i % 6) * 4.6; UNS.push([40 + rnd() * 380, 24 + rnd() * 160, c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, i % 3]); }
+    function svgOpen() { return "<svg class='vx-art' viewBox='0 0 460 210' aria-hidden='true'>"; }
+    function draw() {
+      clock.clear(); tries = 0;
+      var m = b.modes[cur], s = svgOpen();
+      stage.className = "vx-stage vx-le-stage k-" + m.k;
+      if (m.k === "sup") {
+        s += "<path class='vx-le-wall' pathLength='1' d='M230 14 V178'/>";
+        SUP.forEach(function (p, i) {
+          var to = SUPTO[i];
+          s += "<g class='vx-le-photo" + (p[2] ? " cat" : "") + "' style='--x:" + p[0] + "px;--y:" + p[1] + "px;--tx:" + to[0] + "px;--ty:" + to[1] + "px;--k:" + i + "'><rect x='-22' y='-20' width='44' height='40' rx='7'/><g class='vx-le-pic' transform='translate(0 -4)'>" + (p[2] ? CAT : NOT[i % 3]) + "</g><text y='32'>" + (p[2] ? "cat" : "not cat") + "</text></g>";
+        });
+        s += "<g class='vx-le-fresh'><rect x='-24' y='-22' width='48' height='44' rx='8'/><g transform='translate(0 0) scale(1.15)'>" + CAT + "</g></g>";
+      } else if (m.k === "uns") {
+        C.forEach(function (c, i) { s += "<circle class='vx-le-ring' style='--k:" + i + "' cx='" + c[0] + "' cy='" + c[1] + "' r='52'/>"; });
+        UNS.forEach(function (p, i) { s += "<g class='vx-le-cust g" + p[4] + "' style='--x:" + p[0].toFixed(0) + "px;--y:" + p[1].toFixed(0) + "px;--tx:" + p[2].toFixed(0) + "px;--ty:" + p[3].toFixed(0) + "px;--k:" + (i % 6) + "'><circle cy='-5' r='4.4'/><path d='M-7 8 Q-7 1 0 1 Q7 1 7 8 Z'/></g>"; });
+      } else {
+        for (var y = 0; y < 3; y++) for (var x = 0; x < 6; x++) s += "<rect class='vx-le-cell' x='" + (72 + x * 54) + "' y='" + (18 + y * 54) + "' width='48' height='48' rx='9'/>";
+        [[2, 1], [3, 0], [4, 2]].forEach(function (c) { s += "<g class='vx-le-trap' transform='translate(" + (96 + c[0] * 54) + " " + (42 + c[1] * 54) + ")'><path d='M-10 -10 L10 10 M10 -10 L-10 10'/></g>"; });
+        s += "<g class='vx-le-goal' transform='translate(366 42)'><path d='M0 -14 L4.4 -4.6 L14 -4 L6.6 2.8 L9 13 L0 7.4 L-9 13 L-6.6 2.8 L-14 -4 L-4.4 -4.6 Z'/></g><polyline class='vx-le-path' points=''/>" +
+          "<g class='vx-le-bot' style='--x:96px;--y:150px'><rect x='-14' y='-13' width='28' height='25' rx='8'/><circle cx='-5' cy='-2' r='2.6'/><circle cx='5' cy='-2' r='2.6'/><path d='M0 -13 V-20'/><circle cx='0' cy='-21' r='2.4'/></g>";
+      }
+      stage.innerHTML = s + "</svg><span class='vx-le-tag'></span>";
+      info.innerHTML = "<h5>" + m.name + "</h5><p>" + notes(m.how) + "</p><p class='vx-ex'>" + notes(m.ex) + "</p><p class='vx-keys'>" + m.words.map(function (x) { return "<span>" + x + "</span>"; }).join("") + "</p>";
+      vxAgain(info, "in");
+      go.innerHTML = svg("play") + b.go;
+    }
+    function tag(t, cls) { var e = stage.querySelector(".vx-le-tag"); e.textContent = t; e.className = "vx-le-tag " + (cls || ""); vxAgain(e, "in"); }
+    /* the game: three tries; the first two meet a penalty, the third finds the way to the reward */
+    var PATHS = [[[0, 2], [1, 2], [2, 2], [2, 1]], [[0, 2], [1, 2], [2, 2], [3, 2], [4, 2]], [[0, 2], [1, 2], [2, 2], [3, 2], [3, 1], [4, 1], [5, 1], [5, 0]]];
+    function play() {
+      var p = PATHS[tries % 3], last = tries % 3 === 2, bot = stage.querySelector(".vx-le-bot"), line = stage.querySelector(".vx-le-path"), done = "";
+      clock.clear(); bot.classList.remove("win", "hurt"); go.disabled = !reduce;
+      p.forEach(function (q, i) {
+        clock.at(i * 300, function () {
+          var x = 96 + q[0] * 54, y = 42 + q[1] * 54;
+          bot.style.setProperty("--x", x + "px"); bot.style.setProperty("--y", y + "px");
+          done += x + "," + y + " "; line.setAttribute("points", done);
+          if (i === p.length - 1) { bot.classList.add(last ? "win" : "hurt"); tag(last ? "reward: points" : "penalty", last ? "good" : "bad"); go.disabled = false; tries++; go.innerHTML = svg("repeat") + (last ? b.again : b.next); }
+        });
+      });
+    }
+    go.addEventListener("click", function () {
+      var k = b.modes[cur].k;
+      if (k === "rei") { play(); return; }
+      if (stage.classList.contains("done")) { draw(); return; }
+      stage.classList.add("done");
+      go.innerHTML = svg("repeat") + b.again;
+      if (k === "sup") clock.at(1500, function () { stage.classList.add("fresh"); clock.at(700, function () { tag("prediction: cat", "good"); }); });
+      else clock.at(1100, function () { tag("groups", "good"); });
+    });
+    add(w, tabs, h("div", "vx-two"));
+    add(w.lastChild, h("div", null), info);
+    add(w.lastChild.firstChild, stage, go);
+    draw();
+    return w;
+  };
+
+  /* ---- 7.1 the spam filter from the reading: choose what a new message contains, and the model compares it with the
+     patterns it has learned. Reporting a message as spam gives it a new labelled example, and it learns.
+     { signals: [{ k: "words" | "link" | "sender", label }], ask, spam, ham, fp, report, learned } */
+  B.spamlab = function (b) {
+    var w = vxBox("vx-spam", "A spam filter you can test"), on = {}, taught = false, sent = false;
+    var chips = h("div", "vx-chips"), stage = h("div", "vx-stage vx-sp-stage"), out = vxLive("vx-sp-out"), acts = h("div", "vx-row");
+    b.signals.forEach(function (s) {
+      var c = button("vx-chip", svg(s.k === "link" ? "link" : s.k === "sender" ? "user" : "chat") + s.label);
+      c.setAttribute("aria-pressed", "false");
+      c.addEventListener("click", function () { on[s.k] = !on[s.k]; c.classList.toggle("on", !!on[s.k]); c.setAttribute("aria-pressed", on[s.k] ? "true" : "false"); sent = false; draw(); });
+      add(chips, c);
+    });
+    stage.innerHTML = "<div class='vx-sp-mail'><span class='vx-sp-from'>" + svg("user") + "<i></i></span><i class='l1'></i><i class='l2'></i><i class='l3'></i><span class='vx-sp-link'>" + svg("link") + "<i></i></span></div>" +
+      "<div class='vx-sp-model'><svg viewBox='0 0 120 90' aria-hidden='true'>" + net() + "</svg><b>" + b.model + "</b></div>" +
+      "<div class='vx-sp-boxes'><span class='in'>" + svg("mail") + "<b>" + b.ham + "</b></span><span class='sp'>" + svg("block") + "<b>" + b.spam + "</b></span></div>";
+    /* a little network: three layers, every node joined to the next layer */
+    function net() {
+      var L = [[14, [18, 45, 72]], [60, [10, 33, 57, 80]], [106, [30, 60]]], s = "";
+      for (var l = 0; l < 2; l++) L[l][1].forEach(function (y1, i) { L[l + 1][1].forEach(function (y2, j) { s += "<path style='--k:" + ((i + j) % 4) + "' d='M" + L[l][0] + " " + y1 + " L" + L[l + 1][0] + " " + y2 + "'/>"; }); });
+      L.forEach(function (c, l) { c[1].forEach(function (y, i) { s += "<circle style='--k:" + (l * 2 + i) + "' cx='" + c[0] + "' cy='" + y + "' r='6.5'/>"; }); });
+      return s;
+    }
+    function count() { return b.signals.filter(function (s) { return on[s.k]; }).length; }
+    function draw() {
+      stage.classList.toggle("s-words", !!on.words); stage.classList.toggle("s-link", !!on.link); stage.classList.toggle("s-sender", !!on.sender);
+      stage.classList.toggle("sent", sent);
+      var n = count(), spam = n >= (taught ? 1 : 2);
+      stage.classList.toggle("to-spam", sent && spam); stage.classList.toggle("to-in", sent && !spam);
+      acts.innerHTML = ""; out.innerHTML = "";
+      var go = button("btn sm", svg("mail") + b.go);
+      go.addEventListener("click", function () { sent = true; draw(); });
+      if (!sent) { add(acts, go); out.innerHTML = "<p class='vx-hint'>" + b.ask + "</p>"; return; }
+      out.innerHTML = "<p>" + svg(spam ? "block" : "check") + "<span>" + notes(spam ? b.saysSpam : b.saysHam) + "</span></p>";
+      if (spam) add(out, h("p", "vx-hint", b.fp));
+      if (!spam && n > 0) {
+        var rep = button("btn sm ghost", svg("warn") + b.report);
+        rep.addEventListener("click", function () { taught = true; sent = false; draw(); stage.classList.add("learn"); setTimeout(function () { stage.classList.remove("learn"); }, 1400); out.innerHTML = "<p>" + svg("repeat") + "<span>" + notes(b.learned) + "</span></p>"; });
+        add(acts, rep);
+      }
+      var re = button("btn sm ghost", svg("repeat") + b.another);
+      re.addEventListener("click", function () { on = {}; sent = false; each(chips.children, function (c) { c.classList.remove("on"); c.setAttribute("aria-pressed", "false"); }); draw(); });
+      add(acts, re);
+    }
+    add(w, chips, stage, out, acts);
+    draw();
+    return w;
+  };
+
+  /* ---- 7.2 eight AI applications: tap one and watch what the AI does.
+     { items: [{ k: code | spam | rec | vision | speech | trans | chat | anom, name, does, ex }] } */
+  B.applab = function (b) {
+    var w = vxBox("vx-apps", "AI applications"), tiles = h("div", "vx-ap-tiles"), stage = h("div", "vx-stage vx-ap-stage"), info = vxLive("vx-ap-info");
+    var ICON = { code: "code", spam: "shield", rec: "star", vision: "eye", speech: "sound", trans: "globe", chat: "chat", anom: "chart" };
+    function bars(n, f) { var s = ""; for (var i = 0; i < n; i++) s += f(i); return s; }
+    var ART = {
+      code: function () { return "<div class='vx-ap-code'>" + "<p><i style='--w:7em'></i></p><p class='in'><i style='--w:4em'></i><i style='--w:6em' class='k'></i></p><p class='in ghost'><i style='--w:9em'></i><i style='--w:3em'></i><kbd>" + svg("check") + "</kbd></p><p class='in ghost b'><i style='--w:6em'></i></p></div>"; },
+      spam: function () { return "<div class='vx-ap-sort'>" + bars(5, function (i) { return "<span class='" + (i % 2 ? "bad" : "good") + "' style='--k:" + i + "'>" + svg(i === 3 ? "doc" : "mail") + "</span>"; }) + "<b class='good'>" + svg("check") + "safe</b><b class='bad'>" + svg("warn") + "dangerous</b></div>"; },
+      rec: function () { return "<div class='vx-ap-rec'>" + bars(5, function (i) { return "<span style='--k:" + i + "' class='" + (i === 3 ? "pick" : "") + "'>" + svg(["play", "sound", "cart", "play", "sound"][i]) + "</span>"; }) + "</div>"; },
+      vision: function () { return "<svg class='vx-art' viewBox='0 0 300 170' aria-hidden='true'><g class='vx-ap-face'><circle cx='110' cy='78' r='38'/><path d='M52 160 Q56 124 110 124 Q164 124 168 160'/><circle class='e' cx='97' cy='74' r='4'/><circle class='e' cx='123' cy='74' r='4'/><path d='M96 92 Q110 103 124 92'/></g><g class='vx-ap-mug'><path d='M214 98 h40 v44 q0 10 -10 10 h-20 q-10 0 -10 -10 z M254 108 h8 q10 0 10 12 t-10 12 h-8'/></g><rect class='vx-ap-box a' x='62' y='30' width='96' height='98' rx='8'/><rect class='vx-ap-box b' x='204' y='88' width='78' height='74' rx='8'/><g class='vx-ap-lab a'><rect x='62' y='14' width='44' height='18' rx='5'/><text x='84' y='27'>face</text></g><g class='vx-ap-lab b'><rect x='204' y='72' width='50' height='18' rx='5'/><text x='229' y='85'>object</text></g></svg>"; },
+      speech: function () { return "<div class='vx-ap-voice'><div class='w'>" + bars(22, function (i) { return "<i style='--h:" + (18 + Math.abs(Math.sin(i * 1.3)) * 60 + (i % 3) * 8).toFixed(0) + "%;--k:" + i + "'></i>"; }) + "</div>" + svg("arrow") + "<div class='t'>" + bars(3, function (i) { return "<i style='--k:" + i + "'></i>"; }) + "</div></div>"; },
+      trans: function () { return "<div class='vx-ap-trans'><span>A</span>" + svg("repeat") + "<span class='b' lang='ar'>ع</span></div>"; },
+      chat: function () { return "<div class='vx-ap-chat'><p class='u'>" + svg("question") + "<i></i></p><p class='a'>" + svg("chip") + "<em><i></i><i></i><i></i></em><span><i></i><i></i></span></p></div>"; },
+      anom: function () { return "<svg class='vx-art' viewBox='0 0 300 150' aria-hidden='true'><path class='vx-axis' d='M14 12 V134 H290'/><path class='vx-ap-line' pathLength='1' d='M18 104 L40 98 L62 106 L84 96 L106 102 L128 95 L150 104 L166 98 L182 26 L198 100 L220 94 L242 104 L264 97 L286 101'/><circle class='vx-ap-alert' cx='182' cy='26' r='15'/></svg>"; }
+    };
+    function pick(i) {
+      var it = b.items[i];
+      each(tiles.children, function (x, k) { x.classList.toggle("on", k === i); x.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+      stage.innerHTML = ART[it.k]();
+      vxAgain(stage, "go");
+      info.innerHTML = "<h5>" + svg(ICON[it.k]) + it.name + "</h5><p>" + notes(it.does) + "</p><p class='vx-ex'>e.g. " + notes(it.ex) + "</p>";
+      vxAgain(info, "in");
+    }
+    b.items.forEach(function (it, i) {
+      var t = button("vx-ap-tile", svg(ICON[it.k]) + "<b>" + it.name + "</b>");
+      t.addEventListener("click", function () { pick(i); });
+      add(tiles, t);
+    });
+    add(w, tiles, h("div", "vx-two"));
+    add(w.lastChild, stage, info);
+    pick(0);
+    return w;
+  };
+
+  /* ---- 7.2 almost right: run the AI's code with a normal list, then with an empty one. The line that is running
+     lights up; the empty list stops it.
+     { file, prompt, lines: [html], runs: [{ label, path: [line numbers], out, ok, note }] } */
+  B.coderun = function (b) {
+    var w = vxBox("vx-code", "Run the code"), clock = vxClock(), done = {};
+    var code = h("ol", "vx-co-lines"), con = vxLive("vx-co-out"), acts = h("div", "vx-row"), note = vxLive("vx-co-note");
+    b.lines.forEach(function (l) { add(code, h("li", null, "<code>" + l + "</code>")); });
+    function lit(n, cls) { each(code.children, function (li, i) { li.classList.toggle("now", i === n && !cls); li.classList.toggle("err", i === n && cls === "err"); }); }
+    b.runs.forEach(function (r) {
+      var x = button("btn sm" + (r.ok ? "" : " vx-warnbtn"), svg("play") + "<span class='vx-mono'>" + r.label + "</span>");
+      x.addEventListener("click", function () {
+        clock.clear(); lit(-1); note.innerHTML = ""; con.className = "vx-co-out"; con.innerHTML = "<span class='vx-cur'></span>";
+        r.path.forEach(function (n, i) { clock.at(i * 330, function () { lit(n); }); });
+        clock.at(r.path.length * 330, function () {
+          var end = r.path[r.path.length - 1];
+          lit(r.ok ? -1 : end, r.ok ? "" : "err");
+          con.className = "vx-co-out " + (r.ok ? "ok" : "bad"); con.innerHTML = r.out;
+          note.innerHTML = "<p class='" + (r.ok ? "vx-ok" : "vx-no") + "'>" + svg(r.ok ? "check" : "warn") + "<span>" + notes(r.note) + "</span></p>";
+          vxAgain(note, "in");
+          done[r.label] = 1; x.classList.add("done");
+        });
+      });
+      add(acts, x);
+    });
+    con.innerHTML = "<span class='vx-cur'></span>";
+    add(w, h("p", "vx-co-prompt", svg("chat") + "<span><b>Prompt:</b> <i>" + b.prompt + "</i></span>"),
+      h("div", "vx-co-win", "<div class='vx-co-bar'><i></i><i></i><i></i><b>" + b.file + "</b></div>"), acts, note);
+    add(w.querySelector(".vx-co-win"), code, con);
+    return w;
+  };
+
+  /* ---- 7.3 a balanced answer: tap benefits and limitations to put them on the scale. When both sides weigh the same,
+     the balanced sentence appears.
+     { left: { name, items: [{ b, html }] }, right: { name, items }, hint, done, heavy: [left, right] } */
+  B.balance = function (b) {
+    var w = vxBox("vx-bal", b.left.name + " and " + b.right.name), on = [[], []];
+    var stage = h("div", "vx-stage vx-ba-stage"), msg = vxLive("vx-ba-msg"), cols = h("div", "vx-two vx-ba-cols");
+    stage.innerHTML = "<svg class='vx-art' viewBox='0 0 480 230' aria-hidden='true'><path class='vx-ba-foot' d='M190 222 H290 L272 206 H208 Z'/><path class='vx-ba-post' d='M240 208 V58'/>" +
+      "<g class='vx-ba-beam'><path d='M92 58 H388'/><g class='vx-ba-pan l'><path class='s' d='M92 58 L52 142 M92 58 L132 142'/><path class='p' d='M40 142 H144 Q136 168 92 168 Q48 168 40 142 Z'/><g class='vx-ba-load'></g></g>" +
+      "<g class='vx-ba-pan r'><path class='s' d='M388 58 L348 142 M388 58 L428 142'/><path class='p' d='M336 142 H440 Q432 168 388 168 Q344 168 336 142 Z'/><g class='vx-ba-load'></g></g></g><circle class='vx-ba-hub' cx='240' cy='58' r='11'/></svg>";
+    var loads = stage.querySelectorAll(".vx-ba-load");
+    function draw() {
+      var d = on[1].length - on[0].length, a = Math.max(-14, Math.min(14, d * 5));
+      stage.style.setProperty("--a", a + "deg");
+      [0, 1].forEach(function (s) {
+        var x0 = s ? 388 : 92;
+        loads[s].innerHTML = on[s].map(function (i, k) { var row = Math.floor(k / 3), n = Math.min(3, on[s].length - row * 3); return "<g class='vx-ba-w' transform='translate(" + (x0 + (k % 3 - (n - 1) / 2) * 31) + " " + (141 - row * 27) + ")'><path d='M-13 0 L-10 -19 H10 L13 0 Z'/><circle cy='-22' r='4'/></g>"; }).join("");
+      });
+      var even = on[0].length && on[0].length === on[1].length;
+      stage.classList.toggle("even", !!even);
+      msg.innerHTML = !on[0].length && !on[1].length ? "<p class='vx-hint'>" + b.hint + "</p>" : even ? "<p class='vx-ok'>" + svg("check") + "<span>" + notes(b.done) + "</span></p>" : "<p class='vx-hint'>" + notes(b.heavy[d < 0 ? 0 : 1]) + "</p>";
+    }
+    [b.left, b.right].forEach(function (side, s) {
+      var c = h("div", "vx-ba-col s" + s, "<h5>" + side.name + "</h5>");
+      side.items.forEach(function (it, i) {
+        var x = button("vx-ba-item", "<b>" + it.b + "</b>" + (it.html ? "<span>" + it.html + "</span>" : ""));
+        x.setAttribute("aria-pressed", "false");
+        x.addEventListener("click", function () { var at = on[s].indexOf(i); if (at === -1) on[s].push(i); else on[s].splice(at, 1); x.classList.toggle("on", at === -1); x.setAttribute("aria-pressed", at === -1 ? "true" : "false"); draw(); });
+        add(c, x);
+      });
+      add(cols, c);
+    });
+    add(w, stage, msg, cols);
+    draw();
+    return w;
+  };
+
+  /* ---- 7.3 what makes AI trustworthy: six qualities round a wheel. Explore them, or decide which one is missing
+     when a system fails.
+     { center, tabs: [explore, missing], items: [{ icon, name, means }], ask, cases: [{ t, g, why }] } */
+  B.trustwheel = function (b) {
+    var ctx = CTX, w = vxBox("vx-trust", b.center), mode = 0, ci = 0, tried = {}, score = 0, n = b.items.length;
+    practiceTotal += b.cases.length;
+    var wheel = h("div", "vx-tw-wheel"), panel = vxLive("vx-tw-panel"), nodes = [];
+    add(wheel, h("span", "vx-tw-mid", svg("shield") + "<b>" + b.center + "</b>"));
+    b.items.forEach(function (it, i) {
+      var a = (-90 + i * 360 / n) * Math.PI / 180, x = button("vx-tw-node", ico(it.icon) + "<b>" + it.name + "</b>");
+      x.style.setProperty("--x", (50 + 37 * Math.cos(a)).toFixed(2) + "%"); x.style.setProperty("--y", (50 + 38 * Math.sin(a)).toFixed(2) + "%");
+      x.addEventListener("click", function () { tap(i); });
+      nodes.push(x); add(wheel, x);
+    });
+    var tabs = sxTabs(b.tabs, 0, function (i) { mode = i; draw(); });
+    function light(k, cls) { nodes.forEach(function (x, i) { x.classList.remove("on", "gap", "miss"); if (i === k) x.classList.add(cls); }); }
+    function draw() {
+      light(-1); wheel.classList.toggle("ask", mode === 1);
+      if (mode === 0) { tap(0); return; }
+      if (ci >= b.cases.length) {
+        panel.innerHTML = "<h5>" + score + " / " + b.cases.length + "</h5>";
+        var re = button("btn sm ghost", svg("repeat") + "Try again");
+        re.addEventListener("click", function () { ci = 0; score = 0; tried = {}; draw(); }); add(panel, re); return;
+      }
+      panel.innerHTML = "<p class='vx-hint'>" + b.ask + "</p><p class='vx-q'><span class='vx-num'>" + (ci + 1) + "</span><span>" + notes(b.cases[ci].t) + "</span></p>";
+      vxAgain(panel, "in");
+    }
+    function tap(i) {
+      if (mode === 0) { light(i, "on"); panel.innerHTML = "<h5>" + ico(b.items[i].icon) + b.items[i].name + "</h5><p>" + notes(b.items[i].means) + "</p>"; vxAgain(panel, "in"); return; }
+      if (ci >= b.cases.length || tried[ci]) return;
+      var c = b.cases[ci], ok = c.g === i;
+      tried[ci] = 1; record(ctx + "." + ci, ok); if (ok) score++;
+      if (typeof hitStreak === "function") hitStreak(ok);
+      light(c.g, "gap"); if (!ok) nodes[i].classList.add("miss");
+      panel.innerHTML += vxVerdict(ok, "<b>" + b.items[c.g].name + ":</b> " + c.why);
+      var nx = button("btn sm", ci + 1 < b.cases.length ? "Next →" : "See your score");
+      nx.addEventListener("click", function () { ci++; draw(); }); add(panel, nx);
+    }
+    add(w, tabs, h("div", "vx-two vx-tw-two"));
+    add(w.lastChild, wheel, panel);
+    draw();
+    return w;
+  };
   /* ------------------------------------------------------------------ animated blocks
      Reusable: surgery (find the mistake, watch it fixed), explode (a word splits into its parts), sort (drag or tap
      items into groups), steps (a process played step by step). Signature pieces: roles (1.3), describe (2.2),
@@ -2596,11 +2916,12 @@
      fills down to it with a burst, and the step's own line from the lecture opens under its name. Right taps in a row
      build a streak; a wrong tap shakes, breaks the streak and makes the next empty stop ask "?". At the end a light
      runs down the whole trail and a stamp says how it went.
-     { t: "order", seq: true, time?, label?, items: [{ k, icon?, html? }] (right order), tray: [indexes] }
+     { t: "order", seq: true, time?, label?, items: [{ k, icon?, html?, early? }] (right order), tray: [indexes] }
+     early: true for a step that the source also lets come one step sooner: both orders are right.
      time: true for things put in order of their date (events, laws): no "steps", the first stop says earliest and
      the last latest, and the hints speak of earlier and later. */
   function orderSeq(b) {
-    var ctx = CTX, items = b.items || [], n = items.length;
+    var ctx = CTX, items = (b.items || []).slice(), n = items.length;
     var tray = (b.tray && b.tray.length === n ? b.tray : items.map(function (x, i) { return i; }));
     var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     practiceTotal += 1;
@@ -2674,9 +2995,20 @@
       function end() { if (fin) return; fin = true; g.remove(); done(); }
       an.onfinish = end; setTimeout(end, 700);
     }
+    /* two steps that may come in either order change places: their stops and their chips */
+    function swapNext() {
+      var x = items[next], y = items[next + 1];
+      x.early = y.early = true; items[next] = y; items[next + 1] = x;
+      [next, next + 1].forEach(function (i) {
+        stops[i].querySelector(".od-ic").innerHTML = items[i].icon ? ico(items[i].icon) : svg("check");
+        var d = stops[i].querySelector(".od-desc"); if (d) d.innerHTML = items[i].html || "";
+      });
+      chips.forEach(function (c) { var i = +c.dataset.ix; if (i === next) c.dataset.ix = next + 1; else if (i === next + 1) c.dataset.ix = next; });
+    }
     function pickIt(c) {
       var ix = +c.dataset.ix;
       if (c.disabled || next >= n || w.classList.contains("od-busy")) return;
+      if (ix === next + 1 && items[ix].early) { swapNext(); ix = next; }
       if (ix !== next) {
         wrong++; run = 0; setStreak();
         bump(c, "od-no"); clearTimeout(c._odT); c._odT = setTimeout(function () { c.classList.remove("od-no"); }, 1400);
@@ -6513,6 +6845,452 @@
     base = first.base; op = first.op; load(first.a, first.b);
     return w;
   };
+  /* ================================================================== Week 10: processes and procedures (10.1, 10.2)
+     How a system works, step by step (a web page opening, an email on its way), the words that put events in time, and
+     how to follow a procedure safely (four levels of safety message, replacing an SSD), and a small drawing board.
+     Every sentence comes from the lecture file. Class names start with vx- (see 08-blocks-ai.js). */
+
+  /* ---- 10.1 a process as a journey: the stations stand on a map, and at each step a packet travels between them.
+     { title, nodes: [{ k, name, icon, x, y }] (percent), links: [[k, k]], steps: [{ name, html, from, to, icon, tag, back? }], ms? } */
+  B.packetflow = function (b) {
+    var w = vxBox("vx-flow", b.title), at = {}, n = b.steps.length, clock = vxClock();
+    var stage = h("div", "vx-stage vx-fl-stage"), say = vxLive("vx-say"), s = "<svg class='vx-fl-links' viewBox='0 0 100 100' preserveAspectRatio='none' aria-hidden='true'>";
+    b.nodes.forEach(function (d) { at[d.k] = d; });
+    (b.links || []).forEach(function (l, i) { s += "<path data-l='" + l.join("-") + "' d='M" + at[l[0]].x + " " + at[l[0]].y + " L" + at[l[1]].x + " " + at[l[1]].y + "'/>"; });
+    stage.innerHTML = s + "</svg>";
+    var els = {};
+    b.nodes.forEach(function (d) { var e = h("span", "vx-fl-node", "<i>" + svg(d.icon) + "</i><b>" + d.name + "</b>"); e.style.left = d.x + "%"; e.style.top = d.y + "%"; els[d.k] = e; add(stage, e); });
+    var pk = h("span", "vx-fl-pkt"); add(stage, pk);
+    function place(k) { pk.style.left = at[k].x + "%"; pk.style.top = at[k].y + "%"; }
+    function show(k) {
+      var st = b.steps[k]; clock.clear();
+      Object.keys(els).forEach(function (x) { els[x].classList.toggle("on", x === st.from || x === st.to); els[x].classList.toggle("end", x === st.to); });
+      each(stage.querySelectorAll("path[data-l]"), function (p) { var l = p.dataset.l; p.classList.toggle("hot", st.from !== st.to && (l === st.from + "-" + st.to || l === st.to + "-" + st.from)); });
+      pk.innerHTML = svg(st.icon) + (st.tag ? "<b>" + st.tag + "</b>" : "");
+      pk.classList.add("jump"); place(st.from); void pk.offsetWidth; pk.classList.remove("jump");
+      clock.at(260, function () { place(st.to); });
+      /* an answer comes back the same way: a question to a DNS server and its reply */
+      if (st.back) clock.at(1500, function () { pk.innerHTML = svg(st.icon) + "<b>" + st.back + "</b>"; place(st.from); });
+      say.innerHTML = "<span class='vx-num'>" + (k + 1) + "</span><div><b>" + st.name + "</b><p>" + notes(st.html) + "</p></div>"; vxAgain(say, "in");
+    }
+    var st = stepper(n, show, b.ms || 2800, function (k) { return b.steps[k].name + ". " + b.steps[k].html; });
+    add(w, st.rail, stage, say, st.nav);
+    st.go(0);
+    return w;
+  };
+
+  /* ---- 10.1 when does it happen? Two events on a time line, drawn for each time word: the next stage, at the same
+     time, immediately after, up to a point.
+     { items: [{ word, kind: "next" | "while" | "after" | "until", a, b, html, use }] }  a: the first event, b: the second */
+  B.timewords = function (b) {
+    var w = vxBox("vx-time", "Time words"), stage = h("div", "vx-stage vx-ti-stage"), info = vxLive("vx-ti-info");
+    /* where each bar starts and ends (percent of the line) */
+    var G = { next: [[4, 40], [50, 92]], while: [[8, 92], [24, 76]], after: [[6, 50], [51, 94]], until: [[4, 62], [62, 66]] };
+    var tabs = sxTabs(b.items.map(function (x) { return x.word; }), 0, draw);
+    function draw(i) {
+      var it = b.items[i], g = G[it.kind];
+      function bar(c, r, t) { return "<div class='vx-ti-row'><span class='vx-ti-bar " + c + "' style='--l:" + r[0] + "%;--w:" + (r[1] - r[0]) + "%'></span><em style='--l:" + r[0] + "%'>" + t + "</em></div>"; }
+      stage.innerHTML = bar("a", g[0], it.a) + bar("b" + (it.kind === "until" ? " pt" : ""), g[1], it.b) + (it.kind === "after" || it.kind === "until" ? "<span class='vx-ti-cut' style='--l:" + (it.kind === "after" ? 50.5 : 62) + "%'></span>" : "") + "<span class='vx-ti-axis'>time</span>";
+      vxAgain(stage, "go");
+      info.innerHTML = "<p class='vx-ti-s'>" + notes(it.html) + "</p><p class='vx-hint'>" + notes(it.use) + "</p>"; vxAgain(info, "in");
+    }
+    add(w, tabs, stage, info);
+    draw(0);
+    return w;
+  };
+
+  /* ---- 10.2 four levels of safety message, from the highest risk to damage to things only.
+     { levels: [{ k: danger | warning | caution | notice, name, risk, ex, who: "people" | "things" }], people, things } */
+  B.safetysigns = function (b) {
+    var w = vxBox("vx-safe", "Safety messages"), ladder = h("div", "vx-sa-ladder"), sign = vxLive("vx-sa-sign");
+    var ART = { danger: "bolt", warning: "flame", caution: "drive", notice: "save" };
+    function pick(i) {
+      var l = b.levels[i];
+      each(ladder.children, function (x, k) { x.classList.toggle("on", k === i); x.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+      sign.className = "vx-sa-sign s-" + l.k;
+      sign.innerHTML = "<div class='hd'>" + (l.k === "notice" ? svg("info") : svg("warn")) + "<b>" + l.name + "</b></div><div class='bd'><span class='pic'>" + svg(ART[l.k]) + "</span><div><p class='rk'>" + notes(l.risk) + "</p><p>" + notes(l.ex) + "</p><p class='who'>" + svg(l.who === "people" ? "users" : "monitor") + (l.who === "people" ? b.people : b.things) + "</p></div></div>";
+      vxAgain(sign, "in");
+    }
+    b.levels.forEach(function (l, i) {
+      var x = button("vx-sa-step s-" + l.k, "<b>" + l.name + "</b><span class='m'><i></i><i></i><i></i><i></i></span>");
+      x.dataset.lv = 4 - i; x.addEventListener("click", function () { pick(i); }); add(ladder, x);
+    });
+    add(w, h("div", "vx-two vx-sa-two")); add(w.firstChild, ladder, sign);
+    pick(0);
+    return w;
+  };
+
+  /* ---- 10.2 the hardware procedure, carried out on a drawn computer: safety messages first, then the seven steps.
+     { before, signs: [{ k: "warning" | "notice", html }], steps: [html] (7) } */
+  B.ssdlab = function (b) {
+    var w = vxBox("vx-ssd", "Replace the SSD, step by step"), n = b.steps.length, stage = h("div", "vx-stage vx-sd-stage"), say = vxLive("vx-say");
+    stage.innerHTML = "<svg class='vx-art' viewBox='0 0 520 300' aria-hidden='true'>" +
+      "<path class='desk' d='M10 284 H510'/>" +
+      /* the open case: the motherboard and its parts */
+      "<g class='case'><rect class='body' x='120' y='34' width='250' height='250' rx='14'/><rect class='in' x='134' y='48' width='222' height='222' rx='8'/>" +
+      "<rect class='mb' x='146' y='60' width='150' height='176' rx='6'/><rect class='cpu' x='168' y='78' width='46' height='46' rx='5'/><circle class='fan' cx='191' cy='101' r='17'/><path class='fan2' d='M191 84 V118 M174 101 H208'/>" +
+      "<path class='ram' d='M232 74 V134 M242 74 V134 M252 74 V134'/><rect class='psu' x='304' y='196' width='44' height='66' rx='5'/><path class='psu2' d='M314 210 H338 M314 220 H338 M314 230 H338'/>" +
+      "<rect class='slot' x='164' y='172' width='12' height='24' rx='2'/><path class='lane' d='M176 177 H268 M176 191 H268' /><circle class='post' cx='272' cy='184' r='5'/></g>" +
+      "<g class='old drv'><rect x='172' y='174' width='98' height='20' rx='3'/><path d='M184 180 h20 v8 h-20 z M212 180 h20 v8 h-20 z'/><text x='252' y='188'>SSD</text></g>" +
+      "<g class='new drv'><rect x='172' y='174' width='98' height='20' rx='3'/><path d='M184 180 h20 v8 h-20 z M212 180 h20 v8 h-20 z'/><text x='252' y='188'>new</text></g>" +
+      "<g class='screw s0'><circle cx='272' cy='184' r='5.5'/><path d='M268.5 184 H275.5 M272 180.5 V187.5'/></g>" +
+      "<g class='vx-lid'><rect x='120' y='34' width='250' height='250' rx='14'/><path d='M150 70 H230 M150 82 H230 M150 94 H230'/><circle class='pw' cx='332' cy='66' r='9'/></g>" +
+      "<g class='screw s1'><circle cx='382' cy='76' r='6'/><path d='M378 76 H386 M382 72 V80'/></g><g class='screw s2'><circle cx='382' cy='242' r='6'/><path d='M378 242 H386 M382 238 V246'/></g>" +
+      "<g class='cable'><path d='M370 214 C410 214 402 262 452 262'/><g><rect x='452' y='250' width='30' height='24' rx='5'/><path d='M482 257 H490 M482 267 H490'/></g></g>" +
+      "<g class='driver'><path d='M0 0 L0 -46'/><rect x='-7' y='-84' width='14' height='40' rx='6'/></g>" +
+      "<path class='arc' d='M306 184 A44 44 0 0 0 300 162'/><text class='deg' x='312' y='172'>30°</text>" +
+      "<g class='ring'><circle cx='222' cy='184' r='66'/></g>" +
+      "<g class='mon'><rect x='20' y='150' width='84' height='60' rx='7'/><path d='M54 210 V224 M40 226 H84'/><path class='tick' d='M46 180 L58 192 L80 168'/></g></svg>";
+    var signs = h("div", "vx-sd-signs"); b.signs.forEach(function (s) { add(signs, h("p", "s-" + s.k, svg(s.k === "warning" ? "warn" : "info") + "<span>" + notes(s.html) + "</span>")); });
+    var st = stepper(n, function (k) {
+      stage.dataset.now = k + 1;
+      for (var i = 0; i < n; i++) stage.classList.toggle("d" + (i + 1), i <= k);
+      say.innerHTML = "<span class='vx-num'>" + (k + 1) + "</span><div><p>" + notes(b.steps[k]) + "</p></div>"; vxAgain(say, "in");
+    }, 3400, function (k) { return "Step " + (k + 1) + ". " + b.steps[k]; });
+    add(w, h("p", "vx-sd-before", svg("clipboard") + "<span>" + notes(b.before) + "</span>"), signs, st.rail, stage, say, st.nav);
+    st.go(0);
+    return w;
+  };
+
+  /* ---- 10.2 a drawing board for the pair task: boxes, solid and dotted lines, and labels.
+     { tools: [box, solid, dotted, label], hint, labelHint } */
+  B.sketchpad = function (b) {
+    var w = vxBox("vx-sketch", "Drawing board"), NS = "http://www.w3.org/2000/svg", tool = 0, a = null, live = null;
+    var bar = h("div", "vx-chips"), inp = h("input", "vx-sk-in"), pad2 = h("div", "vx-stage vx-sk-stage"), row = h("div", "vx-row");
+    var s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 600 340"); s.setAttribute("role", "img"); s.setAttribute("aria-label", "Your drawing"); pad2.appendChild(s);
+    inp.type = "text"; inp.maxLength = 24; inp.placeholder = b.labelHint; inp.setAttribute("aria-label", b.labelHint); inp.hidden = true;
+    var IC = ["card", "minus", "dots", "pencil"], SVGS = ["<rect x='4' y='7' width='16' height='10' rx='2'/>", "<path d='M4 12 H20'/>", "<path d='M4 12 H20' stroke-dasharray='1 4'/>", "<path d='M6 6 H18 M12 6 V18'/>"];
+    b.tools.forEach(function (t, i) {
+      var c = button("vx-chip" + (i === 0 ? " on" : ""), "<svg class='i' viewBox='0 0 24 24' aria-hidden='true'>" + SVGS[i] + "</svg>" + t); c.dataset.t = IC[i]; c.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+      c.addEventListener("click", function () { tool = i; inp.hidden = i !== 3; if (i === 3) inp.focus(); each(bar.children, function (x) { x.classList.toggle("on", x === c); x.setAttribute("aria-pressed", x === c ? "true" : "false"); }); });
+      add(bar, c);
+    });
+    function pt(e) { var r = s.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 600, (e.clientY - r.top) / r.height * 340]; }
+    function el(tag, o) { var x = document.createElementNS(NS, tag); Object.keys(o).forEach(function (k) { x.setAttribute(k, o[k]); }); s.appendChild(x); return x; }
+    s.addEventListener("pointerdown", function (e) {
+      a = pt(e); e.preventDefault();
+      if (tool === 3) { var v = inp.value.trim(); if (!v) { inp.focus(); return; } el("text", { x: a[0], y: a[1], "text-anchor": "middle" }).textContent = v; a = null; return; }
+      s.setPointerCapture(e.pointerId);
+      live = tool === 0 ? el("rect", { x: a[0], y: a[1], width: 1, height: 1, rx: 9 }) : el("path", { d: "M" + a.join(" ") + " L" + a.join(" "), "class": tool === 2 ? "dot" : "" });
+    });
+    s.addEventListener("pointermove", function (e) {
+      if (!live || !a) return;
+      var p = pt(e);
+      if (tool === 0) { live.setAttribute("x", Math.min(a[0], p[0])); live.setAttribute("y", Math.min(a[1], p[1])); live.setAttribute("width", Math.abs(p[0] - a[0])); live.setAttribute("height", Math.abs(p[1] - a[1])); }
+      else live.setAttribute("d", "M" + a.join(" ") + " L" + p.join(" "));
+    });
+    function end(e) { if (!live) return; var p = pt(e); if (Math.abs(p[0] - a[0]) + Math.abs(p[1] - a[1]) < 10) { if (tool === 0) { live.setAttribute("x", a[0] - 45); live.setAttribute("y", a[1] - 24); live.setAttribute("width", 90); live.setAttribute("height", 48); } else s.removeChild(live); } live = null; a = null; }
+    s.addEventListener("pointerup", end); s.addEventListener("pointercancel", end);
+    var undo = button("btn sm ghost", "← Undo"), clear = button("btn sm ghost", "Clear");
+    undo.addEventListener("click", function () { if (s.lastChild) s.removeChild(s.lastChild); });
+    clear.addEventListener("click", function () { s.innerHTML = ""; });
+    add(row, undo, clear);
+    add(w, h("p", "vx-hint", b.hint), bar, inp, pad2, row);
+    return w;
+  };
+  /* ================================================================== Week 9: technical reading (9.1, 9.2, 9.3)
+     Reading done by hand: where the eyes go, skimming and scanning against the clock, a documentation page to explore,
+     version numbers, context clues, main ideas, and sentences taken apart. The texts come from the lecture file.
+     Class names start with vx- (the shared card and helpers are in 08-blocks-ai.js). */
+
+  /* a countdown or a stopwatch: vxTimer(seconds or 0, onEnd) → { el, start, stop, secs } */
+  function vxTimer(total, end) {
+    var el = h("span", "vx-timer", svg("clock") + "<b></b>"), num = el.querySelector("b"), t0 = 0, id = 0, last = 0;
+    function show(s) { var m = Math.floor(s / 60), r = Math.floor(s % 60); num.textContent = m + ":" + pad(r); if (total) el.style.setProperty("--p", (1 - s / total)); }
+    function tick() { var g = (Date.now() - t0) / 1000; last = g; if (total) { show(Math.max(0, Math.ceil(total - g))); if (g >= total) { stop(); el.classList.add("out"); if (end) end(); } } else show(g); }
+    function stop() { clearInterval(id); id = 0; el.classList.remove("run"); }
+    show(total || 0);
+    return { el: el, start: function () { stop(); el.classList.remove("out"); el.classList.add("run"); t0 = Date.now(); tick(); id = setInterval(tick, 250); }, stop: function () { if (id) tick(); stop(); return last; },
+      reset: function () { stop(); el.classList.remove("out"); last = 0; show(total || 0); }, on: function () { return !!id; } };
+  }
+
+  /* ---- 9.1 where readers look on a web page: the eye moves over a page in each of the three patterns; the F-pattern
+     can be mirrored for Arabic text.
+     { patterns: [{ k: "f" | "cake" | "spot", name, html }], mirror: { label, html } } */
+  B.gazelab = function (b) {
+    var w = vxBox("vx-gaze", "Eye-tracking patterns"), cur = 0, rtl = false;
+    var stage = h("div", "vx-stage vx-ga-stage"), info = vxLive("vx-ga-info"), flip = button("vx-chip", svg("repeat") + b.mirror.label), re = button("btn sm ghost", svg("repeat") + "Watch again");
+    var P = {
+      f: [[46, 44], [110, 42], [190, 46], [280, 43], [50, 74], [120, 78], [196, 76], [48, 108], [54, 140], [47, 172], [52, 206]],
+      cake: [[60, 40], [170, 42], [54, 96], [150, 95], [56, 152], [176, 153], [52, 208], [140, 208]],
+      spot: [[70, 48], [262, 112], [92, 168], [210, 199]]
+    };
+    /* the page the eye reads: headings and lines of text */
+    function page(k) {
+      var s = "", ys = [[60, 4], [116, 3], [172, 3]];
+      s += "<rect class='hd' x='34' y='34' width='" + (k === "f" ? 262 : 170) + "' height='" + (k === "f" ? 8 : 13) + "' rx='4'/>";
+      if (k === "f") for (var i = 1; i < 14; i++) s += "<rect class='ln' x='34' y='" + (34 + i * 14.5) + "' width='" + [262, 240, 256, 210][i % 4] + "' height='7' rx='3.5'/>";
+      else ys.forEach(function (y, j) {
+        if (j) s += "<rect class='hd' x='34' y='" + (y[0] - 26) + "' width='" + [0, 130, 160][j] + "' height='11' rx='4'/>";
+        for (var i = 0; i < 3 - (j ? 0 : 1); i++) s += "<rect class='ln' x='34' y='" + (y[0] - (j ? 6 : 4) + i * 13) + "' width='" + [262, 246, 180][i] + "' height='6' rx='3'/>";
+      });
+      if (k !== "f") s += "<rect class='hd' x='34' y='202' width='120' height='11' rx='4'/><rect class='ln' x='34' y='220' width='250' height='6' rx='3'/>";
+      if (k === "spot") s += "<rect class='lk' x='236' y='107' width='52' height='9' rx='4'/><rect class='lk' x='188' y='194' width='46' height='9' rx='4'/><rect class='lk' x='72' y='163' width='40' height='9' rx='4'/>";
+      return s;
+    }
+    function draw() {
+      var p = b.patterns[cur], pts = P[p.k];
+      var d = pts.map(function (q, i) { return (i ? "L" : "M") + q[0] + " " + q[1]; }).join(" ");
+      stage.innerHTML = "<svg class='vx-art" + (rtl && p.k === "f" ? " rtl" : "") + "' viewBox='0 0 330 250' aria-hidden='true'><g class='vx-ga-m'><rect class='pg' x='16' y='10' width='298' height='230' rx='12'/><path class='br' d='M16 24 H314'/><circle class='bd' cx='26' cy='17' r='2.4'/><circle class='bd' cx='34' cy='17' r='2.4'/><circle class='bd' cx='42' cy='17' r='2.4'/>" + page(p.k) +
+        pts.map(function (q, i) { return "<circle class='heat' style='--k:" + i + "' cx='" + q[0] + "' cy='" + q[1] + "' r='" + (p.k === "spot" ? 21 : 17) + "'/>"; }).join("") +
+        "<path class='path" + (p.k === "spot" ? " jump" : "") + "' pathLength='1' d='" + d + "'/>" + pts.map(function (q, i) { return "<circle class='fix' style='--k:" + i + "' cx='" + q[0] + "' cy='" + q[1] + "' r='4.5'/>"; }).join("") + "</g></svg>";
+      stage.style.setProperty("--n", pts.length);
+      vxAgain(stage, "go");
+      info.innerHTML = "<h5>" + p.name + "</h5><p>" + notes(p.html) + "</p>" + (rtl && p.k === "f" ? "<p class='vx-ex'>" + notes(b.mirror.html) + "</p>" : "");
+      flip.hidden = p.k !== "f"; flip.classList.toggle("on", rtl); flip.setAttribute("aria-pressed", rtl ? "true" : "false");
+    }
+    flip.addEventListener("click", function () { rtl = !rtl; draw(); });
+    re.addEventListener("click", draw);
+    var tabs = sxTabs(b.patterns.map(function (p) { return p.name; }), 0, function (i) { cur = i; draw(); });
+    var side = h("div", null), row = h("div", "vx-row"); add(row, re, flip); add(side, info, row);
+    add(w, tabs, h("div", "vx-two")); add(w.lastChild, stage, side);
+    w.dataset.inview = "play"; w._play = draw;
+    draw();
+    return w;
+  };
+
+  /* ---- 9.1 one text, three ways to read it. Skim keeps the title, the headings and each first sentence in view, with
+     a time limit; Scan lights up what scanning looks for (numbers, names, times: marked <em class='rk'> in the text);
+     Read shows it all.
+     { label, title, sections: [{ h, sents: [html] }], modes: [{ name, html, secs? }] } (Read, Skim, Scan) */
+  B.readlens = function (b) {
+    var w = vxBox("vx-lens", "Read, skim or scan"), cur = 0, timer = null;
+    var text = h("article", "vx-ln-text"), bar = h("div", "vx-ln-bar"), tip = vxLive("vx-ln-tip");
+    text.innerHTML = "<p class='vx-ln-lab'>" + b.label + "</p><h5 class='vx-ln-t'>" + b.title + "</h5>";
+    b.sections.forEach(function (s) {
+      add(text, h("h6", null, s.h), h("p", null, s.sents.map(function (x, i) { return "<span class='" + (i ? "rs" : "r1") + "'>" + x + "</span>"; }).join(" ")));
+    });
+    function draw() {
+      var m = b.modes[cur];
+      if (timer) timer.stop();
+      text.className = "vx-ln-text m" + cur; bar.innerHTML = "";
+      tip.innerHTML = "<p>" + notes(m.html) + "</p>";
+      if (m.secs) {
+        timer = vxTimer(m.secs, function () { tip.innerHTML = "<p class='vx-no'>" + svg("clock") + "<span>Time! Now answer the questions.</span></p>"; });
+        var go = button("btn sm", svg("play") + "Start " + m.secs + " seconds"), tm = timer;
+        go.addEventListener("click", function () { if (tm.on()) { tm.reset(); go.innerHTML = svg("play") + "Start " + m.secs + " seconds"; } else { tm.start(); go.innerHTML = svg("repeat") + "Reset"; } });
+        add(bar, go, timer.el);
+      } else timer = null;
+    }
+    var tabs = sxTabs(b.modes.map(function (m) { return m.name; }), 0, function (i) { cur = i; draw(); });
+    add(w, tabs, tip, bar, text);
+    draw();
+    return w;
+  };
+
+  /* ---- 9.1 a scanning race: a question appears, the clock runs, and the reader taps the cell of the table that
+     answers it. A question may need several cells.
+     { title, head, rows, items: [{ q, cells: [[row, col]…], why }] } */
+  B.scanrace = function (b) {
+    var ctx = CTX, w = vxBox("vx-race", b.title), i = -1, score = 0, wrong = false, got = {}, timer = vxTimer(0), KEY = "forlab:" + S.store + ":" + L.code + ":race";
+    practiceTotal += b.items.length;
+    var ask = vxLive("vx-ra-ask"), top = h("div", "vx-ra-top"), wrap = h("div", "vx-ra-wrap"), tb = "<table><thead><tr>" + b.head.map(function (x) { return "<th scope='col'>" + x + "</th>"; }).join("") + "</tr></thead><tbody></tbody></table>";
+    wrap.innerHTML = tb;
+    var body = wrap.querySelector("tbody"), cells = [];
+    b.rows.forEach(function (r, y) {
+      var tr = h("tr"); cells[y] = [];
+      r.forEach(function (c, x) {
+        var td = h("td"), bt = button("vx-ra-c", c); bt.dataset.h = b.head[x];
+        bt.addEventListener("click", function () { tap(y, x); });
+        cells[y][x] = bt; add(td, bt); add(tr, td);
+      });
+      add(body, tr);
+    });
+    function clean() { cells.forEach(function (r) { r.forEach(function (c) { c.classList.remove("hit", "miss"); }); }); }
+    function best() { try { return +localStorage.getItem(KEY) || 0; } catch (e) { return 0; } }
+    function start() { i = 0; score = 0; timer.reset(); timer.start(); next(); }
+    function next() {
+      clean(); got = {}; wrong = false;
+      if (i >= b.items.length) {
+        var s = timer.stop(), was = best();
+        if (score === b.items.length && (!was || s < was)) { try { localStorage.setItem(KEY, s.toFixed(1)); } catch (e) { /* not kept */ } }
+        ask.innerHTML = "<p class='vx-q'>" + svg("trophy") + "<span><b>" + score + " / " + b.items.length + "</b> right at the first tap, in <b>" + s.toFixed(1) + " seconds</b>." + (best() ? " Your best full score: <b>" + best() + " s</b>." : "") + "</span></p>";
+        var again = button("btn sm", svg("repeat") + "Race again"); again.addEventListener("click", start); add(ask, again);
+        i = -1; return;
+      }
+      ask.innerHTML = "<p class='vx-q'><span class='vx-num'>" + (i + 1) + "</span><span>" + notes(b.items[i].q) + (b.items[i].cells.length > 1 ? " <em>(tap " + b.items[i].cells.length + " cells)</em>" : "") + "</span></p>";
+      vxAgain(ask, "in");
+    }
+    function tap(y, x) {
+      if (i < 0) return;
+      var it = b.items[i], ok = it.cells.some(function (c) { return c[0] === y && c[1] === x; });
+      if (!ok) { wrong = true; vxAgain(cells[y][x], "miss"); return; }
+      if (got[y + "." + x]) return;
+      got[y + "." + x] = 1; cells[y][x].classList.add("hit");
+      if (Object.keys(got).length < it.cells.length) return;
+      if (!wrong) score++;
+      record(ctx + "." + i, !wrong);
+      if (typeof hitStreak === "function") hitStreak(!wrong);
+      var my = ++i;
+      setTimeout(function () { if (i === my) next(); }, reduce ? 0 : 650);
+    }
+    var go = button("btn sm", svg("play") + "Start the race"); go.addEventListener("click", start);
+    ask.innerHTML = "<p class='vx-hint'>" + b.hint + "</p>"; add(ask, go);
+    add(top, h("b", null, b.title), timer.el);
+    add(w, top, ask, wrap);
+    return w;
+  };
+
+  /* ---- 9.2 the anatomy of a documentation web page: twelve numbered parts. Explore them from the page or the list,
+     or find the part that is asked for.
+     { page: { url, site, version, search, nav: [[text, level?, on?]], crumbs, title, lead, before, steps: [], cmd, note, warn, see, foot },
+       parts: [{ name, html }] (1–12), ask: [part numbers] } */
+  B.docpage = function (b) {
+    var ctx = CTX, w = vxBox("vx-doc", "A documentation web page"), mode = 0, qi = 0, score = 0, tried = {}, p = b.page;
+    practiceTotal += b.ask.length;
+    function spot(n, tag, cls, html) { return "<" + tag + " class='vx-dc-s " + cls + "' data-n='" + n + "' role='button' tabindex='0' aria-label='Part " + n + "'>" + html + "<i class='vx-dc-n'>" + n + "</i></" + tag + ">"; }
+    var win = h("div", "vx-dc-win");
+    win.innerHTML = "<div class='vx-dc-url'><i></i><i></i><i></i>" + spot(1, "span", "url", p.url) + "</div>" +
+      "<div class='vx-dc-bar'><b>" + p.site + "</b>" + spot(2, "span", "search", svg("search") + p.search) + spot(3, "span", "ver", p.version + svg("chevron")) + "</div>" +
+      "<div class='vx-dc-body'>" + spot(4, "div", "nav", p.nav.map(function (n) { return "<span class='l" + (n[1] || 0) + (n[2] ? " on" : "") + "'>" + n[0] + "</span>"; }).join("")) +
+      "<div class='vx-dc-main'>" + spot(5, "div", "crumbs", p.crumbs) + spot(6, "div", "title", p.title) + "<p class='lead'>" + p.lead + "</p>" + spot(7, "div", "before", p.before) +
+      spot(8, "div", "steps", "<ol>" + p.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ol>") + spot(9, "div", "cmd", "<code>" + p.cmd + "</code>") +
+      spot(10, "div", "note", p.note) + spot(11, "div", "warn", p.warn) + spot(12, "div", "see", p.see) + "<p class='foot'>" + p.foot + "</p></div></div>";
+    var list = h("ol", "vx-dc-list"), say = vxLive("vx-dc-say");
+    b.parts.forEach(function (x, i) { var bt = button("", "<i>" + (i + 1) + "</i>" + x.name); bt.addEventListener("click", function () { if (mode === 0) show(i + 1, true); }); add(list, add(h("li"), bt)); });
+    function mark(n, cls) { each(win.querySelectorAll(".vx-dc-s"), function (s) { s.classList.remove("on", "ok", "miss"); if (+s.dataset.n === n) s.classList.add(cls); }); each(list.children, function (li, i) { li.classList.toggle("on", i + 1 === n && mode === 0); }); }
+    function show(n) { mark(n, "on"); say.innerHTML = "<p><span class='vx-num'>" + n + "</span><span><b>" + b.parts[n - 1].name + ":</b> " + notes(b.parts[n - 1].html) + "</span></p>"; vxAgain(say, "in"); }
+    function ask() {
+      mark(0);
+      if (qi >= b.ask.length) { say.innerHTML = "<p>" + svg("trophy") + "<span><b>" + score + " / " + b.ask.length + "</b> parts found at the first tap.</span></p>"; var re = button("btn sm ghost", svg("repeat") + "Try again"); re.addEventListener("click", function () { qi = 0; score = 0; tried = {}; ask(); }); add(say, re); return; }
+      say.innerHTML = "<p><span class='vx-num'>" + (qi + 1) + "</span><span>Tap this part of the page: <b>" + b.parts[b.ask[qi] - 1].name + "</b></span></p>"; vxAgain(say, "in");
+    }
+    function tap(n) {
+      if (mode === 0) { show(n); return; }
+      if (qi >= b.ask.length || tried[qi] === 2) return;
+      var want = b.ask[qi], ok = n === want;
+      if (!tried[qi]) { tried[qi] = 1; record(ctx + "." + qi, ok); if (ok) score++; if (typeof hitStreak === "function") hitStreak(ok); }
+      if (!ok) { var s = win.querySelector(".vx-dc-s[data-n='" + n + "']"); vxAgain(s, "miss"); return; }
+      tried[qi] = 2; mark(n, "ok");
+      say.innerHTML = vxVerdict(true, "<b>" + b.parts[n - 1].name + ":</b> " + b.parts[n - 1].html);
+      var nx = button("btn sm", qi + 1 < b.ask.length ? "Next →" : "See your score"); nx.addEventListener("click", function () { qi++; ask(); }); add(say, nx);
+    }
+    each(win.querySelectorAll(".vx-dc-s"), function (s) {
+      var n = +s.dataset.n;
+      s.addEventListener("click", function () { tap(n); });
+      s.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(n); } });
+    });
+    var tabs = sxTabs(["Explore the page", "Find the part"], 0, function (i) { mode = i; w.classList.toggle("quiz", mode === 1); if (mode) { qi = 0; score = 0; tried = {}; ask(); } else show(1); });
+    add(w, tabs, say, h("div", "vx-dc-grid")); add(w.lastChild, win, list);
+    show(1);
+    return w;
+  };
+
+  /* ---- 9.2 version numbers: release a patch, a minor or a major version and watch MAJOR.MINOR.PATCH change.
+     { start: [4, 3, 1], names: [major, minor, patch], kinds: [{ i: 2 | 1 | 0, name, html }] } */
+  B.semver = function (b) {
+    var w = vxBox("vx-ver", "Version numbers"), v = b.start.slice(), digits = h("div", "vx-ve-digits"), acts = h("div", "vx-ve-acts"), say = vxLive("vx-say"), log = h("ol", "vx-ve-log");
+    function draw(at) {
+      digits.innerHTML = v.map(function (n, i) { return "<span class='" + (i === at ? "up" : at != null && i > at ? "zero" : "") + "'><b>" + n + "</b><small>" + b.names[i] + "</small></span>"; }).join("<i>.</i>");
+    }
+    b.kinds.forEach(function (k) {
+      var x = button("vx-ve-btn k" + k.i, "<b>" + k.name + "</b><span>" + notes(k.html) + "</span>");
+      x.addEventListener("click", function () {
+        var was = v.join("."); v[k.i]++; for (var j = k.i + 1; j < 3; j++) v[j] = 0;
+        draw(k.i); vxAgain(digits, "go");
+        say.innerHTML = "<p><b class='vx-mono'>" + was + " → " + v.join(".") + "</b> · <b>" + k.name + "</b>: " + notes(k.html) + "</p>";
+        var li = h("li", "k" + k.i, "<b>" + v.join(".") + "</b><span>" + k.name + "</span>"); log.insertBefore(li, log.firstChild); while (log.children.length > 4) log.removeChild(log.lastChild);
+      });
+      add(acts, x);
+    });
+    draw(null);
+    say.innerHTML = "<p class='vx-hint'>" + b.hint + "</p>";
+    var re = button("btn sm ghost", svg("repeat") + "Back to " + b.start.join(".")); re.addEventListener("click", function () { v = b.start.slice(); log.innerHTML = ""; draw(null); say.innerHTML = "<p class='vx-hint'>" + b.hint + "</p>"; });
+    add(w, digits, acts, say, log, re);
+    return w;
+  };
+
+  /* ---- 9.3 context clues: a new word is lit up in its sentence; tap the words that help you guess it. In the text,
+     {word} is the new word and [words] the signal.
+     { hint, items: [{ s, clue, means, note? }] } */
+  B.clues = function (b) {
+    var ctx = CTX, w = vxBox("vx-clue", "Find the clue"), i = 0, tried = {}, open = {};
+    practiceTotal += b.items.length;
+    var line = h("p", "vx-cl-line"), out = vxLive("vx-cl-out"), nav = h("div", "vx-row"), dots = h("div", "vx-dots");
+    var back = button("btn sm ghost", "← Back"), next = button("btn sm", "Next →");
+    b.items.forEach(function () { add(dots, h("i")); });
+    function draw() {
+      var it = b.items[i], done = open[i];
+      line.innerHTML = "";
+      (it.s.match(/\{[^}]+\}|\[[^\]]+\]|[^\s{}\[\]]+|\s+/g) || []).forEach(function (t) {
+        if (/^\s+$/.test(t)) { line.appendChild(document.createTextNode(" ")); return; }
+        if (/^[.,;:!?…]+$/.test(t)) { line.appendChild(document.createTextNode(t)); return; }
+        if (t.charAt(0) === "{") { add(line, h("mark", null, t.slice(1, -1))); return; }
+        var sig = t.charAt(0) === "[", x = button("vx-cl-w" + (sig && done ? " hit" : ""), sig ? t.slice(1, -1) : t);
+        if (!done) x.addEventListener("click", function () {
+          if (!tried[i]) { tried[i] = 1; record(ctx + "." + i, sig); if (typeof hitStreak === "function") hitStreak(sig); }
+          if (sig) { open[i] = 1; draw(); } else vxAgain(x, "miss");
+        });
+        add(line, x);
+      });
+      out.innerHTML = done ? "<div class='vx-cl-card'><span class='vx-cl-kind'>" + svg("search") + it.clue + "</span><p>" + notes(it.means) + "</p></div>" : "<p class='vx-hint'>" + b.hint + "</p>";
+      if (done) vxAgain(out, "in");
+      back.disabled = i === 0; next.disabled = i === b.items.length - 1;
+      next.classList.toggle("ghost", !done);
+      each(dots.children, function (d, k) { d.className = (k === i ? "on " : "") + (open[k] ? "ok" : ""); });
+    }
+    back.addEventListener("click", function () { if (i) { i--; draw(); } });
+    next.addEventListener("click", function () { if (i < b.items.length - 1) { i++; draw(); } });
+    add(nav, back, dots, next);
+    add(w, line, out, nav);
+    draw();
+    return w;
+  };
+
+  /* ---- 9.3 where is the main idea? Tap the sentence that holds it, or say that it is not written in one sentence.
+     { none, items: [{ sents: [html], at: index | -1, idea, why }] } */
+  B.mainidea = function (b) {
+    var ctx = CTX, w = vxBox("vx-main", "Find the main idea"), cur = 0, tried = {}, done = {};
+    practiceTotal += b.items.length;
+    var para = h("div", "vx-mi-para"), out = vxLive("vx-mi-out");
+    var tabs = sxTabs(b.items.map(function (x, i) { return "Paragraph " + (i + 1); }), 0, function (i) { cur = i; draw(); });
+    function draw() {
+      var it = b.items[cur], ok = done[cur];
+      para.innerHTML = ""; para.className = "vx-mi-para" + (ok ? " done" : "") + (ok && it.at === -1 ? " none" : "");
+      function choice(x, k) {
+        if (ok) { x.disabled = true; x.classList.toggle("main", k === it.at); return; }
+        x.addEventListener("click", function () {
+          var r = k === it.at;
+          if (!tried[cur]) { tried[cur] = 1; record(ctx + "." + cur, r); if (typeof hitStreak === "function") hitStreak(r); }
+          if (r) { done[cur] = 1; draw(); } else vxAgain(x, "miss");
+        });
+      }
+      it.sents.forEach(function (s, k) { var x = button("vx-mi-s", s); choice(x, k); add(para, x); });
+      var none = button("vx-mi-none", svg("close") + b.none); choice(none, -1); add(para, none);
+      out.innerHTML = ok ? "<div class='vx-mi-idea'><span>" + svg("bulb") + "Main idea</span><b>" + it.idea + "</b><p>" + notes(it.why) + "</p></div>" : "<p class='vx-hint'>" + b.hint + "</p>";
+      if (ok) vxAgain(out, "in");
+    }
+    add(w, tabs, para, out);
+    draw();
+    return w;
+  };
+
+  /* ---- 9.3, 10.1, 10.2 a sentence taken apart: each part in its colour with its name below. Hide the names to test
+     yourself, and tap a part to bring its name back.
+     { items: [{ tab, parts: [[text, name, colour 1–4] | text], note? }] } */
+  B.parse = function (b) {
+    var w = vxBox("vx-parse", "The parts of a sentence"), cur = 0, hide = false;
+    var line = h("p", "vx-pa-line"), note = vxLive("vx-pa-note"), eye = button("btn sm ghost", "");
+    var tabs = sxTabs(b.items.map(function (x) { return x.tab; }), 0, function (i) { cur = i; draw(); });
+    function draw() {
+      var it = b.items[cur], k = 0;
+      line.innerHTML = "";
+      it.parts.forEach(function (p) {
+        if (typeof p === "string") { add(line, h("span", "", p)); line.appendChild(document.createTextNode(" ")); return; }
+        var x = button("vx-pa-part c" + p[2] + (hide ? " hid" : ""), "<span>" + p[0] + "</span><small>" + p[1] + "</small>");
+        x.style.setProperty("--k", k++);
+        x.addEventListener("click", function () { x.classList.toggle("hid", hide && !x.classList.contains("hid")); });
+        add(line, x); line.appendChild(document.createTextNode(" "));
+      });
+      vxAgain(line, "go");
+      note.innerHTML = it.note ? "<p>" + notes(it.note) + "</p>" : "";
+      eye.innerHTML = svg("eye") + (hide ? "Show the names" : "Hide the names: test yourself");
+    }
+    eye.addEventListener("click", function () { hide = !hide; draw(); });
+    add(w, tabs, line, note, eye);
+    draw();
+    return w;
+  };
   /* ================================================================== Week 6: cybersecurity (6.1, 6.2, 6.3)
      Interactive pictures and demonstrations for the security lectures. Every text a student reads comes from the
      lecture file (the block's fields); these functions only draw and move it. Class names start with sx-. */
@@ -7059,7 +7837,7 @@
   B.writecheck = function (b) {
     var w = h("div", "sx sx-write rv"), KEY = "forlab:" + S.store + ":" + L.code + ":write";
     var chips = h("div", "sx-chips"), ta = h("textarea", "sx-w-text"), meter = h("div", "sx-w-count"), list = h("ul", "sx-w-checks");
-    ta.rows = 7; ta.placeholder = b.placeholder || ""; ta.setAttribute("aria-label", "Your incident description");
+    ta.rows = 7; ta.placeholder = b.placeholder || ""; ta.setAttribute("aria-label", b.aria || "Your incident description");
     (b.choices || []).forEach(function (c) {
       var x = button("sx-chip", c);
       x.addEventListener("click", function () { each(chips.children, function (y) { y.classList.toggle("on", y === x); }); });
@@ -7070,8 +7848,19 @@
       cont: function (s) { return /\b(was|were) \w+ing\b/i.test(s); },
       passive: function (s) { return /\b(was|were|is|are|been|be) (\w+ed|stolen|taken|broken|lost|sent|written|seen|hit|done|made|given|known|found|left|caught|told|kept|shown|encrypted)\b/i.test(s); },
       perfect: function (s) { return /\b(has|have)( not)? (been|\w+ed|\w+en)\b/i.test(s); },
-      recs: function (s) { return (s.match(/\b(should|must|recommends? \w+ing|advise \w+ to)\b/gi) || []).length >= 2; }
+      recs: function (s) { return (s.match(/\b(should|must|recommends? \w+ing|advise \w+ to)\b/gi) || []).length >= 2; },
+      own: function (s) { return wordsOf(s).length >= 12 && !copied(s); }
     };
+    function wordsOf(s) { return s.toLowerCase().replace(/<[^>]+>/g, " ").match(/[a-z0-9’'-]+/g) || []; }
+    /* seven words in a row from the lecture's reading text: a copied sentence, not the writer's own words */
+    var source = " " + wordsOf(L.scenes.map(function (sc) { return sc.blocks.map(function (x) { return x.t === "reading" ? x.paras.join(" ") : ""; }).join(" "); }).join(" ")).join(" ") + " ";
+    function copied(s) { var a = wordsOf(s); for (var i = 0; i + 7 <= a.length; i++) if (source.indexOf(" " + a.slice(i, i + 7).join(" ") + " ") !== -1) return true; return false; }
+    /* a check written in the lecture file: { re, min?, not?, label }: at least min different matches, or (not) none */
+    (b.checks || []).forEach(function (c, i) {
+      if (!c.re) return;
+      c.k = "re" + i;
+      TESTS[c.k] = function (s) { var seen = {}; (s.match(new RegExp(c.re, "gi")) || []).forEach(function (m) { seen[m.toLowerCase()] = 1; }); var n = Object.keys(seen).length; return c.not ? wordsOf(s).length >= 12 && !n : n >= (c.min || 1); };
+    });
     (b.checks || []).forEach(function (c) { add(list, h("li", null, svg("check") + "<span>" + c.label + "</span>")).lastChild.dataset.k = c.k; });
     function draw() {
       var s = ta.value, n = (s.match(/[A-Za-z0-9’'-]+/g) || []).length, inRange = n >= b.min && n <= b.max;
@@ -9419,11 +10208,11 @@
      - A scene draws on a canvas of 800 x 320 units that scales with the stage (1em = 10 units). On a phone the stage is
        taller than the canvas, so the canvas's sides are cut: what matters stays between x = 120 and x = 680.
      - Base styles are the finished scene; the animations (lecture.css, "the opening") start from elsewhere. */
-  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace", "6.1": "shield", "6.2": "phish", "6.3": "respond",
+  var OPENINGS = { "1.1": "screen", "1.2": "keys", "1.3": "badges", "2.1": "board", "2.2": "blueprint", "2.3": "flaps", "3.1": "stack", "3.2": "gui", "3.3": "install", "4.1": "binary", "4.2": "byte", "4.3": "flowchart", "5.1": "arith", "5.2": "trace", "6.1": "shield", "6.2": "phish", "6.3": "respond", "7.1": "neurons", "7.2": "vision", "7.3": "scales", "9.1": "gaze", "9.2": "docs", "9.3": "pinboard", "10.1": "conveyor", "10.2": "signs",
     /* National Culture (3400100) */
     "3400100/4.1": "papers" };
   var WEEK_OPENING = ["screen", "flaps", "install", "binary"];
-  var WEEK_COLOURS = 6; /* weeks with colours of their own: raise it when a new week gets its colours */
+  var WEEK_COLOURS = 10; /* weeks with colours of their own: raise it when a new week gets its colours */
   var SC = {};
 
   /* ---- drawing helpers */
@@ -9504,6 +10293,23 @@
         "<path d='M70 40 L104 52 V88 Q104 116 70 130 Q36 116 36 88 V52 Z'/><path d='M712 196 L740 206 V234 Q740 256 712 268 Q684 256 684 234 V206 Z'/>" +
         "<path d='M60 250 V236 Q60 220 76 220 Q92 220 92 236 V250 M50 250 H102 V290 H50 Z'/><path d='M716 70 V58 Q716 44 730 44 Q744 44 744 58 V70 M706 70 H754 V104 H706 Z'/>" +
         "<g transform='translate(752 150)'><circle r='30'/><circle r='17'/><path class='op-vsweep' d='M0 0 L30 0 A30 30 0 0 0 21.2 -21.2 Z'/></g></svg>";
+    }
+    if (week === 7) {
+      /* week 7: a net of neurons at the edges of the wall, with signals running along it */
+      var N = [[36, 44], [96, 98], [40, 164], [104, 226], [44, 286], [764, 40], [700, 92], [758, 158], [696, 224], [760, 284]], E = [[0, 1], [1, 2], [2, 3], [3, 4], [5, 6], [6, 7], [7, 8], [8, 9], [0, 2], [5, 7], [2, 4], [7, 9]];
+      var link = function (e) { return "M" + N[e[0]].join(" ") + " L" + N[e[1]].join(" "); };
+      return "<svg class='op-decor op-net' viewBox='0 0 800 320' preserveAspectRatio='none' aria-hidden='true'>" + E.map(function (e) { return "<path d='" + link(e) + "'/>"; }).join("") +
+        E.slice(0, 8).map(function (e, i) { return "<path class='sig' pathLength='100' style='--k:" + i + "' d='" + link(e) + "'/>"; }).join("") + N.map(function (n) { return "<circle cx='" + n[0] + "' cy='" + n[1] + "' r='7'/>"; }).join("") + "</svg>";
+    }
+    if (week === 9) {
+      /* week 9: a ruled page with its red margin line, and big printed letters */
+      return "<div class='op-ruled'></div>" + glyphs("serif", [["A", 4, 14, 7], ["¶", 91, 12, 5.4], ["g", 5, 66, 6.4], ["&", 92, 62, 6], ["“", 14, 42, 4.6], ["R", 84, 40, 4.6]]);
+    }
+    if (week === 10) {
+      /* week 10: gears that turn, pipes with something flowing in them, and a strip of hazard tape */
+      var gear = function (x, y, r, t, k) { var d = ""; for (var i = 0; i < t; i++) { var a = i / t * Math.PI * 2, b = Math.PI / t * .5; d += (i ? " L" : "M") + [[a - b * 1.2, r], [a - b * .7, r * 1.2], [a + b * .7, r * 1.2], [a + b * 1.2, r]].map(function (q) { return n2(q[1] * Math.cos(q[0])) + " " + n2(q[1] * Math.sin(q[0])); }).join(" L"); } return "<g transform='translate(" + x + " " + y + ")'><g class='op-gear g" + k + "'><path d='" + d + " Z'/><circle r='" + r * .4 + "'/></g></g>"; };
+      return "<svg class='op-decor op-works' viewBox='0 0 800 320' preserveAspectRatio='xMidYMid slice' aria-hidden='true'>" + gear(48, 216, 44, 12, 0) + gear(112, 276, 27, 8, 1) + gear(754, 92, 40, 11, 1) + gear(702, 36, 24, 8, 0) +
+        "<path class='pipe' d='M0 96 H64 Q84 96 84 116 V150'/><path class='pipe' d='M800 236 H748 Q728 236 728 256 V320'/><path class='flow' pathLength='100' d='M0 96 H64 Q84 96 84 116 V150'/><path class='flow' pathLength='100' d='M800 236 H748 Q728 236 728 256 V320'/></svg><div class='op-tape'></div>";
     }
     if (week === 3) {
       var wins = [[24, 34, 104, 66, 0], [672, 26, 100, 62, 1], [34, 222, 88, 56, 2], [680, 222, 92, 58, 3]];
@@ -10231,6 +11037,131 @@
     return { art: art, html: html, focus: [400, 136], zoom: 2.4, tc: 2.05 };
   };
 
+  /* ---- 7.1 a neural network: labelled data goes in on the left, light runs through the layers, the model glows in
+     the middle, and a prediction comes out on the right */
+  SC.neurons = function (W, code) {
+    var wAI = W.take(/^ai$/i), wData = W.take(/data/i), wLabel = W.take(/label/i), wTrain = W.take(/train/i), wModel = W.take(/model/i), wPred = W.take(/predict/i), wPrompt = W.take(/prompt/i), wToken = W.take(/token/i);
+    var cols = [[254, [76, 136, 196]], [328, [52, 108, 164, 220]], [472, [52, 108, 164, 220]], [548, [136]]], links = "", dots = "", k = 0;
+    cols.forEach(function (c, i) {
+      c[1].forEach(function (y, j) {
+        if (i < 3) cols[i + 1][1].forEach(function (y2, m) { links += "<path class='op-dr" + ((j + m) % 3 === 0 ? " hot" : "") + "' pathLength='1' style='--d:" + n2(.45 + i * .32 + m * .03) + "s' d='M" + c[0] + " " + y + " L" + cols[i + 1][0] + " " + y2 + "'/>"; });
+        dots += "<circle class='op-nn' style='--d:" + n2(.4 + i * .32) + "s;--k:" + (k++) + "' cx='" + c[0] + "' cy='" + y + "' r='" + (i === 3 ? 12 : 9) + "'/>";
+      });
+    });
+    var art = "<defs><radialGradient id='opg-nn'><stop offset='0' stop-color='#c8ff4d' stop-opacity='.3'/><stop offset='1' stop-color='#c8ff4d' stop-opacity='0'/></radialGradient></defs><ellipse class='op-spill' cx='400' cy='136' rx='210' ry='120' fill='url(#opg-nn)'/><g class='op-nnet'>" + links + dots + "</g>";
+    var html = "", P0 = [400, 136];
+    function w(word, x, y, d, cls, i) { if (word) html += slot("op-num op-burst " + (cls || "") + lk(word), x, y, d, "<span class='op-w'>" + (i ? "<i>" + i + "</i>" : "") + "<b>" + tx(word) + "</b></span>", from(x, y, P0[0], P0[1])); }
+    w(wData, 174, 76, .7, "", oi("db")); w(wLabel, 182, 196, .82, "", oi("tag")); w(wPrompt, 188, 136, .94);
+    w(wTrain, 400, 86, 1.1); w(wModel, 400, 142, 1.25, "op-hero7"); w(wPred, 630, 136, 1.55, "op-lit");
+    w(wAI, 400, 28, 1.35, "op-lit"); w(wToken, 620, 206, 1.7);
+    var free = [[620, 66], [160, 28], [640, 28]];
+    W.rest().forEach(function (x, i) { if (free[i]) w(x, free[i][0], free[i][1], 1.8 + i * .08); });
+    html += slot("op-code op-c-big op-c-low", 400, 274, 2.1, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 278);
+    return { art: art, html: html, focus: [400, 136], zoom: 2.6, tc: 2.1 };
+  };
+
+  /* ---- 7.2 a machine that sees: an eye opens and scans, and every word it finds is caught in a detection box */
+  SC.vision = function (W, code) {
+    var P1 = [[206, 58], [172, 130], [206, 202], [596, 58], [630, 130], [594, 202]], ray = "", html = "", i = 0, spokes = "";
+    var wEdge = W.take(/edge/i), wChat = W.take(/chat/i);
+    for (var a = 0; a < 24; a++) { var t = a / 24 * Math.PI * 2; spokes += "<path d='M" + n2(400 + 25 * Math.cos(t)) + " " + n2(126 + 25 * Math.sin(t)) + " L" + n2(400 + 41 * Math.cos(t)) + " " + n2(126 + 41 * Math.sin(t)) + "'/>"; }
+    P1.forEach(function (p, k) { var s = p[0] < 400 ? -1 : 1; ray += "<path class='op-ray' pathLength='1' style='--d:" + n2(.95 + k * .1) + "s' d='M" + (400 + s * 58) + " " + n2(126 + (p[1] - 126) * .3) + " L" + (p[0] - s * 62) + " " + p[1] + "'/>"; });
+    var art = "<defs><radialGradient id='opg-eye'><stop offset='0' stop-color='#f0abfc'/><stop offset='.55' stop-color='#c026d3'/><stop offset='1' stop-color='#4a0d57'/></radialGradient><clipPath id='opg-lid'><path d='M296 126 Q400 22 504 126 Q400 230 296 126 Z'/></clipPath></defs>" + ray +
+      "<g class='op-eye'><path class='lid' d='M296 126 Q400 22 504 126 Q400 230 296 126 Z'/><g clip-path='url(#opg-lid)'><circle cx='400' cy='126' r='46' fill='url(#opg-eye)'/><g class='spk'>" + spokes + "</g><circle cx='400' cy='126' r='20' fill='#16041b'/><circle cx='408' cy='117' r='6' fill='#fff'/><rect class='op-scan' x='290' y='124' width='220' height='4'/></g></g>" +
+      "<path class='op-dr op-frame' pathLength='1' style='--d:.55s' d='M286 46 V26 H306 M494 26 H514 V46 M514 206 V226 H494 M306 226 H286 V206'/>";
+    function w(word, p, d, cls) { html += slot("op-num op-det op-burst " + (cls || "") + lk(word), p[0], p[1], d, "<span class='op-w'><b>" + tx(word) + "</b></span>", from(p[0], p[1], 400, 126)); }
+    W.rest().forEach(function (x) { if (P1[i]) w(x, P1[i], 1.05 + i * .11); i++; });
+    if (wChat) w(wChat, [186, 270], 1.72); if (wEdge) w(wEdge, [612, 270], 1.8, "op-odd");
+    html += slot("op-code op-c-big op-c-low", 400, 274, 2.1, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 278);
+    return { art: art, html: html, focus: [400, 126], zoom: 3, tc: 2.1 };
+  };
+
+  /* ---- 7.3 a pair of scales: benefits on one side, limitations and risks on the other; it swings, then balances */
+  SC.scales = function (W, code) {
+    var wB = W.take(/benefit/i), wL = W.take(/limit/i), wR = W.take(/^risk/i), html = "";
+    var pan = function (x, c) { return "<g class='op-pan " + c + "'><path class='cord' d='M" + x + " 78 L" + (x - 66) + " 164 M" + x + " 78 L" + (x + 66) + " 164'/><path class='dish' d='M" + (x - 82) + " 164 H" + (x + 82) + " Q" + (x + 62) + " 196 " + x + " 196 Q" + (x - 62) + " 196 " + (x - 82) + " 164 Z'/></g>"; };
+    var art = "<defs><linearGradient id='opg-brass' x1='0' x2='1'><stop offset='0' stop-color='#f5d0fe'/><stop offset='1' stop-color='#c026d3'/></linearGradient></defs><g class='op-sca'><path class='post' d='M392 78 H408 V214 H392 Z M352 214 H448 L456 226 H344 Z'/>" + pan(248, "l") + pan(552, "r") +
+      "<g class='beam'><path d='M240 78 Q400 58 560 78 Q400 72 240 78 Z'/><circle cx='248' cy='78' r='6'/><circle cx='552' cy='78' r='6'/></g><circle class='knob' cx='400' cy='68' r='13'/></g>";
+    function w(word, x, y, d, cls, fx, fy) { if (word) html += slot("op-num op-burst " + (cls || "") + lk(word), x, y, d, "<span class='op-w'><b>" + tx(word) + "</b></span>", from(x, y, fx === undefined ? 400 : fx, fy === undefined ? 68 : fy)); }
+    w(wB, 248, 148, .85, "op-hero7", 248, 10); w(wR, 552, 112, 1.2, "op-odd", 552, 0); w(wL, 552, 148, 1.02, "op-odd", 552, 0);
+    var free = [[176, 36], [624, 36], [400, 28], [196, 250], [604, 250], [248, 112]];
+    W.rest().forEach(function (x, i) { if (free[i]) w(x, free[i][0], free[i][1], 1.4 + i * .1, i > 1 ? "op-lit" : ""); });
+    html += slot("op-code op-c-big op-c-low", 400, 276, 2.1, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 280);
+    return { art: art, html: html, focus: [400, 68], zoom: 2.4, tc: 2.1 };
+  };
+
+  /* ---- 9.1 how the eyes read: a page of text, the look falls on it in the shape of an F, line by line */
+  SC.gaze = function (W, code) {
+    var y, lines = "", hot = "", look = [[272, 52], [330, 52], [392, 52], [456, 52], [272, 92], [332, 92], [400, 92], [272, 128], [272, 160], [272, 192]];
+    for (y = 0; y < 9; y++) lines += "<path d='M268 " + (52 + y * 20) + " H" + (y % 4 === 3 ? 440 : 520 - (y * 37) % 30) + "'/>";
+    [[52, 246], [92, 176], [132, 74], [152, 52], [172, 44], [192, 38]].forEach(function (h, i) { hot += "<rect class='op-hl' style='--d:" + n2(.7 + i * .16) + "s' x='262' y='" + (h[0] - 9) + "' width='" + h[1] + "' height='18' rx='3'/>"; });
+    var art = "<g class='op-pg'><rect class='sh' x='250' y='22' width='300' height='204' rx='6'/><rect class='pp' x='244' y='16' width='300' height='204' rx='6'/>" + hot + "<g class='ln'>" + lines + "</g></g>" +
+      "<g class='op-look'>" + look.map(function (p, i) { return "<circle style='--d:" + n2(.75 + i * .11) + "s' cx='" + p[0] + "' cy='" + p[1] + "' r='" + (i % 4 ? 7 : 10) + "'/>"; }).join("") + "<path class='op-dr' pathLength='1' style='--d:.75s' d='M" + look.map(function (p) { return p.join(" "); }).join(" L") + "'/></g>" +
+      "<g class='op-lens'><circle cx='478' cy='160' r='34'/><path d='M503 184 L530 212'/></g>";
+    var html = "", at0 = { p: [170, 46], a: [170, 100], b: [634, 46], c: [634, 100], d: [156, 154], e: [644, 154], f: [170, 208], g: [634, 208] };
+    function w(word, k, d, cls) { if (word) { var p = at0[k]; html += slot("op-num op-burst " + (cls || "") + lk(word), p[0], p[1], d, "<span class='op-w'><b>" + tx(word) + "</b></span>", from(p[0], p[1], 400, 110)); } }
+    w(W.take(/predict/i), "p", .95); w(W.take(/skim/i), "a", 1.05, "op-mark"); w(W.take(/scan/i), "b", 1.15, "op-mark"); w(W.take(/close/i), "c", 1.25);
+    w(W.take(/pattern/i), "g", 1.55, "op-mark"); W.rest().forEach(function (x, i) { w(x, ["d", "e", "f"][i] || "", 1.35 + i * .1); });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [272, 52], zoom: 3, tc: 2.05 };
+  };
+
+  /* ---- 9.2 a documentation page opens like a browser window: breadcrumb, notes and warnings on it, books, a README
+     and a pile of questions around it */
+  SC.docs = function (W, code) {
+    var wB = W.take(/breadcrumb/i), wN = W.take(/^note/i), wW = W.take(/^warning/i), html = "";
+    var art = "<g class='op-dw'><rect class='sh' x='246' y='22' width='320' height='206' rx='12'/><rect class='pp' x='240' y='14' width='320' height='206' rx='12'/><path class='bar' d='M240 26 Q240 14 252 14 H548 Q560 14 560 26 V40 H240 Z'/><circle cx='256' cy='27' r='4.5' class='r'/><circle cx='270' cy='27' r='4.5' class='y'/><circle cx='284' cy='27' r='4.5' class='g'/><rect class='url' x='300' y='20' width='246' height='14' rx='7'/>" +
+      "<path class='side' d='M240 40 H304 V220 H252 Q240 220 240 208 Z'/><g class='ln'><path d='M252 62 H290 M252 78 H282 M252 94 H292 M252 110 H278 M252 126 H288'/><path class='op-dr' pathLength='1' style='--d:.9s' d='M322 88 H500 M322 100 H530 M322 112 H470'/></g><rect class='cur' x='246' y='87' width='52' height='14' rx='4'/></g>";
+    function w(word, x, y, d, cls, ic) { if (word) html += slot("op-num op-burst " + (cls || "") + lk(word), x, y, d, "<span class='op-w'>" + (ic ? "<i>" + oi(ic) + "</i>" : "") + "<b>" + tx(word) + "</b></span>", from(x, y, 400, 110)); }
+    w(wB, 416, 62, .85, "op-crumb"); w(wN, 380, 144, 1, "op-cl-note", "info"); w(wW, 422, 188, 1.12, "op-cl-warn", "warn");
+    w(W.take(/manual/i), 160, 52, 1.22, "op-book", "book"); w(W.take(/readme/i), 160, 122, 1.32, "", "doc"); w(W.take(/^faq/i), 164, 192, 1.42, "op-mark", "question");
+    w(W.take(/reference/i), 640, 82, 1.52, "", "search"); w(W.take(/release/i), 640, 160, 1.62, "", "bolt");
+    var free = [[640, 30], [640, 220]]; W.rest().forEach(function (x, i) { if (free[i]) w(x, free[i][0], free[i][1], 1.7 + i * .1); });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 110], zoom: 2.6, tc: 2.05 };
+  };
+
+  /* ---- 9.3 a detective's board: the main idea in the middle, red thread to every clue around it */
+  SC.pinboard = function (W, code) {
+    var P2 = [[186, 48], [622, 44], [166, 128], [646, 124], [190, 208], [616, 206], [400, 26]], main = W.take(/main/i), html = "", art = "", words = W.rest();
+    words.forEach(function (x, i) { var p = P2[i]; if (p) art += "<path class='op-dr op-thread' pathLength='1' style='--d:" + n2(.7 + i * .12) + "s' d='M400 104 Q" + n2((400 + p[0]) / 2) + " " + n2((104 + p[1] - 14) / 2 + 16) + " " + p[0] + " " + (p[1] - 16) + "'/>"; });
+    art += "<g class='op-lens big'><circle cx='400' cy='132' r='70'/><path d='M449 182 L484 218'/></g>";
+    function card(word, x, y, d, r, cls) { html += slot("op-num op-pin op-burst " + (cls || "") + lk(word), x, y, d, "<span class='op-w' style='--r:" + r + "deg'><b>" + tx(word) + "</b></span>", from(x, y, 400, 132)); }
+    if (main) card(main, 400, 134, .6, -2, "op-mark op-hero9");
+    words.forEach(function (x, i) { if (P2[i]) card(x, P2[i][0], P2[i][1], .95 + i * .12, [-5, 4, 3, -4, -3, 5, 1][i]); });
+    html += slot("op-code op-c-big op-c-low", 400, 272, 2.05, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 276);
+    return { art: art, html: html, focus: [400, 132], zoom: 2.8, tc: 2.05 };
+  };
+
+  /* ---- 10.1 a conveyor: the words travel along it as crates, stage by stage, down the chute and back */
+  SC.conveyor = function (W, code) {
+    var list = W.take(/^process/i), words = (list ? [list] : []).concat(W.rest()).slice(0, 8), html = "", rollers = "", k;
+    for (k = 0; k < 13; k++) rollers += "<circle cx='" + (136 + k * 41) + "' cy='92' r='8'/><circle cx='" + (172 + k * 41) + "' cy='200' r='8'/>";
+    var art = "<g class='op-cv'><path class='leg' d='M170 102 V122 M420 102 V122 M200 210 V230 M640 210 V230'/><rect class='belt' x='122' y='80' width='520' height='24' rx='12'/><rect class='belt' x='158' y='188' width='538' height='24' rx='12'/>" + rollers +
+      "<path class='tread' d='M132 80 H632'/><path class='tread back' d='M168 188 H668'/><path class='chute' d='M642 92 H662 Q682 92 682 112 V162'/><path class='tip' d='M670 152 L682 166 L694 152'/></g>";
+    var X = [189, 327, 455, 578], X2 = [622, 501, 355, 215];
+    words.forEach(function (x, i) {
+      var top = i < 4, px = top ? X[i] : X2[i - 4], py = top ? 60 : 168;
+      html += slot("op-num op-crate op-burst" + lk(x), px, py, .6 + i * .17, "<span class='op-w'><i>" + (i + 1) + "</i><b>" + tx(x) + "</b></span>", from(px, py, top ? 40 : 760, py));
+    });
+    html += slot("op-code op-c-big op-c-low", 400, 276, 2.15, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 280);
+    return { art: art, html: html, focus: [180, 70], zoom: 2.4, tc: 2.15 };
+  };
+
+  /* ---- 10.2 the four safety signs swing from a rail, highest risk first; the parts of a procedure stand below them */
+  SC.signs = function (W, code) {
+    var names = [["danger", /^danger$/i], ["warning", /^warning$/i], ["caution", /^caution$/i], ["notice", /^notice$/i]], X = [178, 326, 474, 622], html = "";
+    var art = "<g class='op-rail'><path d='M96 16 H704'/>" + X.map(function (x) { return "<path class='ch' d='M" + (x - 40) + " 16 V46 M" + (x + 40) + " 16 V46'/>"; }).join("") + "</g>";
+    names.forEach(function (n, i) {
+      var w = W.take(n[1]); if (!w) return;
+      html += slot("op-sign op-s-" + n[0] + " op-burst", X[i], 88, .55 + i * .22, "<span class='op-w'><em>" + oi(n[0] === "notice" ? "info" : "warn") + "<b>" + tx(w) + "</b></em><u></u><u></u></span>", from(X[i], 88, X[i], -60));
+    });
+    var X2 = [182, 342, 501, 632];
+    W.rest().forEach(function (x, i) { if (X2[i]) html += slot("op-num op-plate op-burst" + lk(x), X2[i], 188, 1.4 + i * .13, "<span class='op-w'><i>" + (i + 1) + "</i><b>" + tx(x) + "</b></span>", from(X2[i], 188, 400, 260)); });
+    html += slot("op-code op-c-big op-c-low", 400, 270, 2.1, "<span class='op-w'>" + num(code) + "</span>") + ring(400, 274);
+    return { art: art, html: html, focus: [178, 88], zoom: 2.4, tc: 2.1 };
+  };
+
   /* National Culture (3400100), Unit 4: crumpled sheets of an archive land on a desk, a round seal is pressed on the
      middle one, the unit's own words settle onto paper strips around it, and the unit's number is stamped last. */
   SC.papers = function (W, code) {
@@ -10270,6 +11201,7 @@
     /* each week has its own colours on the stage (lecture.css, .op[data-week]); a new week without its own yet
        borrows an earlier week's until they are added (WEEK_COLOURS) */
     var wk = +L.week || 1, name = OPENINGS[XC] || WEEK_OPENING[(wk - 1) % 4], week = (wk - 1) % WEEK_COLOURS + 1, sc;
+    if (week === 8) week = 4; /* week 8 has no lecture yet, so no colours of its own */
     try { sc = SC[name](cast(L.words), L.code); } catch (err) { if (window.console) console.warn("The opening could not be drawn: " + err.message); return; }
     var box = h("div", "op-box"), stage = document.createElement("div");
     stage.className = "op";
@@ -11759,7 +12691,7 @@
   }
   /* the reader's tools (notes, voice) work on the finished page */
   var tools = document.createElement("script");
-  tools.src = "/engine/tools.js?v=3a079abe3c";
+  tools.src = "/engine/tools.js?v=18048a1db2";
   document.body.appendChild(tools);
   var loader = document.getElementById("loader");
   if (loader) loader.classList.add("is-hidden");
